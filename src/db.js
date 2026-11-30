@@ -111,6 +111,20 @@ CREATE TABLE IF NOT EXISTS scrape_jobs (
 );
 `);
 
+// Lightweight migrations for databases created before a column existed.
+function ensureColumn(table, column, ddl) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name);
+  if (!cols.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+}
+// Provider Telegram contact (username or t.me link, admin-filled; shown on
+// cards only when set) and domestic/overseas region, which is MANUAL only:
+// 'domestic' | 'overseas' | NULL (unset). Scraping never sets it.
+ensureColumn('providers', 'telegram', 'TEXT');
+ensureColumn('providers', 'region', 'TEXT');
+// Seed/default merchants are marked is_default=1; home showcase sections
+// only list products from real (non-default) providers.
+ensureColumn('providers', 'is_default', 'INTEGER DEFAULT 0');
+
 // ---- settings helpers ----
 function getSetting(key, fallback = null) {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);

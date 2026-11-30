@@ -41,7 +41,15 @@ function publicProduct(p) {
 }
 function publicProvider(p, counts) {
   if (!p) return null;
-  return { ...p, premium: !!p.premium, verified: !!p.verified, ...(counts || {}) };
+  return {
+    ...p,
+    premium: !!p.premium,
+    verified: !!p.verified,
+    is_default: !!p.is_default,
+    telegram: p.telegram || null,
+    region: p.region || null, // 'domestic' | 'overseas' | null (unset, manual only)
+    ...(counts || {}),
+  };
 }
 function makeToken() {
   return crypto.randomBytes(32).toString('hex');
@@ -137,6 +145,40 @@ app.get('/api/stats', (req, res) => {
   res.json({ inStock, providers, totalProducts: total });
 });
 
+// Navigation tags (public) + footer contact info (public).
+app.get('/api/nav-tags', (req, res) => {
+  res.json({ items: getNavTags() });
+});
+app.get('/api/footer-contact', (req, res) => {
+  res.json({
+    email: getSetting('footer_email', '') || '',
+    telegram: getSetting('footer_telegram', '') || '',
+  });
+});
+
+// Homepage sections: 3 cards each. Showcase sections only list products
+// from REAL (non-default) providers; seed/default providers never appear
+// here (they still show in lists, categories and search).
+app.get('/api/home', (req, res) => {
+  const inStock = db.prepare(`SELECT COUNT(*) c FROM products WHERE stock = 'in'`).get().c;
+  const providers = db.prepare(`SELECT COUNT(*) c FROM providers`).get().c;
+  const total = db.prepare(`SELECT COUNT(*) c FROM products`).get().c;
+  const sel = `SELECT p.*, pr.name AS provider_name, pr.slug AS provider_slug,
+      pr.logo_url AS provider_logo, pr.premium AS provider_premium, pr.telegram AS provider_telegram
+    FROM products p JOIN providers pr ON pr.id = p.provider_id
+    WHERE pr.is_default = 0`;
+  const hot = db.prepare(`${sel} ORDER BY p.hot_score DESC, p.views DESC LIMIT 3`).all();
+  const featured = db.prepare(`${sel} AND p.featured = 1 ORDER BY p.hot_score DESC LIMIT 3`).all();
+  const recent = db.prepare(`${sel} ORDER BY p.created_at DESC, p.id DESC LIMIT 3`).all();
+  const me = authUser(req);
+  let subIds = new Set();
+  if (me) {
+    subIds = new Set(db.prepare(`SELECT product_id FROM subscriptions WHERE user_id = ?`).all(me.id).map(r => r.product_id));
+  }
+  const map = (rows) => rows.map(r => ({ ...publicProduct(r), subscribed: subIds.has(r.id) }));
+  res.json({ stats: { inStock, providers, totalProducts: total }, hot: map(hot), featured: map(featured), recent: map(recent) });
+});
+
 // ---------- product listing / filters / search ----------
 // Chinese location names map to the English names stored in the catalog,
 // so searching 香港 finds "Hong Kong" (and vice versa).
@@ -168,6 +210,74 @@ const SORTS = {
   newest: `p.created_at DESC, p.id DESC`,
   region: `p.locations ASC, COALESCE(p.price_month, p.price_year / 12.0) ASC`,
 };
+
+// ---------- navigation tags (admin-manageable) ----------
+// kind: 'home' | 'topic' | 'providers' | 'ranking' | 'subscriptions' | 'admin'.
+// A topic matches a product when ANY non-empty criterion group matches
+// (keywords are checked against name/tags/cpu_model/disk_type/virtualization)
+// AND the price bounds hold. Labels of built-in tags are i18n keys; a custom
+// tag stores a raw label string instead.
+const DEFAULT_NAV_TAGS = [
+  { id: 'home', labelKey: 'home', kind: 'home' },
+  { id: 'budget', labelKey: 'navBudget', kind: 'topic', titleKey: 'navBudget', descKey: 'navBudgetDesc',
+    match: { keywords: [], tags: [], virtualizations: [], cpuModels: [], diskTypes: [], minPrice: null, maxPrice: 2 } },
+  { id: 'premium', labelKey: 'navPremium', kind: 'topic', titleKey: 'navPremium', descKey: 'navPremiumDesc',
+    match: { keywords: ['Premium CN', 'High Value', 'CN2', '9929'], tags: [], virtualizations: [], cpuModels: [], diskTypes: [], minPrice: null, maxPrice: null } },
+  { id: 'performance', labelKey: 'navPerformance', kind: 'topic', titleKey: 'navPerformance', descKey: 'navPerformanceDesc',
+    match: { keywords: ['EPYC', 'Ryzen', 'NVMe'], tags: [], virtualizations: [], cpuModels: [], diskTypes: [], minPrice: null, maxPrice: null } },
+  { id: 'dedicated', labelKey: 'navDedicated', kind: 'topic', titleKey: 'navDedicated', descKey: 'navDedicatedDesc',
+    match: { keywords: ['Dedicated', '独服'], tags: [], virtualizations: [], cpuModels: [], diskTypes: [], minPrice: null, maxPrice: null } },
+  { id: 'unlock', labelKey: 'navUnlock', kind: 'topic', titleKey: 'navUnlock', descKey: 'navUnlockDesc',
+    match: { keywords: ['Netflix', 'Disney', '解锁', 'Unlock', '流媒体'], tags: [], virtualizations: [], cpuModels: [], diskTypes: [], minPrice: null, maxPrice: null } },
+  { id: 'routes', labelKey: 'navRoutes', kind: 'topic', titleKey: 'navRoutes', descKey: 'navRoutesDesc',
+    match: { keywords: ['CN2', 'BGP', '9929', 'CMIN2', 'Premium CN'], tags: [], virtualizations: [], cpuModels: [], diskTypes: [], minPrice: null, maxPrice: null } },
+  { id: 'providers', labelKey: 'providers', kind: 'providers' },
+  { id: 'ranking', labelKey: 'ranking', kind: 'ranking' },
+  { id: 'alerts', labelKey: 'myAlerts', kind: 'subscriptions' },
+  { id: 'admin', labelKey: 'admin', kind: 'admin' },
+];
+function getNavTags() {
+  const stored = getSetting('nav_tags', null);
+  if (Array.isArray(stored) && stored.length) return stored;
+  return DEFAULT_NAV_TAGS;
+}
+function findNavTag(id) {
+  return getNavTags().find(t => t.id === id) || null;
+}
+// Push SQL conditions for one topic tag into the product query builder.
+function applyTopicFilter(topicId, where, params) {
+  const tag = findNavTag(topicId);
+  if (!tag || tag.kind !== 'topic' || !tag.match) { where.push('1 = 0'); return; }
+  const m = tag.match;
+  const ors = [];
+  const like = (v) => `%${v}%`;
+  const kwFields = `(p.name LIKE ? OR p.tags LIKE ? OR p.cpu_model LIKE ? OR p.disk_type LIKE ? OR p.virtualization LIKE ?)`;
+  for (const kw of (m.keywords || [])) {
+    ors.push(kwFields);
+    const v = like(kw);
+    params.push(v, v, v, v, v);
+  }
+  if ((m.tags || []).length) {
+    ors.push(`(${m.tags.map(() => `EXISTS (SELECT 1 FROM json_each(p.tags) WHERE value = ?)`).join(' OR ')})`);
+    params.push(...m.tags);
+  }
+  if ((m.virtualizations || []).length) {
+    ors.push(`p.virtualization IN (${m.virtualizations.map(() => '?').join(',')})`);
+    params.push(...m.virtualizations);
+  }
+  if ((m.cpuModels || []).length) {
+    ors.push(`p.cpu_model IN (${m.cpuModels.map(() => '?').join(',')})`);
+    params.push(...m.cpuModels);
+  }
+  if ((m.diskTypes || []).length) {
+    ors.push(`p.disk_type IN (${m.diskTypes.map(() => '?').join(',')})`);
+    params.push(...m.diskTypes);
+  }
+  if (ors.length) where.push(`(${ors.join(' OR ')})`);
+  const monthly = `COALESCE(p.price_month, p.price_year / 12.0)`;
+  if (m.minPrice != null && m.minPrice !== '') { where.push(`${monthly} >= ?`); params.push(Number(m.minPrice)); }
+  if (m.maxPrice != null && m.maxPrice !== '') { where.push(`${monthly} <= ?`); params.push(Number(m.maxPrice)); }
+}
 
 function buildProductQuery(q) {
   const where = [];
@@ -211,6 +321,8 @@ function buildProductQuery(q) {
   if (q.port) { where.push(`p.port_speed = ?`); params.push(q.port); }
   if (q.inStockOnly === '1' || q.inStockOnly === 'true') { where.push(`p.stock = 'in'`); }
   if (q.provider) { where.push(`pr.slug = ?`); params.push(q.provider); }
+  if (q.featured === '1' || q.featured === 'true') { where.push(`p.featured = 1`); }
+  if (q.topic) applyTopicFilter(q.topic, where, params);
   return { where: where.length ? `WHERE ${where.join(' AND ')}` : '', params };
 }
 
@@ -223,7 +335,7 @@ app.get('/api/products', (req, res) => {
   const offset = (page - 1) * limit;
   const total = db.prepare(`SELECT COUNT(*) c FROM products p JOIN providers pr ON pr.id = p.provider_id ${where}`).get(...params).c;
   const rows = db.prepare(`SELECT p.*, pr.name AS provider_name, pr.slug AS provider_slug,
-      pr.logo_url AS provider_logo, pr.premium AS provider_premium
+      pr.logo_url AS provider_logo, pr.premium AS provider_premium, pr.telegram AS provider_telegram
     FROM products p JOIN providers pr ON pr.id = p.provider_id
     ${where} ORDER BY ${sort} LIMIT ? OFFSET ?`).all(...params, limit, offset);
   const me = authUser(req);
@@ -283,8 +395,8 @@ app.get('/api/search/suggest', (req, res) => {
 app.get('/api/products/:id', (req, res) => {
   const id = Number(req.params.id);
   const row = db.prepare(`SELECT p.*, pr.name AS provider_name, pr.slug AS provider_slug,
-      pr.logo_url AS provider_logo, pr.premium AS provider_premium, pr.website AS provider_website,
-      pr.description AS provider_description
+      pr.logo_url AS provider_logo, pr.premium AS provider_premium, pr.telegram AS provider_telegram,
+      pr.website AS provider_website, pr.description AS provider_description
     FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE p.id = ?`).get(id);
   if (!row) return res.status(404).json({ error: 'not_found' });
   db.prepare(`UPDATE products SET views = views + 1 WHERE id = ?`).run(id);
@@ -305,10 +417,15 @@ app.post('/api/products/:id/click', (req, res) => {
 
 // ---------- providers / ranking ----------
 app.get('/api/providers', (req, res) => {
+  // region filter: all | domestic | overseas (manual-only field; unset
+  // providers only appear under "all").
+  const region = req.query.region;
+  const where = (region === 'domestic' || region === 'overseas') ? `WHERE pr.region = ?` : '';
+  const args = where ? [region] : [];
   const rows = db.prepare(`SELECT pr.*,
       (SELECT COUNT(*) FROM products p WHERE p.provider_id = pr.id) AS product_count,
       (SELECT COUNT(*) FROM products p WHERE p.provider_id = pr.id AND p.stock = 'in') AS in_stock_count
-    FROM providers pr ORDER BY pr.premium DESC, product_count DESC, pr.name ASC`).all();
+    FROM providers pr ${where} ORDER BY pr.premium DESC, product_count DESC, pr.name ASC`).all(...args);
   res.json({ items: rows.map(r => publicProvider(r)) });
 });
 
@@ -316,7 +433,7 @@ app.get('/api/providers/:slug', (req, res) => {
   const row = db.prepare(`SELECT * FROM providers WHERE slug = ?`).get(req.params.slug);
   if (!row) return res.status(404).json({ error: 'not_found' });
   const products = db.prepare(`SELECT p.*, pr.name AS provider_name, pr.slug AS provider_slug,
-      pr.logo_url AS provider_logo, pr.premium AS provider_premium
+      pr.logo_url AS provider_logo, pr.premium AS provider_premium, pr.telegram AS provider_telegram
     FROM products p JOIN providers pr ON pr.id = p.provider_id
     WHERE p.provider_id = ? ORDER BY p.hot_score DESC`).all(row.id);
   const counts = {
@@ -329,7 +446,7 @@ app.get('/api/providers/:slug', (req, res) => {
 app.get('/api/ranking', (req, res) => {
   const limit = Math.min(50, Math.max(1, Number(req.query.limit || 20)));
   const rows = db.prepare(`SELECT p.*, pr.name AS provider_name, pr.slug AS provider_slug,
-      pr.logo_url AS provider_logo
+      pr.logo_url AS provider_logo, pr.telegram AS provider_telegram
     FROM products p JOIN providers pr ON pr.id = p.provider_id
     ORDER BY p.hot_score DESC, p.views DESC LIMIT ?`).all(limit);
   res.json({ items: rows.map(publicProduct) });
@@ -418,7 +535,7 @@ app.put('/api/account', requireAuth, (req, res) => {
 
 app.get('/api/subscriptions', requireAuth, (req, res) => {
   const rows = db.prepare(`SELECT p.*, pr.name AS provider_name, pr.slug AS provider_slug,
-      pr.logo_url AS provider_logo, s.created_at AS subscribed_at
+      pr.logo_url AS provider_logo, pr.telegram AS provider_telegram, s.created_at AS subscribed_at
     FROM subscriptions s
     JOIN products p ON p.id = s.product_id
     JOIN providers pr ON pr.id = p.provider_id
@@ -476,6 +593,47 @@ app.put('/api/admin/settings', requireAdmin, (req, res) => {
   res.json({ ok: true, stock_check_interval_seconds: stockCheckIntervalSeconds() });
 });
 
+app.get('/api/admin/nav-tags', requireAdmin, (req, res) => {
+  const stored = getSetting('nav_tags', null);
+  res.json({ items: getNavTags(), customized: Array.isArray(stored) && stored.length > 0 });
+});
+app.put('/api/admin/nav-tags', requireAdmin, (req, res) => {
+  const items = (req.body || {}).items;
+  if (!Array.isArray(items) || !items.length) return res.status(400).json({ error: 'invalid_nav_tags' });
+  const clean = items.map(t => {
+    const kind = ['home', 'topic', 'providers', 'ranking', 'subscriptions', 'admin'].includes(t.kind) ? t.kind : 'topic';
+    const tag = { id: String(t.id || slugify(t.label || 'tag')).slice(0, 40), kind };
+    if (t.labelKey) tag.labelKey = String(t.labelKey);
+    if (t.label) tag.label = String(t.label).slice(0, 40);
+    if (kind === 'topic') {
+      if (t.titleKey) tag.titleKey = String(t.titleKey);
+      if (t.title) tag.title = String(t.title).slice(0, 60);
+      if (t.descKey) tag.descKey = String(t.descKey);
+      if (t.desc) tag.desc = String(t.desc).slice(0, 200);
+      const m = t.match || {};
+      tag.match = {
+        keywords: Array.isArray(m.keywords) ? m.keywords.map(String).slice(0, 20) : [],
+        tags: Array.isArray(m.tags) ? m.tags.map(String).slice(0, 20) : [],
+        virtualizations: Array.isArray(m.virtualizations) ? m.virtualizations.map(String).slice(0, 10) : [],
+        cpuModels: Array.isArray(m.cpuModels) ? m.cpuModels.map(String).slice(0, 10) : [],
+        diskTypes: Array.isArray(m.diskTypes) ? m.diskTypes.map(String).slice(0, 10) : [],
+        minPrice: m.minPrice != null && m.minPrice !== '' ? Number(m.minPrice) : null,
+        maxPrice: m.maxPrice != null && m.maxPrice !== '' ? Number(m.maxPrice) : null,
+      };
+    }
+    return tag;
+  });
+  // Keep ids unique and keep at least one home tag.
+  const seen = new Set();
+  for (const t of clean) {
+    if (seen.has(t.id)) t.id = t.id + '-' + Math.floor(Math.random() * 1000);
+    seen.add(t.id);
+  }
+  if (!clean.some(t => t.kind === 'home')) clean.unshift({ id: 'home', labelKey: 'home', kind: 'home' });
+  setSetting('nav_tags', clean);
+  res.json({ ok: true, items: clean });
+});
+
 app.get('/api/admin/providers', requireAdmin, (req, res) => {
   res.json({ items: db.prepare(`SELECT * FROM providers ORDER BY name`).all() });
 });
@@ -483,23 +641,31 @@ app.post('/api/admin/providers', requireAdmin, (req, res) => {
   const b = req.body || {};
   if (!b.name) return res.status(400).json({ error: 'name_required' });
   const slug = b.slug ? slugify(b.slug) : slugify(b.name);
-  const r = db.prepare(`INSERT INTO providers(name, slug, website, logo_url, description, company, founded, rating, premium, verified)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+  const region = (b.region === 'domestic' || b.region === 'overseas') ? b.region : null;
+  const r = db.prepare(`INSERT INTO providers(name, slug, website, logo_url, description, company, founded, rating, premium, verified, telegram, region, is_default)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
     b.name, slug, b.website || null, b.logo_url || null, b.description || '',
-    b.company || null, b.founded || null, Number(b.rating || 0), b.premium ? 1 : 0, b.verified === false ? 0 : 1);
+    b.company || null, b.founded || null, Number(b.rating || 0), b.premium ? 1 : 0, b.verified === false ? 0 : 1,
+    b.telegram ? String(b.telegram).trim() : null, region, b.is_default ? 1 : 0);
   res.json({ id: Number(r.lastInsertRowid) });
 });
 app.put('/api/admin/providers/:id', requireAdmin, (req, res) => {
   const b = req.body || {};
   const cur = db.prepare(`SELECT * FROM providers WHERE id = ?`).get(Number(req.params.id));
   if (!cur) return res.status(404).json({ error: 'not_found' });
+  const region = b.region === undefined ? cur.region
+    : (b.region === 'domestic' || b.region === 'overseas' ? b.region : null);
   db.prepare(`UPDATE providers SET name=?, slug=?, website=?, logo_url=?, description=?,
-    company=?, founded=?, rating=?, premium=?, verified=? WHERE id=?`).run(
+    company=?, founded=?, rating=?, premium=?, verified=?, telegram=?, region=?, is_default=? WHERE id=?`).run(
     b.name ?? cur.name, b.slug ? slugify(b.slug) : cur.slug, b.website ?? cur.website,
     b.logo_url ?? cur.logo_url, b.description ?? cur.description, b.company ?? cur.company,
     b.founded ?? cur.founded, b.rating != null ? Number(b.rating) : cur.rating,
     b.premium != null ? (b.premium ? 1 : 0) : cur.premium,
-    b.verified != null ? (b.verified ? 1 : 0) : cur.verified, cur.id);
+    b.verified != null ? (b.verified ? 1 : 0) : cur.verified,
+    b.telegram !== undefined ? (b.telegram ? String(b.telegram).trim() : null) : cur.telegram,
+    region,
+    b.is_default != null ? (b.is_default ? 1 : 0) : cur.is_default,
+    cur.id);
   res.json({ ok: true });
 });
 app.delete('/api/admin/providers/:id', requireAdmin, (req, res) => {
@@ -592,8 +758,8 @@ app.post('/api/admin/scrape/apply', requireAdmin, (req, res) => {
       provider.description || prow.description, prow.id);
     providerId = prow.id;
   } else {
-    const r = db.prepare(`INSERT INTO providers(name, slug, website, logo_url, description, verified)
-      VALUES (?, ?, ?, ?, ?, 1)`).run(provider.name, slug, provider.website || null,
+    const r = db.prepare(`INSERT INTO providers(name, slug, website, logo_url, description, verified, is_default)
+      VALUES (?, ?, ?, ?, ?, 1, 0)`).run(provider.name, slug, provider.website || null,
       provider.logo_url || null, provider.description || '');
     providerId = Number(r.lastInsertRowid);
   }

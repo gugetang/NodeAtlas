@@ -149,12 +149,12 @@ function seed() {
   const count = db.prepare('SELECT COUNT(*) c FROM providers').get().c;
   if (count > 0) return { providers: 0, products: 0, skipped: true };
   const insP = db.prepare(`INSERT INTO providers
-    (name, slug, website, logo_url, description, company, founded, rating, premium, verified)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    (name, slug, website, logo_url, description, company, founded, rating, premium, verified, telegram, region, is_default)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const pids = {};
   for (const p of PROVIDERS) {
     const r = insP.run(p.name, p.slug, p.website, p.logo_url, p.description,
-      p.company, p.founded, p.rating, p.premium, p.verified);
+      p.company, p.founded, p.rating, p.premium, p.verified, null, null, 1);
     pids[p.slug] = Number(r.lastInsertRowid);
   }
   const insPr = db.prepare(`INSERT INTO products

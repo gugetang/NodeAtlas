@@ -62,6 +62,52 @@ what was actually exercised — nothing is claimed that was not run.
   looks like a one-off transient failure right after server start, not a code
   defect. Noted here rather than hidden.
 
+## Second run — sync to online artifact state (2026-11-30, late)
+
+Server started with a throwaway database (`DB_PATH=/tmp/sim-test2.db`,
+`PORT=3100`, admin env account); the repo's own `./data/` was never used.
+This run verified the 11 sync items (nav-tags admin, home sections,
+card layout/icons/TG button, footer pages, theme/fonts, manual region,
+buy-button logic, seed `is_default`).
+
+| # | Check | Result |
+|---|---|---|
+| 30 | `node --check` all JS | server.js, src/*.js, public/app.js all pass |
+| 31 | Server starts, seeds catalog | 18 providers, 61 products |
+| 32 | `GET /api/home` | `{inStock:54, providers:18, totalProducts:61}`, hot/featured/recent all `[]` — correct: every seed provider is `is_default`, so home sections stay empty until a real provider exists |
+| 33 | `GET /api/nav-tags` (public) | 11 default tags in order: home, budget, premium, performance, dedicated, unlock, routes, providers, ranking, alerts, admin |
+| 34 | Homepage serves | `/` 200, contains "Server Directory" |
+| 35 | Topic filter `GET /api/products?topic=budget` | returns cheap products (first: 768MB Black Friday KVM VPS, $0.75/mo) |
+| 36 | Topic filter `GET /api/products?topic=premium` | 3 products matched by CN2/9929 keywords |
+| 37 | Sort hot, search suggest `q=香港` | hot list works (Special A4 first); suggest returns the Hong Kong location |
+| 38 | Providers region filter | `?region=domestic` → 0 (seed providers have region unset — correct); list payload includes `telegram`/`region`/`is_default` on every provider |
+| 39 | `GET /api/footer-contact` | `{"email":"","telegram":""}` when unset (contact page shows 暂未公开） |
+| 40 | Register with Turnstile **unconfigured** | 403 `turnstile_not_configured` (specified behaviour — same as run 1 item 16; login still works) |
+| 41 | Admin login | 200, `is_admin:true` |
+| 42 | Admin nav-tags GET | 11 default tags |
+| 43 | Admin nav-tags PUT (rename + reorder) | 200; budget renamed to 超实惠 and moved after premium; public `GET /api/nav-tags` immediately shows the saved 3-item set with the new label |
+| 44 | Admin provider update (telegram/region/is_default) | 200; list shows provider 1 as `telegram=@testprovider`, `region=overseas`, `is_default=false` |
+| 45 | Home sections after clearing one default flag | hot/featured/recent each 3 — real (non-default) provider products now populate the sections |
+| 46 | `GET /api/products?featured=1` | 6 products |
+| 47 | Admin settings footer contact PUT → `GET /api/footer-contact` | 200; returns `{"email":"hi@server.directory","telegram":"@serverdirectory"}` |
+| 48 | Served `/app.js` contains the new frontend | `renderAdminNavTags`, `loadNavTags`, `tgButtonHtml`, `regionBadge`, `renderInfoPage`, `stock-dot`, `ICONS` all present |
+| 49 | Product detail payload | includes `provider_telegram` key (null for providers without a TG contact — correct) |
+| 50 | i18n key coverage (static check, re-run) | all real `t('…')` keys used in `app.js` exist in all 6 languages; the 18 apparent gaps are the same false positives as run 1 (`.get('tab')`, `.get('topic')`, `createElement('script')` etc. match the `t('…')` pattern) |
+| 51 | DOM id consistency (static check, re-run) | all 44 `getElementById` targets exist in `index.html` or in JS-generated templates (new: `addNavTagBtn`, `saveNavTagsBtn`, `navTagMsg`, `regionSel`, `footerBottom`) |
+
+## Not tested in run 2 (same as run 1, unchanged)
+
+- **Live browser render of the SPA** — no headless browser in this VM.
+  Verify in a real browser before release: new nav pills + `#/topic/<id>`
+  pages, home 3×3 sections with rank chips and empty state, card stock dot
+  + TG button + SVG spec icons, footer 3-column layout + contact/cooperation/
+  copyright pages, providers region filter, admin nav-tags tab (rename /
+  reorder / delete / add / save), admin provider telegram/region/default
+  fields, admin settings footer-contact section, frosted-glass + dark mode.
+- **Register with Turnstile test keys** — proved in run 1 item 17; run 2
+  only exercised the unconfigured rejection (item 40).
+- **Google login, Telegram/email delivery, Docker** — unchanged from run 1.
+
 ## Not tested (needs real credentials / environment)
 
 - **Google one-click login end-to-end** — the token verification code path

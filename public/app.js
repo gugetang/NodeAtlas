@@ -45,7 +45,22 @@ const I18N = {
     buyUrl:'购买链接', sourceUrl:'来源链接', featuredLbl:'精选', hotLbl:'热度值', slug:'标识', required:'必填', optional:'可选',
     scrapeNote:'抓取是启发式识别，不同商家版式差异大，结果请核对后再入库。', recheckNote:'间隔小于 1 分钟时自动按 1 分钟执行。',
     tgHint:'订阅者需先给机器人发一次消息，通知才能送达。', smtpHint:'留空则不发邮件通知。',
-    noProviders:'暂无商家', noRanking:'暂无排行数据', backHome:'回首页', notFound:'页面不存在' },
+    noProviders:'暂无商家', noRanking:'暂无排行数据', backHome:'回首页', notFound:'页面不存在',
+    navBudget:'实惠', navPremium:'高端', navPerformance:'性能', navDedicated:'独服', navUnlock:'解锁', navRoutes:'线路',
+    navBudgetDesc:'月付 2 美元以下的高性价比套餐。', navPremiumDesc:'优质线路与高端套餐。', navPerformanceDesc:'强劲 CPU 与高速硬盘的高性能套餐。',
+    navDedicatedDesc:'独立服务器（独服）产品。', navUnlockDesc:'支持流媒体解锁的套餐。', navRoutesDesc:'优质线路（CN2、9929、BGP 等）。',
+    budgetPlans:'实惠套餐', premiumPlans:'高端套餐', hotProducts:'热度商品', myAlerts:'我的提醒',
+    homeEmpty:'暂无可展示的产品。首页分区只展示管理员添加的真实商家产品，默认商家产品可在全部产品和分类里查看。',
+    domestic:'境内商家', overseas:'境外商家', regionUnset:'未设置', regionLabel:'归属地', defaultProvider:'默认商家',
+    tgContact:'TG 联系方式', contactUs:'联系我们', cooperation:'合作', copyrightNotice:'版权声明',
+    footerContact:'页脚联系方式', footerEmail:'联系邮箱', footerTelegram:'联系 Telegram', contactNotPublic:'站长暂未公开联系方式',
+    navTagsAdmin:'导航标签管理', navTagName:'标签名称', navTagMatch:'匹配规则', matchKeywords:'关键词', matchTags:'标签',
+    moveUp:'上移', moveDown:'下移', navTagTitle:'页面标题', navTagDesc:'页面简介', addNavTag:'新增标签',
+    matchMode:'匹配方式', matchByKeyword:'按关键词', matchByTag:'按标签', matchPrice:'价格区间', minPrice:'最低价', maxPrice:'最高价',
+    quickLinks:'快速链接', about:'关于', footerDesc:'Server Directory 收录各家 VPS 商家的套餐与实时库存，帮你快速找到合适又便宜的服务器。',
+    contactBody:'如果你是商家，想上架产品或纠正信息，欢迎联系站长；普通访客反馈问题也可以通过以下方式联系我们。',
+    coopBody:'我们欢迎 VPS 商家合作：产品收录、促销推广、库存监控对接。合作请先联系站长，说明商家名称、官网和合作方式。',
+    copyrightBody:'本站收录的商家名称、Logo 与产品信息版权归各商家所有；本站内容仅供选购参考，价格与库存以商家官网为准。发现侵权内容请联系站长处理。' },
   en: { home:'Home', products:'Products', providers:'Providers', ranking:'Ranking', admin:'Admin', account:'Account', login:'Log in', register:'Sign up', logout:'Log out',
     heroTitle:'Cheap VPS Deals & Real-Time Stock Monitor', heroSub:'Real-time monitoring of VPS providers inventory — never miss a restock.',
     inStock:'Products In Stock', totalProviders:'Total Providers', totalProducts:'Total Products',
@@ -83,7 +98,22 @@ const I18N = {
     buyUrl:'Buy URL', sourceUrl:'Source URL', featuredLbl:'Featured', hotLbl:'Hot score', slug:'Slug', required:'Required', optional:'Optional',
     scrapeNote:'Scraping is heuristic — provider layouts differ, so review the results before saving.', recheckNote:'Values under 1 minute are clamped to 1 minute.',
     tgHint:'Subscribers must message the bot once before notifications can be delivered.', smtpHint:'Leave empty to disable email notifications.',
-    noProviders:'No providers yet', noRanking:'No ranking data yet', backHome:'Back to home', notFound:'Page not found' },
+    noProviders:'No providers yet', noRanking:'No ranking data yet', backHome:'Back to home', notFound:'Page not found',
+    navBudget:'Budget', navPremium:'Premium', navPerformance:'Performance', navDedicated:'Dedicated', navUnlock:'Unlock', navRoutes:'Routes',
+    navBudgetDesc:'Great-value plans under $2/month.', navPremiumDesc:'Premium routes and high-end plans.', navPerformanceDesc:'High-performance plans with strong CPUs and fast disks.',
+    navDedicatedDesc:'Dedicated server products.', navUnlockDesc:'Plans that unblock streaming services.', navRoutesDesc:'Premium routes (CN2, 9929, BGP and more).',
+    budgetPlans:'Budget Plans', premiumPlans:'Premium Plans', hotProducts:'Hot Products', myAlerts:'My Alerts',
+    homeEmpty:'No products to show yet. Home sections only list products from real providers added by the admin; default providers appear in the full catalog and categories.',
+    domestic:'Domestic', overseas:'Overseas', regionUnset:'Not set', regionLabel:'Region', defaultProvider:'Default provider',
+    tgContact:'Telegram contact', contactUs:'Contact Us', cooperation:'Partnership', copyrightNotice:'Copyright',
+    footerContact:'Footer contact', footerEmail:'Contact email', footerTelegram:'Contact Telegram', contactNotPublic:'The site owner has not published contact details yet',
+    navTagsAdmin:'Navigation Tags', navTagName:'Tag name', navTagMatch:'Match rules', matchKeywords:'Keywords', matchTags:'Tags',
+    moveUp:'Move up', moveDown:'Move down', navTagTitle:'Page title', navTagDesc:'Page description', addNavTag:'Add tag',
+    matchMode:'Match by', matchByKeyword:'Keywords', matchByTag:'Tags', matchPrice:'Price range', minPrice:'Min price', maxPrice:'Max price',
+    quickLinks:'Quick Links', about:'About', footerDesc:'Server Directory lists VPS deals and live stock from providers around the world, helping you find the right server at the right price.',
+    contactBody:'Providers who want to list products or correct information are welcome to contact the site owner; visitors can also use the contacts below to report issues.',
+    coopBody:'We welcome partnerships with VPS providers: product listings, promo features and stock-monitoring integration. Please contact the site owner with your provider name, website and how you would like to work together.',
+    copyrightBody:'Provider names, logos and product information belong to their respective owners. Content on this site is for reference only; prices and stock are authoritative on the provider website. Contact the site owner to report any infringement.' },
   ja: { home:'ホーム', products:'商品', providers:'プロバイダ', ranking:'ランキング', admin:'管理', account:'アカウント', login:'ログイン', register:'登録', logout:'ログアウト',
     heroTitle:'格安 VPS セールと在庫リアルタイム監視', heroSub:'各社 VPS の在庫をリアルタイムで監視し、再入荷を逃しません。',
     inStock:'在庫あり商品', totalProviders:'プロバイダ数', totalProducts:'商品総数',
@@ -121,7 +151,22 @@ const I18N = {
     buyUrl:'購入 URL', sourceUrl:'ソース URL', featuredLbl:'注目', hotLbl:'人気スコア', slug:'スラッグ', required:'必須', optional:'任意',
     scrapeNote:'取得はヒューリスティックです。プロバイダによりレイアウトが異なるため、保存前に確認してください。', recheckNote:'1 分未満の値は 1 分に切り上げられます。',
     tgHint:'通知を受け取るには、購読者が先にボットへメッセージを送る必要があります。', smtpHint:'空欄の場合はメール通知を無効にします。',
-    noProviders:'プロバイダはまだありません', noRanking:'ランキングデータはまだありません', backHome:'ホームへ戻る', notFound:'ページが見つかりません' },
+    noProviders:'プロバイダはまだありません', noRanking:'ランキングデータはまだありません', backHome:'ホームへ戻る', notFound:'ページが見つかりません',
+    navBudget:'お得', navPremium:'プレミアム', navPerformance:'高性能', navDedicated:'専用サーバー', navUnlock:'解除', navRoutes:'回線',
+    navBudgetDesc:'月額 2 ドル以下のコスパ重視プラン。', navPremiumDesc:'高品質回線とハイエンドプラン。', navPerformanceDesc:'高性能 CPU と高速ディスクのプラン。',
+    navDedicatedDesc:'専用サーバー製品。', navUnlockDesc:'動画配信の地域制限を解除できるプラン。', navRoutesDesc:'プレミアム回線（CN2・9929・BGP など）。',
+    budgetPlans:'お得プラン', premiumPlans:'プレミアムプラン', hotProducts:'人気商品', myAlerts:'通知',
+    homeEmpty:'表示できる商品はまだありません。ホームの注目欄は管理者が追加した実際の業者の商品のみを表示します。デフォルト業者の商品は全商品とカテゴリで確認できます。',
+    domestic:'国内業者', overseas:'海外業者', regionUnset:'未設定', regionLabel:'所在地', defaultProvider:'デフォルト業者',
+    tgContact:'Telegram 連絡先', contactUs:'お問い合わせ', cooperation:'提携', copyrightNotice:'著作権表示',
+    footerContact:'フッター連絡先', footerEmail:'連絡先メール', footerTelegram:'連絡先 Telegram', contactNotPublic:'サイト運営者はまだ連絡先を公開していません',
+    navTagsAdmin:'ナビタグ管理', navTagName:'タグ名', navTagMatch:'一致ルール', matchKeywords:'キーワード', matchTags:'タグ',
+    moveUp:'上へ', moveDown:'下へ', navTagTitle:'ページタイトル', navTagDesc:'ページ紹介', addNavTag:'タグを追加',
+    matchMode:'一致方法', matchByKeyword:'キーワード', matchByTag:'タグ', matchPrice:'価格帯', minPrice:'最低価格', maxPrice:'最高価格',
+    quickLinks:'クイックリンク', about:'概要', footerDesc:'Server Directory は各社 VPS のセールと在庫を集め、最適でお得なサーバー探しをお手伝いします。',
+    contactBody:'商品の掲載や情報の訂正を希望する業者の方は、サイト運営者までご連絡ください。訪問者の方からの不具合報告もこちらで受け付けています。',
+    coopBody:'VPS 業者との提携を歓迎します。商品掲載、セール紹介、在庫監視の連携など。提携の際は業者名、サイト、提携内容を添えて運営者へご連絡ください。',
+    copyrightBody:'掲載されている業者名・ロゴ・商品情報の著作権は各業者に帰属します。本サイトの内容は参考情報であり、価格と在庫は業者サイトが正式です。権利侵害を見つけた場合は運営者へご連絡ください。' },
   ko: { home:'홈', products:'상품', providers:'업체', ranking:'랭킹', admin:'관리', account:'계정', login:'로그인', register:'회원가입', logout:'로그아웃',
     heroTitle:'저렴한 VPS 특가와 실시간 재고 모니터링', heroSub:'각 VPS 업체의 재고를 실시간으로 모니터링하여 재입고를 놓치지 않습니다.',
     inStock:'재고 있는 상품', totalProviders:'업체 수', totalProducts:'전체 상품',
@@ -159,7 +204,22 @@ const I18N = {
     buyUrl:'구매 URL', sourceUrl:'원본 URL', featuredLbl:'추천', hotLbl:'인기 점수', slug:'슬러그', required:'필수', optional:'선택',
     scrapeNote:'가져오기는 휴리스틱 방식입니다. 업체마다 레이아웃이 다르므로 저장 전에 확인하세요.', recheckNote:'1분 미만의 값은 1분으로 조정됩니다.',
     tgHint:'알림을 받으려면 구독자가 먼저 봇에 메시지를 보내야 합니다.', smtpHint:'비워 두면 이메일 알림이 비활성화됩니다.',
-    noProviders:'업체가 아직 없습니다', noRanking:'랭킹 데이터가 아직 없습니다', backHome:'홈으로 돌아가기', notFound:'페이지를 찾을 수 없습니다' },
+    noProviders:'업체가 아직 없습니다', noRanking:'랭킹 데이터가 아직 없습니다', backHome:'홈으로 돌아가기', notFound:'페이지를 찾을 수 없습니다',
+    navBudget:'실속', navPremium:'프리미엄', navPerformance:'성능', navDedicated:'전용 서버', navUnlock:'해제', navRoutes:'회선',
+    navBudgetDesc:'월 2달러 이하의 가성비 요금제.', navPremiumDesc:'프리미엄 회선과 고급 요금제.', navPerformanceDesc:'강력한 CPU와 빠른 디스크의 고성능 요금제.',
+    navDedicatedDesc:'전용 서버 상품.', navUnlockDesc:'스트리밍 지역 제한을 해제할 수 있는 요금제.', navRoutesDesc:'프리미엄 회선(CN2, 9929, BGP 등).',
+    budgetPlans:'실속 요금제', premiumPlans:'프리미엄 요금제', hotProducts:'인기 상품', myAlerts:'내 알림',
+    homeEmpty:'표시할 상품이 아직 없습니다. 홈 섹션은 관리자가 추가한 실제 업체의 상품만 표시합니다. 기본 업체 상품은 전체 상품과 카테고리에서 확인할 수 있습니다.',
+    domestic:'국내 업체', overseas:'해외 업체', regionUnset:'미설정', regionLabel:'지역', defaultProvider:'기본 업체',
+    tgContact:'Telegram 연락처', contactUs:'문의하기', cooperation:'협력', copyrightNotice:'저작권 고지',
+    footerContact:'푸터 연락처', footerEmail:'연락 이메일', footerTelegram:'연락 Telegram', contactNotPublic:'사이트 운영자가 아직 연락처를 공개하지 않았습니다',
+    navTagsAdmin:'탐색 태그 관리', navTagName:'태그 이름', navTagMatch:'매칭 규칙', matchKeywords:'키워드', matchTags:'태그',
+    moveUp:'위로', moveDown:'아래로', navTagTitle:'페이지 제목', navTagDesc:'페이지 설명', addNavTag:'태그 추가',
+    matchMode:'매칭 방식', matchByKeyword:'키워드', matchByTag:'태그', matchPrice:'가격 범위', minPrice:'최저가', maxPrice:'최고가',
+    quickLinks:'빠른 링크', about:'소개', footerDesc:'Server Directory는 전 세계 VPS 업체의 특가와 실시간 재고를 모아 알맞고 저렴한 서버를 빠르게 찾을 수 있게 합니다.',
+    contactBody:'상품 등록이나 정보 수정을 원하는 업체는 사이트 운영자에게 연락해 주세요. 방문자의 문제 신고도 아래 연락처로 받습니다.',
+    coopBody:'VPS 업체와의 협력을 환영합니다. 상품 등록, 프로모션 소개, 재고 모니터링 연동 등. 협력 시 업체명, 웹사이트, 협력 방식을 알려 주세요.',
+    copyrightBody:'게재된 업체명, 로고, 상품 정보의 저작권은 각 업체에 있습니다. 본 사이트 내용은 참고용이며 가격과 재고는 업체 웹사이트가 기준입니다. 권리 침해를 발견하면 운영자에게 연락해 주세요.' },
   ru: { home:'Главная', products:'Товары', providers:'Провайдеры', ranking:'Рейтинг', admin:'Админ', account:'Аккаунт', login:'Войти', register:'Регистрация', logout:'Выйти',
     heroTitle:'Дешёвые VPS и мониторинг наличия в реальном времени', heroSub:'Отслеживаем наличие VPS у провайдеров в реальном времени — не пропустите пополнение.',
     inStock:'Товаров в наличии', totalProviders:'Всего провайдеров', totalProducts:'Всего товаров',
@@ -197,7 +257,22 @@ const I18N = {
     buyUrl:'Ссылка покупки', sourceUrl:'Ссылка источника', featuredLbl:'Рекомендуемый', hotLbl:'Популярность', slug:'Slug', required:'Обязательно', optional:'Необязательно',
     scrapeNote:'Сбор эвристический — макеты у провайдеров разные, проверьте результат перед сохранением.', recheckNote:'Значения меньше 1 минуты округляются до 1 минуты.',
     tgHint:'Чтобы получать уведомления, подписчик должен сначала написать боту.', smtpHint:'Оставьте пустым, чтобы отключить email-уведомления.',
-    noProviders:'Провайдеров пока нет', noRanking:'Данных рейтинга пока нет', backHome:'На главную', notFound:'Страница не найдена' },
+    noProviders:'Провайдеров пока нет', noRanking:'Данных рейтинга пока нет', backHome:'На главную', notFound:'Страница не найдена',
+    navBudget:'Выгодные', navPremium:'Премиум', navPerformance:'Производительность', navDedicated:'Выделенные', navUnlock:'Разблокировка', navRoutes:'Маршруты',
+    navBudgetDesc:'Выгодные тарифы до $2 в месяц.', navPremiumDesc:'Премиальные маршруты и тарифы.', navPerformanceDesc:'Мощные CPU и быстрые диски.',
+    navDedicatedDesc:'Выделенные серверы.', navUnlockDesc:'Тарифы с разблокировкой стриминговых сервисов.', navRoutesDesc:'Премиальные маршруты (CN2, 9929, BGP и др.).',
+    budgetPlans:'Выгодные тарифы', premiumPlans:'Премиум-тарифы', hotProducts:'Популярное', myAlerts:'Мои уведомления',
+    homeEmpty:'Пока нечего показать. На главной отображаются только товары реальных провайдеров, добавленных администратором; товары провайдеров по умолчанию — в общем каталоге и категориях.',
+    domestic:'Внутри страны', overseas:'Зарубежные', regionUnset:'Не задано', regionLabel:'Регион', defaultProvider:'Провайдер по умолчанию',
+    tgContact:'Контакт в Telegram', contactUs:'Связаться с нами', cooperation:'Сотрудничество', copyrightNotice:'Авторские права',
+    footerContact:'Контакты в подвале', footerEmail:'Контактный email', footerTelegram:'Контакт в Telegram', contactNotPublic:'Владелец сайта пока не опубликовал контакты',
+    navTagsAdmin:'Управление вкладками', navTagName:'Название вкладки', navTagMatch:'Правила совпадения', matchKeywords:'Ключевые слова', matchTags:'Теги',
+    moveUp:'Вверх', moveDown:'Вниз', navTagTitle:'Заголовок страницы', navTagDesc:'Описание страницы', addNavTag:'Добавить вкладку',
+    matchMode:'Совпадение по', matchByKeyword:'Ключевым словам', matchByTag:'Тегам', matchPrice:'Диапазон цен', minPrice:'Мин. цена', maxPrice:'Макс. цена',
+    quickLinks:'Быстрые ссылки', about:'О нас', footerDesc:'Server Directory собирает предложения VPS и наличие у провайдеров со всего мира, помогая быстро найти подходящий сервер по хорошей цене.',
+    contactBody:'Провайдеры, желающие разместить товары или исправить информацию, могут связаться с владельцем сайта; посетители также могут сообщать о проблемах по контактам ниже.',
+    coopBody:'Мы открыты для сотрудничества с VPS-провайдерами: размещение товаров, продвижение акций, интеграция мониторинга наличия. Напишите владельцу сайта, указав название провайдера, сайт и формат сотрудничества.',
+    copyrightBody:'Названия провайдеров, логотипы и информация о товарах принадлежат их владельцам. Материалы сайта — справочные; цены и наличие уточняйте на сайте провайдера. О нарушениях сообщайте владельцу сайта.' },
   fa: { home:'خانه', products:'محصولات', providers:'ارائه‌دهندگان', ranking:'رتبه‌بندی', admin:'مدیریت', account:'حساب', login:'ورود', register:'ثبت‌نام', logout:'خروج',
     heroTitle:'معاملات ارزان VPS و پایش لحظه‌ای موجودی', heroSub:'موجودی VPS ارائه‌دهندگان را در لحظه پایش کنید و شارژ مجدد را از دست ندهید.',
     inStock:'محصولات موجود', totalProviders:'تعداد ارائه‌دهندگان', totalProducts:'تعداد محصولات',
@@ -235,7 +310,22 @@ const I18N = {
     buyUrl:'پیوند خرید', sourceUrl:'پیوند منبع', featuredLbl:'منتخب', hotLbl:'امتیاز محبوبیت', slug:'شناسه', required:'الزامی', optional:'اختیاری',
     scrapeNote:'دریافت به روش اکتشافی است — چیدمان ارائه‌دهندگان متفاوت است، پس پیش از ذخیره بررسی کنید.', recheckNote:'مقادیر کمتر از ۱ دقیقه به ۱ دقیقه گرد می‌شوند.',
     tgHint:'برای دریافت اعلان، مشترک باید ابتدا یک بار به ربات پیام دهد.', smtpHint:'برای غیرفعال کردن اعلان ایمیلی خالی بگذارید.',
-    noProviders:'هنوز ارائه‌دهنده‌ای نیست', noRanking:'هنوز داده رتبه‌بندی نیست', backHome:'بازگشت به خانه', notFound:'صفحه یافت نشد' },
+    noProviders:'هنوز ارائه‌دهنده‌ای نیست', noRanking:'هنوز داده رتبه‌بندی نیست', backHome:'بازگشت به خانه', notFound:'صفحه یافت نشد',
+    navBudget:'مقرون‌به‌صرفه', navPremium:'لوکس', navPerformance:'عملکرد', navDedicated:'اختصاصی', navUnlock:'آنلاک', navRoutes:'مسیرها',
+    navBudgetDesc:'طرح‌های ارزان زیر ۲ دلار در ماه.', navPremiumDesc:'مسیرهای ویژه و طرح‌های لوکس.', navPerformanceDesc:'طرح‌های پرقدرت با CPU قوی و دیسک سریع.',
+    navDedicatedDesc:'محصولات سرور اختصاصی.', navUnlockDesc:'طرح‌هایی که قفل سرویس‌های پخش را باز می‌کنند.', navRoutesDesc:'مسیرهای ویژه (CN2، 9929، BGP و غیره).',
+    budgetPlans:'طرح‌های مقرون‌به‌صرفه', premiumPlans:'طرح‌های لوکس', hotProducts:'محصولات داغ', myAlerts:'هشدارهای من',
+    homeEmpty:'هنوز محصولی برای نمایش نیست. بخش‌های صفحه اصلی فقط محصولات ارائه‌دهندگان واقعی افزوده‌شده توسط مدیر را نشان می‌دهند؛ محصولات ارائه‌دهندگان پیش‌فرض در فهرست کامل و دسته‌ها دیده می‌شوند.',
+    domestic:'داخلی', overseas:'خارجی', regionUnset:'تنظیم نشده', regionLabel:'منطقه', defaultProvider:'ارائه‌دهنده پیش‌فرض',
+    tgContact:'تماس تلگرام', contactUs:'تماس با ما', cooperation:'همکاری', copyrightNotice:'اعلامیه حق نشر',
+    footerContact:'تماس در پاصفحه', footerEmail:'ایمیل تماس', footerTelegram:'تلگرام تماس', contactNotPublic:'صاحب سایت هنوز اطلاعات تماس را منتشر نکرده است',
+    navTagsAdmin:'مدیریت برچسب‌های ناوبری', navTagName:'نام برچسب', navTagMatch:'قوانین تطابق', matchKeywords:'کلیدواژه‌ها', matchTags:'برچسب‌ها',
+    moveUp:'بالا', moveDown:'پایین', navTagTitle:'عنوان صفحه', navTagDesc:'توضیح صفحه', addNavTag:'افزودن برچسب',
+    matchMode:'تطابق بر اساس', matchByKeyword:'کلیدواژه', matchByTag:'برچسب', matchPrice:'بازه قیمت', minPrice:'حداقل قیمت', maxPrice:'حداکثر قیمت',
+    quickLinks:'پیوندهای سریع', about:'درباره', footerDesc:'Server Directory معاملات VPS و موجودی لحظه‌ای ارائه‌دهندگان سراسر جهان را گرد می‌آورد تا سریع سرور مناسب و ارزان را پیدا کنید.',
+    contactBody:'ارائه‌دهندگانی که می‌خواهند محصول ثبت کنند یا اطلاعات را اصلاح کنند، می‌توانند با صاحب سایت تماس بگیرند؛ بازدیدکنندگان نیز می‌توانند مشکلات را از طریق زیر گزارش دهند.',
+    coopBody:'ما از همکاری با ارائه‌دهندگان VPS استقبال می‌کنیم: ثبت محصول، معرفی تخفیف‌ها و اتصال پایش موجودی. برای همکاری نام ارائه‌دهنده، وب‌سایت و نوع همکاری را به صاحب سایت اطلاع دهید.',
+    copyrightBody:'نام‌ها، لوگوها و اطلاعات محصولات متعلق به صاحبان آن‌هاست. محتوای این سایت صرفاً برای مرجع است؛ قیمت و موجودی نهایی در وب‌سایت ارائه‌دهنده معتبر است. برای گزارش تخلف با صاحب سایت تماس بگیرید.' },
 };
 
 function resolveLang() {
@@ -254,8 +344,60 @@ const state = {
   currency: localStorage.getItem('sim_currency') || 'USD',
   view: localStorage.getItem('sim_view') || 'card',
   compare: new Set(JSON.parse(localStorage.getItem('sim_compare') || '[]')),
-  home: null, list: null, listQuery: null,
+  home: null, list: null, listQuery: null, navTags: null,
 };
+
+const ICONS = {
+  cpu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>',
+  ram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 11v2M10 11v2M14 11v2M18 11v2"/></svg>',
+  storage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>',
+  traffic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4M7 4L3 8M7 4l4 4M17 8v12M17 20l4-4M17 20l-4-4"/></svg>',
+  ip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9s-1.4 6.4-3.9 9c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></svg>',
+  virt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5M3 17l9 5 9-5"/></svg>',
+  tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4L11 3H4v7l9.6 10.4a2 2 0 0 0 2.8 0l4.2-4.2a2 2 0 0 0 0-2.8z"/><circle cx="7.5" cy="7.5" r="1" fill="currentColor"/></svg>',
+  gauge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15l4-6"/><path d="M4 14a8 8 0 1 1 16 0"/><path d="M2 19h20"/></svg>',
+  tg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.6L18.8 19a1.5 1.5 0 0 1-2.3 1L12 16.7l-2.2 2.1a1 1 0 0 1-.7.3h-.1a1 1 0 0 1-.8-1.3l.7-2.6L3.6 12a1.1 1.1 0 0 1 .9-1.9l16.3-6.3c.9-.4 1.7.4 1.1 1.8zM8.6 13.3l8.5-5.4c.2-.1.3.2.1.3l-6.9 6.3-.3 2.9-1.4-4.1z"/></svg>',
+};
+function tgUrl(v) {
+  if (!v) return null;
+  const s = String(v).trim();
+  if (!s) return null;
+  if (/^https?:\/\//i.test(s)) return s;
+  return 'https://t.me/' + s.replace(/^@/, '');
+}
+function tgButtonHtml(p, small) {
+  const url = tgUrl(p.provider_telegram);
+  if (!url) return '';
+  return `<a class="btn tg${small ? ' small' : ''}" href="${esc(url)}" target="_blank" rel="noopener"><span class="spec-ic">${ICONS.tg}</span>Telegram</a>`;
+}
+function regionBadge(region) {
+  if (region === 'domestic') return `<span class="badge region">${esc(t('domestic'))}</span>`;
+  if (region === 'overseas') return `<span class="badge region">${esc(t('overseas'))}</span>`;
+  return '';
+}
+async function loadNavTags() {
+  if (state.navTags) return state.navTags;
+  try {
+    const d = await api('/api/nav-tags');
+    state.navTags = d.items || [];
+  } catch { state.navTags = []; }
+  return state.navTags;
+}
+function tagLabel(tag) {
+  if (tag.labelKey) return t(tag.labelKey);
+  return tag.label || tag.id;
+}
+function tagHref(tag) {
+  switch (tag.kind) {
+    case 'home': return '#/';
+    case 'topic': return '#/topic/' + encodeURIComponent(tag.id);
+    case 'providers': return '#/providers';
+    case 'ranking': return '#/ranking';
+    case 'subscriptions': return '#/account';
+    case 'admin': return '#/admin';
+    default: return '#/';
+  }
+}
 const FX_SYMBOLS = { USD: '$', CNY: '¥', EUR: '€' };
 function fxRate(cur) {
   if (!state.config || !state.config.fx) return 1;
@@ -343,11 +485,18 @@ function renderAuthLinks() {
       <a class="btn small primary" href="#/register">${esc(t('register'))}</a>`;
   }
 }
-function renderNav(active) {
+async function renderNav() {
   const nav = document.getElementById('mainNav');
-  const items = [['#/', 'home'], ['#/products', 'products'], ['#/providers', 'providers'], ['#/ranking', 'ranking']];
-  nav.innerHTML = items.map(([href, key]) =>
-    `<a href="${href}" class="${active === key ? 'active' : ''}">${esc(t(key))}</a>`).join('');
+  const tags = await loadNavTags();
+  if (!tags.length) return;
+  const h = location.hash.replace(/^#\/?/, '');
+  const isActive = (tag) => {
+    const href = tagHref(tag).replace(/^#\/?/, '');
+    if (tag.kind === 'home') return h === '';
+    return h === href || h.startsWith(href + '/') || h.startsWith(href + '?');
+  };
+  nav.innerHTML = tags.map(tag =>
+    `<a href="${tagHref(tag)}" class="${isActive(tag) ? 'active' : ''}">${esc(tagLabel(tag))}</a>`).join('');
 }
 function renderLangSel() {
   const sel = document.getElementById('langSel');
@@ -372,7 +521,31 @@ function renderCurrencySel() {
   };
 }
 function renderFooter() {
-  document.getElementById('footerText').textContent = t('footer');
+  const el = document.getElementById('footerInner');
+  if (!el) return;
+  el.innerHTML = `<div class="footer-brand">
+      <a class="logo" href="#/">Server Directory</a>
+      <p>${esc(t('footerDesc'))}</p>
+    </div>
+    <div>
+      <h3>${esc(t('quickLinks'))}</h3>
+      <ul>
+        <li><a href="#/topic/budget">${esc(t('budgetPlans'))}</a></li>
+        <li><a href="#/topic/premium">${esc(t('premiumPlans'))}</a></li>
+        <li><a href="#/providers">${esc(t('providers'))}</a></li>
+        <li><a href="#/ranking">${esc(t('ranking'))}</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>${esc(t('about'))}</h3>
+      <ul>
+        <li><a href="#/contact">${esc(t('contactUs'))}</a></li>
+        <li><a href="#/cooperation">${esc(t('cooperation'))}</a></li>
+        <li><a href="#/copyright">${esc(t('copyrightNotice'))}</a></li>
+      </ul>
+    </div>`;
+  const bottom = document.getElementById('footerBottom');
+  if (bottom) bottom.textContent = `© ${new Date().getFullYear()} Server Directory`;
 }
 
 // ---------------- router ----------------
@@ -394,12 +567,16 @@ async function route(rerender) {
   const view = document.getElementById('view');
   const page = seg[0] || '';
   try {
-    if (page === '') { renderNav('home'); await renderHome(view); }
-    else if (page === 'products') { renderNav('products'); await renderProducts(view, query); }
+    if (page === '') { await renderHome(view); }
+    else if (page === 'products') { await renderProducts(view, query); }
+    else if (page === 'topic' && seg[1]) { await renderTopic(view, seg[1], query); }
+    else if (page === 'contact') { await renderInfoPage(view, 'contact'); }
+    else if (page === 'cooperation') { await renderInfoPage(view, 'cooperation'); }
+    else if (page === 'copyright') { await renderInfoPage(view, 'copyright'); }
     else if (page === 'product' && seg[1]) { await renderProductDetail(view, Number(seg[1])); }
-    else if (page === 'providers') { renderNav('providers'); await renderProviders(view); }
+    else if (page === 'providers') { await renderProviders(view); }
     else if (page === 'provider' && seg[1]) { await renderProviderDetail(view, seg[1]); }
-    else if (page === 'ranking') { renderNav('ranking'); await renderRanking(view); }
+    else if (page === 'ranking') { await renderRanking(view); }
     else if (page === 'compare') { await renderComparePage(view); }
     else if (page === 'login') { await renderAuthPage(view, 'login'); }
     else if (page === 'register') { await renderAuthPage(view, 'register'); }
@@ -482,22 +659,26 @@ function subscribeButtonHtml(p, small) {
 }
 function specRowsHtml(p) {
   const rows = [
-    [t('cpuLbl'), p.cpu ? `${p.cpu} vCPU` : '—'],
-    [t('ramLbl'), fmtRam(p.ram_mb)],
-    [t('storageLbl'), fmtGB(p.storage_gb) + (p.disk_type ? ` ${esc(p.disk_type)}` : '')],
-    [t('trafficLbl'), p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)],
-    [t('ipv4Lbl'), p.ipv4 != null ? String(p.ipv4) : '—'],
-    [t('ipv6Lbl'), p.ipv6 != null ? String(p.ipv6) : '—'],
-    [t('virtLbl'), p.virtualization ? esc(p.virtualization) : '—'],
-    [t('cpuModelLbl'), p.cpu_model ? esc(p.cpu_model) : '—'],
-    [t('portLbl'), p.port_speed ? esc(p.port_speed) : '—'],
+    ['cpu', t('cpuLbl'), p.cpu ? `${p.cpu} vCPU` : '—'],
+    ['ram', t('ramLbl'), fmtRam(p.ram_mb)],
+    ['storage', t('storageLbl'), fmtGB(p.storage_gb) + (p.disk_type ? ` ${esc(p.disk_type)}` : '')],
+    ['traffic', t('trafficLbl'), p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)],
+    ['ip', t('ipv4Lbl'), p.ipv4 != null ? String(p.ipv4) : '—'],
+    ['ip', t('ipv6Lbl'), p.ipv6 != null ? String(p.ipv6) : '—'],
+    ['virt', t('virtLbl'), p.virtualization ? esc(p.virtualization) : '—'],
+    ['tag', t('cpuModelLbl'), p.cpu_model ? esc(p.cpu_model) : '—'],
+    ['gauge', t('portLbl'), p.port_speed ? esc(p.port_speed) : '—'],
   ];
-  return rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+  return rows.map(([ic, k, v]) => `<div><span class="spec-ic">${ICONS[ic] || ''}${k}</span><b>${v}</b></div>`).join('');
 }
-function cardHtml(p) {
+function cardHtml(p, rank) {
   const inCompare = state.compare.has(p.id);
+  const dotCls = p.stock === 'in' ? 'in' : p.stock === 'out' ? 'out' : 'unknown';
+  const dotLabel = p.stock === 'in' ? t('inStock') : p.stock === 'out' ? t('outOfStock') : t('unknownStock');
   return `<article class="card" tabindex="0">
+    <span class="stock-dot ${dotCls}" title="${esc(dotLabel)}" aria-label="${esc(dotLabel)}"></span>
     <div class="card-row1">
+      ${rank != null ? `<span class="rank-chip">#${rank}</span>` : ''}
       ${providerLogoHtml(p)}
       <span class="provider-name">${esc(p.provider_name)}</span>
       ${p.provider_premium ? `<span class="badge premium">★ ${esc(t('premium'))}</span>` : ''}
@@ -512,7 +693,7 @@ function cardHtml(p) {
       ${p.price_year != null ? `<span class="y">${fmtPrice(p.price_year, t('perYear'))}</span>` : ''}
       ${p.original_price != null ? `<span class="orig">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</span>` : ''}
     </div>
-    <div class="card-actions">${buyButtonHtml(p)}${subscribeButtonHtml(p)}</div>
+    <div class="card-actions">${buyButtonHtml(p)}${subscribeButtonHtml(p)}${tgButtonHtml(p, true)}</div>
     <label class="compare-check"><input type="checkbox" data-compare="${p.id}" ${inCompare ? 'checked' : ''}> ${esc(t('compareAdd'))}</label>
     <div class="popover" aria-hidden="true">
       <h4>${esc(t('details'))} — ${esc(p.name)}</h4>
@@ -533,7 +714,7 @@ function tableHtml(items) {
     <td>${esc((p.locations || []).join(', '))}</td>
     <td><b>${fmtPrice(monthlyOf(p), t('perMonth'))}</b></td>
     <td>${stockBadge(p)}</td>
-    <td style="white-space:nowrap">${buyButtonHtml(p, true)} ${subscribeButtonHtml(p, true)}</td>
+    <td style="white-space:nowrap">${buyButtonHtml(p, true)} ${subscribeButtonHtml(p, true)} ${tgButtonHtml(p, true)}</td>
     <td><input type="checkbox" data-compare="${p.id}" ${state.compare.has(p.id) ? 'checked' : ''}></td>
   </tr>`).join('');
   return `<div class="table-scroll"><table class="list"><thead><tr>
@@ -603,29 +784,57 @@ function renderCompareTray() {
 
 // ---------------- home ----------------
 async function renderHome(view) {
-  const [stats, featured, recent] = await Promise.all([
-    api('/api/stats'),
-    api('/api/products?sort=hot&limit=6&featured=1').catch(() => api('/api/products?sort=hot&limit=6')),
-    api('/api/products?sort=newest&limit=6'),
-  ]);
-  const feat = featured.items.filter(p => p.featured).slice(0, 6);
-  const featList = feat.length ? feat : featured.items.slice(0, 6);
+  const d = await api('/api/home');
+  const stats = d.stats || { inStock: 0, providers: 0, totalProducts: 0 };
+  const section = (icon, titleKey, items, href, ranked) => {
+    const cards = items.length
+      ? `<div class="grid">${items.map((p, i) => cardHtml(p, ranked ? i + 1 : null)).join('')}</div>`
+      : `<div class="notice">${esc(t('homeEmpty'))}</div>`;
+    return `<div class="section section-head"><h2>${icon} ${esc(t(titleKey))}</h2><a href="${href}">${esc(t('viewAll'))} →</a></div>${cards}`;
+  };
   view.innerHTML = `
     <section class="hero">
       <h1>${esc(t('heroTitle'))}</h1>
       <p>${esc(t('heroSub'))}</p>
-      <div class="stats">
-        <div class="stat"><b>${stats.inStock}</b><span>${esc(t('inStock'))}</span></div>
-        <div class="stat"><b>${stats.providers}</b><span>${esc(t('totalProviders'))}</span></div>
-        <div class="stat"><b>${stats.totalProducts}</b><span>${esc(t('totalProducts'))}</span></div>
-      </div>
     </section>
-    <div class="section"><h2>⭐ ${esc(t('featured'))}</h2></div>
-    <div class="grid">${featList.map(cardHtml).join('')}</div>
-    <div class="section"><h2>🆕 ${esc(t('recent'))}</h2></div>
-    <div class="grid">${recent.items.map(cardHtml).join('')}</div>
-    <p style="margin-top:18px"><a class="btn primary" href="#/products">${esc(t('viewAll'))} →</a></p>`;
+    <div class="stats">
+      <div class="stat"><b>${stats.inStock}</b><span>${esc(t('inStock'))}</span></div>
+      <div class="stat"><b>${stats.providers}</b><span>${esc(t('totalProviders'))}</span></div>
+      <div class="stat"><b>${stats.totalProducts}</b><span>${esc(t('totalProducts'))}</span></div>
+    </div>
+    ${section('🔥', 'hotProducts', d.hot || [], '#/products?sort=hot', true)}
+    ${section('⭐', 'featured', d.featured || [], '#/products?featured=1')}
+    ${section('🆕', 'recent', d.recent || [], '#/products?sort=newest')}`;
   bindProductButtons(view);
+}
+
+async function renderTopic(view, id, query) {
+  const tags = await loadNavTags();
+  const tag = tags.find(x => x.id === id && x.kind === 'topic');
+  if (!tag) {
+    view.innerHTML = `<h2>${esc(t('notFound'))}</h2><p><a href="#/">${esc(t('backHome'))}</a></p>`;
+    return;
+  }
+  query.set('topic', id);
+  await renderProducts(view, query);
+}
+
+async function renderInfoPage(view, page) {
+  const titles = { contact: 'contactUs', cooperation: 'cooperation', copyright: 'copyrightNotice' };
+  const bodies = { contact: 'contactBody', cooperation: 'coopBody', copyright: 'copyrightBody' };
+  let extra = '';
+  if (page === 'contact') {
+    try {
+      const c = await api('/api/footer-contact');
+      const hasEmail = !!c.email, hasTg = !!c.telegram;
+      if (hasEmail || hasTg) {
+        extra = `<div class="panel" style="margin-top:16px">${hasEmail ? `<p><b>${esc(t('footerEmail'))}:</b> <a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>` : ''}${hasTg ? `<p><b>Telegram:</b> <a href="${esc(tgUrl(c.telegram))}" target="_blank" rel="noopener">${esc(c.telegram)}</a></p>` : ''}</div>`;
+      } else {
+        extra = `<div class="notice" style="margin-top:16px">${esc(t('contactNotPublic'))}</div>`;
+      }
+    } catch { extra = ''; }
+  }
+  view.innerHTML = `<h1>${esc(t(titles[page]))}</h1><div class="detail"><p>${esc(t(bodies[page]))}</p>${extra}</div>`;
 }
 
 // ---------------- products list ----------------
@@ -633,7 +842,7 @@ const DEFAULT_FILTERS = () => ({
   q: '', locations: [], tags: [], minPrice: '', maxPrice: '',
   cpu: '', ram: '', storage: '', traffic: '', ipv4: '', ipv6: false,
   virt: '', cpuModel: '', disk: '', port: '', inStockOnly: false,
-  sort: 'price_asc', page: 1,
+  sort: 'price_asc', page: 1, topic: '', featured: false,
 });
 let currentFilters = DEFAULT_FILTERS();
 
@@ -655,6 +864,8 @@ function filtersToQuery(f) {
   if (f.disk) p.set('disk', f.disk);
   if (f.port) p.set('port', f.port);
   if (f.inStockOnly) p.set('inStockOnly', '1');
+  if (f.topic) p.set('topic', f.topic);
+  if (f.featured) p.set('featured', '1');
   p.set('sort', f.sort);
   p.set('page', f.page);
   return p;
@@ -677,6 +888,8 @@ function filtersFromQuery(query) {
   f.disk = query.get('disk') || '';
   f.port = query.get('port') || '';
   f.inStockOnly = query.get('inStockOnly') === '1';
+  f.topic = query.get('topic') || '';
+  f.featured = query.get('featured') === '1';
   f.sort = query.get('sort') || 'price_asc';
   f.page = Number(query.get('page') || 1);
   return f;
@@ -708,7 +921,10 @@ async function renderProducts(view, query) {
 
   const ramOpts = (meta.ramOptions || []).map(mb => ({ v: mb, label: fmtRam(mb) }));
   const cpuOpts = (meta.cpuOptions || []).map(c => ({ v: c, label: `${c} vCPU` }));
-  view.innerHTML = `<h1>${esc(t('products'))}</h1>
+  const tag = f.topic ? (await loadNavTags()).find(x => x.id === f.topic && x.kind === 'topic') : null;
+  const pageTitle = tag ? (tag.titleKey ? t(tag.titleKey) : (tag.title || tagLabel(tag))) : t('products');
+  const pageDesc = tag ? (tag.descKey ? t(tag.descKey) : (tag.desc || '')) : '';
+  view.innerHTML = `<h1>${esc(pageTitle)}</h1>${pageDesc ? `<p class="muted">${esc(pageDesc)}</p>` : ''}
   <div class="layout">
     <aside class="filters">
       <h3>${esc(t('filters'))}</h3>
@@ -827,7 +1043,7 @@ async function renderProductDetail(view, id) {
       <div><span>${esc(t('views'))}</span><b>${p.views || 0}</b></div>
       <div><span>${esc(t('updatedAt'))}</span><b>${esc((p.updated_at || '').replace('T', ' ').slice(0, 19))}</b></div>
     </div>
-    <div class="card-actions" style="max-width:420px">${buyButtonHtml(p)}${subscribeButtonHtml(p)}</div>
+    <div class="card-actions" style="max-width:420px">${buyButtonHtml(p)}${subscribeButtonHtml(p)}${tgButtonHtml(p)}</div>
     <p class="muted" style="margin-top:12px">${esc(p.provider_description || '')}</p>
   </div>
   <div class="section"><h2>${esc(t('providerProducts'))}</h2></div>
@@ -837,15 +1053,20 @@ async function renderProductDetail(view, id) {
 
 // ---------------- providers ----------------
 async function renderProviders(view) {
-  const d = await api('/api/providers');
-  if (!d.items.length) { view.innerHTML = `<p>${esc(t('noProviders'))}</p>`; return; }
+  const region = new URLSearchParams(location.hash.split('?')[1] || '').get('region') || '';
+  const d = await api('/api/providers' + (region ? '?region=' + encodeURIComponent(region) : ''));
   view.innerHTML = `<h1>${esc(t('providers'))}</h1>
-  <div class="provider-grid">${d.items.map(pr => {
+  <div class="toolbar"><label>${esc(t('regionLabel'))} <select id="regionSel">
+    <option value="">${esc(t('all'))}</option>
+    <option value="domestic" ${region === 'domestic' ? 'selected' : ''}>${esc(t('domestic'))}</option>
+    <option value="overseas" ${region === 'overseas' ? 'selected' : ''}>${esc(t('overseas'))}</option>
+  </select></label></div>
+  ${!d.items.length ? `<p>${esc(t('noProviders'))}</p>` : `<div class="provider-grid">${d.items.map(pr => {
     const stars = pr.rating ? '★'.repeat(Math.round(pr.rating)) + '☆'.repeat(Math.max(0, 5 - Math.round(pr.rating))) : '';
     return `<div class="provider-card">
       <div class="head">
         ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="">` : `<span class="provider-logo-fallback">${esc((pr.name || '?')[0])}</span>`}
-        <div><b>${esc(pr.name)}</b> ${pr.premium ? `<span class="badge premium">★ ${esc(t('premium'))}</span>` : ''}<br>
+        <div><b>${esc(pr.name)}</b> ${pr.premium ? `<span class="badge premium">★ ${esc(t('premium'))}</span>` : ''} ${regionBadge(pr.region)}<br>
         <span class="stars">${stars}</span> <span class="muted">${pr.rating ? pr.rating.toFixed(1) : ''}</span></div>
       </div>
       <p class="muted">${esc(pr.description || '')}</p>
@@ -853,7 +1074,11 @@ async function renderProviders(view) {
       <p class="muted">${pr.company ? esc(pr.company) + ' · ' : ''}${pr.founded ? esc(t('foundedYear')) + ' ' + pr.founded : ''}</p>
       <a class="btn small primary" href="#/provider/${esc(pr.slug)}">${esc(t('details'))} →</a>
     </div>`;
-  }).join('')}</div>`;
+  }).join('')}</div>`}`;
+  document.getElementById('regionSel').onchange = (e) => {
+    const v = e.target.value;
+    location.hash = '#/providers' + (v ? '?region=' + v : '');
+  };
 }
 async function renderProviderDetail(view, slug) {
   const pr = await api('/api/providers/' + encodeURIComponent(slug));
@@ -862,7 +1087,8 @@ async function renderProviderDetail(view, slug) {
     <div class="head">
       ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="">` : ''}
       <div><h1 style="margin:0">${esc(pr.name)}</h1>
-      <div class="muted">${pr.company ? esc(pr.company) + ' · ' : ''}${pr.founded ? esc(t('foundedYear')) + ' ' + pr.founded : ''} · ${pr.product_count} 📦 · ${pr.in_stock_count} ✅</div></div>
+      <div class="muted">${pr.company ? esc(pr.company) + ' · ' : ''}${pr.founded ? esc(t('foundedYear')) + ' ' + pr.founded : ''} · ${pr.product_count} 📦 · ${pr.in_stock_count} ✅</div>
+      <div style="margin-top:6px">${regionBadge(pr.region)} ${tgUrl(pr.telegram) ? `<a class="btn small tg" href="${esc(tgUrl(pr.telegram))}" target="_blank" rel="noopener"><span class="spec-ic">${ICONS.tg}</span>Telegram</a>` : ''}</div></div>
       ${pr.website ? `<a class="btn" style="margin-inline-start:auto" href="${esc(pr.website)}" target="_blank" rel="noopener">${esc(t('website'))} ↗</a>` : ''}
     </div>
     <p style="margin-top:12px">${esc(pr.description || '')}</p>
@@ -1108,7 +1334,7 @@ async function renderAccount(view) {
 
 // ---------------- admin ----------------
 function adminTabs(view, tab) {
-  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['products', 'adminProducts'], ['settings', 'adminSettings'], ['jobs', 'adminJobs']];
+  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['products', 'adminProducts'], ['navtags', 'navTagsAdmin'], ['settings', 'adminSettings'], ['jobs', 'adminJobs']];
   return `<div class="admin-tabs">${tabs.map(([k, label]) =>
     `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</div>`;
 }
@@ -1130,6 +1356,7 @@ async function renderAdmin(view, tab) {
     if (tab === 'scrape') await renderAdminScrape(body);
     else if (tab === 'providers') await renderAdminProviders(body);
     else if (tab === 'products') await renderAdminProducts(body);
+    else if (tab === 'navtags') await renderAdminNavTags(body);
     else if (tab === 'settings') await renderAdminSettings(body);
     else if (tab === 'jobs') await renderAdminJobs(body);
   } catch (e) {
@@ -1191,13 +1418,101 @@ async function renderAdminScrape(body) {
   };
 }
 
+async function renderAdminNavTags(body) {
+  const d = await api('/api/admin/nav-tags');
+  let tags = d.items || [];
+  const rowHtml = (tag, i) => {
+    const isTopic = tag.kind === 'topic';
+    const m = tag.match || {};
+    const mode = (m.tags && m.tags.length) ? 'tag' : 'keyword';
+    const values = mode === 'tag' ? (m.tags || []).join(', ') : (m.keywords || []).join(', ');
+    return `<div class="panel" data-row="${i}" style="margin-bottom:12px">
+      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+        <div style="flex:1;min-width:140px"><label>${esc(t('navTagName'))}</label><input data-f="label" value="${esc(tag.label || '')}"></div>
+        <div style="min-width:110px"><label>ID</label><input value="${esc(tag.id)}" disabled></div>
+        <div style="min-width:110px"><label>${esc(t('navTagMatch'))}</label><input value="${esc(tag.kind)}" disabled></div>
+        <div style="display:flex;gap:4px">
+          <button class="btn small" data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑ ${esc(t('moveUp'))}</button>
+          <button class="btn small" data-down="${i}" ${i === tags.length - 1 ? 'disabled' : ''}>↓ ${esc(t('moveDown'))}</button>
+          <button class="btn small danger" data-del="${i}">${esc(t('delete'))}</button>
+        </div>
+      </div>
+      ${isTopic ? `<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <div style="flex:1;min-width:140px"><label>${esc(t('navTagTitle'))}</label><input data-f="title" value="${esc(tag.title || '')}"></div>
+        <div style="flex:2;min-width:180px"><label>${esc(t('navTagDesc'))}</label><input data-f="desc" value="${esc(tag.desc || '')}"></div>
+      </div>
+      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <div style="min-width:130px"><label>${esc(t('matchMode'))}</label><select data-f="matchMode">
+          <option value="keyword" ${mode === 'keyword' ? 'selected' : ''}>${esc(t('matchByKeyword'))}</option>
+          <option value="tag" ${mode === 'tag' ? 'selected' : ''}>${esc(t('matchByTag'))}</option>
+        </select></div>
+        <div style="flex:2;min-width:180px"><label>${esc(t('matchKeywords'))} / ${esc(t('matchTags'))}</label><input data-f="matchValues" value="${esc(values)}" placeholder="CN2, 9929"></div>
+        <div style="min-width:100px"><label>${esc(t('minPrice'))}</label><input type="number" step="0.01" data-f="minPrice" value="${m.minPrice != null ? m.minPrice : ''}"></div>
+        <div style="min-width:100px"><label>${esc(t('maxPrice'))}</label><input type="number" step="0.01" data-f="maxPrice" value="${m.maxPrice != null ? m.maxPrice : ''}"></div>
+      </div>` : ''}
+    </div>`;
+  };
+  const render = () => {
+    body.innerHTML = `<div class="panel">
+      <h3>${esc(t('navTagsAdmin'))}</h3>
+      <div id="navTagRows">${tags.map(rowHtml).join('')}</div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+        <button class="btn" id="addNavTagBtn">${esc(t('addNavTag'))}</button>
+        <button class="btn primary" id="saveNavTagsBtn">${esc(t('save'))}</button>
+        <span id="navTagMsg"></span>
+      </div>
+    </div>`;
+    const readRows = () => {
+      body.querySelectorAll('[data-row]').forEach((rowEl) => {
+        const i = Number(rowEl.dataset.row);
+        const tag = tags[i];
+        const get = (f) => rowEl.querySelector(`[data-f="${f}"]`);
+        if (get('label')) tag.label = get('label').value;
+        if (tag.kind === 'topic') {
+          if (get('title')) tag.title = get('title').value;
+          if (get('desc')) tag.desc = get('desc').value;
+          const m = tag.match || (tag.match = {});
+          const mode = get('matchMode') ? get('matchMode').value : 'keyword';
+          const vals = (get('matchValues') ? get('matchValues').value : '').split(',').map(s => s.trim()).filter(Boolean);
+          m.keywords = mode === 'keyword' ? vals : [];
+          m.tags = mode === 'tag' ? vals : [];
+          m.minPrice = get('minPrice') && get('minPrice').value !== '' ? Number(get('minPrice').value) : null;
+          m.maxPrice = get('maxPrice') && get('maxPrice').value !== '' ? Number(get('maxPrice').value) : null;
+          delete tag.labelKey; delete tag.titleKey; delete tag.descKey;
+        }
+      });
+    };
+    body.querySelectorAll('[data-up]').forEach(b => { b.onclick = () => { readRows(); const i = Number(b.dataset.up); [tags[i - 1], tags[i]] = [tags[i], tags[i - 1]]; render(); }; });
+    body.querySelectorAll('[data-down]').forEach(b => { b.onclick = () => { readRows(); const i = Number(b.dataset.down); [tags[i], tags[i + 1]] = [tags[i + 1], tags[i]]; render(); }; });
+    body.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => { readRows(); tags.splice(Number(b.dataset.del), 1); render(); }; });
+    document.getElementById('addNavTagBtn').onclick = () => {
+      readRows();
+      tags.push({ id: 'tag-' + Date.now(), label: '', kind: 'topic', title: '', desc: '', match: { keywords: [], tags: [], virtualizations: [], cpuModels: [], diskTypes: [], minPrice: null, maxPrice: null } });
+      render();
+    };
+    document.getElementById('saveNavTagsBtn').onclick = async () => {
+      readRows();
+      try {
+        await api('/api/admin/nav-tags', { method: 'PUT', body: JSON.stringify({ items: tags }) });
+        state.navTags = null;
+        await loadNavTags();
+        renderNav();
+        document.getElementById('navTagMsg').innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
+      } catch (err) {
+        document.getElementById('navTagMsg').innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
+      }
+    };
+  };
+  render();
+}
+
 async function renderAdminProviders(body) {
   const d = await api('/api/admin/providers');
   body.innerHTML = `<div class="panel">
     <h3>${esc(t('adminProviders'))}</h3>
     <div class="table-scroll"><table class="admin"><thead><tr>
       <th>${esc(t('name'))}</th><th>${esc(t('website'))}</th><th>${esc(t('company'))}</th><th>${esc(t('founded'))}</th>
-      <th>${esc(t('rating'))}</th><th>${esc(t('premium'))}</th><th>${esc(t('actions'))}</th>
+      <th>${esc(t('rating'))}</th><th>${esc(t('premium'))}</th><th>${esc(t('tgContact'))}</th><th>${esc(t('regionLabel'))}</th><th>${esc(t('defaultProvider'))}</th><th>${esc(t('actions'))}</th>
     </tr></thead><tbody>
     ${d.items.map(pr => `<tr data-id="${pr.id}">
       <td><input value="${esc(pr.name)}" data-f="name"></td>
@@ -1206,6 +1521,13 @@ async function renderAdminProviders(body) {
       <td><input type="number" value="${pr.founded || ''}" data-f="founded" style="width:70px"></td>
       <td><input type="number" step="0.1" min="0" max="5" value="${pr.rating || 0}" data-f="rating" style="width:60px"></td>
       <td><input type="checkbox" data-f="premium" ${pr.premium ? 'checked' : ''}></td>
+      <td><input value="${esc(pr.telegram || '')}" data-f="telegram" style="width:120px" placeholder="@username"></td>
+      <td><select data-f="region">
+        <option value="" ${!pr.region ? 'selected' : ''}>${esc(t('regionUnset'))}</option>
+        <option value="domestic" ${pr.region === 'domestic' ? 'selected' : ''}>${esc(t('domestic'))}</option>
+        <option value="overseas" ${pr.region === 'overseas' ? 'selected' : ''}>${esc(t('overseas'))}</option>
+      </select></td>
+      <td><input type="checkbox" data-f="is_default" ${pr.is_default ? 'checked' : ''}></td>
       <td style="white-space:nowrap">
         <button class="btn small primary" data-save="${pr.id}">${esc(t('save'))}</button>
         <button class="btn small danger" data-del="${pr.id}">${esc(t('delete'))}</button>
@@ -1227,6 +1549,7 @@ async function renderAdminProviders(body) {
       await api('/api/admin/providers/' + b.dataset.save, { method: 'PUT', body: JSON.stringify({
         name: get('name'), website: get('website'), company: get('company'),
         founded: get('founded') ? Number(get('founded')) : null, rating: Number(get('rating') || 0), premium: get('premium'),
+        telegram: get('telegram') || null, region: get('region') || null, is_default: get('is_default'),
       }) });
       document.getElementById('provMsg').innerHTML = `<div class="success">${esc(t('saved'))}</div>`;
     };
@@ -1351,6 +1674,9 @@ async function renderAdminSettings(body) {
     <h3 style="margin-top:18px">${esc(t('turnstile'))}</h3>
     <label>${esc(t('turnstileSiteKey'))}</label><input name="turnstile_site_key" value="${val('turnstile_site_key')}">
     <label>${esc(t('turnstileSecretKey'))}</label><input name="turnstile_secret_key" type="password" value="${secretVal('turnstile_secret_key')}">
+    <h3 style="margin-top:18px">${esc(t('footerContact'))}</h3>
+    <label>${esc(t('footerEmail'))}</label><input name="footer_email" type="email" value="${val('footer_email')}">
+    <label>${esc(t('footerTelegram'))}</label><input name="footer_telegram" value="${val('footer_telegram')}" placeholder="@username">
     <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
     <span id="setMsg"></span>
   </form></div>`;

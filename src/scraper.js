@@ -5,7 +5,7 @@
 // shown to the admin for review/edit before they are saved.
 const cheerio = require('cheerio');
 
-const UA = 'Mozilla/5.0 (compatible; ServerInventoryMonitoringBot/1.0)';
+const UA = 'Mozilla/5.0 (compatible; ServerDirectoryBot/1.0)';
 
 const KNOWN_CITIES = ['Los Angeles', 'New York', 'San Jose', 'Seattle', 'Chicago', 'Dallas',
   'Miami', 'Portland', 'Salt Lake', 'Tampa', 'Detroit', 'Ashburn', 'Atlanta', 'Buffalo',
