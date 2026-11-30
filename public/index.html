@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Server Directory — VPS Deals &amp; Stock Monitor</title>
+<meta name="description" content="VPS deals directory with provider scraping, real-time stock monitoring and restock alerts.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="site">
+  <div class="header-inner">
+    <a class="logo" href="#/">Server <span>Inventory</span> Monitoring</a>
+    <nav class="main" id="mainNav"></nav>
+    <div class="search-wrap">
+      <input id="searchInput" type="search" autocomplete="off" placeholder="Search products, providers, locations…">
+      <div class="suggest" id="suggestBox" style="display:none"></div>
+    </div>
+    <div class="header-controls">
+      <select id="currencySel" title="Currency">
+        <option value="USD">USD $</option>
+        <option value="CNY">CNY ¥</option>
+        <option value="EUR">EUR €</option>
+      </select>
+      <select id="langSel" title="Language"></select>
+      <span id="authLinks"></span>
+    </div>
+  </div>
+</header>
+<main id="view"></main>
+<div id="compareTray"></div>
+<footer class="site">
+  <div id="footerText"></div>
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1382 @@
+// Server Directory — SPA frontend (vanilla JS, no build step).
+'use strict';
+
+// ---------------- i18n ----------------
+const LANGS = [
+  { code: 'zh', label: '中文' }, { code: 'en', label: 'English' },
+  { code: 'ja', label: '日本語' }, { code: 'ko', label: '한국어' },
+  { code: 'ru', label: 'Русский' }, { code: 'fa', label: 'فارسی' },
+];
+const I18N = {
+  zh: { home:'首页', products:'产品', providers:'商家', ranking:'排行', admin:'管理', account:'账号', login:'登录', register:'注册', logout:'退出',
+    heroTitle:'便宜 VPS 优惠与实时库存监控', heroSub:'实时监控各家 VPS 商家的库存，帮你第一时间抢到好价。',
+    inStock:'在售产品', totalProviders:'商家总数', totalProducts:'产品总数',
+    featured:'精选产品', recent:'最新产品', viewAll:'查看全部',
+    filters:'筛选', location:'机房位置', price:'价格（月付）', cpu:'CPU', ram:'内存', storage:'硬盘', traffic:'流量', tags:'标签',
+    virt:'虚拟化架构', cpuModel:'CPU 型号', disk:'硬盘类型', port:'端口速度', inStockOnly:'仅看有货', clearAll:'清空筛选', results:'个结果',
+    sortBy:'排序', priceAsc:'价格从低到高', priceDesc:'价格从高到低', hot:'热度', newest:'最新上架', region:'按地区',
+    cardView:'卡片', listView:'列表', searchPh:'搜索产品、商家、机房…', noResults:'没有找到符合条件的产品', noResultsHint:'试试换个关键词或清空筛选。',
+    buy:'购买', outOfStock:'无货', unknownStock:'库存未知', subscribe:'订阅', subscribed:'已订阅', subscribeLogin:'登录后订阅补货提醒',
+    details:'详情', compare:'对比', compareAdd:'加入对比', compareRemove:'移除', clearCompare:'清空', compareTitle:'产品对比', compareEmpty:'还没有选择商品，勾选 2–4 个商品进行对比。',
+    perMonth:'/月', perYear:'/年', original:'原价', locations:'机房', testIp:'测试 IP', views:'浏览', clicks:'点击', sourcePage:'来源页',
+    email:'邮箱', password:'密码', name:'昵称', telegram:'Telegram 用户名', loginTitle:'登录', registerTitle:'注册账号',
+    googleLogin:'使用 Google 账号登录', turnstileNotConfigured:'管理员尚未配置人机验证，暂时无法注册', turnstileFailed:'人机验证未通过',
+    invalidCredentials:'邮箱或密码不正确', passwordTooShort:'密码至少 8 位', emailTaken:'该邮箱已被注册', invalidEmail:'邮箱格式不正确',
+    needsContact:'请先在账号页填写 Telegram 用户名或确认邮箱', accountSaved:'已保存', mySubscriptions:'我的订阅', notifications:'通知记录',
+    noSubscriptions:'还没有订阅任何商品', contactHint:'订阅后，补货通知会发到这里的联系方式。',
+    scrape:'抓取商家', scrapeUrl:'商家网站地址', scrapeStart:'开始抓取', scrapePreview:'抓取预览', applyScrape:'确认入库', productsFound:'个商品',
+    noProductsFound:'没有识别到商品，请检查网址或手动添加。', settings:'设置', stockInterval:'库存复查间隔（分钟，最小 1 分钟）', tgToken:'Telegram Bot Token',
+    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
+    confirmDelete:'确定删除吗？', stockCheckNow:'立即检查库存', scrapeJobs:'抓取记录', website:'网站', logo:'Logo', description:'简介', company:'公司',
+    founded:'成立年份', rating:'评分', premium:'推荐', verified:'已验证', stock:'库存', actions:'操作', back:'返回', loading:'加载中…',
+    prev:'上一页', next:'下一页', page:'第', of:'页，共', loginRequired:'请先登录', adminRequired:'需要管理员权限', goLogin:'去登录',
+    productDetail:'产品详情', providerProducts:'该商家产品', inStockCount:'在售', foundedYear:'成立于', companyLbl:'公司', ratingLbl:'评分',
+    ramLbl:'内存', storageLbl:'硬盘', trafficLbl:'流量', unlimited:'不限量', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', portLbl:'端口', diskLbl:'硬盘类型',
+    virtLbl:'虚拟化', cpuModelLbl:'CPU 型号', cpuLbl:'CPU', priceLbl:'价格', updatedAt:'库存检查时间', buyNow:'立即购买',
+    home_desc:'便宜 VPS 优惠与实时库存监控', footer:'数据来自各商家官网与公开列表，价格以商家页面为准。',
+    registerFirst:'还没有账号？', loginFirst:'已有账号？', logoutOk:'已退出', welcome:'你好', myAccount:'我的账号', saveAccount:'保存账号',
+    adminProviders:'商家管理', adminProducts:'产品管理', adminSettings:'系统设置', adminScrape:'抓取商家', adminJobs:'抓取记录',
+    smtpHost:'SMTP 服务器', smtpPort:'端口', smtpSecure:'SSL', smtpUser:'用户名', smtpPass:'密码', smtpFrom:'发件人',
+    googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
+    applied:'已入库', skippedDup:'跳过重复', newProvider:'新商家', addProvider:'添加商家', addProduct:'添加产品',
+    total:'总计', hotScore:'热度', pendingConfig:'未配置', pendingLink:'需先给机器人发消息', sent:'已发送', failed:'发送失败',
+    selectLang:'语言', followSystem:'跟随系统', currency:'货币', searchSuggest:'建议', all:'全部', min:'最小', max:'最大',
+    status:'状态', createdAt:'创建时间', url:'地址', result:'结果', noJobs:'暂无记录', editProduct:'编辑产品', editProvider:'编辑商家',
+    buyUrl:'购买链接', sourceUrl:'来源链接', featuredLbl:'精选', hotLbl:'热度值', slug:'标识', required:'必填', optional:'可选',
+    scrapeNote:'抓取是启发式识别，不同商家版式差异大，结果请核对后再入库。', recheckNote:'间隔小于 1 分钟时自动按 1 分钟执行。',
+    tgHint:'订阅者需先给机器人发一次消息，通知才能送达。', smtpHint:'留空则不发邮件通知。',
+    noProviders:'暂无商家', noRanking:'暂无排行数据', backHome:'回首页', notFound:'页面不存在' },
+  en: { home:'Home', products:'Products', providers:'Providers', ranking:'Ranking', admin:'Admin', account:'Account', login:'Log in', register:'Sign up', logout:'Log out',
+    heroTitle:'Cheap VPS Deals & Real-Time Stock Monitor', heroSub:'Real-time monitoring of VPS providers inventory — never miss a restock.',
+    inStock:'Products In Stock', totalProviders:'Total Providers', totalProducts:'Total Products',
+    featured:'Featured', recent:'Recent Products', viewAll:'View all',
+    filters:'Filters', location:'Location', price:'Price (monthly)', cpu:'CPU', ram:'RAM', storage:'Storage', traffic:'Traffic', tags:'Tags',
+    virt:'Virtualization', cpuModel:'CPU Model', disk:'Disk Type', port:'Port Speed', inStockOnly:'In-stock only', clearAll:'Clear all', results:'results',
+    sortBy:'Sort', priceAsc:'Price: low to high', priceDesc:'Price: high to low', hot:'Popularity', newest:'Newest', region:'By region',
+    cardView:'Cards', listView:'List', searchPh:'Search products, providers, locations…', noResults:'No products match your filters', noResultsHint:'Try another keyword or clear the filters.',
+    buy:'Buy', outOfStock:'Out of Stock', unknownStock:'Stock unknown', subscribe:'Subscribe', subscribed:'Subscribed', subscribeLogin:'Log in to subscribe for restock alerts',
+    details:'Details', compare:'Compare', compareAdd:'Add to compare', compareRemove:'Remove', clearCompare:'Clear', compareTitle:'Product Comparison', compareEmpty:'No products selected yet. Pick 2–4 products to compare.',
+    perMonth:'/mo', perYear:'/yr', original:'Original', locations:'Locations', testIp:'Test IP', views:'views', clicks:'clicks', sourcePage:'Source page',
+    email:'Email', password:'Password', name:'Name', telegram:'Telegram username', loginTitle:'Log in', registerTitle:'Create account',
+    googleLogin:'Continue with Google', turnstileNotConfigured:'The admin has not configured human verification, registration is unavailable for now', turnstileFailed:'Human verification failed',
+    invalidCredentials:'Wrong email or password', passwordTooShort:'Password must be at least 8 characters', emailTaken:'This email is already registered', invalidEmail:'Invalid email format',
+    needsContact:'Please add your Telegram username or confirm your email on the Account page first', accountSaved:'Saved', mySubscriptions:'My Subscriptions', notifications:'Notification Log',
+    noSubscriptions:'No subscriptions yet', contactHint:'Restock alerts will be sent to the contact info here.',
+    scrape:'Scrape Provider', scrapeUrl:'Provider website URL', scrapeStart:'Start scraping', scrapePreview:'Scrape preview', applyScrape:'Save to catalog', productsFound:'products',
+    noProductsFound:'No products recognized. Check the URL or add products manually.', settings:'Settings', stockInterval:'Stock recheck interval (minutes, min 1)', tgToken:'Telegram Bot Token',
+    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
+    confirmDelete:'Are you sure you want to delete it?', stockCheckNow:'Check stock now', scrapeJobs:'Scrape Jobs', website:'Website', logo:'Logo', description:'Description', company:'Company',
+    founded:'Founded', rating:'Rating', premium:'Premium', verified:'Verified', stock:'Stock', actions:'Actions', back:'Back', loading:'Loading…',
+    prev:'Previous', next:'Next', page:'Page', of:'of', loginRequired:'Please log in first', adminRequired:'Admin access required', goLogin:'Go to login',
+    productDetail:'Product Details', providerProducts:'Products from this provider', inStockCount:'In stock', foundedYear:'Founded', companyLbl:'Company', ratingLbl:'Rating',
+    ramLbl:'RAM', storageLbl:'Storage', trafficLbl:'Traffic', unlimited:'Unlimited', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', portLbl:'Port', diskLbl:'Disk type',
+    virtLbl:'Virtualization', cpuModelLbl:'CPU model', cpuLbl:'CPU', priceLbl:'Price', updatedAt:'Last stock check', buyNow:'Buy now',
+    home_desc:'Cheap VPS deals and real-time stock monitoring', footer:'Data comes from provider websites and public listings; the provider page is authoritative for prices.',
+    registerFirst:'No account yet?', loginFirst:'Already have an account?', logoutOk:'Logged out', welcome:'Hello', myAccount:'My Account', saveAccount:'Save account',
+    adminProviders:'Providers', adminProducts:'Products', adminSettings:'Settings', adminScrape:'Scrape Provider', adminJobs:'Scrape Jobs',
+    smtpHost:'SMTP Host', smtpPort:'Port', smtpSecure:'SSL', smtpUser:'Username', smtpPass:'Password', smtpFrom:'From address',
+    googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
+    applied:'Saved', skippedDup:'duplicates skipped', newProvider:'New provider', addProvider:'Add provider', addProduct:'Add product',
+    total:'Total', hotScore:'Hot score', pendingConfig:'Not configured', pendingLink:'Message the bot first', sent:'Sent', failed:'Failed',
+    selectLang:'Language', followSystem:'Follow system', currency:'Currency', searchSuggest:'Suggestions', all:'All', min:'Min', max:'Max',
+    status:'Status', createdAt:'Created', url:'URL', result:'Result', noJobs:'No records yet', editProduct:'Edit product', editProvider:'Edit provider',
+    buyUrl:'Buy URL', sourceUrl:'Source URL', featuredLbl:'Featured', hotLbl:'Hot score', slug:'Slug', required:'Required', optional:'Optional',
+    scrapeNote:'Scraping is heuristic — provider layouts differ, so review the results before saving.', recheckNote:'Values under 1 minute are clamped to 1 minute.',
+    tgHint:'Subscribers must message the bot once before notifications can be delivered.', smtpHint:'Leave empty to disable email notifications.',
+    noProviders:'No providers yet', noRanking:'No ranking data yet', backHome:'Back to home', notFound:'Page not found' },
+  ja: { home:'ホーム', products:'商品', providers:'プロバイダ', ranking:'ランキング', admin:'管理', account:'アカウント', login:'ログイン', register:'登録', logout:'ログアウト',
+    heroTitle:'格安 VPS セールと在庫リアルタイム監視', heroSub:'各社 VPS の在庫をリアルタイムで監視し、再入荷を逃しません。',
+    inStock:'在庫あり商品', totalProviders:'プロバイダ数', totalProducts:'商品総数',
+    featured:'注目商品', recent:'新着商品', viewAll:'すべて見る',
+    filters:'絞り込み', location:'ロケーション', price:'価格（月額）', cpu:'CPU', ram:'メモリ', storage:'ストレージ', traffic:'トラフィック', tags:'タグ',
+    virt:'仮想化', cpuModel:'CPU モデル', disk:'ディスク種別', port:'ポート速度', inStockOnly:'在庫ありのみ', clearAll:'クリア', results:'件',
+    sortBy:'並び替え', priceAsc:'価格：安い順', priceDesc:'価格：高い順', hot:'人気順', newest:'新着順', region:'地域順',
+    cardView:'カード', listView:'リスト', searchPh:'商品・プロバイダ・地域を検索…', noResults:'条件に合う商品がありません', noResultsHint:'キーワードを変えるか、絞り込みをクリアしてください。',
+    buy:'購入', outOfStock:'在庫なし', unknownStock:'在庫不明', subscribe:'通知登録', subscribed:'登録済み', subscribeLogin:'ログインして再入荷通知を受け取る',
+    details:'詳細', compare:'比較', compareAdd:'比較に追加', compareRemove:'削除', clearCompare:'クリア', compareTitle:'商品比較', compareEmpty:'まだ選択されていません。2〜4件選んで比較してください。',
+    perMonth:'/月', perYear:'/年', original:'元の価格', locations:'ロケーション', testIp:'テスト IP', views:'閲覧', clicks:'クリック', sourcePage:'ソースページ',
+    email:'メール', password:'パスワード', name:'名前', telegram:'Telegram ユーザー名', loginTitle:'ログイン', registerTitle:'アカウント作成',
+    googleLogin:'Google でログイン', turnstileNotConfigured:'管理者が人間認証を設定していないため、登録は現在できません', turnstileFailed:'人間認証に失敗しました',
+    invalidCredentials:'メールまたはパスワードが正しくありません', passwordTooShort:'パスワードは 8 文字以上', emailTaken:'このメールは既に登録されています', invalidEmail:'メールの形式が正しくありません',
+    needsContact:'先にアカウント画面で Telegram ユーザー名またはメールを確認してください', accountSaved:'保存しました', mySubscriptions:'購読中の商品', notifications:'通知履歴',
+    noSubscriptions:'購読中の商品はありません', contactHint:'再入荷通知はこちらの連絡先に届きます。',
+    scrape:'プロバイダ取得', scrapeUrl:'プロバイダのサイト URL', scrapeStart:'取得開始', scrapePreview:'取得プレビュー', applyScrape:'カタログに保存', productsFound:'件の商品',
+    noProductsFound:'商品を認識できませんでした。URL を確認するか手動で追加してください。', settings:'設定', stockInterval:'在庫再確認間隔（分、最小 1 分）', tgToken:'Telegram Bot Token',
+    smtp:'SMTP 設定', google:'Google ワンクリックログイン', turnstile:'Cloudflare Turnstile', save:'保存', saved:'保存しました', edit:'編集', delete:'削除', add:'追加',
+    confirmDelete:'本当に削除しますか？', stockCheckNow:'今すぐ在庫確認', scrapeJobs:'取得履歴', website:'サイト', logo:'ロゴ', description:'説明', company:'会社',
+    founded:'設立年', rating:'評価', premium:'プレミアム', verified:'認証済み', stock:'在庫', actions:'操作', back:'戻る', loading:'読み込み中…',
+    prev:'前へ', next:'次へ', page:'ページ', of:'/', loginRequired:'まずログインしてください', adminRequired:'管理者権限が必要です', goLogin:'ログインへ',
+    productDetail:'商品詳細', providerProducts:'このプロバイダの商品', inStockCount:'在庫あり', foundedYear:'設立', companyLbl:'会社', ratingLbl:'評価',
+    ramLbl:'メモリ', storageLbl:'ストレージ', trafficLbl:'トラフィック', unlimited:'無制限', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', portLbl:'ポート', diskLbl:'ディスク種別',
+    virtLbl:'仮想化', cpuModelLbl:'CPU モデル', cpuLbl:'CPU', priceLbl:'価格', updatedAt:'最終在庫確認', buyNow:'今すぐ購入',
+    home_desc:'格安 VPS セールと在庫リアルタイム監視', footer:'データは各社サイトと公開リストから取得。価格はプロバイダのページが正式です。',
+    registerFirst:'アカウントがありませんか？', loginFirst:'アカウントをお持ちですか？', logoutOk:'ログアウトしました', welcome:'こんにちは', myAccount:'マイアカウント', saveAccount:'保存',
+    adminProviders:'プロバイダ管理', adminProducts:'商品管理', adminSettings:'システム設定', adminScrape:'プロバイダ取得', adminJobs:'取得履歴',
+    smtpHost:'SMTP ホスト', smtpPort:'ポート', smtpSecure:'SSL', smtpUser:'ユーザー名', smtpPass:'パスワード', smtpFrom:'送信元',
+    googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
+    applied:'保存しました', skippedDup:'件の重複をスキップ', newProvider:'新規プロバイダ', addProvider:'プロバイダ追加', addProduct:'商品追加',
+    total:'合計', hotScore:'人気スコア', pendingConfig:'未設定', pendingLink:'先にボットへメッセージを送信', sent:'送信済み', failed:'送信失敗',
+    selectLang:'言語', followSystem:'システムに従う', currency:'通貨', searchSuggest:'候補', all:'すべて', min:'最小', max:'最大',
+    status:'状態', createdAt:'作成日時', url:'URL', result:'結果', noJobs:'履歴はまだありません', editProduct:'商品を編集', editProvider:'プロバイダを編集',
+    buyUrl:'購入 URL', sourceUrl:'ソース URL', featuredLbl:'注目', hotLbl:'人気スコア', slug:'スラッグ', required:'必須', optional:'任意',
+    scrapeNote:'取得はヒューリスティックです。プロバイダによりレイアウトが異なるため、保存前に確認してください。', recheckNote:'1 分未満の値は 1 分に切り上げられます。',
+    tgHint:'通知を受け取るには、購読者が先にボットへメッセージを送る必要があります。', smtpHint:'空欄の場合はメール通知を無効にします。',
+    noProviders:'プロバイダはまだありません', noRanking:'ランキングデータはまだありません', backHome:'ホームへ戻る', notFound:'ページが見つかりません' },
+  ko: { home:'홈', products:'상품', providers:'업체', ranking:'랭킹', admin:'관리', account:'계정', login:'로그인', register:'회원가입', logout:'로그아웃',
+    heroTitle:'저렴한 VPS 특가와 실시간 재고 모니터링', heroSub:'각 VPS 업체의 재고를 실시간으로 모니터링하여 재입고를 놓치지 않습니다.',
+    inStock:'재고 있는 상품', totalProviders:'업체 수', totalProducts:'전체 상품',
+    featured:'추천 상품', recent:'최신 상품', viewAll:'전체 보기',
+    filters:'필터', location:'지역', price:'가격(월)', cpu:'CPU', ram:'메모리', storage:'스토리지', traffic:'트래픽', tags:'태그',
+    virt:'가상화', cpuModel:'CPU 모델', disk:'디스크 종류', port:'포트 속도', inStockOnly:'재고만 보기', clearAll:'초기화', results:'개 결과',
+    sortBy:'정렬', priceAsc:'가격 낮은 순', priceDesc:'가격 높은 순', hot:'인기순', newest:'최신순', region:'지역순',
+    cardView:'카드', listView:'목록', searchPh:'상품, 업체, 지역 검색…', noResults:'조건에 맞는 상품이 없습니다', noResultsHint:'키워드를 바꾸거나 필터를 초기화해 보세요.',
+    buy:'구매', outOfStock:'품절', unknownStock:'재고 알 수 없음', subscribe:'알림 구독', subscribed:'구독 중', subscribeLogin:'로그인하고 재입고 알림을 받으세요',
+    details:'상세', compare:'비교', compareAdd:'비교에 추가', compareRemove:'제거', clearCompare:'지우기', compareTitle:'상품 비교', compareEmpty:'선택된 상품이 없습니다. 2~4개를 선택해 비교하세요.',
+    perMonth:'/월', perYear:'/년', original:'원가', locations:'지역', testIp:'테스트 IP', views:'조회', clicks:'클릭', sourcePage:'원본 페이지',
+    email:'이메일', password:'비밀번호', name:'이름', telegram:'Telegram 사용자 이름', loginTitle:'로그인', registerTitle:'계정 만들기',
+    googleLogin:'Google로 로그인', turnstileNotConfigured:'관리자가 본인 인증을 설정하지 않아 현재 가입할 수 없습니다', turnstileFailed:'본인 인증에 실패했습니다',
+    invalidCredentials:'이메일 또는 비밀번호가 올바르지 않습니다', passwordTooShort:'비밀번호는 8자 이상이어야 합니다', emailTaken:'이미 등록된 이메일입니다', invalidEmail:'이메일 형식이 올바르지 않습니다',
+    needsContact:'먼저 계정 페이지에서 Telegram 사용자 이름 또는 이메일을 확인해 주세요', accountSaved:'저장했습니다', mySubscriptions:'내 구독', notifications:'알림 기록',
+    noSubscriptions:'구독 중인 상품이 없습니다', contactHint:'재입고 알림은 이곳의 연락처로 발송됩니다.',
+    scrape:'업체 가져오기', scrapeUrl:'업체 웹사이트 주소', scrapeStart:'가져오기 시작', scrapePreview:'가져오기 미리보기', applyScrape:'카탈로그에 저장', productsFound:'개 상품',
+    noProductsFound:'상품을 인식하지 못했습니다. URL을 확인하거나 수동으로 추가하세요.', settings:'설정', stockInterval:'재고 재확인 간격(분, 최소 1분)', tgToken:'Telegram Bot Token',
+    smtp:'SMTP 설정', google:'Google 원클릭 로그인', turnstile:'Cloudflare Turnstile', save:'저장', saved:'저장했습니다', edit:'편집', delete:'삭제', add:'추가',
+    confirmDelete:'정말 삭제하시겠습니까?', stockCheckNow:'지금 재고 확인', scrapeJobs:'가져오기 기록', website:'웹사이트', logo:'로고', description:'설명', company:'회사',
+    founded:'설립 연도', rating:'평점', premium:'프리미엄', verified:'인증됨', stock:'재고', actions:'작업', back:'뒤로', loading:'로딩 중…',
+    prev:'이전', next:'다음', page:'페이지', of:'/', loginRequired:'먼저 로그인해 주세요', adminRequired:'관리자 권한이 필요합니다', goLogin:'로그인으로 이동',
+    productDetail:'상품 상세', providerProducts:'이 업체의 상품', inStockCount:'재고 있음', foundedYear:'설립', companyLbl:'회사', ratingLbl:'평점',
+    ramLbl:'메모리', storageLbl:'스토리지', trafficLbl:'트래픽', unlimited:'무제한', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', portLbl:'포트', diskLbl:'디스크 종류',
+    virtLbl:'가상화', cpuModelLbl:'CPU 모델', cpuLbl:'CPU', priceLbl:'가격', updatedAt:'마지막 재고 확인', buyNow:'지금 구매',
+    home_desc:'저렴한 VPS 특가와 실시간 재고 모니터링', footer:'데이터는 업체 웹사이트와 공개 목록에서 가져옵니다. 가격은 업체 페이지가 기준입니다.',
+    registerFirst:'계정이 없으신가요?', loginFirst:'이미 계정이 있으신가요?', logoutOk:'로그아웃했습니다', welcome:'안녕하세요', myAccount:'내 계정', saveAccount:'계정 저장',
+    adminProviders:'업체 관리', adminProducts:'상품 관리', adminSettings:'시스템 설정', adminScrape:'업체 가져오기', adminJobs:'가져오기 기록',
+    smtpHost:'SMTP 호스트', smtpPort:'포트', smtpSecure:'SSL', smtpUser:'사용자 이름', smtpPass:'비밀번호', smtpFrom:'발신 주소',
+    googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
+    applied:'저장했습니다', skippedDup:'개 중복 건너뜀', newProvider:'새 업체', addProvider:'업체 추가', addProduct:'상품 추가',
+    total:'합계', hotScore:'인기 점수', pendingConfig:'미설정', pendingLink:'먼저 봇에 메시지 보내기', sent:'발송됨', failed:'발송 실패',
+    selectLang:'언어', followSystem:'시스템 따르기', currency:'통화', searchSuggest:'제안', all:'전체', min:'최소', max:'최대',
+    status:'상태', createdAt:'생성일', url:'URL', result:'결과', noJobs:'기록이 아직 없습니다', editProduct:'상품 편집', editProvider:'업체 편집',
+    buyUrl:'구매 URL', sourceUrl:'원본 URL', featuredLbl:'추천', hotLbl:'인기 점수', slug:'슬러그', required:'필수', optional:'선택',
+    scrapeNote:'가져오기는 휴리스틱 방식입니다. 업체마다 레이아웃이 다르므로 저장 전에 확인하세요.', recheckNote:'1분 미만의 값은 1분으로 조정됩니다.',
+    tgHint:'알림을 받으려면 구독자가 먼저 봇에 메시지를 보내야 합니다.', smtpHint:'비워 두면 이메일 알림이 비활성화됩니다.',
+    noProviders:'업체가 아직 없습니다', noRanking:'랭킹 데이터가 아직 없습니다', backHome:'홈으로 돌아가기', notFound:'페이지를 찾을 수 없습니다' },
+  ru: { home:'Главная', products:'Товары', providers:'Провайдеры', ranking:'Рейтинг', admin:'Админ', account:'Аккаунт', login:'Войти', register:'Регистрация', logout:'Выйти',
+    heroTitle:'Дешёвые VPS и мониторинг наличия в реальном времени', heroSub:'Отслеживаем наличие VPS у провайдеров в реальном времени — не пропустите пополнение.',
+    inStock:'Товаров в наличии', totalProviders:'Всего провайдеров', totalProducts:'Всего товаров',
+    featured:'Рекомендуемые', recent:'Новые товары', viewAll:'Смотреть все',
+    filters:'Фильтры', location:'Локация', price:'Цена (в месяц)', cpu:'CPU', ram:'ОЗУ', storage:'Диск', traffic:'Трафик', tags:'Теги',
+    virt:'Виртуализация', cpuModel:'Модель CPU', disk:'Тип диска', port:'Скорость порта', inStockOnly:'Только в наличии', clearAll:'Сбросить', results:'результатов',
+    sortBy:'Сортировка', priceAsc:'Цена: по возрастанию', priceDesc:'Цена: по убыванию', hot:'По популярности', newest:'Сначала новые', region:'По региону',
+    cardView:'Карточки', listView:'Список', searchPh:'Поиск товаров, провайдеров, локаций…', noResults:'По вашим фильтрам ничего не найдено', noResultsHint:'Попробуйте другой запрос или сбросьте фильтры.',
+    buy:'Купить', outOfStock:'Нет в наличии', unknownStock:'Наличие неизвестно', subscribe:'Подписаться', subscribed:'Подписка оформлена', subscribeLogin:'Войдите, чтобы подписаться на уведомления о пополнении',
+    details:'Подробнее', compare:'Сравнить', compareAdd:'В сравнение', compareRemove:'Убрать', clearCompare:'Очистить', compareTitle:'Сравнение товаров', compareEmpty:'Ничего не выбрано. Отметьте 2–4 товара для сравнения.',
+    perMonth:'/мес', perYear:'/год', original:'Исходная цена', locations:'Локации', testIp:'Тестовый IP', views:'просмотров', clicks:'кликов', sourcePage:'Страница источника',
+    email:'Email', password:'Пароль', name:'Имя', telegram:'Имя в Telegram', loginTitle:'Вход', registerTitle:'Создать аккаунт',
+    googleLogin:'Войти через Google', turnstileNotConfigured:'Администратор не настроил проверку, регистрация временно недоступна', turnstileFailed:'Проверка не пройдена',
+    invalidCredentials:'Неверный email или пароль', passwordTooShort:'Пароль — минимум 8 символов', emailTaken:'Этот email уже зарегистрирован', invalidEmail:'Неверный формат email',
+    needsContact:'Сначала укажите имя в Telegram или подтвердите email на странице аккаунта', accountSaved:'Сохранено', mySubscriptions:'Мои подписки', notifications:'Журнал уведомлений',
+    noSubscriptions:'Подписок пока нет', contactHint:'Уведомления о пополнении будут приходить на указанные здесь контакты.',
+    scrape:'Собрать провайдера', scrapeUrl:'Адрес сайта провайдера', scrapeStart:'Начать сбор', scrapePreview:'Предпросмотр', applyScrape:'Сохранить в каталог', productsFound:'товаров',
+    noProductsFound:'Товары не распознаны. Проверьте URL или добавьте товары вручную.', settings:'Настройки', stockInterval:'Интервал проверки наличия (мин, мин. 1)', tgToken:'Telegram Bot Token',
+    smtp:'Настройки SMTP', google:'Вход через Google', turnstile:'Cloudflare Turnstile', save:'Сохранить', saved:'Сохранено', edit:'Изменить', delete:'Удалить', add:'Добавить',
+    confirmDelete:'Точно удалить?', stockCheckNow:'Проверить наличие сейчас', scrapeJobs:'Журнал сбора', website:'Сайт', logo:'Логотип', description:'Описание', company:'Компания',
+    founded:'Основан', rating:'Рейтинг', premium:'Премиум', verified:'Проверен', stock:'Наличие', actions:'Действия', back:'Назад', loading:'Загрузка…',
+    prev:'Назад', next:'Вперёд', page:'Страница', of:'из', loginRequired:'Сначала войдите', adminRequired:'Требуются права администратора', goLogin:'К входу',
+    productDetail:'Детали товара', providerProducts:'Товары этого провайдера', inStockCount:'В наличии', foundedYear:'Основан', companyLbl:'Компания', ratingLbl:'Рейтинг',
+    ramLbl:'ОЗУ', storageLbl:'Диск', trafficLbl:'Трафик', unlimited:'Безлимит', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', portLbl:'Порт', diskLbl:'Тип диска',
+    virtLbl:'Виртуализация', cpuModelLbl:'Модель CPU', cpuLbl:'CPU', priceLbl:'Цена', updatedAt:'Последняя проверка', buyNow:'Купить сейчас',
+    home_desc:'Дешёвые VPS и мониторинг наличия в реальном времени', footer:'Данные — с сайтов провайдеров и открытых списков; цены уточняйте на странице провайдера.',
+    registerFirst:'Нет аккаунта?', loginFirst:'Уже есть аккаунт?', logoutOk:'Вы вышли', welcome:'Здравствуйте', myAccount:'Мой аккаунт', saveAccount:'Сохранить аккаунт',
+    adminProviders:'Провайдеры', adminProducts:'Товары', adminSettings:'Настройки', adminScrape:'Собрать провайдера', adminJobs:'Журнал сбора',
+    smtpHost:'SMTP-сервер', smtpPort:'Порт', smtpSecure:'SSL', smtpUser:'Имя пользователя', smtpPass:'Пароль', smtpFrom:'Отправитель',
+    googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
+    applied:'Сохранено', skippedDup:'дубликатов пропущено', newProvider:'Новый провайдер', addProvider:'Добавить провайдера', addProduct:'Добавить товар',
+    total:'Всего', hotScore:'Популярность', pendingConfig:'Не настроено', pendingLink:'Сначала напишите боту', sent:'Отправлено', failed:'Ошибка отправки',
+    selectLang:'Язык', followSystem:'Как в системе', currency:'Валюта', searchSuggest:'Подсказки', all:'Все', min:'Мин.', max:'Макс.',
+    status:'Статус', createdAt:'Создано', url:'URL', result:'Результат', noJobs:'Записей пока нет', editProduct:'Изменить товар', editProvider:'Изменить провайдера',
+    buyUrl:'Ссылка покупки', sourceUrl:'Ссылка источника', featuredLbl:'Рекомендуемый', hotLbl:'Популярность', slug:'Slug', required:'Обязательно', optional:'Необязательно',
+    scrapeNote:'Сбор эвристический — макеты у провайдеров разные, проверьте результат перед сохранением.', recheckNote:'Значения меньше 1 минуты округляются до 1 минуты.',
+    tgHint:'Чтобы получать уведомления, подписчик должен сначала написать боту.', smtpHint:'Оставьте пустым, чтобы отключить email-уведомления.',
+    noProviders:'Провайдеров пока нет', noRanking:'Данных рейтинга пока нет', backHome:'На главную', notFound:'Страница не найдена' },
+  fa: { home:'خانه', products:'محصولات', providers:'ارائه‌دهندگان', ranking:'رتبه‌بندی', admin:'مدیریت', account:'حساب', login:'ورود', register:'ثبت‌نام', logout:'خروج',
+    heroTitle:'معاملات ارزان VPS و پایش لحظه‌ای موجودی', heroSub:'موجودی VPS ارائه‌دهندگان را در لحظه پایش کنید و شارژ مجدد را از دست ندهید.',
+    inStock:'محصولات موجود', totalProviders:'تعداد ارائه‌دهندگان', totalProducts:'تعداد محصولات',
+    featured:'منتخب', recent:'جدیدترین محصولات', viewAll:'مشاهده همه',
+    filters:'فیلترها', location:'موقعیت', price:'قیمت (ماهانه)', cpu:'CPU', ram:'حافظه', storage:'فضا', traffic:'ترافیک', tags:'برچسب‌ها',
+    virt:'مجازی‌سازی', cpuModel:'مدل CPU', disk:'نوع دیسک', port:'سرعت پورت', inStockOnly:'فقط موجودها', clearAll:'پاک کردن همه', results:'نتیجه',
+    sortBy:'مرتب‌سازی', priceAsc:'قیمت: کم به زیاد', priceDesc:'قیمت: زیاد به کم', hot:'محبوبیت', newest:'جدیدترین', region:'بر اساس منطقه',
+    cardView:'کارتی', listView:'فهرستی', searchPh:'جستجوی محصول، ارائه‌دهنده، مکان…', noResults:'محصولی مطابق فیلترها یافت نشد', noResultsHint:'کلیدواژه دیگری را امتحان کنید یا فیلترها را پاک کنید.',
+    buy:'خرید', outOfStock:'ناموجود', unknownStock:'موجودی نامشخص', subscribe:'اشتراک', subscribed:'مشترک شدید', subscribeLogin:'برای دریافت هشدار شارژ مجدد وارد شوید',
+    details:'جزئیات', compare:'مقایسه', compareAdd:'افزودن به مقایسه', compareRemove:'حذف', clearCompare:'پاک کردن', compareTitle:'مقایسه محصولات', compareEmpty:'هنوز چیزی انتخاب نشده است. ۲ تا ۴ محصول را برای مقایسه انتخاب کنید.',
+    perMonth:'/ماه', perYear:'/سال', original:'قیمت اصلی', locations:'مکان‌ها', testIp:'IP تست', views:'بازدید', clicks:'کلیک', sourcePage:'صفحه منبع',
+    email:'ایمیل', password:'گذرواژه', name:'نام', telegram:'نام کاربری تلگرام', loginTitle:'ورود', registerTitle:'ایجاد حساب',
+    googleLogin:'ادامه با Google', turnstileNotConfigured:'مدیر هنوز احراز هویت انسانی را پیکربندی نکرده است، ثبت‌نام فعلاً در دسترس نیست', turnstileFailed:'احراز هویت انسانی ناموفق بود',
+    invalidCredentials:'ایمیل یا گذرواژه نادرست است', passwordTooShort:'گذرواژه باید حداقل ۸ کاراکتر باشد', emailTaken:'این ایمیل قبلاً ثبت شده است', invalidEmail:'قالب ایمیل نادرست است',
+    needsContact:'لطفاً ابتدا نام کاربری تلگرام یا ایمیل خود را در صفحه حساب وارد کنید', accountSaved:'ذخیره شد', mySubscriptions:'اشتراک‌های من', notifications:'سوابق اعلان',
+    noSubscriptions:'هنوز اشتراکی ندارید', contactHint:'هشدارهای شارژ مجدد به اطلاعات تماس اینجا ارسال می‌شود.',
+    scrape:'دریافت ارائه‌دهنده', scrapeUrl:'آدرس وب‌سایت ارائه‌دهنده', scrapeStart:'شروع دریافت', scrapePreview:'پیش‌نمایش دریافت', applyScrape:'ذخیره در کاتالوگ', productsFound:'محصول',
+    noProductsFound:'محصولی شناسایی نشد. آدرس را بررسی کنید یا دستی اضافه کنید.', settings:'تنظیمات', stockInterval:'بازه بررسی موجودی (دقیقه، حداقل ۱)', tgToken:'توکن ربات تلگرام',
+    smtp:'تنظیمات SMTP', google:'ورود با یک کلیک Google', turnstile:'Cloudflare Turnstile', save:'ذخیره', saved:'ذخیره شد', edit:'ویرایش', delete:'حذف', add:'افزودن',
+    confirmDelete:'آیا مطمئن هستید که می‌خواهید حذف کنید؟', stockCheckNow:'بررسی موجودی اکنون', scrapeJobs:'سوابق دریافت', website:'وب‌سایت', logo:'لوگو', description:'توضیحات', company:'شرکت',
+    founded:'سال تأسیس', rating:'امتیاز', premium:'ویژه', verified:'تأییدشده', stock:'موجودی', actions:'اقدامات', back:'بازگشت', loading:'در حال بارگذاری…',
+    prev:'قبلی', next:'بعدی', page:'صفحه', of:'از', loginRequired:'لطفاً ابتدا وارد شوید', adminRequired:'دسترسی مدیر لازم است', goLogin:'رفتن به ورود',
+    productDetail:'جزئیات محصول', providerProducts:'محصولات این ارائه‌دهنده', inStockCount:'موجود', foundedYear:'تأسیس', companyLbl:'شرکت', ratingLbl:'امتیاز',
+    ramLbl:'حافظه', storageLbl:'فضا', trafficLbl:'ترافیک', unlimited:'نامحدود', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', portLbl:'پورت', diskLbl:'نوع دیسک',
+    virtLbl:'مجازی‌سازی', cpuModelLbl:'مدل CPU', cpuLbl:'CPU', priceLbl:'قیمت', updatedAt:'آخرین بررسی موجودی', buyNow:'خرید اکنون',
+    home_desc:'معاملات ارزان VPS و پایش لحظه‌ای موجودی', footer:'داده‌ها از وب‌سایت ارائه‌دهندگان و فهرست‌های عمومی است؛ قیمت نهایی در صفحه ارائه‌دهنده معتبر است.',
+    registerFirst:'حساب ندارید؟', loginFirst:'حساب دارید؟', logoutOk:'خارج شدید', welcome:'سلام', myAccount:'حساب من', saveAccount:'ذخیره حساب',
+    adminProviders:'ارائه‌دهندگان', adminProducts:'محصولات', adminSettings:'تنظیمات', adminScrape:'دریافت ارائه‌دهنده', adminJobs:'سوابق دریافت',
+    smtpHost:'سرور SMTP', smtpPort:'پورت', smtpSecure:'SSL', smtpUser:'نام کاربری', smtpPass:'گذرواژه', smtpFrom:'فرستنده',
+    googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
+    applied:'ذخیره شد', skippedDup:'مورد تکراری رد شد', newProvider:'ارائه‌دهنده جدید', addProvider:'افزودن ارائه‌دهنده', addProduct:'افزودن محصول',
+    total:'مجموع', hotScore:'امتیاز محبوبیت', pendingConfig:'پیکربندی نشده', pendingLink:'ابتدا به ربات پیام دهید', sent:'ارسال شد', failed:'ارسال ناموفق',
+    selectLang:'زبان', followSystem:'پیروی از سیستم', currency:'واحد پول', searchSuggest:'پیشنهادها', all:'همه', min:'حداقل', max:'حداکثر',
+    status:'وضعیت', createdAt:'ایجاد شده', url:'آدرس', result:'نتیجه', noJobs:'هنوز سابقه‌ای نیست', editProduct:'ویرایش محصول', editProvider:'ویرایش ارائه‌دهنده',
+    buyUrl:'پیوند خرید', sourceUrl:'پیوند منبع', featuredLbl:'منتخب', hotLbl:'امتیاز محبوبیت', slug:'شناسه', required:'الزامی', optional:'اختیاری',
+    scrapeNote:'دریافت به روش اکتشافی است — چیدمان ارائه‌دهندگان متفاوت است، پس پیش از ذخیره بررسی کنید.', recheckNote:'مقادیر کمتر از ۱ دقیقه به ۱ دقیقه گرد می‌شوند.',
+    tgHint:'برای دریافت اعلان، مشترک باید ابتدا یک بار به ربات پیام دهد.', smtpHint:'برای غیرفعال کردن اعلان ایمیلی خالی بگذارید.',
+    noProviders:'هنوز ارائه‌دهنده‌ای نیست', noRanking:'هنوز داده رتبه‌بندی نیست', backHome:'بازگشت به خانه', notFound:'صفحه یافت نشد' },
+};
+
+function resolveLang() {
+  const saved = localStorage.getItem('sim_lang') || 'system';
+  if (saved !== 'system' && I18N[saved]) return saved;
+  const nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
+  const map = { zh: 'zh', ja: 'ja', ko: 'ko', ru: 'ru', fa: 'fa' };
+  return map[nav] || 'en';
+}
+let LANG = resolveLang();
+function t(key) { return (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key; }
+
+// ---------------- state ----------------
+const state = {
+  user: null, config: null, filtersMeta: null,
+  currency: localStorage.getItem('sim_currency') || 'USD',
+  view: localStorage.getItem('sim_view') || 'card',
+  compare: new Set(JSON.parse(localStorage.getItem('sim_compare') || '[]')),
+  home: null, list: null, listQuery: null,
+};
+const FX_SYMBOLS = { USD: '$', CNY: '¥', EUR: '€' };
+function fxRate(cur) {
+  if (!state.config || !state.config.fx) return 1;
+  const rates = state.config.fx;
+  return rates[cur] != null ? Number(rates[cur]) : 1;
+}
+function fmtPrice(usd, per) {
+  if (usd == null) return '—';
+  const cur = state.currency;
+  const v = usd * fxRate(cur);
+  const sym = FX_SYMBOLS[cur] || cur + ' ';
+  const s = v >= 100 ? v.toFixed(0) : v.toFixed(2);
+  return `${sym}${s}${per || ''}`;
+}
+function fmtRam(mb) {
+  if (mb == null) return '—';
+  return mb >= 1024 ? `${(mb / 1024).toFixed(mb % 1024 === 0 ? 0 : 1)}GB` : `${mb}MB`;
+}
+function fmtGB(gb) {
+  if (gb == null) return '—';
+  return gb >= 1024 ? `${(gb / 1024).toFixed(gb % 1024 === 0 ? 0 : 1)}TB` : `${gb}GB`;
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function monthlyOf(p) {
+  if (p.price_month != null) return p.price_month;
+  if (p.price_year != null) return p.price_year / 12;
+  return null;
+}
+
+// ---------------- api ----------------
+function token() { return localStorage.getItem('sim_token') || ''; }
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  const tk = token();
+  if (tk) headers.Authorization = 'Bearer ' + tk;
+  const res = await fetch(path, { ...opts, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || 'request_failed');
+    err.code = data.error; err.status = res.status; err.data = data;
+    throw err;
+  }
+  return data;
+}
+async function loadConfig() {
+  if (state.config) return state.config;
+  state.config = await api('/api/config');
+  return state.config;
+}
+async function loadMe() {
+  if (!token()) return null;
+  try {
+    const d = await api('/api/auth/me');
+    state.user = d.user;
+    return d.user;
+  } catch { localStorage.removeItem('sim_token'); return null; }
+}
+function setUser(u, tk) {
+  state.user = u;
+  if (tk) localStorage.setItem('sim_token', tk);
+  renderAuthLinks();
+}
+async function logout() {
+  try { await api('/api/auth/logout', { method: 'POST' }); } catch {}
+  localStorage.removeItem('sim_token');
+  state.user = null;
+  renderAuthLinks();
+  location.hash = '#/';
+  route();
+}
+
+// ---------------- header / nav ----------------
+function renderAuthLinks() {
+  const el = document.getElementById('authLinks');
+  if (!el) return;
+  if (state.user) {
+    el.innerHTML = `<a class="btn small" href="#/account">${esc(state.user.name || state.user.email)}</a>
+      ${state.user.is_admin ? `<a class="btn small" href="#/admin">${esc(t('admin'))}</a>` : ''}
+      <button class="btn small" id="logoutBtn">${esc(t('logout'))}</button>`;
+    document.getElementById('logoutBtn').onclick = logout;
+  } else {
+    el.innerHTML = `<a class="btn small" href="#/login">${esc(t('login'))}</a>
+      <a class="btn small primary" href="#/register">${esc(t('register'))}</a>`;
+  }
+}
+function renderNav(active) {
+  const nav = document.getElementById('mainNav');
+  const items = [['#/', 'home'], ['#/products', 'products'], ['#/providers', 'providers'], ['#/ranking', 'ranking']];
+  nav.innerHTML = items.map(([href, key]) =>
+    `<a href="${href}" class="${active === key ? 'active' : ''}">${esc(t(key))}</a>`).join('');
+}
+function renderLangSel() {
+  const sel = document.getElementById('langSel');
+  const saved = localStorage.getItem('sim_lang') || 'system';
+  sel.innerHTML = `<option value="system">${esc(t('followSystem'))}</option>` +
+    LANGS.map(l => `<option value="${l.code}" ${saved === l.code ? 'selected' : ''}>${l.label}</option>`).join('');
+  sel.onchange = () => {
+    localStorage.setItem('sim_lang', sel.value);
+    LANG = resolveLang();
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = LANG === 'fa' ? 'rtl' : 'ltr';
+    route(true);
+  };
+}
+function renderCurrencySel() {
+  const sel = document.getElementById('currencySel');
+  sel.value = state.currency;
+  sel.onchange = () => {
+    state.currency = sel.value;
+    localStorage.setItem('sim_currency', sel.value);
+    route(true);
+  };
+}
+function renderFooter() {
+  document.getElementById('footerText').textContent = t('footer');
+}
+
+// ---------------- router ----------------
+function parseHash() {
+  const h = location.hash.replace(/^#\/?/, '');
+  const [pathPart, queryPart] = h.split('?');
+  const seg = pathPart.split('/').filter(Boolean);
+  const query = new URLSearchParams(queryPart || '');
+  return { seg, query };
+}
+async function route(rerender) {
+  await loadConfig();
+  if (!state.user && token()) await loadMe();
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = LANG === 'fa' ? 'rtl' : 'ltr';
+  renderNav(); renderLangSel(); renderCurrencySel(); renderAuthLinks(); renderFooter();
+  initSearchBox();
+  const { seg, query } = parseHash();
+  const view = document.getElementById('view');
+  const page = seg[0] || '';
+  try {
+    if (page === '') { renderNav('home'); await renderHome(view); }
+    else if (page === 'products') { renderNav('products'); await renderProducts(view, query); }
+    else if (page === 'product' && seg[1]) { await renderProductDetail(view, Number(seg[1])); }
+    else if (page === 'providers') { renderNav('providers'); await renderProviders(view); }
+    else if (page === 'provider' && seg[1]) { await renderProviderDetail(view, seg[1]); }
+    else if (page === 'ranking') { renderNav('ranking'); await renderRanking(view); }
+    else if (page === 'compare') { await renderComparePage(view); }
+    else if (page === 'login') { await renderAuthPage(view, 'login'); }
+    else if (page === 'register') { await renderAuthPage(view, 'register'); }
+    else if (page === 'account') { await renderAccount(view); }
+    else if (page === 'admin') { await renderAdmin(view, query.get('tab') || 'scrape'); }
+    else { view.innerHTML = `<h2>${esc(t('notFound'))}</h2><p><a href="#/">${esc(t('backHome'))}</a></p>`; }
+  } catch (e) {
+    console.error(e);
+    view.innerHTML = `<div class="error">${esc(e.code || e.message || 'error')}</div>`;
+  }
+  renderCompareTray();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', () => route());
+
+// ---------------- search box ----------------
+let suggestTimer = null;
+function initSearchBox() {
+  const input = document.getElementById('searchInput');
+  const box = document.getElementById('suggestBox');
+  if (!input || input.dataset.bound) return;
+  input.dataset.bound = '1';
+  input.placeholder = t('searchPh');
+  input.addEventListener('input', () => {
+    clearTimeout(suggestTimer);
+    const q = input.value.trim();
+    if (!q) { box.style.display = 'none'; return; }
+    suggestTimer = setTimeout(async () => {
+      try {
+        const d = await api('/api/search/suggest?q=' + encodeURIComponent(q));
+        if (!d.suggestions.length) { box.style.display = 'none'; return; }
+        box.innerHTML = d.suggestions.map(s =>
+          `<button type="button" data-type="${s.type}" data-id="${esc(String(s.id))}"><span class="stype">${esc(s.type)}</span>${esc(s.label)}</button>`).join('');
+        box.style.display = 'block';
+        box.querySelectorAll('button').forEach(b => {
+          b.onclick = () => {
+            box.style.display = 'none';
+            const type = b.dataset.type, id = b.dataset.id;
+            if (type === 'product') location.hash = '#/product/' + id;
+            else if (type === 'provider') location.hash = '#/provider/' + id;
+            else if (type === 'location') location.hash = '#/products?locations=' + encodeURIComponent(id);
+            else if (type === 'tag') location.hash = '#/products?tags=' + encodeURIComponent(id);
+          };
+        });
+      } catch { box.style.display = 'none'; }
+    }, 200);
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      box.style.display = 'none';
+      location.hash = '#/products?q=' + encodeURIComponent(input.value.trim());
+    }
+    if (e.key === 'Escape') box.style.display = 'none';
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-wrap')) box.style.display = 'none';
+  });
+}
+
+// ---------------- shared product rendering ----------------
+function stockBadge(p) {
+  if (p.stock === 'in') return `<span class="badge in">${esc(t('inStock'))}</span>`;
+  if (p.stock === 'out') return `<span class="badge out">${esc(t('outOfStock'))}</span>`;
+  return `<span class="badge unknown">${esc(t('unknownStock'))}</span>`;
+}
+function providerLogoHtml(p, size) {
+  if (p.provider_logo) {
+    return `<img class="provider-logo" src="${esc(p.provider_logo)}" alt="${esc(p.provider_name)}" onerror="this.outerHTML='<span class=\\'provider-logo-fallback\\'>${esc((p.provider_name || '?')[0])}</span>'">`;
+  }
+  return `<span class="provider-logo-fallback">${esc((p.provider_name || '?')[0])}</span>`;
+}
+function buyButtonHtml(p, small) {
+  const cls = small ? 'btn small' : 'btn';
+  if (p.stock === 'out') return `<button class="${cls} out" disabled>${esc(t('outOfStock'))}</button>`;
+  return `<button class="${cls} buy" data-buy="${p.id}">${esc(t('buy'))}</button>`;
+}
+function subscribeButtonHtml(p, small) {
+  const cls = small ? 'btn small sub' : 'btn sub';
+  return `<button class="${cls} ${p.subscribed ? 'active' : ''}" data-sub="${p.id}">${esc(p.subscribed ? t('subscribed') : t('subscribe'))}</button>`;
+}
+function specRowsHtml(p) {
+  const rows = [
+    [t('cpuLbl'), p.cpu ? `${p.cpu} vCPU` : '—'],
+    [t('ramLbl'), fmtRam(p.ram_mb)],
+    [t('storageLbl'), fmtGB(p.storage_gb) + (p.disk_type ? ` ${esc(p.disk_type)}` : '')],
+    [t('trafficLbl'), p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)],
+    [t('ipv4Lbl'), p.ipv4 != null ? String(p.ipv4) : '—'],
+    [t('ipv6Lbl'), p.ipv6 != null ? String(p.ipv6) : '—'],
+    [t('virtLbl'), p.virtualization ? esc(p.virtualization) : '—'],
+    [t('cpuModelLbl'), p.cpu_model ? esc(p.cpu_model) : '—'],
+    [t('portLbl'), p.port_speed ? esc(p.port_speed) : '—'],
+  ];
+  return rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+}
+function cardHtml(p) {
+  const inCompare = state.compare.has(p.id);
+  return `<article class="card" tabindex="0">
+    <div class="card-row1">
+      ${providerLogoHtml(p)}
+      <span class="provider-name">${esc(p.provider_name)}</span>
+      ${p.provider_premium ? `<span class="badge premium">★ ${esc(t('premium'))}</span>` : ''}
+      ${stockBadge(p)}
+    </div>
+    <h3><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
+    <div class="tags">${(p.tags || []).map(tg => `<span class="tag">${esc(tg)}</span>`).join('')}</div>
+    <div class="specs">${specRowsHtml(p)}</div>
+    <div class="locs">${esc(t('locations'))}: ${esc((p.locations || []).join(', ') || '—')}</div>
+    <div class="price">
+      <span class="m">${fmtPrice(monthlyOf(p), t('perMonth'))}</span>
+      ${p.price_year != null ? `<span class="y">${fmtPrice(p.price_year, t('perYear'))}</span>` : ''}
+      ${p.original_price != null ? `<span class="orig">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</span>` : ''}
+    </div>
+    <div class="card-actions">${buyButtonHtml(p)}${subscribeButtonHtml(p)}</div>
+    <label class="compare-check"><input type="checkbox" data-compare="${p.id}" ${inCompare ? 'checked' : ''}> ${esc(t('compareAdd'))}</label>
+    <div class="popover" aria-hidden="true">
+      <h4>${esc(t('details'))} — ${esc(p.name)}</h4>
+      <div class="specs">${specRowsHtml(p)}</div>
+      <div class="locs">${esc(t('locations'))}: ${esc((p.locations || []).join(', ') || '—')}</div>
+      <div class="locs">${esc(t('testIp'))}: ${esc(p.test_ip || '—')} · ${esc(t('views'))}: ${p.views || 0} · ${esc(t('clicks'))}: ${p.hot_score || 0}</div>
+      <div class="locs">${esc(t('updatedAt'))}: ${esc((p.updated_at || '').replace('T', ' ').slice(0, 19))}</div>
+    </div>
+  </article>`;
+}
+function tableHtml(items) {
+  const rows = items.map(p => `<tr>
+    <td><a href="#/product/${p.id}"><b>${esc(p.name)}</b></a><br><span class="muted">${esc(p.provider_name)}</span></td>
+    <td>${p.cpu != null ? p.cpu : '—'}</td>
+    <td>${fmtRam(p.ram_mb)}</td>
+    <td>${fmtGB(p.storage_gb)}</td>
+    <td>${p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)}</td>
+    <td>${esc((p.locations || []).join(', '))}</td>
+    <td><b>${fmtPrice(monthlyOf(p), t('perMonth'))}</b></td>
+    <td>${stockBadge(p)}</td>
+    <td style="white-space:nowrap">${buyButtonHtml(p, true)} ${subscribeButtonHtml(p, true)}</td>
+    <td><input type="checkbox" data-compare="${p.id}" ${state.compare.has(p.id) ? 'checked' : ''}></td>
+  </tr>`).join('');
+  return `<div class="table-scroll"><table class="list"><thead><tr>
+    <th>${esc(t('products'))}</th><th>${esc(t('cpu'))}</th><th>${esc(t('ram'))}</th><th>${esc(t('storage'))}</th>
+    <th>${esc(t('traffic'))}</th><th>${esc(t('location'))}</th><th>${esc(t('price'))}</th><th>${esc(t('stock'))}</th>
+    <th>${esc(t('actions'))}</th><th>${esc(t('compare'))}</th>
+  </tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function bindProductButtons(root) {
+  root.querySelectorAll('[data-buy]').forEach(b => {
+    b.onclick = async (e) => {
+      e.stopPropagation();
+      const id = Number(b.dataset.buy);
+      try {
+        const d = await api('/api/products/' + id + '/click', { method: 'POST' });
+        if (d.url) window.open(d.url, '_blank', 'noopener');
+      } catch { /* ignore */ }
+    };
+  });
+  root.querySelectorAll('[data-sub]').forEach(b => {
+    b.onclick = async (e) => {
+      e.stopPropagation();
+      const id = Number(b.dataset.sub);
+      if (!state.user) { location.hash = '#/login'; return; }
+      try {
+        if (b.classList.contains('active')) {
+          await api('/api/subscriptions/' + id, { method: 'DELETE' });
+          b.classList.remove('active'); b.textContent = t('subscribe');
+        } else {
+          await api('/api/subscriptions', { method: 'POST', body: JSON.stringify({ product_id: id }) });
+          b.classList.add('active'); b.textContent = t('subscribed');
+        }
+      } catch (err) {
+        if (err.code === 'needs_contact') { alert(t('needsContact')); location.hash = '#/account'; }
+        else alert(err.code || err.message);
+      }
+    };
+  });
+  root.querySelectorAll('[data-compare]').forEach(c => {
+    c.onchange = () => {
+      const id = Number(c.dataset.compare);
+      if (c.checked) {
+        if (state.compare.size >= 4) { c.checked = false; alert(t('compareEmpty')); return; }
+        state.compare.add(id);
+      } else state.compare.delete(id);
+      localStorage.setItem('sim_compare', JSON.stringify([...state.compare]));
+      renderCompareTray();
+    };
+  });
+}
+function renderCompareTray() {
+  const el = document.getElementById('compareTray');
+  if (!el) return;
+  if (!state.compare.size) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="compare-tray">
+    <span>${esc(t('compare'))}: ${state.compare.size}/4</span>
+    <button class="btn small primary" id="goCompare">${esc(t('compareTitle'))}</button>
+    <button class="btn small" id="clearCompare">${esc(t('clearCompare'))}</button>
+  </div>`;
+  document.getElementById('goCompare').onclick = () => { location.hash = '#/compare'; };
+  document.getElementById('clearCompare').onclick = () => {
+    state.compare.clear();
+    localStorage.setItem('sim_compare', '[]');
+    renderCompareTray(); route(true);
+  };
+}
+
+// ---------------- home ----------------
+async function renderHome(view) {
+  const [stats, featured, recent] = await Promise.all([
+    api('/api/stats'),
+    api('/api/products?sort=hot&limit=6&featured=1').catch(() => api('/api/products?sort=hot&limit=6')),
+    api('/api/products?sort=newest&limit=6'),
+  ]);
+  const feat = featured.items.filter(p => p.featured).slice(0, 6);
+  const featList = feat.length ? feat : featured.items.slice(0, 6);
+  view.innerHTML = `
+    <section class="hero">
+      <h1>${esc(t('heroTitle'))}</h1>
+      <p>${esc(t('heroSub'))}</p>
+      <div class="stats">
+        <div class="stat"><b>${stats.inStock}</b><span>${esc(t('inStock'))}</span></div>
+        <div class="stat"><b>${stats.providers}</b><span>${esc(t('totalProviders'))}</span></div>
+        <div class="stat"><b>${stats.totalProducts}</b><span>${esc(t('totalProducts'))}</span></div>
+      </div>
+    </section>
+    <div class="section"><h2>⭐ ${esc(t('featured'))}</h2></div>
+    <div class="grid">${featList.map(cardHtml).join('')}</div>
+    <div class="section"><h2>🆕 ${esc(t('recent'))}</h2></div>
+    <div class="grid">${recent.items.map(cardHtml).join('')}</div>
+    <p style="margin-top:18px"><a class="btn primary" href="#/products">${esc(t('viewAll'))} →</a></p>`;
+  bindProductButtons(view);
+}
+
+// ---------------- products list ----------------
+const DEFAULT_FILTERS = () => ({
+  q: '', locations: [], tags: [], minPrice: '', maxPrice: '',
+  cpu: '', ram: '', storage: '', traffic: '', ipv4: '', ipv6: false,
+  virt: '', cpuModel: '', disk: '', port: '', inStockOnly: false,
+  sort: 'price_asc', page: 1,
+});
+let currentFilters = DEFAULT_FILTERS();
+
+function filtersToQuery(f) {
+  const p = new URLSearchParams();
+  if (f.q) p.set('q', f.q);
+  if (f.locations.length) p.set('locations', f.locations.join(','));
+  if (f.tags.length) p.set('tags', f.tags.join(','));
+  if (f.minPrice !== '') p.set('minPrice', f.minPrice);
+  if (f.maxPrice !== '') p.set('maxPrice', f.maxPrice);
+  if (f.cpu) p.set('cpu', f.cpu);
+  if (f.ram) p.set('ram', f.ram);
+  if (f.storage) p.set('storage', f.storage);
+  if (f.traffic) p.set('traffic', f.traffic);
+  if (f.ipv4) p.set('ipv4', f.ipv4);
+  if (f.ipv6) p.set('ipv6', '1');
+  if (f.virt) p.set('virt', f.virt);
+  if (f.cpuModel) p.set('cpuModel', f.cpuModel);
+  if (f.disk) p.set('disk', f.disk);
+  if (f.port) p.set('port', f.port);
+  if (f.inStockOnly) p.set('inStockOnly', '1');
+  p.set('sort', f.sort);
+  p.set('page', f.page);
+  return p;
+}
+function filtersFromQuery(query) {
+  const f = DEFAULT_FILTERS();
+  f.q = query.get('q') || '';
+  f.locations = query.get('locations') ? query.get('locations').split(',') : [];
+  f.tags = query.get('tags') ? query.get('tags').split(',') : [];
+  f.minPrice = query.get('minPrice') || '';
+  f.maxPrice = query.get('maxPrice') || '';
+  f.cpu = query.get('cpu') || '';
+  f.ram = query.get('ram') || '';
+  f.storage = query.get('storage') || '';
+  f.traffic = query.get('traffic') || '';
+  f.ipv4 = query.get('ipv4') || '';
+  f.ipv6 = query.get('ipv6') === '1';
+  f.virt = query.get('virt') || '';
+  f.cpuModel = query.get('cpuModel') || '';
+  f.disk = query.get('disk') || '';
+  f.port = query.get('port') || '';
+  f.inStockOnly = query.get('inStockOnly') === '1';
+  f.sort = query.get('sort') || 'price_asc';
+  f.page = Number(query.get('page') || 1);
+  return f;
+}
+function checkboxGroup(title, key, options, f) {
+  if (!options.length) return '';
+  return `<div class="filter-group"><b>${esc(title)}</b>${options.map(o => {
+    const checked = (f[key] || []).includes(String(o)) ? 'checked' : '';
+    return `<label><input type="checkbox" data-fgroup="${key}" value="${esc(String(o))}" ${checked}> ${esc(String(o))}</label>`;
+  }).join('')}</div>`;
+}
+function selectGroup(title, key, options, f, allLabel) {
+  if (!options.length) return '';
+  return `<div class="filter-group"><b>${esc(title)}</b>
+    <select data-fsel="${key}">
+      <option value="">${esc(allLabel || t('all'))}</option>
+      ${options.map(o => `<option value="${esc(String(o))}" ${String(f[key]) === String(o) ? 'selected' : ''}>${esc(String(o))}</option>`).join('')}
+    </select></div>`;
+}
+
+async function renderProducts(view, query) {
+  const f = filtersFromQuery(query);
+  currentFilters = f;
+  if (!state.filtersMeta) state.filtersMeta = await api('/api/filters');
+  const meta = state.filtersMeta;
+  const qs = filtersToQuery(f).toString();
+  const data = await api('/api/products?' + qs);
+  state.list = data;
+
+  const ramOpts = (meta.ramOptions || []).map(mb => ({ v: mb, label: fmtRam(mb) }));
+  const cpuOpts = (meta.cpuOptions || []).map(c => ({ v: c, label: `${c} vCPU` }));
+  view.innerHTML = `<h1>${esc(t('products'))}</h1>
+  <div class="layout">
+    <aside class="filters">
+      <h3>${esc(t('filters'))}</h3>
+      <button class="btn small" id="clearFilters">${esc(t('clearAll'))}</button>
+      <div class="filter-group"><b>${esc(t('price'))} (${state.currency})</b>
+        <input type="number" id="fMinPrice" placeholder="${esc(t('min'))}" value="${esc(f.minPrice)}" style="width:80px">
+        –
+        <input type="number" id="fMaxPrice" placeholder="${esc(t('max'))}" value="${esc(f.maxPrice)}" style="width:80px">
+      </div>
+      <div class="filter-group"><b>${esc(t('ram'))}</b>
+        <select data-fsel="ram"><option value="">${esc(t('all'))}</option>
+        ${ramOpts.map(o => `<option value="${o.v}" ${String(f.ram) === String(o.v) ? 'selected' : ''}>≥ ${o.label}</option>`).join('')}</select>
+      </div>
+      <div class="filter-group"><b>${esc(t('cpu'))}</b>
+        <select data-fsel="cpu"><option value="">${esc(t('all'))}</option>
+        ${cpuOpts.map(o => `<option value="${o.v}" ${String(f.cpu) === String(o.v) ? 'selected' : ''}>≥ ${o.label}</option>`).join('')}</select>
+      </div>
+      ${checkboxGroup(t('location'), 'locations', meta.locations, f)}
+      ${checkboxGroup(t('tags'), 'tags', meta.tags, f)}
+      ${selectGroup(t('virt'), 'virt', meta.virtualizations, f)}
+      ${selectGroup(t('cpuModel'), 'cpuModel', meta.cpuModels, f)}
+      ${selectGroup(t('disk'), 'disk', meta.diskTypes, f)}
+      ${selectGroup(t('port'), 'port', meta.portSpeeds, f)}
+      <div class="filter-group"><label><input type="checkbox" id="fInStock" ${f.inStockOnly ? 'checked' : ''}> ${esc(t('inStockOnly'))}</label></div>
+      <div class="filter-group"><b>${esc(t('storage'))} (GB ≥)</b><input type="number" id="fStorage" value="${esc(f.storage)}"></div>
+      <div class="filter-group"><b>${esc(t('traffic'))} (GB ≥)</b><input type="number" id="fTraffic" value="${esc(f.traffic)}"></div>
+      <div class="filter-group"><b>${esc(t('ipv4Lbl'))} (≥)</b><input type="number" id="fIpv4" value="${esc(f.ipv4)}"></div>
+      <div class="filter-group"><label><input type="checkbox" id="fIpv6" ${f.ipv6 ? 'checked' : ''}> ${esc(t('ipv6Lbl'))}</label></div>
+    </aside>
+    <section class="results">
+      <div class="toolbar">
+        <span class="muted"><b>${data.total}</b> ${esc(t('results'))}</span>
+        <label>${esc(t('sortBy'))} <select id="sortSel">
+          <option value="price_asc" ${f.sort === 'price_asc' ? 'selected' : ''}>${esc(t('priceAsc'))}</option>
+          <option value="price_desc" ${f.sort === 'price_desc' ? 'selected' : ''}>${esc(t('priceDesc'))}</option>
+          <option value="hot" ${f.sort === 'hot' ? 'selected' : ''}>${esc(t('hot'))}</option>
+          <option value="newest" ${f.sort === 'newest' ? 'selected' : ''}>${esc(t('newest'))}</option>
+          <option value="region" ${f.sort === 'region' ? 'selected' : ''}>${esc(t('region'))}</option>
+        </select></label>
+        <span class="view-toggle">
+          <button id="viewCard" class="${state.view === 'card' ? 'active' : ''}">${esc(t('cardView'))}</button>
+          <button id="viewList" class="${state.view === 'list' ? 'active' : ''}">${esc(t('listView'))}</button>
+        </span>
+      </div>
+      <div id="resultsArea">${data.items.length
+        ? (state.view === 'list' ? tableHtml(data.items) : `<div class="grid">${data.items.map(cardHtml).join('')}</div>`)
+        : `<div class="notice">${esc(t('noResults'))}<br>${esc(t('noResultsHint'))}</div>`}</div>
+      ${data.pages > 1 ? `<div class="pagination">
+        <button id="prevPage" ${data.page <= 1 ? 'disabled' : ''}>← ${esc(t('prev'))}</button>
+        <span>${esc(t('page'))} ${data.page} / ${data.pages}</span>
+        <button id="nextPage" ${data.page >= data.pages ? 'disabled' : ''}>${esc(t('next'))} →</button>
+      </div>` : ''}
+    </section>
+  </div>`;
+  bindProductButtons(view);
+
+  const apply = () => {
+    f.page = 1;
+    location.hash = '#/products?' + filtersToQuery(f).toString();
+  };
+  view.querySelectorAll('[data-fgroup]').forEach(c => {
+    c.onchange = () => {
+      const key = c.dataset.fgroup;
+      const arr = f[key];
+      const i = arr.indexOf(c.value);
+      if (c.checked && i < 0) arr.push(c.value);
+      if (!c.checked && i >= 0) arr.splice(i, 1);
+      apply();
+    };
+  });
+  view.querySelectorAll('[data-fsel]').forEach(s => {
+    s.onchange = () => { f[s.dataset.fsel] = s.value; apply(); };
+  });
+  const numBind = (id, key) => {
+    const el = document.getElementById(id);
+    if (el) el.onchange = () => { f[key] = el.value; apply(); };
+  };
+  numBind('fMinPrice', 'minPrice'); numBind('fMaxPrice', 'maxPrice');
+  numBind('fStorage', 'storage'); numBind('fTraffic', 'traffic'); numBind('fIpv4', 'ipv4');
+  const inStock = document.getElementById('fInStock');
+  if (inStock) inStock.onchange = () => { f.inStockOnly = inStock.checked; apply(); };
+  const ipv6 = document.getElementById('fIpv6');
+  if (ipv6) ipv6.onchange = () => { f.ipv6 = ipv6.checked; apply(); };
+  document.getElementById('clearFilters').onclick = () => { location.hash = '#/products'; };
+  document.getElementById('sortSel').onchange = (e) => { f.sort = e.target.value; apply(); };
+  document.getElementById('viewCard').onclick = () => { state.view = 'card'; localStorage.setItem('sim_view', 'card'); route(true); };
+  document.getElementById('viewList').onclick = () => { state.view = 'list'; localStorage.setItem('sim_view', 'list'); route(true); };
+  const prev = document.getElementById('prevPage');
+  if (prev) prev.onclick = () => { f.page = Math.max(1, f.page - 1); location.hash = '#/products?' + filtersToQuery(f).toString(); };
+  const next = document.getElementById('nextPage');
+  if (next) next.onclick = () => { f.page = f.page + 1; location.hash = '#/products?' + filtersToQuery(f).toString(); };
+}
+
+// ---------------- product detail ----------------
+async function renderProductDetail(view, id) {
+  const p = await api('/api/products/' + id);
+  const others = await api(`/api/products?provider=${encodeURIComponent(p.provider_slug)}&limit=6&sort=hot`).catch(() => ({ items: [] }));
+  view.innerHTML = `<p><a href="#/products">← ${esc(t('products'))}</a></p>
+  <div class="detail">
+    <div class="head">
+      ${p.provider_logo ? `<img src="${esc(p.provider_logo)}" alt="">` : ''}
+      <div>
+        <h1 style="margin:0">${esc(p.name)}</h1>
+        <div><a href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a> ${p.provider_premium ? '★ ' + esc(t('premium')) : ''} ${stockBadge(p)}</div>
+      </div>
+      <div style="margin-inline-start:auto;text-align:end">
+        <div class="price"><span class="m">${fmtPrice(monthlyOf(p), t('perMonth'))}</span>
+        ${p.price_year != null ? `<span class="y">${fmtPrice(p.price_year, t('perYear'))}</span>` : ''}</div>
+        ${p.original_price != null ? `<div class="muted">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</div>` : ''}
+      </div>
+    </div>
+    <div class="tags" style="margin-top:12px">${(p.tags || []).map(tg => `<span class="tag">${esc(tg)}</span>`).join('')}</div>
+    <div class="kv">${specRowsHtml(p).replace(/<div>/g, '<div>').replace(/<\/div>/g, '</div>')}
+      <div><span>${esc(t('locations'))}</span><b>${esc((p.locations || []).join(', ') || '—')}</b></div>
+      <div><span>${esc(t('testIp'))}</span><b>${esc(p.test_ip || '—')}</b></div>
+      <div><span>${esc(t('views'))}</span><b>${p.views || 0}</b></div>
+      <div><span>${esc(t('updatedAt'))}</span><b>${esc((p.updated_at || '').replace('T', ' ').slice(0, 19))}</b></div>
+    </div>
+    <div class="card-actions" style="max-width:420px">${buyButtonHtml(p)}${subscribeButtonHtml(p)}</div>
+    <p class="muted" style="margin-top:12px">${esc(p.provider_description || '')}</p>
+  </div>
+  <div class="section"><h2>${esc(t('providerProducts'))}</h2></div>
+  <div class="grid">${others.items.filter(o => o.id !== p.id).slice(0, 4).map(cardHtml).join('')}</div>`;
+  bindProductButtons(view);
+}
+
+// ---------------- providers ----------------
+async function renderProviders(view) {
+  const d = await api('/api/providers');
+  if (!d.items.length) { view.innerHTML = `<p>${esc(t('noProviders'))}</p>`; return; }
+  view.innerHTML = `<h1>${esc(t('providers'))}</h1>
+  <div class="provider-grid">${d.items.map(pr => {
+    const stars = pr.rating ? '★'.repeat(Math.round(pr.rating)) + '☆'.repeat(Math.max(0, 5 - Math.round(pr.rating))) : '';
+    return `<div class="provider-card">
+      <div class="head">
+        ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="">` : `<span class="provider-logo-fallback">${esc((pr.name || '?')[0])}</span>`}
+        <div><b>${esc(pr.name)}</b> ${pr.premium ? `<span class="badge premium">★ ${esc(t('premium'))}</span>` : ''}<br>
+        <span class="stars">${stars}</span> <span class="muted">${pr.rating ? pr.rating.toFixed(1) : ''}</span></div>
+      </div>
+      <p class="muted">${esc(pr.description || '')}</p>
+      <p>📦 ${pr.product_count} · ✅ ${pr.in_stock_count} ${esc(t('inStockCount'))}</p>
+      <p class="muted">${pr.company ? esc(pr.company) + ' · ' : ''}${pr.founded ? esc(t('foundedYear')) + ' ' + pr.founded : ''}</p>
+      <a class="btn small primary" href="#/provider/${esc(pr.slug)}">${esc(t('details'))} →</a>
+    </div>`;
+  }).join('')}</div>`;
+}
+async function renderProviderDetail(view, slug) {
+  const pr = await api('/api/providers/' + encodeURIComponent(slug));
+  view.innerHTML = `<p><a href="#/providers">← ${esc(t('providers'))}</a></p>
+  <div class="detail">
+    <div class="head">
+      ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="">` : ''}
+      <div><h1 style="margin:0">${esc(pr.name)}</h1>
+      <div class="muted">${pr.company ? esc(pr.company) + ' · ' : ''}${pr.founded ? esc(t('foundedYear')) + ' ' + pr.founded : ''} · ${pr.product_count} 📦 · ${pr.in_stock_count} ✅</div></div>
+      ${pr.website ? `<a class="btn" style="margin-inline-start:auto" href="${esc(pr.website)}" target="_blank" rel="noopener">${esc(t('website'))} ↗</a>` : ''}
+    </div>
+    <p style="margin-top:12px">${esc(pr.description || '')}</p>
+  </div>
+  <div class="section"><h2>${esc(t('providerProducts'))}</h2></div>
+  <div class="grid">${(pr.products || []).map(cardHtml).join('')}</div>`;
+  bindProductButtons(view);
+}
+
+// ---------------- ranking ----------------
+async function renderRanking(view) {
+  const d = await api('/api/ranking?limit=20');
+  if (!d.items.length) { view.innerHTML = `<p>${esc(t('noRanking'))}</p>`; return; }
+  view.innerHTML = `<h1>${esc(t('ranking'))}</h1>
+  <p class="muted">${esc(t('hot'))} · ${esc(t('clicks'))} + ${esc(t('views'))}</p>
+  ${d.items.map((p, i) => `<div class="rank-item">
+    <span class="rank-num">${i + 1}</span>
+    ${providerLogoHtml(p)}
+    <div style="flex:1;min-width:0">
+      <a href="#/product/${p.id}"><b>${esc(p.name)}</b></a><br>
+      <span class="muted">${esc(p.provider_name)} · ${p.cpu != null ? p.cpu + ' vCPU' : ''} · ${fmtRam(p.ram_mb)} · ${fmtGB(p.storage_gb)} · ${p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)}</span>
+    </div>
+    <div style="text-align:end;flex:none"><b>${fmtPrice(monthlyOf(p), t('perMonth'))}</b><br>
+    <span class="muted">${p.hot_score || 0} 🔥</span></div>
+    ${buyButtonHtml(p, true)}
+  </div>`).join('')}`;
+  bindProductButtons(view);
+}
+
+// ---------------- compare ----------------
+async function renderComparePage(view) {
+  const ids = [...state.compare];
+  if (ids.length < 2) {
+    view.innerHTML = `<h1>${esc(t('compareTitle'))}</h1><div class="notice">${esc(t('compareEmpty'))}</div>
+    <p><a class="btn primary" href="#/products">${esc(t('products'))} →</a></p>`;
+    return;
+  }
+  const items = [];
+  for (const id of ids) { try { items.push(await api('/api/products/' + id)); } catch {} }
+  const rows = [
+    [t('providers'), p => esc(p.provider_name)],
+    [t('priceLbl'), p => `${fmtPrice(monthlyOf(p), t('perMonth'))} / ${p.price_year != null ? fmtPrice(p.price_year, t('perYear')) : '—'}`],
+    [t('stock'), p => p.stock === 'in' ? t('inStock') : p.stock === 'out' ? t('outOfStock') : t('unknownStock')],
+    [t('cpuLbl'), p => p.cpu != null ? `${p.cpu} vCPU` : '—'],
+    [t('ramLbl'), p => fmtRam(p.ram_mb)],
+    [t('storageLbl'), p => fmtGB(p.storage_gb)],
+    [t('trafficLbl'), p => p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)],
+    [t('ipv4Lbl'), p => p.ipv4 != null ? String(p.ipv4) : '—'],
+    [t('ipv6Lbl'), p => p.ipv6 != null ? String(p.ipv6) : '—'],
+    [t('virtLbl'), p => p.virtualization || '—'],
+    [t('cpuModelLbl'), p => p.cpu_model || '—'],
+    [t('diskLbl'), p => p.disk_type || '—'],
+    [t('portLbl'), p => p.port_speed || '—'],
+    [t('locations'), p => (p.locations || []).join(', ') || '—'],
+    [t('tags'), p => (p.tags || []).join(', ') || '—'],
+  ];
+  const header = items.map(p => `<th><a href="#/product/${p.id}">${esc(p.name)}</a><br>
+    <span class="muted">${esc(p.provider_name)}</span><br>
+    <button class="btn small" data-uncompare="${p.id}">${esc(t('compareRemove'))}</button></th>`).join('');
+  const body = rows.map(([label, fn]) => {
+    const vals = items.map(fn);
+    const allSame = vals.every(v => v === vals[0]);
+    return `<tr><th>${esc(label)}</th>${vals.map(v => `<td class="${allSame ? '' : 'diff'}">${v}</td>`).join('')}</tr>`;
+  }).join('');
+  view.innerHTML = `<h1>${esc(t('compareTitle'))}</h1>
+  <p><button class="btn small" id="clearCmp">${esc(t('clearCompare'))}</button></p>
+  <div class="table-scroll"><table class="compare-table"><thead><tr><th></th>${header}</tr></thead><tbody>${body}</tbody></table></div>`;
+  view.querySelectorAll('[data-uncompare]').forEach(b => {
+    b.onclick = () => {
+      state.compare.delete(Number(b.dataset.uncompare));
+      localStorage.setItem('sim_compare', JSON.stringify([...state.compare]));
+      route(true);
+    };
+  });
+  document.getElementById('clearCmp').onclick = () => {
+    state.compare.clear();
+    localStorage.setItem('sim_compare', '[]');
+    route(true);
+  };
+}
+
+// ---------------- auth pages ----------------
+let turnstileWidgetId = null;
+function loadTurnstileScript() {
+  return new Promise((resolve) => {
+    if (window.turnstile) return resolve();
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true; s.defer = true;
+    s.onload = () => resolve();
+    s.onerror = () => resolve();
+    document.head.appendChild(s);
+  });
+}
+async function renderTurnstile(containerId, siteKey) {
+  const el = document.getElementById(containerId);
+  if (!el) return null;
+  if (!siteKey) return null;
+  await loadTurnstileScript();
+  if (!window.turnstile) return null;
+  try {
+    turnstileWidgetId = window.turnstile.render('#' + containerId, { sitekey: siteKey });
+    return turnstileWidgetId;
+  } catch { return null; }
+}
+function turnstileToken() {
+  try {
+    if (window.turnstile && turnstileWidgetId !== null) return window.turnstile.getResponse(turnstileWidgetId);
+  } catch {}
+  return '';
+}
+function resetTurnstile() {
+  try {
+    if (window.turnstile && turnstileWidgetId !== null) window.turnstile.reset(turnstileWidgetId);
+  } catch {}
+}
+function loadGoogleScript() {
+  return new Promise((resolve) => {
+    if (window.google && window.google.accounts) return resolve();
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true; s.defer = true;
+    s.onload = () => resolve();
+    s.onerror = () => resolve();
+    document.head.appendChild(s);
+  });
+}
+async function renderGoogleButton(containerId, clientId) {
+  const el = document.getElementById(containerId);
+  if (!el || !clientId) return;
+  await loadGoogleScript();
+  if (!window.google || !window.google.accounts) return;
+  try {
+    window.google.accounts.id.initialize({
+      client_id: clientId,
+      callback: async (resp) => {
+        try {
+          const d = await api('/api/auth/google', { method: 'POST', body: JSON.stringify({ credential: resp.credential }) });
+          setUser(d.user, d.token);
+          location.hash = '#/';
+          route();
+        } catch (e) { alert(e.code || e.message); }
+      },
+    });
+    window.google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', width: 320 });
+  } catch {}
+}
+
+function errorText(code) {
+  const map = {
+    invalid_email: 'invalidEmail', password_too_short: 'passwordTooShort',
+    email_taken: 'emailTaken', invalid_credentials: 'invalidCredentials',
+    turnstile_failed: 'turnstileFailed', turnstile_not_configured: 'turnstileNotConfigured',
+    needs_contact: 'needsContact', login_required: 'loginRequired', admin_required: 'adminRequired',
+    google_not_configured: 'google', invalid_google_token: 'google',
+  };
+  return t(map[code] || code) === code ? code : t(map[code] || code);
+}
+
+async function renderAuthPage(view, mode) {
+  const cfg = await loadConfig();
+  const isLogin = mode === 'login';
+  const turnstileOff = !cfg.turnstileConfigured;
+  view.innerHTML = `<div class="form">
+    <h1>${esc(isLogin ? t('loginTitle') : t('registerTitle'))}</h1>
+    <div id="authMsg"></div>
+    ${!isLogin && turnstileOff ? `<div class="notice">${esc(t('turnstileNotConfigured'))}</div>` : ''}
+    <form id="authForm">
+      ${isLogin ? '' : `<label>${esc(t('name'))}</label><input name="name" type="text" autocomplete="name">`}
+      <label>${esc(t('email'))} *</label><input name="email" type="email" required autocomplete="email">
+      <label>${esc(t('password'))} *</label><input name="password" type="password" required minlength="8" autocomplete="${isLogin ? 'current-password' : 'new-password'}">
+      ${cfg.turnstileSiteKey ? `<div id="turnstileBox" style="margin:14px 0"></div>` : ''}
+      <button class="btn primary" type="submit" style="width:100%;margin-top:8px" ${!isLogin && turnstileOff ? 'disabled' : ''}>
+        ${esc(isLogin ? t('loginTitle') : t('registerTitle'))}</button>
+    </form>
+    ${cfg.googleClientId ? `<div style="margin:16px 0;text-align:center"><div id="googleBtn"></div><p class="muted">${esc(t('googleLogin'))}</p></div>` : ''}
+    <p style="margin-top:14px">${esc(isLogin ? t('registerFirst') : t('loginFirst'))}
+      <a href="#/${isLogin ? 'register' : 'login'}">${esc(isLogin ? t('register') : t('login'))}</a></p>
+  </div>`;
+  if (cfg.turnstileSiteKey) await renderTurnstile('turnstileBox', cfg.turnstileSiteKey);
+  if (cfg.googleClientId) await renderGoogleButton('googleBtn', cfg.googleClientId);
+  document.getElementById('authForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('authMsg');
+    const fd = new FormData(e.target);
+    const body = {
+      email: fd.get('email'), password: fd.get('password'),
+      turnstileToken: turnstileToken(),
+    };
+    if (!isLogin) body.name = fd.get('name');
+    try {
+      const d = await api(isLogin ? '/api/auth/login' : '/api/auth/register', { method: 'POST', body: JSON.stringify(body) });
+      setUser(d.user, d.token);
+      location.hash = '#/';
+      route();
+    } catch (err) {
+      msg.innerHTML = `<div class="error">${esc(errorText(err.code || err.message))}</div>`;
+      resetTurnstile();
+    }
+  };
+}
+
+// ---------------- account ----------------
+async function renderAccount(view) {
+  if (!state.user) {
+    view.innerHTML = `<div class="notice">${esc(t('loginRequired'))}</div><p><a class="btn primary" href="#/login">${esc(t('goLogin'))}</a></p>`;
+    return;
+  }
+  const [subs, notes] = await Promise.all([
+    api('/api/subscriptions').catch(() => ({ items: [] })),
+    api('/api/notifications').catch(() => ({ items: [] })),
+  ]);
+  view.innerHTML = `<h1>${esc(t('myAccount'))}</h1>
+  <div class="form" style="margin:0 0 20px;max-width:640px">
+    <div id="acctMsg"></div>
+    <p><b>${esc(state.user.email)}</b></p>
+    <form id="acctForm">
+      <label>${esc(t('name'))}</label><input name="name" value="${esc(state.user.name || '')}">
+      <label>${esc(t('telegram'))} ${esc(t('optional'))}</label><input name="telegram_username" value="${esc(state.user.telegram_username || '')}" placeholder="@username">
+      <p class="muted">${esc(t('contactHint'))}</p>
+      <button class="btn primary" type="submit">${esc(t('saveAccount'))}</button>
+    </form>
+  </div>
+  <h2>${esc(t('mySubscriptions'))}</h2>
+  ${subs.items.length ? `<div class="grid">${subs.items.map(cardHtml).join('')}</div>` : `<p class="muted">${esc(t('noSubscriptions'))}</p>`}
+  <h2 style="margin-top:28px">${esc(t('notifications'))}</h2>
+  ${notes.items.length ? `<table class="list"><thead><tr><th>${esc(t('status'))}</th><th>${esc(t('products'))}</th><th>${esc(t('createdAt'))}</th></tr></thead>
+  <tbody>${notes.items.map(n => `<tr><td>${esc(t(n.status) || n.status)}</td><td>${esc(n.product_name)}</td><td>${esc((n.created_at || '').replace('T', ' ').slice(0, 19))}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">—</p>`}`;
+  bindProductButtons(view);
+  document.getElementById('acctForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try {
+      const d = await api('/api/account', { method: 'PUT', body: JSON.stringify({ name: fd.get('name'), telegram_username: fd.get('telegram_username') }) });
+      state.user = d.user;
+      document.getElementById('acctMsg').innerHTML = `<div class="success">${esc(t('accountSaved'))}</div>`;
+      renderAuthLinks();
+    } catch (err) {
+      document.getElementById('acctMsg').innerHTML = `<div class="error">${esc(err.code || err.message)}</div>`;
+    }
+  };
+}
+
+// ---------------- admin ----------------
+function adminTabs(view, tab) {
+  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['products', 'adminProducts'], ['settings', 'adminSettings'], ['jobs', 'adminJobs']];
+  return `<div class="admin-tabs">${tabs.map(([k, label]) =>
+    `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</div>`;
+}
+async function renderAdmin(view, tab) {
+  if (!state.user) {
+    view.innerHTML = `<div class="notice">${esc(t('loginRequired'))}</div><p><a class="btn primary" href="#/login">${esc(t('goLogin'))}</a></p>`;
+    return;
+  }
+  if (!state.user.is_admin) {
+    view.innerHTML = `<div class="error">${esc(t('adminRequired'))}</div>`;
+    return;
+  }
+  view.innerHTML = `<h1>${esc(t('admin'))}</h1>${adminTabs(view, tab)}<div id="adminBody"><p>${esc(t('loading'))}</p></div>`;
+  view.querySelectorAll('[data-tab]').forEach(b => {
+    b.onclick = () => { location.hash = '#/admin?tab=' + b.dataset.tab; };
+  });
+  const body = document.getElementById('adminBody');
+  try {
+    if (tab === 'scrape') await renderAdminScrape(body);
+    else if (tab === 'providers') await renderAdminProviders(body);
+    else if (tab === 'products') await renderAdminProducts(body);
+    else if (tab === 'settings') await renderAdminSettings(body);
+    else if (tab === 'jobs') await renderAdminJobs(body);
+  } catch (e) {
+    body.innerHTML = `<div class="error">${esc(e.code || e.message)}</div>`;
+  }
+}
+
+async function renderAdminScrape(body) {
+  body.innerHTML = `<div class="panel">
+    <p class="muted">${esc(t('scrapeNote'))}</p>
+    <form id="scrapeForm">
+      <label>${esc(t('scrapeUrl'))} *</label>
+      <input name="url" type="url" required placeholder="https://example.com">
+      <button class="btn primary" type="submit" style="margin-top:10px">${esc(t('scrapeStart'))}</button>
+    </form>
+    <div id="scrapeMsg"></div>
+    <div id="scrapeResult"></div>
+  </div>`;
+  document.getElementById('scrapeForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const msg = document.getElementById('scrapeMsg');
+    const result = document.getElementById('scrapeResult');
+    msg.innerHTML = `<p>${esc(t('loading'))}</p>`;
+    result.innerHTML = '';
+    const url = new FormData(e.target).get('url');
+    try {
+      const d = await api('/api/admin/scrape', { method: 'POST', body: JSON.stringify({ url }) });
+      msg.innerHTML = '';
+      if (!d.products.length) {
+        result.innerHTML = `<div class="notice">${esc(t('noProductsFound'))}</div>`;
+        return;
+      }
+      window.__scrapePreview = d;
+      result.innerHTML = `<h3>${esc(t('scrapePreview'))}: ${esc(d.provider.name)} — ${d.products.length} ${esc(t('productsFound'))}</h3>
+      <p class="muted">${esc(d.provider.description || '')} · ${esc(d.provider.website || '')}</p>
+      <div class="table-scroll"><table class="admin"><thead><tr>
+        <th>${esc(t('products'))}</th><th>${esc(t('cpu'))}</th><th>${esc(t('ram'))}</th><th>${esc(t('storage'))}</th>
+        <th>${esc(t('traffic'))}</th><th>${esc(t('price'))}</th><th>${esc(t('stock'))}</th><th>${esc(t('locations'))}</th>
+      </tr></thead><tbody>${d.products.map(p => `<tr>
+        <td>${esc(p.name)}</td><td>${p.cpu ?? '—'}</td><td>${fmtRam(p.ram_mb)}</td><td>${fmtGB(p.storage_gb)}</td>
+        <td>${p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)}</td>
+        <td>${p.price_month != null ? '$' + p.price_month + t('perMonth') : ''} ${p.price_year != null ? '$' + p.price_year + t('perYear') : ''}</td>
+        <td>${esc(p.stock)}</td><td>${esc((p.locations || []).join(', '))}</td>
+      </tr>`).join('')}</tbody></table></div>
+      <p class="muted">${esc(d.note || '')}</p>
+      <button class="btn primary" id="applyScrape">${esc(t('applyScrape'))}</button>
+      <span id="applyMsg"></span>`;
+      document.getElementById('applyScrape').onclick = async () => {
+        try {
+          const r = await api('/api/admin/scrape/apply', { method: 'POST', body: JSON.stringify(window.__scrapePreview) });
+          document.getElementById('applyMsg').innerHTML = `<span class="success">${esc(t('applied'))}: ${r.inserted} · ${esc(t('skippedDup'))}: ${r.skipped}</span>`;
+        } catch (err) {
+          document.getElementById('applyMsg').innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
+        }
+      };
+    } catch (err) {
+      msg.innerHTML = `<div class="error">${esc(err.data && err.data.message ? err.data.message : (err.code || err.message))}</div>`;
+    }
+  };
+}
+
+async function renderAdminProviders(body) {
+  const d = await api('/api/admin/providers');
+  body.innerHTML = `<div class="panel">
+    <h3>${esc(t('adminProviders'))}</h3>
+    <div class="table-scroll"><table class="admin"><thead><tr>
+      <th>${esc(t('name'))}</th><th>${esc(t('website'))}</th><th>${esc(t('company'))}</th><th>${esc(t('founded'))}</th>
+      <th>${esc(t('rating'))}</th><th>${esc(t('premium'))}</th><th>${esc(t('actions'))}</th>
+    </tr></thead><tbody>
+    ${d.items.map(pr => `<tr data-id="${pr.id}">
+      <td><input value="${esc(pr.name)}" data-f="name"></td>
+      <td><input value="${esc(pr.website || '')}" data-f="website" style="width:170px"></td>
+      <td><input value="${esc(pr.company || '')}" data-f="company"></td>
+      <td><input type="number" value="${pr.founded || ''}" data-f="founded" style="width:70px"></td>
+      <td><input type="number" step="0.1" min="0" max="5" value="${pr.rating || 0}" data-f="rating" style="width:60px"></td>
+      <td><input type="checkbox" data-f="premium" ${pr.premium ? 'checked' : ''}></td>
+      <td style="white-space:nowrap">
+        <button class="btn small primary" data-save="${pr.id}">${esc(t('save'))}</button>
+        <button class="btn small danger" data-del="${pr.id}">${esc(t('delete'))}</button>
+      </td></tr>`).join('')}
+    </tbody></table></div>
+    <h3 style="margin-top:20px">${esc(t('addProvider'))}</h3>
+    <form id="addProviderForm" class="row" style="display:flex;gap:8px;flex-wrap:wrap">
+      <input name="name" required placeholder="${esc(t('name'))} *" style="flex:2">
+      <input name="website" placeholder="${esc(t('website'))}" style="flex:2">
+      <input name="company" placeholder="${esc(t('company'))}" style="flex:1">
+      <button class="btn primary" type="submit">${esc(t('add'))}</button>
+    </form>
+    <div id="provMsg"></div>
+  </div>`;
+  body.querySelectorAll('[data-save]').forEach(b => {
+    b.onclick = async () => {
+      const tr = body.querySelector(`tr[data-id="${b.dataset.save}"]`);
+      const get = (f) => { const el = tr.querySelector(`[data-f="${f}"]`); return el.type === 'checkbox' ? el.checked : el.value; };
+      await api('/api/admin/providers/' + b.dataset.save, { method: 'PUT', body: JSON.stringify({
+        name: get('name'), website: get('website'), company: get('company'),
+        founded: get('founded') ? Number(get('founded')) : null, rating: Number(get('rating') || 0), premium: get('premium'),
+      }) });
+      document.getElementById('provMsg').innerHTML = `<div class="success">${esc(t('saved'))}</div>`;
+    };
+  });
+  body.querySelectorAll('[data-del]').forEach(b => {
+    b.onclick = async () => {
+      if (!confirm(t('confirmDelete'))) return;
+      await api('/api/admin/providers/' + b.dataset.del, { method: 'DELETE' });
+      route(true);
+    };
+  });
+  document.getElementById('addProviderForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    await api('/api/admin/providers', { method: 'POST', body: JSON.stringify({ name: fd.get('name'), website: fd.get('website'), company: fd.get('company') }) });
+    route(true);
+  };
+}
+
+async function renderAdminProducts(body) {
+  const [d, provs] = await Promise.all([api('/api/admin/products'), api('/api/admin/providers')]);
+  const provOptions = provs.items.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  body.innerHTML = `<div class="panel">
+    <h3>${esc(t('adminProducts'))} (${d.items.length})</h3>
+    <div class="table-scroll"><table class="admin"><thead><tr>
+      <th>${esc(t('products'))}</th><th>${esc(t('providers'))}</th><th>${esc(t('cpu'))}</th><th>${esc(t('ram'))}</th>
+      <th>${esc(t('storage'))}</th><th>${esc(t('traffic'))}</th><th>${esc(t('price'))}</th><th>${esc(t('stock'))}</th><th>${esc(t('actions'))}</th>
+    </tr></thead><tbody>
+    ${d.items.map(p => `<tr data-id="${p.id}">
+      <td><input value="${esc(p.name)}" data-f="name" style="width:150px"></td>
+      <td><select data-f="provider_id">${provs.items.map(pr => `<option value="${pr.id}" ${pr.id === p.provider_id ? 'selected' : ''}>${esc(pr.name)}</option>`).join('')}</select></td>
+      <td><input type="number" value="${p.cpu ?? ''}" data-f="cpu" style="width:55px"></td>
+      <td><input type="number" value="${p.ram_mb ?? ''}" data-f="ram_mb" style="width:65px"></td>
+      <td><input type="number" step="0.1" value="${p.storage_gb ?? ''}" data-f="storage_gb" style="width:65px"></td>
+      <td><input type="number" step="0.1" value="${p.traffic_gb ?? ''}" data-f="traffic_gb" style="width:65px"></td>
+      <td><input type="number" step="0.01" value="${p.price_month ?? ''}" data-f="price_month" style="width:70px"></td>
+      <td><select data-f="stock">
+        <option value="in" ${p.stock === 'in' ? 'selected' : ''}>${esc(t('inStock'))}</option>
+        <option value="out" ${p.stock === 'out' ? 'selected' : ''}>${esc(t('outOfStock'))}</option>
+        <option value="unknown" ${p.stock === 'unknown' ? 'selected' : ''}>${esc(t('unknownStock'))}</option>
+      </select></td>
+      <td style="white-space:nowrap">
+        <button class="btn small primary" data-save="${p.id}">${esc(t('save'))}</button>
+        <button class="btn small danger" data-del="${p.id}">${esc(t('delete'))}</button>
+      </td></tr>`).join('')}
+    </tbody></table></div>
+    <h3 style="margin-top:20px">${esc(t('addProduct'))}</h3>
+    <form id="addProductForm" style="display:flex;gap:8px;flex-wrap:wrap">
+      <select name="provider_id">${provOptions}</select>
+      <input name="name" required placeholder="${esc(t('products'))} *" style="flex:2">
+      <input name="cpu" type="number" placeholder="CPU" style="width:70px">
+      <input name="ram_mb" type="number" placeholder="RAM MB" style="width:90px">
+      <input name="price_month" type="number" step="0.01" placeholder="$/mo" style="width:90px">
+      <button class="btn primary" type="submit">${esc(t('add'))}</button>
+    </form>
+    <div id="prodMsg"></div>
+    <p style="margin-top:14px"><button class="btn" id="stockCheckBtn">${esc(t('stockCheckNow'))}</button> <span id="stockCheckMsg"></span></p>
+  </div>`;
+  body.querySelectorAll('[data-save]').forEach(b => {
+    b.onclick = async () => {
+      const tr = body.querySelector(`tr[data-id="${b.dataset.save}"]`);
+      const get = (f) => tr.querySelector(`[data-f="${f}"]`).value;
+      await api('/api/admin/products/' + b.dataset.save, { method: 'PUT', body: JSON.stringify({
+        name: get('name'), provider_id: Number(get('provider_id')),
+        cpu: get('cpu') ? Number(get('cpu')) : null, ram_mb: get('ram_mb') ? Number(get('ram_mb')) : null,
+        storage_gb: get('storage_gb') ? Number(get('storage_gb')) : null,
+        traffic_gb: get('traffic_gb') ? Number(get('traffic_gb')) : null,
+        price_month: get('price_month') ? Number(get('price_month')) : null, stock: get('stock'),
+      }) });
+      document.getElementById('prodMsg').innerHTML = `<div class="success">${esc(t('saved'))}</div>`;
+    };
+  });
+  body.querySelectorAll('[data-del]').forEach(b => {
+    b.onclick = async () => {
+      if (!confirm(t('confirmDelete'))) return;
+      await api('/api/admin/products/' + b.dataset.del, { method: 'DELETE' });
+      route(true);
+    };
+  });
+  document.getElementById('addProductForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    await api('/api/admin/products', { method: 'POST', body: JSON.stringify({
+      provider_id: Number(fd.get('provider_id')), name: fd.get('name'),
+      cpu: fd.get('cpu') ? Number(fd.get('cpu')) : null, ram_mb: fd.get('ram_mb') ? Number(fd.get('ram_mb')) : null,
+      price_month: fd.get('price_month') ? Number(fd.get('price_month')) : null,
+    }) });
+    route(true);
+  };
+  document.getElementById('stockCheckBtn').onclick = async () => {
+    const r = await api('/api/admin/stock-check', { method: 'POST' });
+    document.getElementById('stockCheckMsg').textContent =
+      `${esc(t('stock'))}: ${r.checked} · ${esc(t('saved'))}: ${r.changed} · 🔔 ${r.notified}`;
+    route(true);
+  };
+}
+
+async function renderAdminSettings(body) {
+  const d = await api('/api/admin/settings');
+  const s = d.settings || {};
+  const val = (k) => esc(s[k] == null ? '' : String(s[k]));
+  const secretVal = (k) => (s[k] === '********' ? '********' : '');
+  body.innerHTML = `<div class="panel"><form id="settingsForm">
+    <h3>${esc(t('settings'))}</h3>
+    <label>${esc(t('stockInterval'))}</label>
+    <input name="stock_check_interval_seconds" type="number" min="60" step="60" value="${Math.max(60, Math.round((s.stock_check_interval_seconds || 300) / 60))}">
+    <p class="muted">${esc(t('recheckNote'))}</p>
+    <label>${esc(t('tgToken'))}</label>
+    <input name="tg_bot_token" type="password" value="${secretVal('tg_bot_token')}" placeholder="123456:ABC...">
+    <p class="muted">${esc(t('tgHint'))}</p>
+    <h3 style="margin-top:18px">${esc(t('smtp'))}</h3>
+    <div class="row"><div><label>${esc(t('smtpHost'))}</label><input name="smtp_host" value="${val('smtp_host')}"></div>
+    <div><label>${esc(t('smtpPort'))}</label><input name="smtp_port" type="number" value="${val('smtp_port') || 587}"></div></div>
+    <div class="row"><div><label>${esc(t('smtpUser'))}</label><input name="smtp_user" value="${val('smtp_user')}"></div>
+    <div><label>${esc(t('smtpPass'))}</label><input name="smtp_pass" type="password" value="${secretVal('smtp_pass')}"></div></div>
+    <div class="row"><div><label>${esc(t('smtpFrom'))}</label><input name="smtp_from" value="${val('smtp_from')}"></div>
+    <div><label>${esc(t('smtpSecure'))}</label><select name="smtp_secure"><option value="false" ${String(s.smtp_secure) !== 'true' ? 'selected' : ''}>false</option><option value="true" ${String(s.smtp_secure) === 'true' ? 'selected' : ''}>true</option></select></div></div>
+    <p class="muted">${esc(t('smtpHint'))}</p>
+    <h3 style="margin-top:18px">${esc(t('google'))}</h3>
+    <label>${esc(t('googleClientId'))}</label><input name="google_client_id" value="${val('google_client_id')}">
+    <label>${esc(t('googleClientSecret'))}</label><input name="google_client_secret" type="password" value="${secretVal('google_client_secret')}">
+    <h3 style="margin-top:18px">${esc(t('turnstile'))}</h3>
+    <label>${esc(t('turnstileSiteKey'))}</label><input name="turnstile_site_key" value="${val('turnstile_site_key')}">
+    <label>${esc(t('turnstileSecretKey'))}</label><input name="turnstile_secret_key" type="password" value="${secretVal('turnstile_secret_key')}">
+    <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
+    <span id="setMsg"></span>
+  </form></div>`;
+  document.getElementById('settingsForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const payload = {};
+    for (const [k, v] of fd.entries()) payload[k] = v;
+    payload.stock_check_interval_seconds = Math.max(60, Math.round(Number(payload.stock_check_interval_seconds || 5) * 60));
+    await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
+    state.config = null;
+    document.getElementById('setMsg').innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
+  };
+}
+
+async function renderAdminJobs(body) {
+  const d = await api('/api/admin/scrape-jobs');
+  body.innerHTML = `<div class="panel"><h3>${esc(t('adminJobs'))}</h3>
+  ${d.items.length ? `<table class="admin"><thead><tr><th>${esc(t('url'))}</th><th>${esc(t('status'))}</th><th>${esc(t('products'))}</th><th>${esc(t('createdAt'))}</th><th>${esc(t('result'))}</th></tr></thead>
+  <tbody>${d.items.map(j => `<tr><td class="mono">${esc(j.url)}</td><td>${esc(j.status)}</td><td>${j.products_found}</td>
+  <td>${esc((j.created_at || '').replace('T', ' ').slice(0, 19))}</td><td class="mono">${esc((j.result_json || '').slice(0, 120))}</td></tr>`).join('')}</tbody></table>`
+  : `<p class="muted">${esc(t('noJobs'))}</p>`}</div>`;
+}
+
+// ---------------- init ----------------
+(async function init() {
+  try { await loadConfig(); } catch (e) { console.error('config load failed', e); }
+  route();
+})();
