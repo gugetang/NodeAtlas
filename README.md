@@ -21,11 +21,16 @@ git clone https://github.com/gugetang/server-directory.git
 cd server-directory
 cp .env.example .env
 # 编辑 .env：至少填 SESSION_SECRET、ADMIN_EMAIL、ADMIN_PASSWORD
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
 
-打开 http://服务器IP:9999 即可访问。数据在 `./data`（SQLite），首次启动自动写入
-18 家商家 / 61 个产品的种子数据，并创建管理员账号。
+镜像是 `ghcr.io/gugetang/server-directory:latest`（与 CDT 面板同样的部署方式，
+由 GitHub Actions 在打 v* 发布标签时构建并推送，多架构 amd64 + arm64）。
+打开 http://服务器IP:9999 即可访问。数据在 `/opt/docker/server-directory`（SQLite），
+首次启动自动写入 18 家商家 / 61 个产品的种子数据，并创建管理员账号。
+
+更新：`docker compose pull && docker compose up -d`。
 
 对外访问建议走反向代理 + 域名（与 CDT 面板相同做法），不要直接暴露端口。
 
@@ -48,8 +53,8 @@ go build -o server-directory .
 docker buildx build --platform linux/amd64,linux/arm64 -t server-directory:latest .
 ```
 
-`docker-compose.yml` 不指定平台，buildx / Docker 会按宿主机架构自动选择；
-在 ARM 服务器（如 Phoenix）上直接 `docker compose up -d --build` 即可编出 arm64 镜像。
+`docker-compose.yml` 用的是预构建镜像，不指定平台，Docker 会按宿主机架构自动选择；
+ARM 服务器（如 Phoenix）上直接 `docker compose pull && docker compose up -d` 即可拿到 arm64 镜像。
 
 ## 配置表
 

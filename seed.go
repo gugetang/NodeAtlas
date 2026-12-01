@@ -1,5 +1,4 @@
 // Seed catalog: 18 providers and 61 products bundled with the project
-// (logos are self-hosted under public/logos/).
 package main
 
 import (
@@ -45,21 +44,21 @@ type seedProduct struct {
 }
 
 var seedProviders = []seedProvider{
-	{"DediRock", "dedirock", strPtr("https://dedirock.com"), strPtr("/logos/dedirock.png"), "IDC, a U.S.-based company. Known for very low prices and frequent promos.", strPtr("Atlas Cloud LLC"), intPtr(2024), 0, true, true},
-	{"RackNerd", "racknerd", strPtr("https://racknerd.com"), strPtr("/logos/racknerd.png"), "美国行业前五新势力老牌商家，低端行业排名第一，无论是价格优惠还是稳定性速度，综合性最好的一个商家。", strPtr("RackNerd"), intPtr(2012), 3.8, true, true},
-	{"AlphaVPS", "alphavps", strPtr("https://alphavps.com"), strPtr("/logos/alphavps.png"), "A well-established business with a great reputation that has been in operation for many years.", strPtr("DA International Group Ltd"), intPtr(2013), 0, false, true},
-	{"ChicagoVPS", "chicagovps", strPtr("https://chicagovps.net"), strPtr("/logos/chicagovps.png"), "", strPtr("HostPapa Inc"), intPtr(2009), 0, false, true},
-	{"CloudCone", "cloudcone", strPtr("https://cloudcone.com"), strPtr("/logos/cloudcone.png"), "一家老牌美国企业，主要销售美国 MC 机房产品，由于 VPS 线路混合 CN，所以到达国内速度十分不错。使用十分稳定可靠，支持使用支付宝充值余额后购买套餐。", strPtr("CloudCone LLC"), intPtr(2014), 3.8, false, true},
-	{"Colocrossing", "colocrossing", strPtr("https://colocrossing.com"), strPtr("/logos/colocrossing.png"), "美国最大最廉价机房服务商，超级老牌！但是产品性能不太好，价格目前市场最便宜。", strPtr("HostPapa"), intPtr(2003), 3.8, false, true},
-	{"Datalix", "datalix", strPtr("https://datalix.com"), strPtr("/logos/datalix.png"), "", nil, intPtr(2022), 0, false, true},
-	{"DediOne", "dedione", strPtr("https://dedione.com"), strPtr("/logos/dedione.png"), "", nil, intPtr(2017), 0, false, true},
-	{"DesiVPS", "desivps", strPtr("https://desivps.com"), strPtr("/logos/desivps.png"), "A company based in India offering highly cost-effective VPS and server solutions.", strPtr("DesiVPS LLC"), intPtr(2019), 4.0, false, true},
-	{"FlipperHost", "flipperhost", strPtr("https://flipperhost.com"), strPtr("/logos/flipperhost.png"), "", strPtr("Invest Lion Company"), intPtr(2009), 0, false, true},
-	{"GoMami", "gomami", strPtr("https://gomami.com"), strPtr("/logos/gomami.png"), "All data center VPS features: Premium routes for China's three major networks — China Telecom CN2 GIA, China Unicom and China Mobile.", strPtr("GoMami Networks LLC"), intPtr(2026), 0, false, true},
-	{"HostCram", "hostcram", strPtr("https://hostcram.com"), strPtr("/logos/hostcram.png"), "Established brand with a stellar reputation in the industry. Fast, stable, and high-performance!", strPtr("HostCram LLC"), intPtr(2015), 4.5, false, true},
-	{"SmartHost", "smarthost", strPtr("https://smarthost.com"), strPtr("/logos/smarthost.png"), "SmartHost LLC is a privately owned company based in Henderson Nevada, United States. Formed in 1998.", strPtr("SmartHost LLC"), intPtr(1998), 0, false, true},
-	{"SmokyHosts", "smokyhosts", strPtr("https://smokyhosts.com"), strPtr("/logos/smokyhosts.png"), "", strPtr("Nish Knowledge Factory Initiated (OPC)"), intPtr(2004), 0, false, true},
-	{"野草云", "yecaoyun", strPtr("https://yecaoyun.com"), strPtr("/logos/yecaoyun.png"), "", nil, nil, 0, false, true},
+	{"DediRock", "dedirock", strPtr("https://dedirock.com"), nil, "IDC, a U.S.-based company. Known for very low prices and frequent promos.", strPtr("Atlas Cloud LLC"), intPtr(2024), 0, true, true},
+	{"RackNerd", "racknerd", strPtr("https://racknerd.com"), nil, "美国行业前五新势力老牌商家，低端行业排名第一，无论是价格优惠还是稳定性速度，综合性最好的一个商家。", strPtr("RackNerd"), intPtr(2012), 3.8, true, true},
+	{"AlphaVPS", "alphavps", strPtr("https://alphavps.com"), nil, "A well-established business with a great reputation that has been in operation for many years.", strPtr("DA International Group Ltd"), intPtr(2013), 0, false, true},
+	{"ChicagoVPS", "chicagovps", strPtr("https://chicagovps.net"), nil, "", strPtr("HostPapa Inc"), intPtr(2009), 0, false, true},
+	{"CloudCone", "cloudcone", strPtr("https://cloudcone.com"), nil, "一家老牌美国企业，主要销售美国 MC 机房产品，由于 VPS 线路混合 CN，所以到达国内速度十分不错。使用十分稳定可靠，支持使用支付宝充值余额后购买套餐。", strPtr("CloudCone LLC"), intPtr(2014), 3.8, false, true},
+	{"Colocrossing", "colocrossing", strPtr("https://colocrossing.com"), nil, "美国最大最廉价机房服务商，超级老牌！但是产品性能不太好，价格目前市场最便宜。", strPtr("HostPapa"), intPtr(2003), 3.8, false, true},
+	{"Datalix", "datalix", strPtr("https://datalix.com"), nil, "", nil, intPtr(2022), 0, false, true},
+	{"DediOne", "dedione", strPtr("https://dedione.com"), nil, "", nil, intPtr(2017), 0, false, true},
+	{"DesiVPS", "desivps", strPtr("https://desivps.com"), nil, "A company based in India offering highly cost-effective VPS and server solutions.", strPtr("DesiVPS LLC"), intPtr(2019), 4.0, false, true},
+	{"FlipperHost", "flipperhost", strPtr("https://flipperhost.com"), nil, "", strPtr("Invest Lion Company"), intPtr(2009), 0, false, true},
+	{"GoMami", "gomami", strPtr("https://gomami.com"), nil, "All data center VPS features: Premium routes for China's three major networks — China Telecom CN2 GIA, China Unicom and China Mobile.", strPtr("GoMami Networks LLC"), intPtr(2026), 0, false, true},
+	{"HostCram", "hostcram", strPtr("https://hostcram.com"), nil, "Established brand with a stellar reputation in the industry. Fast, stable, and high-performance!", strPtr("HostCram LLC"), intPtr(2015), 4.5, false, true},
+	{"SmartHost", "smarthost", strPtr("https://smarthost.com"), nil, "SmartHost LLC is a privately owned company based in Henderson Nevada, United States. Formed in 1998.", strPtr("SmartHost LLC"), intPtr(1998), 0, false, true},
+	{"SmokyHosts", "smokyhosts", strPtr("https://smokyhosts.com"), nil, "", strPtr("Nish Knowledge Factory Initiated (OPC)"), intPtr(2004), 0, false, true},
+	{"野草云", "yecaoyun", strPtr("https://yecaoyun.com"), nil, "", nil, nil, 0, false, true},
 	{"Soutarmc", "soutarmc", strPtr("https://soutarmc.com"), nil, "", nil, nil, 0, false, true},
 	{"RealtoxMedia", "realtoxmedia", strPtr("https://realtoxmedia.com"), nil, "", nil, nil, 0, false, true},
 	{"Others", "others", nil, nil, "Some uncategorized packages are listed here.", nil, nil, 0, false, true},
