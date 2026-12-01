@@ -10,29 +10,97 @@ VPS 优惠与库存目录的 Go 后端实现。
 - **抓取**：`goquery` + `net/http`
 - **密码**：`golang.org/x/crypto/bcrypt`
 - **配置**：手写 `.env` 解析（无第三方依赖），环境变量优先于数据库设置
-- **数据库**：SQLite（`data/server-directory.db`），表结构与 Node 版 `src/db.js` 一致，
+- **数据库**：SQLite（`data/serverdirectory.db`），表结构与 Node 版 `src/db.js` 一致，
   旧库字段缺失时启动自动迁移补上
 - **前端**：无构建步骤的静态 SPA，直接由 Go 服务托管
 
-## 快速部署（Docker Compose）
+## 部署（Docker Compose）
+
+与 CDT 面板同样的部署方式。
+
+### 前置条件
+
+- 一台已装 Docker + Docker Compose 的服务器（amd64 或 arm64 均可，镜像是多架构的）
+- 端口 9999 空闲（或改 `docker-compose.yml` 里的端口映射）
+
+### 步骤
+
+**1. 克隆仓库**
 
 ```bash
 git clone https://github.com/gugetang/server-directory.git
 cd server-directory
+```
+
+**2. 配置环境变量**
+
+```bash
 cp .env.example .env
-# 编辑 .env：至少填 SESSION_SECRET、ADMIN_EMAIL、ADMIN_PASSWORD
+```
+
+编辑 `.env`，至少填这三项：
+
+- `SESSION_SECRET`：任意长随机串（可用 `openssl rand -hex 32` 生成）；更换后所有登录会话失效
+- `ADMIN_EMAIL` / `ADMIN_PASSWORD`：初始管理员账号，仅首次启动、库里无管理员时创建
+
+其余可选：Google 一键登录（`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`）、
+Cloudflare Turnstile（`TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`）、
+Telegram 提醒（`TG_BOT_TOKEN`）、SMTP 邮件（`SMTP_*`）。
+不填也能跑，但不配 Turnstile 时注册会被拒绝（403），登录不受影响。
+
+**3. 启动**
+
+`docker-compose.yml`（仓库里已有，直接用）：
+
+```yaml
+services:
+  ServerDirectory:
+    image: ghcr.io/gugetang/serverdirectory:latest
+    container_name: ServerDirectory
+    restart: unless-stopped
+    init: true
+    ports:
+      - "9999:9999"
+    environment:
+      TZ: Asia/Shanghai
+      DB_PATH: /app/data/serverdirectory.db
+    volumes:
+      - /opt/docker/serverdirectory:/app/data
+    env_file:
+      - .env
+```
+
+```bash
 docker compose pull
 docker compose up -d
 ```
 
-镜像是 `ghcr.io/gugetang/server-directory:latest`（与 CDT 面板同样的部署方式，
-由 GitHub Actions 在打 v* 发布标签时构建并推送，多架构 amd64 + arm64）。
-打开 http://服务器IP:9999 即可访问。数据在 `/opt/docker/server-directory`（SQLite），
+**4. 验证**
+
+打开 http://服务器IP:9999，能看到首页即成功。
+看日志：`docker compose logs -f`。
 首次启动自动写入 18 家商家 / 61 个产品的种子数据，并创建管理员账号。
+数据在宿主机 `/opt/docker/serverdirectory`（SQLite）。
 
-更新：`docker compose pull && docker compose up -d`。
+**5. 反向代理 + 域名（对外访问）**
 
-对外访问建议走反向代理 + 域名（与 CDT 面板相同做法），不要直接暴露端口。
+与 CDT 面板相同做法：反向代理到 `127.0.0.1:9999`，不要直接暴露端口
+（1Panel OpenResty 或 Caddy/Nginx 均可）。
+
+**6. 首次进后台**
+
+用 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 登录，进「管理」：
+- 填 Google OAuth 和 Turnstile 的 key（没有 key 时注册不可用）
+- 抓第一个真实商家：后台粘一个商家网址抓取，首页热度、推荐、最新三个分区才会填满
+
+### 更新
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+镜像是 `ghcr.io/gugetang/serverdirectory:latest`，由 GitHub Actions 在打 v* 发布标签时
+构建并推送，多架构 amd64 + arm64。
 
 ## 本地运行（不用 Docker）
 
@@ -40,8 +108,8 @@ docker compose up -d
 cp .env.example .env   # 填好 SESSION_SECRET 等
 go run .               # 默认监听 0.0.0.0:9999
 # 或先编译再跑：
-go build -o server-directory .
-./server-directory
+go build -o serverdirectory .
+./serverdirectory
 ```
 
 ## 多架构构建（amd64 + arm64）
@@ -50,7 +118,7 @@ go build -o server-directory .
 同时打出两个架构：
 
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 -t server-directory:latest .
+docker buildx build --platform linux/amd64,linux/arm64 -t serverdirectory:latest .
 ```
 
 `docker-compose.yml` 用的是预构建镜像，不指定平台，Docker 会按宿主机架构自动选择；
@@ -62,7 +130,7 @@ ARM 服务器（如 Phoenix）上直接 `docker compose pull && docker compose u
 |---|---|---|---|
 | `PORT` | 否 | `9999` | 监听端口 |
 | `HOST` | 否 | `0.0.0.0` | 监听地址 |
-| `DB_PATH` | 否 | `data/server-directory.db` | SQLite 路径（Compose 里为 `/app/data/server-directory.db`） |
+| `DB_PATH` | 否 | `data/serverdirectory.db` | SQLite 路径（Compose 里为 `/app/data/serverdirectory.db`） |
 | `SESSION_SECRET` | 是 | — | 会话密钥，任意长随机串；更换后所有登录失效 |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | 是 | — | 初始管理员账号，仅首次启动、库里无管理员时创建 |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | 否 | — | Google 一键登录；验证时调 `oauth2.googleapis.com/tokeninfo`，aud 必须等于 Client ID |

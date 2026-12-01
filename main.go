@@ -92,7 +92,7 @@ func main() {
 		}
 	}
 	host := getEnv("HOST", "0.0.0.0")
-	dbPath := getEnv("DB_PATH", filepath.Join("data", "server-directory.db"))
+	dbPath := getEnv("DB_PATH", filepath.Join("data", "serverdirectory.db"))
 
 	if err := openDB(dbPath); err != nil {
 		log.Fatalf("open db: %v", err)

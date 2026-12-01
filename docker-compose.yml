@@ -1,6 +1,6 @@
 services:
   ServerDirectory:
-    image: ghcr.io/gugetang/server-directory:latest
+    image: ghcr.io/gugetang/serverdirectory:latest
     container_name: ServerDirectory
     restart: unless-stopped
     init: true
@@ -8,8 +8,8 @@ services:
       - "9999:9999"
     environment:
       TZ: Asia/Shanghai
-      DB_PATH: /app/data/server-directory.db
+      DB_PATH: /app/data/serverdirectory.db
     volumes:
-      - /opt/docker/server-directory:/app/data
+      - /opt/docker/serverdirectory:/app/data
     env_file:
       - .env

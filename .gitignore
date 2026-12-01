@@ -1,4 +1,4 @@
 data/
 .env
 *.db
-server-directory
+serverdirectory
