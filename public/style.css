@@ -69,6 +69,21 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 60px; }
 .hero { background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; border-radius: var(--radius); padding: 28px 24px; margin-bottom: 20px; }
 .hero h1 { margin: 0 0 6px; font-size: 26px; color: #fff; }
 .hero p { opacity: .9; margin: 0; }
+/* banner carousel */
+.hero.carousel { position: relative; overflow: hidden; height: 300px; padding: 0; }
+.hero.carousel .slides { position: absolute; inset: 0; }
+.hero.carousel .slide { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity .8s ease; }
+.hero.carousel .slide.active { opacity: 1; }
+.hero-overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; padding: 28px 56px; background: linear-gradient(90deg, rgba(2, 10, 30, .72), rgba(2, 10, 30, .35) 55%, rgba(2, 10, 30, .08)); pointer-events: none; }
+.hero-overlay h1 { font-size: 30px; text-shadow: 0 2px 12px rgba(0, 0, 0, .55); }
+.hero-overlay p { font-size: 16px; text-shadow: 0 1px 8px rgba(0, 0, 0, .55); }
+.carousel-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .45); color: #fff; font-size: 24px; line-height: 1; display: flex; align-items: center; justify-content: center; padding: 0 0 2px; }
+.carousel-arrow:hover { background: rgba(0, 0, 0, .65); }
+.carousel-arrow.prev { left: 12px; }
+.carousel-arrow.next { right: 12px; }
+.carousel-dots { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; gap: 8px; }
+.carousel-dots button { width: 9px; height: 9px; border-radius: 50%; border: 0; padding: 0; background: rgba(255, 255, 255, .5); cursor: pointer; }
+.carousel-dots button.active { background: #fff; width: 26px; border-radius: 5px; }
 /* homepage order: header (logo) / banner / nav menu / cards / footer */
 .hero-wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 16px; }
 .hero-wrap .hero { margin-bottom: 0; }
@@ -210,6 +225,11 @@ footer.site { border-top: 1px solid var(--border); background: var(--surface); p
   .filters { width: 100%; position: static; max-height: none; }
   .header-inner { gap: 8px; }
   .hero h1 { font-size: 21px; }
+  .hero.carousel { height: 210px; }
+  .hero-overlay { padding: 20px 44px; }
+  .hero-overlay h1 { font-size: 21px; }
+  .hero-overlay p { font-size: 13.5px; }
+  .carousel-arrow { width: 32px; height: 32px; font-size: 20px; }
   .footer-inner { grid-template-columns: 1fr; }
 }
 [dir="rtl"] .header-controls { margin-inline-start: 0; margin-inline-end: auto; }

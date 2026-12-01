@@ -563,7 +563,60 @@ function updateHero(isHome) {
   if (isHome) {
     document.getElementById('heroTitle').textContent = t('heroTitle');
     document.getElementById('heroSub').textContent = t('heroSub');
+    initHeroCarousel();
+  } else {
+    stopHeroCarousel();
   }
+}
+
+// ---- banner carousel (5 server images, auto-scroll) ----
+let heroTimer = null;
+let heroIndex = 0;
+let heroTouchX = null;
+function heroSlides() { return Array.from(document.querySelectorAll('#heroCarousel .slide')); }
+function heroGoTo(i) {
+  const slides = heroSlides();
+  if (!slides.length) return;
+  heroIndex = ((i % slides.length) + slides.length) % slides.length;
+  slides.forEach((s, k) => s.classList.toggle('active', k === heroIndex));
+  document.querySelectorAll('#heroDots button').forEach((d, k) => d.classList.toggle('active', k === heroIndex));
+}
+function heroNext() { heroGoTo(heroIndex + 1); }
+function heroPrev() { heroGoTo(heroIndex - 1); }
+function startHeroCarousel() {
+  stopHeroCarousel();
+  heroTimer = setInterval(heroNext, 5000);
+}
+function stopHeroCarousel() {
+  if (heroTimer) { clearInterval(heroTimer); heroTimer = null; }
+}
+function initHeroCarousel() {
+  const carousel = document.getElementById('heroCarousel');
+  if (!carousel || carousel.dataset.bound) { if (carousel) startHeroCarousel(); return; }
+  carousel.dataset.bound = '1';
+  const slides = heroSlides();
+  const dots = document.getElementById('heroDots');
+  dots.innerHTML = slides.map((_, k) => `<button type="button" data-i="${k}" aria-label="Slide ${k + 1}"></button>`).join('');
+  dots.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    heroGoTo(Number(b.dataset.i));
+    startHeroCarousel();
+  });
+  document.getElementById('heroPrev').addEventListener('click', () => { heroPrev(); startHeroCarousel(); });
+  document.getElementById('heroNext').addEventListener('click', () => { heroNext(); startHeroCarousel(); });
+  carousel.addEventListener('mouseenter', stopHeroCarousel);
+  carousel.addEventListener('mouseleave', startHeroCarousel);
+  carousel.addEventListener('touchstart', (e) => { heroTouchX = e.touches[0].clientX; stopHeroCarousel(); }, { passive: true });
+  carousel.addEventListener('touchend', (e) => {
+    if (heroTouchX == null) return;
+    const dx = e.changedTouches[0].clientX - heroTouchX;
+    if (Math.abs(dx) > 40) { if (dx < 0) heroNext(); else heroPrev(); }
+    heroTouchX = null;
+    startHeroCarousel();
+  }, { passive: true });
+  heroGoTo(0);
+  startHeroCarousel();
 }
 
 async function route(rerender) {
