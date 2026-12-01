@@ -55,18 +55,18 @@ jobs:
           # latest 永远等于已发布版本。
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             tags="$tags
-ghcr.io/gugetang/server-directory:latest
-ghcr.io/gugetang/server-directory:${{ github.ref_name }}"
+          ghcr.io/gugetang/server-directory:latest
+          ghcr.io/gugetang/server-directory:${{ github.ref_name }}"
           fi
           # 手动触发（补建旧发布版本）：推版本标签；
           # 勾上 push_latest 时同时把 latest 指到该版本。
           if [[ -n "${{ inputs.version_tag }}" ]]; then
             tags="$tags
-ghcr.io/gugetang/server-directory:${{ inputs.version_tag }}"
+          ghcr.io/gugetang/server-directory:${{ inputs.version_tag }}"
           fi
           if [[ "${{ inputs.push_latest }}" == "true" ]]; then
             tags="$tags
-ghcr.io/gugetang/server-directory:latest"
+          ghcr.io/gugetang/server-directory:latest"
           fi
           {
             echo "list<<EOF"
