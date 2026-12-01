@@ -65,7 +65,7 @@ services:
       TZ: Asia/Shanghai
       DB_PATH: /app/data/serverdirectory.db
     volumes:
-      - /opt/ServerDirectory:/app/data
+      - /opt/docker/serverdirectory:/app/data
     env_file:
       - .env
 ```
@@ -80,7 +80,7 @@ docker compose up -d
 打开 http://服务器IP:9999，能看到首页即成功。
 看日志：`docker compose logs -f`。
 首次启动自动写入 18 家商家 / 61 个产品的种子数据，并创建管理员账号（默认 `admin` / `admin`）。
-数据在宿主机 `/opt/ServerDirectory`（SQLite）。
+数据在宿主机 `/opt/docker/serverdirectory`（SQLite）。
 
 **5. 反向代理 + 域名（对外访问）**
 
