@@ -69,7 +69,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Open http://localhost:3000 — the catalog is seeded on first run (18 providers,
+Open http://localhost:9999 — the catalog is seeded on first run (18 providers,
 61 products read from nodecompass.com on 2026-11-30). Log in with the admin
 account from `.env`; the first registered user becomes admin if no admin exists.
 
@@ -90,7 +90,7 @@ All settings can be changed in **Admin → Settings**; environment variables in
 
 | Setting | Env var | Notes |
 |---|---|---|
-| Port / host | `PORT`, `HOST` | Default `3000` / `0.0.0.0` |
+| Port / host | `PORT`, `HOST` | Default `9999` / `0.0.0.0` |
 | Database | `DB_PATH` | Default `./data/server-directory.db` |
 | Admin account | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Created on first run if no admin exists |
 | Google login | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Create a Web-application OAuth client in Google Cloud Console; add your site origin to “Authorized JavaScript origins”. Leave empty to hide the Google button |

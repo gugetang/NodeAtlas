@@ -9,7 +9,7 @@ const { seed } = require('./src/seed');
 const { scrapeProvider, probeStock } = require('./src/scraper');
 const { notifySubscriber } = require('./src/notify');
 
-const PORT = Number(process.env.PORT || 3000);
+const PORT = Number(process.env.PORT || 9999);
 const HOST = process.env.HOST || '0.0.0.0';
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
 const SESSION_SECRET = process.env.SESSION_SECRET || 'dev-secret-change-me';

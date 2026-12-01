@@ -5,5 +5,5 @@ RUN npm install --omit=dev
 COPY . .
 RUN mkdir -p /app/data
 ENV NODE_ENV=production
-EXPOSE 3000
+EXPOSE 9999
 CMD ["node", "server.js"]
