@@ -1,4 +1,4 @@
-# server-directory — Go backend
+# ServerDirectory — Go backend
 # Multi-stage, multi-arch (linux/amd64 + linux/arm64).
 # Pure Go + CGO_ENABLED=0, so the same Dockerfile builds for both arches.
 FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder

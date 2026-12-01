@@ -18,7 +18,7 @@ import (
 	"github.com/PuerkitoBio/goquery"
 )
 
-const scraperUA = "Mozilla/5.0 (compatible; server-directory-bot/1.0)"
+const scraperUA = "Mozilla/5.0 (compatible; ServerDirectoryBot/1.0)"
 
 var knownCities = []string{"Los Angeles", "New York", "San Jose", "Seattle", "Chicago", "Dallas",
 	"Miami", "Portland", "Salt Lake", "Tampa", "Detroit", "Ashburn", "Atlanta", "Buffalo",

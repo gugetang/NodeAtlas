@@ -1,4 +1,4 @@
-# server-directory — Go 版
+# ServerDirectory — Go 版
 
 VPS 优惠与库存目录的 Go 后端实现。
 前端 `public/`（`app.js`、`index.html`、`style.css`）与 Node 版完全相同，原样复制；

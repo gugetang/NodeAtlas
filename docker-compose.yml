@@ -1,7 +1,7 @@
 services:
-  server-directory:
+  ServerDirectory:
     image: ghcr.io/gugetang/server-directory:latest
-    container_name: server-directory
+    container_name: ServerDirectory
     restart: unless-stopped
     init: true
     ports:
