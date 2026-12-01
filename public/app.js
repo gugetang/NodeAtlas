@@ -26,7 +26,7 @@ const I18N = {
     noSubscriptions:'还没有订阅任何商品', contactHint:'订阅后，补货通知会发到这里的联系方式。',
     scrape:'抓取商家', scrapeUrl:'商家网站地址', scrapeStart:'开始抓取', scrapePreview:'抓取预览', applyScrape:'确认入库', productsFound:'个商品',
     noProductsFound:'没有识别到商品，请检查网址或手动添加。', settings:'设置', stockInterval:'库存复查间隔（分钟，最小 1 分钟）', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', changePassword:'修改密码', currentPassword:'当前密码', newPassword:'新密码', confirmPassword:'确认新密码', passwordChanged:'密码已修改', passwordMismatch:'两次输入的新密码不一致', wrongCurrentPassword:'当前密码不正确', siteSettings:'站点设置', bannerSettings:'横幅设置', navSettings:'导航设置', tagSettings:'标签设置', backupRestore:'备份与恢复', systemInfo:'系统信息', downloadBackup:'下载备份', restoreBackup:'恢复备份', restoreConfirm:'恢复将替换当前数据库并重启服务器，确定继续吗？', restoreDone:'备份已恢复，服务器正在重启', enableBanner:'启用横幅', autoplay:'自动播放', carouselInterval:'轮播间隔（秒）', slide:'轮播图', seconds:'秒', accountSecurity:'账号安全', notifySettings:'通知设置', loginSettings:'登录设置', users:'用户', subscriptions:'订阅', dbSize:'数据库大小', uptime:'运行时间', selectBackupFile:'选择备份文件', restore:'恢复', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
+    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', changePassword:'修改密码', currentPassword:'当前密码', newPassword:'新密码', confirmPassword:'确认新密码', passwordChanged:'密码已修改', passwordMismatch:'两次输入的新密码不一致', wrongCurrentPassword:'当前密码不正确', siteSettings:'站点设置', siteName:'站点名称', siteLogo:'站点 Logo', siteLogoHint:'Logo 图片地址，留空则不显示 Logo（默认 /logo.png）', bannerSettings:'横幅设置', navSettings:'导航设置', tagSettings:'标签设置', backupRestore:'备份与恢复', systemInfo:'系统信息', downloadBackup:'下载备份', restoreBackup:'恢复备份', restoreConfirm:'恢复将替换当前数据库并重启服务器，确定继续吗？', restoreDone:'备份已恢复，服务器正在重启', enableBanner:'启用横幅', autoplay:'自动播放', carouselInterval:'轮播间隔（秒）', slide:'轮播图', seconds:'秒', accountSecurity:'账号安全', notifySettings:'通知设置', loginSettings:'登录设置', users:'用户', subscriptions:'订阅', dbSize:'数据库大小', uptime:'运行时间', selectBackupFile:'选择备份文件', restore:'恢复', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
     confirmDelete:'确定删除吗？', stockCheckNow:'立即检查库存', scrapeJobs:'抓取记录', website:'网站', logo:'Logo', description:'简介', company:'公司',
     founded:'成立年份', rating:'评分', premium:'推荐', verified:'已验证', stock:'库存', actions:'操作', back:'返回', loading:'加载中…',
     prev:'上一页', next:'下一页', page:'第', of:'页，共', loginRequired:'请先登录', adminRequired:'需要管理员权限', goLogin:'去登录',
@@ -79,7 +79,7 @@ const I18N = {
     noSubscriptions:'No subscriptions yet', contactHint:'Restock alerts will be sent to the contact info here.',
     scrape:'Scrape Provider', scrapeUrl:'Provider website URL', scrapeStart:'Start scraping', scrapePreview:'Scrape preview', applyScrape:'Save to catalog', productsFound:'products',
     noProductsFound:'No products recognized. Check the URL or add products manually.', settings:'Settings', stockInterval:'Stock recheck interval (minutes, min 1)', tgToken:'Telegram Bot Token',
-    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', changePassword:'Change Password', currentPassword:'Current Password', newPassword:'New Password', confirmPassword:'Confirm New Password', passwordChanged:'Password changed', passwordMismatch:'New passwords do not match', wrongCurrentPassword:'Current password is incorrect', siteSettings:'Site Settings', bannerSettings:'Banner Settings', navSettings:'Navigation Settings', tagSettings:'Tag Settings', backupRestore:'Backup & Restore', systemInfo:'System Info', downloadBackup:'Download Backup', restoreBackup:'Restore Backup', restoreConfirm:'Restoring will replace the current database and restart the server. Continue?', restoreDone:'Backup restored, server is restarting', enableBanner:'Enable Banner', autoplay:'Autoplay', carouselInterval:'Carousel Interval (seconds)', slide:'Slide', seconds:'seconds', accountSecurity:'Account Security', notifySettings:'Notification Settings', loginSettings:'Login Settings', users:'Users', subscriptions:'Subscriptions', dbSize:'Database size', uptime:'Uptime', selectBackupFile:'Choose backup file', restore:'Restore', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
+    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', changePassword:'Change Password', currentPassword:'Current Password', newPassword:'New Password', confirmPassword:'Confirm New Password', passwordChanged:'Password changed', passwordMismatch:'New passwords do not match', wrongCurrentPassword:'Current password is incorrect', siteSettings:'Site Settings', siteName:'Site Name', siteLogo:'Site Logo', siteLogoHint:'Logo image URL — leave empty to hide the logo (default /logo.png)', bannerSettings:'Banner Settings', navSettings:'Navigation Settings', tagSettings:'Tag Settings', backupRestore:'Backup & Restore', systemInfo:'System Info', downloadBackup:'Download Backup', restoreBackup:'Restore Backup', restoreConfirm:'Restoring will replace the current database and restart the server. Continue?', restoreDone:'Backup restored, server is restarting', enableBanner:'Enable Banner', autoplay:'Autoplay', carouselInterval:'Carousel Interval (seconds)', slide:'Slide', seconds:'seconds', accountSecurity:'Account Security', notifySettings:'Notification Settings', loginSettings:'Login Settings', users:'Users', subscriptions:'Subscriptions', dbSize:'Database size', uptime:'Uptime', selectBackupFile:'Choose backup file', restore:'Restore', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
     confirmDelete:'Are you sure you want to delete it?', stockCheckNow:'Check stock now', scrapeJobs:'Scrape Jobs', website:'Website', logo:'Logo', description:'Description', company:'Company',
     founded:'Founded', rating:'Rating', premium:'Premium', verified:'Verified', stock:'Stock', actions:'Actions', back:'Back', loading:'Loading…',
     prev:'Previous', next:'Next', page:'Page', of:'of', loginRequired:'Please log in first', adminRequired:'Admin access required', goLogin:'Go to login',
@@ -132,7 +132,7 @@ const I18N = {
     noSubscriptions:'購読中の商品はありません', contactHint:'再入荷通知はこちらの連絡先に届きます。',
     scrape:'プロバイダ取得', scrapeUrl:'プロバイダのサイト URL', scrapeStart:'取得開始', scrapePreview:'取得プレビュー', applyScrape:'カタログに保存', productsFound:'件の商品',
     noProductsFound:'商品を認識できませんでした。URL を確認するか手動で追加してください。', settings:'設定', stockInterval:'在庫再確認間隔（分、最小 1 分）', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 設定', google:'Google ワンクリックログイン', turnstile:'Cloudflare Turnstile', changePassword:'パスワード変更', currentPassword:'現在のパスワード', newPassword:'新しいパスワード', confirmPassword:'新しいパスワード（確認）', passwordChanged:'パスワードを変更しました', passwordMismatch:'新しいパスワードが一致しません', wrongCurrentPassword:'現在のパスワードが正しくありません', siteSettings:'サイト設定', bannerSettings:'バナー設定', navSettings:'ナビゲーション設定', tagSettings:'タグ設定', backupRestore:'バックアップと復元', systemInfo:'システム情報', downloadBackup:'バックアップをダウンロード', restoreBackup:'バックアップを復元', restoreConfirm:'復元すると現在のデータベースが置き換えられ、サーバーが再起動します。続行しますか？', restoreDone:'バックアップを復元しました。サーバーを再起動しています', enableBanner:'バナーを有効化', autoplay:'自動再生', carouselInterval:'切替間隔（秒）', slide:'スライド', seconds:'秒', accountSecurity:'アカウント安全', notifySettings:'通知設定', loginSettings:'ログイン設定', users:'ユーザー', subscriptions:'購読', dbSize:'データベース容量', uptime:'稼働時間', selectBackupFile:'バックアップファイルを選択', restore:'復元', save:'保存', saved:'保存しました', edit:'編集', delete:'削除', add:'追加',
+    smtp:'SMTP 設定', google:'Google ワンクリックログイン', turnstile:'Cloudflare Turnstile', changePassword:'パスワード変更', currentPassword:'現在のパスワード', newPassword:'新しいパスワード', confirmPassword:'新しいパスワード（確認）', passwordChanged:'パスワードを変更しました', passwordMismatch:'新しいパスワードが一致しません', wrongCurrentPassword:'現在のパスワードが正しくありません', siteSettings:'サイト設定', siteName:'サイト名', siteLogo:'サイトロゴ', siteLogoHint:'ロゴ画像の URL。空欄にするとロゴを表示しません（既定 /logo.png）', bannerSettings:'バナー設定', navSettings:'ナビゲーション設定', tagSettings:'タグ設定', backupRestore:'バックアップと復元', systemInfo:'システム情報', downloadBackup:'バックアップをダウンロード', restoreBackup:'バックアップを復元', restoreConfirm:'復元すると現在のデータベースが置き換えられ、サーバーが再起動します。続行しますか？', restoreDone:'バックアップを復元しました。サーバーを再起動しています', enableBanner:'バナーを有効化', autoplay:'自動再生', carouselInterval:'切替間隔（秒）', slide:'スライド', seconds:'秒', accountSecurity:'アカウント安全', notifySettings:'通知設定', loginSettings:'ログイン設定', users:'ユーザー', subscriptions:'購読', dbSize:'データベース容量', uptime:'稼働時間', selectBackupFile:'バックアップファイルを選択', restore:'復元', save:'保存', saved:'保存しました', edit:'編集', delete:'削除', add:'追加',
     confirmDelete:'本当に削除しますか？', stockCheckNow:'今すぐ在庫確認', scrapeJobs:'取得履歴', website:'サイト', logo:'ロゴ', description:'説明', company:'会社',
     founded:'設立年', rating:'評価', premium:'プレミアム', verified:'認証済み', stock:'在庫', actions:'操作', back:'戻る', loading:'読み込み中…',
     prev:'前へ', next:'次へ', page:'ページ', of:'/', loginRequired:'まずログインしてください', adminRequired:'管理者権限が必要です', goLogin:'ログインへ',
@@ -185,7 +185,7 @@ const I18N = {
     noSubscriptions:'구독 중인 상품이 없습니다', contactHint:'재입고 알림은 이곳의 연락처로 발송됩니다.',
     scrape:'업체 가져오기', scrapeUrl:'업체 웹사이트 주소', scrapeStart:'가져오기 시작', scrapePreview:'가져오기 미리보기', applyScrape:'카탈로그에 저장', productsFound:'개 상품',
     noProductsFound:'상품을 인식하지 못했습니다. URL을 확인하거나 수동으로 추가하세요.', settings:'설정', stockInterval:'재고 재확인 간격(분, 최소 1분)', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 설정', google:'Google 원클릭 로그인', turnstile:'Cloudflare Turnstile', changePassword:'비밀번호 변경', currentPassword:'현재 비밀번호', newPassword:'새 비밀번호', confirmPassword:'새 비밀번호 확인', passwordChanged:'비밀번호가 변경되었습니다', passwordMismatch:'새 비밀번호가 일치하지 않습니다', wrongCurrentPassword:'현재 비밀번호가 올바르지 않습니다', siteSettings:'사이트 설정', bannerSettings:'배너 설정', navSettings:'네비게이션 설정', tagSettings:'태그 설정', backupRestore:'백업 및 복원', systemInfo:'시스템 정보', downloadBackup:'백업 다운로드', restoreBackup:'백업 복원', restoreConfirm:'복원하면 현재 데이터베이스가 교체되고 서버가 재시작됩니다. 계속하시겠습니까?', restoreDone:'백업이 복원되었습니다. 서버가 재시작되고 있습니다', enableBanner:'배너 사용', autoplay:'자동 재생', carouselInterval:'전환 간격(초)', slide:'슬라이드', seconds:'초', accountSecurity:'계정 보안', notifySettings:'알림 설정', loginSettings:'로그인 설정', users:'사용자', subscriptions:'구독', dbSize:'데이터베이스 크기', uptime:'가동 시간', selectBackupFile:'백업 파일 선택', restore:'복원', save:'저장', saved:'저장했습니다', edit:'편집', delete:'삭제', add:'추가',
+    smtp:'SMTP 설정', google:'Google 원클릭 로그인', turnstile:'Cloudflare Turnstile', changePassword:'비밀번호 변경', currentPassword:'현재 비밀번호', newPassword:'새 비밀번호', confirmPassword:'새 비밀번호 확인', passwordChanged:'비밀번호가 변경되었습니다', passwordMismatch:'새 비밀번호가 일치하지 않습니다', wrongCurrentPassword:'현재 비밀번호가 올바르지 않습니다', siteSettings:'사이트 설정', siteName:'사이트 이름', siteLogo:'사이트 로고', siteLogoHint:'로고 이미지 URL — 비워 두면 로고를 표시하지 않습니다(기본값 /logo.png)', bannerSettings:'배너 설정', navSettings:'네비게이션 설정', tagSettings:'태그 설정', backupRestore:'백업 및 복원', systemInfo:'시스템 정보', downloadBackup:'백업 다운로드', restoreBackup:'백업 복원', restoreConfirm:'복원하면 현재 데이터베이스가 교체되고 서버가 재시작됩니다. 계속하시겠습니까?', restoreDone:'백업이 복원되었습니다. 서버가 재시작되고 있습니다', enableBanner:'배너 사용', autoplay:'자동 재생', carouselInterval:'전환 간격(초)', slide:'슬라이드', seconds:'초', accountSecurity:'계정 보안', notifySettings:'알림 설정', loginSettings:'로그인 설정', users:'사용자', subscriptions:'구독', dbSize:'데이터베이스 크기', uptime:'가동 시간', selectBackupFile:'백업 파일 선택', restore:'복원', save:'저장', saved:'저장했습니다', edit:'편집', delete:'삭제', add:'추가',
     confirmDelete:'정말 삭제하시겠습니까?', stockCheckNow:'지금 재고 확인', scrapeJobs:'가져오기 기록', website:'웹사이트', logo:'로고', description:'설명', company:'회사',
     founded:'설립 연도', rating:'평점', premium:'프리미엄', verified:'인증됨', stock:'재고', actions:'작업', back:'뒤로', loading:'로딩 중…',
     prev:'이전', next:'다음', page:'페이지', of:'/', loginRequired:'먼저 로그인해 주세요', adminRequired:'관리자 권한이 필요합니다', goLogin:'로그인으로 이동',
@@ -238,7 +238,7 @@ const I18N = {
     noSubscriptions:'Подписок пока нет', contactHint:'Уведомления о пополнении будут приходить на указанные здесь контакты.',
     scrape:'Собрать провайдера', scrapeUrl:'Адрес сайта провайдера', scrapeStart:'Начать сбор', scrapePreview:'Предпросмотр', applyScrape:'Сохранить в каталог', productsFound:'товаров',
     noProductsFound:'Товары не распознаны. Проверьте URL или добавьте товары вручную.', settings:'Настройки', stockInterval:'Интервал проверки наличия (мин, мин. 1)', tgToken:'Telegram Bot Token',
-    smtp:'Настройки SMTP', google:'Вход через Google', turnstile:'Cloudflare Turnstile', changePassword:'Сменить пароль', currentPassword:'Текущий пароль', newPassword:'Новый пароль', confirmPassword:'Подтвердите новый пароль', passwordChanged:'Пароль изменён', passwordMismatch:'Новые пароли не совпадают', wrongCurrentPassword:'Неверный текущий пароль', siteSettings:'Настройки сайта', bannerSettings:'Настройки баннера', navSettings:'Настройки навигации', tagSettings:'Настройки тегов', backupRestore:'Резервное копирование', systemInfo:'Сведения о системе', downloadBackup:'Скачать резервную копию', restoreBackup:'Восстановить из копии', restoreConfirm:'Восстановление заменит текущую базу данных и перезапустит сервер. Продолжить?', restoreDone:'Резервная копия восстановлена, сервер перезапускается', enableBanner:'Включить баннер', autoplay:'Автовоспроизведение', carouselInterval:'Интервал смены (сек)', slide:'Слайд', seconds:'сек', accountSecurity:'Безопасность учётной записи', notifySettings:'Настройки уведомлений', loginSettings:'Настройки входа', users:'Пользователи', subscriptions:'Подписки', dbSize:'Размер базы данных', uptime:'Время работы', selectBackupFile:'Выберите файл резервной копии', restore:'Восстановить', save:'Сохранить', saved:'Сохранено', edit:'Изменить', delete:'Удалить', add:'Добавить',
+    smtp:'Настройки SMTP', google:'Вход через Google', turnstile:'Cloudflare Turnstile', changePassword:'Сменить пароль', currentPassword:'Текущий пароль', newPassword:'Новый пароль', confirmPassword:'Подтвердите новый пароль', passwordChanged:'Пароль изменён', passwordMismatch:'Новые пароли не совпадают', wrongCurrentPassword:'Неверный текущий пароль', siteSettings:'Настройки сайта', siteName:'Название сайта', siteLogo:'Логотип сайта', siteLogoHint:'URL изображения логотипа — оставьте пустым, чтобы скрыть логотип (по умолчанию /logo.png)', bannerSettings:'Настройки баннера', navSettings:'Настройки навигации', tagSettings:'Настройки тегов', backupRestore:'Резервное копирование', systemInfo:'Сведения о системе', downloadBackup:'Скачать резервную копию', restoreBackup:'Восстановить из копии', restoreConfirm:'Восстановление заменит текущую базу данных и перезапустит сервер. Продолжить?', restoreDone:'Резервная копия восстановлена, сервер перезапускается', enableBanner:'Включить баннер', autoplay:'Автовоспроизведение', carouselInterval:'Интервал смены (сек)', slide:'Слайд', seconds:'сек', accountSecurity:'Безопасность учётной записи', notifySettings:'Настройки уведомлений', loginSettings:'Настройки входа', users:'Пользователи', subscriptions:'Подписки', dbSize:'Размер базы данных', uptime:'Время работы', selectBackupFile:'Выберите файл резервной копии', restore:'Восстановить', save:'Сохранить', saved:'Сохранено', edit:'Изменить', delete:'Удалить', add:'Добавить',
     confirmDelete:'Точно удалить?', stockCheckNow:'Проверить наличие сейчас', scrapeJobs:'Журнал сбора', website:'Сайт', logo:'Логотип', description:'Описание', company:'Компания',
     founded:'Основан', rating:'Рейтинг', premium:'Премиум', verified:'Проверен', stock:'Наличие', actions:'Действия', back:'Назад', loading:'Загрузка…',
     prev:'Назад', next:'Вперёд', page:'Страница', of:'из', loginRequired:'Сначала войдите', adminRequired:'Требуются права администратора', goLogin:'К входу',
@@ -291,7 +291,7 @@ const I18N = {
     noSubscriptions:'هنوز اشتراکی ندارید', contactHint:'هشدارهای شارژ مجدد به اطلاعات تماس اینجا ارسال می‌شود.',
     scrape:'دریافت ارائه‌دهنده', scrapeUrl:'آدرس وب‌سایت ارائه‌دهنده', scrapeStart:'شروع دریافت', scrapePreview:'پیش‌نمایش دریافت', applyScrape:'ذخیره در کاتالوگ', productsFound:'محصول',
     noProductsFound:'محصولی شناسایی نشد. آدرس را بررسی کنید یا دستی اضافه کنید.', settings:'تنظیمات', stockInterval:'بازه بررسی موجودی (دقیقه، حداقل ۱)', tgToken:'توکن ربات تلگرام',
-    smtp:'تنظیمات SMTP', google:'ورود با یک کلیک Google', turnstile:'Cloudflare Turnstile', changePassword:'تغيير كلمة المرور', currentPassword:'كلمة المرور الحالية', newPassword:'كلمة المرور الجديدة', confirmPassword:'تأكيد كلمة المرور الجديدة', passwordChanged:'تم تغيير كلمة المرور', passwordMismatch:'كلمتا المرور الجديدتان غير متطابقتين', wrongCurrentPassword:'كلمة المرور الحالية غير صحيحة', siteSettings:'إعدادات الموقع', bannerSettings:'إعدادات اللافتة', navSettings:'إعدادات التنقل', tagSettings:'إعدادات الوسوم', backupRestore:'النسخ الاحتياطي والاستعادة', systemInfo:'معلومات النظام', downloadBackup:'تنزيل نسخة احتياطية', restoreBackup:'استعادة نسخة احتياطية', restoreConfirm:'ستؤدي الاستعادة إلى استبدال قاعدة البيانات الحالية وإعادة تشغيل الخادم. هل تريد المتابعة؟', restoreDone:'تمت استعادة النسخة الاحتياطية، وجارٍ إعادة تشغيل الخادم', enableBanner:'تفعيل اللافتة', autoplay:'تشغيل تلقائي', carouselInterval:'فترة التبديل (ثوانٍ)', slide:'شريحة', seconds:'ثوانٍ', accountSecurity:'أمان الحساب', notifySettings:'إعدادات الإشعارات', loginSettings:'إعدادات تسجيل الدخول', users:'المستخدمون', subscriptions:'الاشتراكات', dbSize:'حجم قاعدة البيانات', uptime:'مدة التشغيل', selectBackupFile:'اختر ملف النسخة الاحتياطية', restore:'استعادة', save:'ذخیره', saved:'ذخیره شد', edit:'ویرایش', delete:'حذف', add:'افزودن',
+    smtp:'تنظیمات SMTP', google:'ورود با یک کلیک Google', turnstile:'Cloudflare Turnstile', changePassword:'تغيير كلمة المرور', currentPassword:'كلمة المرور الحالية', newPassword:'كلمة المرور الجديدة', confirmPassword:'تأكيد كلمة المرور الجديدة', passwordChanged:'تم تغيير كلمة المرور', passwordMismatch:'كلمتا المرور الجديدتان غير متطابقتين', wrongCurrentPassword:'كلمة المرور الحالية غير صحيحة', siteSettings:'إعدادات الموقع', siteName:'نام سایت', siteLogo:'لوگوی سایت', siteLogoHint:'نشانی تصویر لوگو — خالی بگذارید تا لوگو نمایش داده نشود (پیش‌فرض /logo.png)', bannerSettings:'إعدادات اللافتة', navSettings:'إعدادات التنقل', tagSettings:'إعدادات الوسوم', backupRestore:'النسخ الاحتياطي والاستعادة', systemInfo:'معلومات النظام', downloadBackup:'تنزيل نسخة احتياطية', restoreBackup:'استعادة نسخة احتياطية', restoreConfirm:'ستؤدي الاستعادة إلى استبدال قاعدة البيانات الحالية وإعادة تشغيل الخادم. هل تريد المتابعة؟', restoreDone:'تمت استعادة النسخة الاحتياطية، وجارٍ إعادة تشغيل الخادم', enableBanner:'تفعيل اللافتة', autoplay:'تشغيل تلقائي', carouselInterval:'فترة التبديل (ثوانٍ)', slide:'شريحة', seconds:'ثوانٍ', accountSecurity:'أمان الحساب', notifySettings:'إعدادات الإشعارات', loginSettings:'إعدادات تسجيل الدخول', users:'المستخدمون', subscriptions:'الاشتراكات', dbSize:'حجم قاعدة البيانات', uptime:'مدة التشغيل', selectBackupFile:'اختر ملف النسخة الاحتياطية', restore:'استعادة', save:'ذخیره', saved:'ذخیره شد', edit:'ویرایش', delete:'حذف', add:'افزودن',
     confirmDelete:'آیا مطمئن هستید که می‌خواهید حذف کنید؟', stockCheckNow:'بررسی موجودی اکنون', scrapeJobs:'سوابق دریافت', website:'وب‌سایت', logo:'لوگو', description:'توضیحات', company:'شرکت',
     founded:'سال تأسیس', rating:'امتیاز', premium:'ویژه', verified:'تأییدشده', stock:'موجودی', actions:'اقدامات', back:'بازگشت', loading:'در حال بارگذاری…',
     prev:'قبلی', next:'بعدی', page:'صفحه', of:'از', loginRequired:'لطفاً ابتدا وارد شوید', adminRequired:'دسترسی مدیر لازم است', goLogin:'رفتن به ورود',
@@ -444,6 +444,21 @@ async function api(path, opts = {}) {
   }
   return data;
 }
+// applySiteBrand: header logo + site name from /api/config (admin-editable).
+function applySiteBrand() {
+  const c = state.config || {};
+  const name = c.siteName || 'ServerDirectory';
+  const logo = c.siteLogo || '';
+  const img = document.getElementById('siteLogoImg');
+  if (img) {
+    if (logo) { img.src = logo; img.style.display = ''; }
+    else { img.style.display = 'none'; }
+  }
+  const nameEl = document.getElementById('siteNameText');
+  if (nameEl) nameEl.textContent = name;
+  document.title = name + ' — VPS Deals & Stock Monitor';
+}
+
 async function loadConfig() {
   if (state.config) return state.config;
   state.config = await api('/api/config');
@@ -524,7 +539,7 @@ function renderFooter() {
   const el = document.getElementById('footerInner');
   if (!el) return;
   el.innerHTML = `<div class="footer-brand">
-      <a class="logo" href="#/">ServerDirectory</a>
+      <a class="logo" href="#/">${esc((state.config && state.config.siteName) || 'ServerDirectory')}</a>
       <p>${esc(t('footerDesc'))}</p>
     </div>
     <div>
@@ -645,6 +660,7 @@ function initHeroCarousel() {
 
 async function route(rerender) {
   await loadConfig();
+  applySiteBrand();
   if (!state.user && token()) await loadMe();
   document.documentElement.lang = LANG;
   document.documentElement.dir = LANG === 'fa' ? 'rtl' : 'ltr';
@@ -1886,6 +1902,11 @@ async function renderAdminSettings(body) {
     if (sub === 'site') {
       sb.innerHTML = `<div class="panel"><form id="siteForm">
         <h3>${esc(t('siteSettings'))}</h3>
+        <label>${esc(t('siteName'))}</label>
+        <input name="site_name" value="${esc(val('site_name') || 'ServerDirectory')}">
+        <label>${esc(t('siteLogo'))}</label>
+        <input name="site_logo" value="${esc(val('site_logo') || '/logo.png')}" placeholder="/logo.png">
+        <p class="muted">${esc(t('siteLogoHint'))}</p>
         <label>${esc(t('stockInterval'))}</label>
         <input name="stock_check_interval_seconds" type="number" min="60" step="60" value="${Math.max(60, Math.round((s.stock_check_interval_seconds || 300) / 60))}">
         <p class="muted">${esc(t('recheckNote'))}</p>
@@ -1899,10 +1920,14 @@ async function renderAdminSettings(body) {
         e.preventDefault();
         const fd = new FormData(e.target);
         await saveSettings({
+          site_name: String(fd.get('site_name') || '').trim() || 'ServerDirectory',
+          site_logo: String(fd.get('site_logo') || '').trim(),
           stock_check_interval_seconds: Math.max(60, Math.round(Number(fd.get('stock_check_interval_seconds') || 5) * 60)),
           footer_email: fd.get('footer_email'),
           footer_telegram: fd.get('footer_telegram'),
         }, document.getElementById('siteMsg'));
+        await loadConfig();
+        applySiteBrand();
       };
     } else if (sub === 'notify') {
       sb.innerHTML = `<div class="panel"><form id="notifyForm">

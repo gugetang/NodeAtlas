@@ -38,6 +38,7 @@ p { margin: 0 0 10px; }
 header.site { background: var(--glass); backdrop-filter: blur(14px) saturate(1.5); -webkit-backdrop-filter: blur(14px) saturate(1.5); border-bottom: 1px solid var(--glass-border); position: sticky; top: 0; z-index: 50; }
 .header-inner { max-width: 1240px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .logo { font-size: 22px; font-weight: 700; font-family: var(--font-display); color: var(--primary); white-space: nowrap; }
+.logo img { height: 30px; width: auto; vertical-align: middle; margin-right: 8px; border-radius: 6px; }
 .logo:hover { text-decoration: none; }
 nav.main { display: flex; gap: 4px; flex-wrap: wrap; }
 nav.main a { padding: 6px 10px; border-radius: 8px; color: var(--text); font-weight: 600; }
