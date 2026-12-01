@@ -34,16 +34,23 @@ func scanUser(row *sql.Row) (*userRow, error) {
 	return u, nil
 }
 
+// userCols is the explicit column list for user reads. Never use SELECT *
+// for users: the live database was migrated (email_verified appended after
+// created_at by ALTER TABLE), while the CREATE TABLE lists email_verified
+// before created_at, so SELECT * returns the columns in a different order
+// than scanUser expects and every user lookup fails.
+const userCols = `id, email, password_hash, name, telegram_username, tg_chat_id, google_id, is_admin, email_verified, created_at`
+
 func getUserByID(id int64) (*userRow, error) {
-	return scanUser(db.QueryRow(`SELECT * FROM users WHERE id = ?`, id))
+	return scanUser(db.QueryRow(`SELECT `+userCols+` FROM users WHERE id = ?`, id))
 }
 
 func getUserByEmail(email string) (*userRow, error) {
-	return scanUser(db.QueryRow(`SELECT * FROM users WHERE email = ?`, email))
+	return scanUser(db.QueryRow(`SELECT `+userCols+` FROM users WHERE email = ?`, email))
 }
 
 func getUserByGoogleID(gid string) (*userRow, error) {
-	return scanUser(db.QueryRow(`SELECT * FROM users WHERE google_id = ?`, gid))
+	return scanUser(db.QueryRow(`SELECT `+userCols+` FROM users WHERE google_id = ?`, gid))
 }
 
 // publicUser mirrors Node's publicUser.
@@ -232,6 +239,11 @@ type providerRow struct {
 	Region      *string
 	IsDefault   int64
 }
+
+// providerCols is the explicit column list for provider reads (same reason
+// as userCols: never SELECT * — a migrated table's physical column order
+// can differ from the CREATE TABLE order).
+const providerCols = `id, name, slug, website, logo_url, description, company, founded, rating, premium, verified, created_at, telegram, region, is_default`
 
 func scanProviderRow(row *sql.Rows) (*providerRow, error) {
 	p := &providerRow{}

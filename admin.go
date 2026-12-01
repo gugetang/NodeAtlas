@@ -298,7 +298,7 @@ func handleAdminProvidersList(w http.ResponseWriter, r *http.Request) {
 	if requireAdmin(w, r) == nil {
 		return
 	}
-	rows, err := db.Query(`SELECT * FROM providers ORDER BY name`)
+	rows, err := db.Query(`SELECT ` + providerCols + ` FROM providers ORDER BY name`)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
@@ -386,7 +386,7 @@ func handleAdminProviderUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cur := &providerRow{}
-	err := db.QueryRow(`SELECT * FROM providers WHERE id = ?`, id).Scan(
+	err := db.QueryRow(`SELECT `+providerCols+` FROM providers WHERE id = ?`, id).Scan(
 		&cur.ID, &cur.Name, &cur.Slug, &cur.Website, &cur.LogoURL, &cur.Description,
 		&cur.Company, &cur.Founded, &cur.Rating, &cur.Premium, &cur.Verified, &cur.CreatedAt,
 		&cur.Telegram, &cur.Region, &cur.IsDefault)
@@ -960,7 +960,7 @@ func handleAdminScrapeJobs(w http.ResponseWriter, r *http.Request) {
 	if requireAdmin(w, r) == nil {
 		return
 	}
-	rows, err := db.Query(`SELECT * FROM scrape_jobs ORDER BY id DESC LIMIT 50`)
+	rows, err := db.Query(`SELECT id, url, status, products_found, result_json, created_at FROM scrape_jobs ORDER BY id DESC LIMIT 50`)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return

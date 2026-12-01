@@ -743,7 +743,7 @@ func handleProviderDetail(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "not_found")
 		return
 	}
-	row := db.QueryRow(`SELECT * FROM providers WHERE slug = ?`, slug)
+	row := db.QueryRow(`SELECT `+providerCols+` FROM providers WHERE slug = ?`, slug)
 	p := &providerRow{}
 	err := row.Scan(&p.ID, &p.Name, &p.Slug, &p.Website, &p.LogoURL, &p.Description,
 		&p.Company, &p.Founded, &p.Rating, &p.Premium, &p.Verified, &p.CreatedAt,
