@@ -26,7 +26,7 @@ func authUser(r *http.Request) *userRow {
 	if token == "" {
 		return nil
 	}
-	u, err := scanUser(db.QueryRow(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
+	u, err := scanUser(db.QueryRow(`SELECT u.id, u.email, u.password_hash, u.name, u.telegram_username, u.tg_chat_id, u.google_id, u.is_admin, u.email_verified, u.created_at FROM sessions s JOIN users u ON u.id = s.user_id
 		WHERE s.token = ? AND s.expires_at > datetime('now')`, token))
 	if err != nil {
 		return nil
@@ -711,7 +711,7 @@ func handleProviders(w http.ResponseWriter, r *http.Request) {
 }
 
 func listProvidersWithCounts(where string, args []any) []map[string]any {
-	rows, err := db.Query(`SELECT pr.*,
+	rows, err := db.Query(`SELECT pr.id, pr.name, pr.slug, pr.website, pr.logo_url, pr.description, pr.company, pr.founded, pr.rating, pr.premium, pr.verified, pr.created_at, pr.telegram, pr.region, pr.is_default,
 		(SELECT COUNT(*) FROM products p WHERE p.provider_id = pr.id) AS product_count,
 		(SELECT COUNT(*) FROM products p WHERE p.provider_id = pr.id AND p.stock = 'in') AS in_stock_count
 		FROM providers pr `+where+` ORDER BY pr.premium DESC, product_count DESC, pr.name ASC`, args...)
@@ -1239,7 +1239,7 @@ func handleNotifications(w http.ResponseWriter, r *http.Request) {
 	if u == nil {
 		return
 	}
-	rows, err := db.Query(`SELECT n.*, p.name AS product_name
+	rows, err := db.Query(`SELECT n.id, n.user_id, n.product_id, n.channel, n.status, n.message, n.created_at, p.name AS product_name
 		FROM notifications n JOIN products p ON p.id = n.product_id
 		WHERE n.user_id = ? ORDER BY n.created_at DESC LIMIT 50`, u.ID)
 	if err != nil {

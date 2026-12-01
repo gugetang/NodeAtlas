@@ -1040,12 +1040,12 @@ func stockCycle() (checked, changed, notified int) {
 			// the DB, which must not happen while the rows are open
 			// (single SQLite connection).
 			users := []*userRow{}
-			subRows, err := db.Query(`SELECT u.* FROM subscriptions s JOIN users u ON u.id = s.user_id WHERE s.product_id = ?`, p.ID)
+			subRows, err := db.Query(`SELECT u.id, u.email, u.password_hash, u.name, u.telegram_username, u.tg_chat_id, u.google_id, u.is_admin, u.email_verified, u.created_at FROM subscriptions s JOIN users u ON u.id = s.user_id WHERE s.product_id = ?`, p.ID)
 			if err == nil {
 				for subRows.Next() {
 					u := &userRow{}
 					if err := subRows.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.TelegramUsername,
-						&u.TgChatID, &u.GoogleID, &u.IsAdmin, &u.CreatedAt); err == nil {
+						&u.TgChatID, &u.GoogleID, &u.IsAdmin, &u.EmailVerified, &u.CreatedAt); err == nil {
 						users = append(users, u)
 					}
 				}
@@ -1123,12 +1123,12 @@ func handleAdminStockCheck(w http.ResponseWriter, r *http.Request) {
 			p2.Stock = &next
 			p2.ProviderName = &prowName
 			users := []*userRow{}
-			subRows, err := db.Query(`SELECT u.* FROM subscriptions s JOIN users u ON u.id = s.user_id WHERE s.product_id = ?`, p.ID)
+			subRows, err := db.Query(`SELECT u.id, u.email, u.password_hash, u.name, u.telegram_username, u.tg_chat_id, u.google_id, u.is_admin, u.email_verified, u.created_at FROM subscriptions s JOIN users u ON u.id = s.user_id WHERE s.product_id = ?`, p.ID)
 			if err == nil {
 				for subRows.Next() {
 					u := &userRow{}
 					if err := subRows.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.TelegramUsername,
-						&u.TgChatID, &u.GoogleID, &u.IsAdmin, &u.CreatedAt); err == nil {
+						&u.TgChatID, &u.GoogleID, &u.IsAdmin, &u.EmailVerified, &u.CreatedAt); err == nil {
 						users = append(users, u)
 					}
 				}
