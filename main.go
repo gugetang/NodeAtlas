@@ -189,6 +189,20 @@ func registerRoutes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("/api/admin/password", method("POST", handleAdminChangePassword))
 	mux.HandleFunc("/api/admin/backup", method("GET", handleAdminBackup))
+	mux.HandleFunc("/api/admin/stats", method("GET", handleAdminVisitStats))
+	mux.HandleFunc("/api/admin/stats/clear", method("POST", handleAdminStatsClear))
+	mux.HandleFunc("/api/admin/cleanup", method("POST", handleAdminCleanup))
+	mux.HandleFunc("/api/admin/users", method("GET", handleAdminUsersList))
+	mux.HandleFunc("/api/admin/users/", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handleAdminUserDetail(w, r)
+		case http.MethodDelete:
+			handleAdminUserDelete(w, r)
+		default:
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		}
+	})
 	mux.HandleFunc("/api/admin/restore", method("POST", handleAdminRestore))
 	mux.HandleFunc("/api/admin/system-info", method("GET", handleAdminSystemInfo))
 	mux.HandleFunc("/api/admin/nav-tags", func(w http.ResponseWriter, r *http.Request) {
@@ -262,11 +276,15 @@ func method(m string, h http.HandlerFunc) http.HandlerFunc {
 }
 
 // serveSPA serves files from public/ and falls back to index.html for any
-// non-/api/ path (the SPA uses hash routing).
+// non-/api/ path (the SPA uses hash routing). Page loads are counted as
+// site visits (static assets are not).
 func serveSPA(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/api/") {
 		writeErr(w, http.StatusNotFound, "not_found")
 		return
+	}
+	if r.Method == http.MethodGet && isPageView(r) {
+		recordVisit(r)
 	}
 	publicDir := "public"
 	path := strings.TrimPrefix(r.URL.Path, "/")

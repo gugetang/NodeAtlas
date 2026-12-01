@@ -1092,6 +1092,10 @@ func handleNotifications(w http.ResponseWriter, r *http.Request) {
 
 // clientIP returns the remote IP (Node's req.ip equivalent).
 func clientIP(r *http.Request) string {
+	// Behind Cloudflare, CF-Connecting-IP is the real visitor IP.
+	if ip := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); ip != "" {
+		return ip
+	}
 	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
 		return strings.TrimSpace(strings.Split(xff, ",")[0])
 	}

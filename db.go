@@ -118,6 +118,18 @@ CREATE TABLE IF NOT EXISTS scrape_jobs (
   result_json TEXT,
   created_at TEXT DEFAULT (datetime('now'))
 );
+
+-- Site visit log (retained 30 days, auto-pruned on insert).
+CREATE TABLE IF NOT EXISTS visits (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ip TEXT NOT NULL,
+  country TEXT DEFAULT '',
+  path TEXT DEFAULT '',
+  user_agent TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_visits_created_at ON visits(created_at);
+CREATE INDEX IF NOT EXISTS idx_visits_country ON visits(country);
 `
 
 // openDB opens (and creates) the SQLite database, applies the schema and the

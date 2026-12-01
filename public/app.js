@@ -35,7 +35,7 @@ const I18N = {
     virtLbl:'虚拟化', cpuModelLbl:'CPU 型号', cpuLbl:'CPU', priceLbl:'价格', updatedAt:'库存检查时间', buyNow:'立即购买',
     home_desc:'便宜 VPS 优惠与实时库存监控', footer:'数据来自各商家官网与公开列表，价格以商家页面为准。',
     registerFirst:'还没有账号？', loginFirst:'已有账号？', logoutOk:'已退出', welcome:'你好', myAccount:'我的账号', saveAccount:'保存账号',
-    adminProviders:'商家管理', adminProducts:'产品管理', adminSettings:'系统设置', adminScrape:'抓取商家', adminJobs:'抓取记录',
+    adminProviders:'商家管理', adminProducts:'产品管理', adminSettings:'系统设置', adminScrape:'抓取商家', adminJobs:'抓取记录', siteStats:'站点统计', userManagement:'用户管理', totalVisits:'总访问量', uniqueVisitors:'独立访客', todayVisits:'今日访问', retentionNote:'访问记录保留 30 天，过期自动清理', byCountry:'按地区', byDay:'按日期', recentVisits:'最近访问', clearStats:'清空统计', clearStatsConfirm:'确定要清空全部访问统计吗？', cleanExpired:'清理过期数据', cleanExpiredConfirm:'确定清理 30 天前的访问记录、过期会话和旧抓取记录吗？', cleaned:'已清理', noVisits:'暂无访问记录', noUsers:'暂无用户', view:'查看', backToList:'返回列表', deleteUser:'删除用户', deleteUserConfirm:'确定删除该用户吗？其订阅也会一并删除。', userDeleted:'用户已删除', noNotifications:'暂无通知', registeredAt:'注册时间', subCount:'订阅数', isAdmin:'管理员', yes:'是', no:'否', channel:'渠道', message:'消息',
     smtpHost:'SMTP 服务器', smtpPort:'端口', smtpSecure:'SSL', smtpUser:'用户名', smtpPass:'密码', smtpFrom:'发件人',
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'已入库', skippedDup:'跳过重复', newProvider:'新商家', addProvider:'添加商家', addProduct:'添加产品',
@@ -88,7 +88,7 @@ const I18N = {
     virtLbl:'Virtualization', cpuModelLbl:'CPU model', cpuLbl:'CPU', priceLbl:'Price', updatedAt:'Last stock check', buyNow:'Buy now',
     home_desc:'Cheap VPS deals and real-time stock monitoring', footer:'Data comes from provider websites and public listings; the provider page is authoritative for prices.',
     registerFirst:'No account yet?', loginFirst:'Already have an account?', logoutOk:'Logged out', welcome:'Hello', myAccount:'My Account', saveAccount:'Save account',
-    adminProviders:'Providers', adminProducts:'Products', adminSettings:'Settings', adminScrape:'Scrape Provider', adminJobs:'Scrape Jobs',
+    adminProviders:'Providers', adminProducts:'Products', adminSettings:'Settings', adminScrape:'Scrape Provider', adminJobs:'Scrape Jobs', siteStats:'Site Stats', userManagement:'User Management', totalVisits:'Total Visits', uniqueVisitors:'Unique Visitors', todayVisits:'Visits Today', retentionNote:'Visit records are kept for 30 days and auto-cleaned when expired', byCountry:'By Country', byDay:'By Day', recentVisits:'Recent Visits', clearStats:'Clear Stats', clearStatsConfirm:'Clear all visit statistics?', cleanExpired:'Clean Expired Data', cleanExpiredConfirm:'Clean visit records older than 30 days, expired sessions and old scrape records?', cleaned:'Cleaned', noVisits:'No visit records yet', noUsers:'No users yet', view:'View', backToList:'Back to List', deleteUser:'Delete User', deleteUserConfirm:'Delete this user? Their subscriptions will be deleted too.', userDeleted:'User deleted', noNotifications:'No notifications', registeredAt:'Registered', subCount:'Subscriptions', isAdmin:'Admin', yes:'Yes', no:'No', channel:'Channel', message:'Message',
     smtpHost:'SMTP Host', smtpPort:'Port', smtpSecure:'SSL', smtpUser:'Username', smtpPass:'Password', smtpFrom:'From address',
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'Saved', skippedDup:'duplicates skipped', newProvider:'New provider', addProvider:'Add provider', addProduct:'Add product',
@@ -141,7 +141,7 @@ const I18N = {
     virtLbl:'仮想化', cpuModelLbl:'CPU モデル', cpuLbl:'CPU', priceLbl:'価格', updatedAt:'最終在庫確認', buyNow:'今すぐ購入',
     home_desc:'格安 VPS セールと在庫リアルタイム監視', footer:'データは各社サイトと公開リストから取得。価格はプロバイダのページが正式です。',
     registerFirst:'アカウントがありませんか？', loginFirst:'アカウントをお持ちですか？', logoutOk:'ログアウトしました', welcome:'こんにちは', myAccount:'マイアカウント', saveAccount:'保存',
-    adminProviders:'プロバイダ管理', adminProducts:'商品管理', adminSettings:'システム設定', adminScrape:'プロバイダ取得', adminJobs:'取得履歴',
+    adminProviders:'プロバイダ管理', adminProducts:'商品管理', adminSettings:'システム設定', adminScrape:'プロバイダ取得', adminJobs:'取得履歴', siteStats:'サイト統計', userManagement:'ユーザー管理', totalVisits:'総訪問数', uniqueVisitors:'ユニーク訪問者', todayVisits:'本日の訪問', retentionNote:'訪問記録は30日間保持され、期限切れは自動的に削除されます', byCountry:'地域別', byDay:'日別', recentVisits:'最近の訪問', clearStats:'統計をクリア', clearStatsConfirm:'すべての訪問統計をクリアしますか？', cleanExpired:'期限切れデータを削除', cleanExpiredConfirm:'30日以上前の訪問記録、期限切れセッション、古い取得履歴を削除しますか？', cleaned:'削除しました', noVisits:'訪問記録はまだありません', noUsers:'ユーザーはまだいません', view:'表示', backToList:'一覧に戻る', deleteUser:'ユーザーを削除', deleteUserConfirm:'このユーザーを削除しますか？購読も一緒に削除されます。', userDeleted:'ユーザーを削除しました', noNotifications:'通知はありません', registeredAt:'登録日時', subCount:'購読数', isAdmin:'管理者', yes:'はい', no:'いいえ', channel:'チャネル', message:'メッセージ',
     smtpHost:'SMTP ホスト', smtpPort:'ポート', smtpSecure:'SSL', smtpUser:'ユーザー名', smtpPass:'パスワード', smtpFrom:'送信元',
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'保存しました', skippedDup:'件の重複をスキップ', newProvider:'新規プロバイダ', addProvider:'プロバイダ追加', addProduct:'商品追加',
@@ -194,7 +194,7 @@ const I18N = {
     virtLbl:'가상화', cpuModelLbl:'CPU 모델', cpuLbl:'CPU', priceLbl:'가격', updatedAt:'마지막 재고 확인', buyNow:'지금 구매',
     home_desc:'저렴한 VPS 특가와 실시간 재고 모니터링', footer:'데이터는 업체 웹사이트와 공개 목록에서 가져옵니다. 가격은 업체 페이지가 기준입니다.',
     registerFirst:'계정이 없으신가요?', loginFirst:'이미 계정이 있으신가요?', logoutOk:'로그아웃했습니다', welcome:'안녕하세요', myAccount:'내 계정', saveAccount:'계정 저장',
-    adminProviders:'업체 관리', adminProducts:'상품 관리', adminSettings:'시스템 설정', adminScrape:'업체 가져오기', adminJobs:'가져오기 기록',
+    adminProviders:'업체 관리', adminProducts:'상품 관리', adminSettings:'시스템 설정', adminScrape:'업체 가져오기', adminJobs:'가져오기 기록', siteStats:'사이트 통계', userManagement:'사용자 관리', totalVisits:'총 방문 수', uniqueVisitors:'순 방문자', todayVisits:'오늘 방문', retentionNote:'방문 기록은 30일간 보관되며 만료 시 자동 삭제됩니다', byCountry:'지역별', byDay:'날짜별', recentVisits:'최근 방문', clearStats:'통계 삭제', clearStatsConfirm:'모든 방문 통계를 삭제하시겠습니까?', cleanExpired:'만료 데이터 정리', cleanExpiredConfirm:'30일 이상 된 방문 기록, 만료된 세션, 오래된 가져오기 기록을 삭제하시겠습니까?', cleaned:'정리했습니다', noVisits:'방문 기록이 아직 없습니다', noUsers:'사용자가 아직 없습니다', view:'보기', backToList:'목록으로 돌아가기', deleteUser:'사용자 삭제', deleteUserConfirm:'이 사용자를 삭제하시겠습니까? 구독도 함께 삭제됩니다.', userDeleted:'사용자가 삭제되었습니다', noNotifications:'알림이 없습니다', registeredAt:'가입일', subCount:'구독 수', isAdmin:'관리자', yes:'예', no:'아니요', channel:'채널', message:'메시지',
     smtpHost:'SMTP 호스트', smtpPort:'포트', smtpSecure:'SSL', smtpUser:'사용자 이름', smtpPass:'비밀번호', smtpFrom:'발신 주소',
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'저장했습니다', skippedDup:'개 중복 건너뜀', newProvider:'새 업체', addProvider:'업체 추가', addProduct:'상품 추가',
@@ -247,7 +247,7 @@ const I18N = {
     virtLbl:'Виртуализация', cpuModelLbl:'Модель CPU', cpuLbl:'CPU', priceLbl:'Цена', updatedAt:'Последняя проверка', buyNow:'Купить сейчас',
     home_desc:'Дешёвые VPS и мониторинг наличия в реальном времени', footer:'Данные — с сайтов провайдеров и открытых списков; цены уточняйте на странице провайдера.',
     registerFirst:'Нет аккаунта?', loginFirst:'Уже есть аккаунт?', logoutOk:'Вы вышли', welcome:'Здравствуйте', myAccount:'Мой аккаунт', saveAccount:'Сохранить аккаунт',
-    adminProviders:'Провайдеры', adminProducts:'Товары', adminSettings:'Настройки', adminScrape:'Собрать провайдера', adminJobs:'Журнал сбора',
+    adminProviders:'Провайдеры', adminProducts:'Товары', adminSettings:'Настройки', adminScrape:'Собрать провайдера', adminJobs:'Журнал сбора', siteStats:'Статистика сайта', userManagement:'Управление пользователями', totalVisits:'Всего визитов', uniqueVisitors:'Уникальные посетители', todayVisits:'Визитов сегодня', retentionNote:'Записи о визитах хранятся 30 дней и автоматически удаляются по истечении срока', byCountry:'По странам', byDay:'По дням', recentVisits:'Последние визиты', clearStats:'Очистить статистику', clearStatsConfirm:'Очистить всю статистику визитов?', cleanExpired:'Удалить устаревшие данные', cleanExpiredConfirm:'Удалить записи о визитах старше 30 дней, истёкшие сессии и старые журналы сбора?', cleaned:'Очищено', noVisits:'Записей о визитах пока нет', noUsers:'Пользователей пока нет', view:'Просмотр', backToList:'Назад к списку', deleteUser:'Удалить пользователя', deleteUserConfirm:'Удалить этого пользователя? Его подписки также будут удалены.', userDeleted:'Пользователь удалён', noNotifications:'Нет уведомлений', registeredAt:'Дата регистрации', subCount:'Подписки', isAdmin:'Администратор', yes:'Да', no:'Нет', channel:'Канал', message:'Сообщение',
     smtpHost:'SMTP-сервер', smtpPort:'Порт', smtpSecure:'SSL', smtpUser:'Имя пользователя', smtpPass:'Пароль', smtpFrom:'Отправитель',
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'Сохранено', skippedDup:'дубликатов пропущено', newProvider:'Новый провайдер', addProvider:'Добавить провайдера', addProduct:'Добавить товар',
@@ -300,7 +300,7 @@ const I18N = {
     virtLbl:'مجازی‌سازی', cpuModelLbl:'مدل CPU', cpuLbl:'CPU', priceLbl:'قیمت', updatedAt:'آخرین بررسی موجودی', buyNow:'خرید اکنون',
     home_desc:'معاملات ارزان VPS و پایش لحظه‌ای موجودی', footer:'داده‌ها از وب‌سایت ارائه‌دهندگان و فهرست‌های عمومی است؛ قیمت نهایی در صفحه ارائه‌دهنده معتبر است.',
     registerFirst:'حساب ندارید؟', loginFirst:'حساب دارید؟', logoutOk:'خارج شدید', welcome:'سلام', myAccount:'حساب من', saveAccount:'ذخیره حساب',
-    adminProviders:'ارائه‌دهندگان', adminProducts:'محصولات', adminSettings:'تنظیمات', adminScrape:'دریافت ارائه‌دهنده', adminJobs:'سوابق دریافت',
+    adminProviders:'ارائه‌دهندگان', adminProducts:'محصولات', adminSettings:'تنظیمات', adminScrape:'دریافت ارائه‌دهنده', adminJobs:'سوابق دریافت', siteStats:'آمار سایت', userManagement:'مدیریت کاربران', totalVisits:'کل بازدیدها', uniqueVisitors:'بازدیدکنندگان یکتا', todayVisits:'بازدیدهای امروز', retentionNote:'سوابق بازدید ۳۰ روز نگهداری می‌شوند و پس از انقضا به‌طور خودکار پاک می‌شوند', byCountry:'بر اساس کشور', byDay:'بر اساس روز', recentVisits:'بازدیدهای اخیر', clearStats:'پاک کردن آمار', clearStatsConfirm:'همه آمار بازدید پاک شود؟', cleanExpired:'پاک کردن داده‌های منقضی', cleanExpiredConfirm:'سوابق بازدید قدیمی‌تر از ۳۰ روز، نشست‌های منقضی و سوابق قدیمی دریافت پاک شوند؟', cleaned:'پاک شد', noVisits:'هنوز سابقه بازدیدی نیست', noUsers:'هنوز کاربری نیست', view:'مشاهده', backToList:'بازگشت به فهرست', deleteUser:'حذف کاربر', deleteUserConfirm:'این کاربر حذف شود؟ اشتراک‌های او نیز حذف خواهند شد.', userDeleted:'کاربر حذف شد', noNotifications:'اعلانی نیست', registeredAt:'زمان ثبت‌نام', subCount:'اشتراک‌ها', isAdmin:'مدیر', yes:'بله', no:'خیر', channel:'کانال', message:'پیام',
     smtpHost:'سرور SMTP', smtpPort:'پورت', smtpSecure:'SSL', smtpUser:'نام کاربری', smtpPass:'گذرواژه', smtpFrom:'فرستنده',
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'ذخیره شد', skippedDup:'مورد تکراری رد شد', newProvider:'ارائه‌دهنده جدید', addProvider:'افزودن ارائه‌دهنده', addProduct:'افزودن محصول',
@@ -1434,9 +1434,9 @@ async function renderAccount(view) {
 
 // ---------------- admin ----------------
 function adminTabs(view, tab) {
-  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['products', 'adminProducts'], ['banner', 'bannerSettings'], ['navigation', 'navSettings'], ['tags', 'tagSettings'], ['settings', 'adminSettings'], ['jobs', 'adminJobs']];
-  return `<div class="admin-tabs">${tabs.map(([k, label]) =>
-    `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</div>`;
+  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['products', 'adminProducts'], ['banner', 'bannerSettings'], ['navigation', 'navSettings'], ['tags', 'tagSettings'], ['settings', 'adminSettings'], ['jobs', 'adminJobs'], ['stats', 'siteStats'], ['users', 'userManagement']];
+  return `<nav class="admin-sidebar">${tabs.map(([k, label]) =>
+    `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</nav>`;
 }
 async function renderAdmin(view, tab) {
   if (!state.user) {
@@ -1447,7 +1447,7 @@ async function renderAdmin(view, tab) {
     view.innerHTML = `<div class="error">${esc(t('adminRequired'))}</div>`;
     return;
   }
-  view.innerHTML = `<h1>${esc(t('admin'))}</h1>${adminTabs(view, tab)}<div id="adminBody"><p>${esc(t('loading'))}</p></div>`;
+  view.innerHTML = `<h1>${esc(t('admin'))}</h1><div class="admin-layout">${adminTabs(view, tab)}<div class="admin-content" id="adminBody"><p>${esc(t('loading'))}</p></div></div>`;
   view.querySelectorAll('[data-tab]').forEach(b => {
     b.onclick = () => { location.hash = '#/admin?tab=' + b.dataset.tab; };
   });
@@ -1461,6 +1461,8 @@ async function renderAdmin(view, tab) {
     else if (tab === 'tags') await renderAdminTags(body);
     else if (tab === 'settings') await renderAdminSettings(body);
     else if (tab === 'jobs') await renderAdminJobs(body);
+    else if (tab === 'stats') await renderAdminStats(body);
+    else if (tab === 'users') await renderAdminUsers(body);
   } catch (e) {
     body.innerHTML = `<div class="error">${esc(e.code || e.message)}</div>`;
   }
@@ -2079,6 +2081,102 @@ async function renderAdminJobs(body) {
   <tbody>${d.items.map(j => `<tr><td class="mono">${esc(j.url)}</td><td>${esc(j.status)}</td><td>${j.products_found}</td>
   <td>${esc((j.created_at || '').replace('T', ' ').slice(0, 19))}</td><td class="mono">${esc((j.result_json || '').slice(0, 120))}</td></tr>`).join('')}</tbody></table>`
   : `<p class="muted">${esc(t('noJobs'))}</p>`}</div>`;
+}
+
+async function renderAdminStats(body) {
+  const d = await api('/api/admin/stats');
+  const byCountry = d.byCountry || [];
+  const byDay = d.byDay || [];
+  const recent = d.recent || [];
+  const fmt = s => esc((s || '').replace('T', ' ').slice(0, 19));
+  body.innerHTML = `<div class="panel"><h3>${esc(t('siteStats'))}</h3>
+    <div class="stats">
+      <div class="stat"><b>${d.total || 0}</b><span>${esc(t('totalVisits'))}</span></div>
+      <div class="stat"><b>${d.unique || 0}</b><span>${esc(t('uniqueVisitors'))}</span></div>
+      <div class="stat"><b>${d.today || 0}</b><span>${esc(t('todayVisits'))}</span></div>
+    </div>
+    <p class="muted">${esc(t('retentionNote'))}</p>
+    <h3 style="margin-top:18px">${esc(t('byCountry'))}</h3>
+    ${byCountry.length ? `<table class="admin"><thead><tr><th>${esc(t('byCountry'))}</th><th>${esc(t('totalVisits'))}</th></tr></thead>
+    <tbody>${byCountry.map(c => `<tr><td>${esc(c.key)}</td><td>${c.count}</td></tr>`).join('')}</tbody></table>`
+    : `<p class="muted">${esc(t('noVisits'))}</p>`}
+    <h3 style="margin-top:18px">${esc(t('byDay'))}</h3>
+    ${byDay.length ? `<table class="admin"><thead><tr><th>${esc(t('byDay'))}</th><th>${esc(t('totalVisits'))}</th></tr></thead>
+    <tbody>${byDay.map(x => `<tr><td>${esc(x.key)}</td><td>${x.count}</td></tr>`).join('')}</tbody></table>`
+    : `<p class="muted">${esc(t('noVisits'))}</p>`}
+    <h3 style="margin-top:18px">${esc(t('recentVisits'))}</h3>
+    ${recent.length ? `<table class="admin"><thead><tr><th>${esc(t('createdAt'))}</th><th>IP</th><th>${esc(t('byCountry'))}</th><th>${esc(t('url'))}</th><th>User-Agent</th></tr></thead>
+    <tbody>${recent.map(v => `<tr><td>${fmt(v.created_at)}</td><td class="mono">${esc(v.ip)}</td><td>${esc(v.country)}</td><td class="mono">${esc(v.path)}</td><td class="mono">${esc((v.user_agent || '').slice(0, 60))}</td></tr>`).join('')}</tbody></table>`
+    : `<p class="muted">${esc(t('noVisits'))}</p>`}
+    <div style="margin-top:16px">
+      <button class="btn danger" id="clearStatsBtn">${esc(t('clearStats'))}</button>
+      <button class="btn" id="cleanExpiredBtn">${esc(t('cleanExpired'))}</button>
+      <span id="statsMsg"></span>
+    </div></div>`;
+  document.getElementById('clearStatsBtn').onclick = async () => {
+    if (!confirm(t('clearStatsConfirm'))) return;
+    await api('/api/admin/stats/clear', { method: 'POST' });
+    route(true);
+  };
+  document.getElementById('cleanExpiredBtn').onclick = async () => {
+    if (!confirm(t('cleanExpiredConfirm'))) return;
+    const r = await api('/api/admin/cleanup', { method: 'POST' });
+    const msg = document.getElementById('statsMsg');
+    if (msg) msg.textContent = t('cleaned') + ': visits ' + (r.visitsDeleted || 0) + ', sessions ' + (r.sessionsDeleted || 0) + ', jobs ' + (r.jobsDeleted || 0);
+    setTimeout(() => route(true), 1500);
+  };
+}
+
+async function renderAdminUsers(body) {
+  const d = await api('/api/admin/users');
+  renderList(d.items || []);
+  function renderList(items) {
+    body.innerHTML = `<div class="panel"><h3>${esc(t('userManagement'))}</h3>
+      ${items.length ? `<table class="admin"><thead><tr><th>${esc(t('email'))}</th><th>${esc(t('name'))}</th><th>Telegram</th><th>${esc(t('isAdmin'))}</th><th>${esc(t('subCount'))}</th><th>${esc(t('registeredAt'))}</th><th></th></tr></thead>
+      <tbody>${items.map(u => `<tr><td class="mono">${esc(u.email)}</td><td>${esc(u.name || '—')}</td><td>${esc(u.telegram_username || '—')}</td>
+      <td>${u.is_admin ? esc(t('yes')) : esc(t('no'))}</td><td>${u.sub_count || 0}</td>
+      <td>${esc((u.created_at || '').replace('T', ' ').slice(0, 19))}</td>
+      <td><button class="btn" data-view="${u.id}">${esc(t('view'))}</button></td></tr>`).join('')}</tbody></table>`
+      : `<p class="muted">${esc(t('noUsers'))}</p>`}</div>`;
+    body.querySelectorAll('[data-view]').forEach(b => {
+      b.onclick = () => showDetail(Number(b.dataset.view));
+    });
+  }
+  async function showDetail(id) {
+    const u = await api('/api/admin/users/' + id);
+    const user = u.user || {};
+    const subs = u.subscriptions || [];
+    const notifs = u.notifications || [];
+    body.innerHTML = `<div class="panel">
+      <button class="btn" id="backBtn">← ${esc(t('backToList'))}</button>
+      <h3 style="margin-top:12px">${esc(user.email || '')}</h3>
+      <p class="muted">${esc(t('name'))}: ${esc(user.name || '—')} · Telegram: ${esc(user.telegram_username || '—')} · ${esc(t('isAdmin'))}: ${user.is_admin ? esc(t('yes')) : esc(t('no'))} · ${esc(t('registeredAt'))}: ${esc((user.created_at || '').replace('T', ' ').slice(0, 19))}</p>
+      <h3 style="margin-top:18px">${esc(t('subscriptions'))}</h3>
+      ${subs.length ? `<table class="admin"><thead><tr><th>${esc(t('products'))}</th><th>${esc(t('providers'))}</th><th>${esc(t('price'))}</th><th>${esc(t('stock'))}</th><th>${esc(t('createdAt'))}</th></tr></thead>
+      <tbody>${subs.map(s => `<tr><td>${esc(s.product_name)}</td><td>${esc(s.provider_name)}</td><td>${s.price_month == null ? '—' : s.price_month}</td><td>${esc(s.stock || '—')}</td>
+      <td>${esc((s.created_at || '').replace('T', ' ').slice(0, 19))}</td></tr>`).join('')}</tbody></table>`
+      : `<p class="muted">${esc(t('noSubscriptions'))}</p>`}
+      <h3 style="margin-top:18px">${esc(t('notifications'))}</h3>
+      ${notifs.length ? `<table class="admin"><thead><tr><th>${esc(t('products'))}</th><th>${esc(t('channel'))}</th><th>${esc(t('status'))}</th><th>${esc(t('message'))}</th><th>${esc(t('createdAt'))}</th></tr></thead>
+      <tbody>${notifs.map(n => `<tr><td>${esc(n.product_name)}</td><td>${esc(n.channel)}</td><td>${esc(t(n.status) || n.status)}</td><td class="mono">${esc((n.message || '').slice(0, 120))}</td>
+      <td>${esc((n.created_at || '').replace('T', ' ').slice(0, 19))}</td></tr>`).join('')}</tbody></table>`
+      : `<p class="muted">${esc(t('noNotifications'))}</p>`}
+      <div style="margin-top:16px"><button class="btn danger" id="delUserBtn">${esc(t('deleteUser'))}</button> <span id="userMsg"></span></div>
+    </div>`;
+    document.getElementById('backBtn').onclick = async () => {
+      const d2 = await api('/api/admin/users');
+      renderList(d2.items || []);
+    };
+    document.getElementById('delUserBtn').onclick = async () => {
+      if (!confirm(t('deleteUserConfirm'))) return;
+      try {
+        await api('/api/admin/users/' + id, { method: 'DELETE' });
+        route(true);
+      } catch (e) {
+        alert(e.code || e.message);
+      }
+    };
+  }
 }
 
 // ---------------- init ----------------
