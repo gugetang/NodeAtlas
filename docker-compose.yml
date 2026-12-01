@@ -1,15 +1,15 @@
 services:
-  ServerDirectory:
-    image: ghcr.io/gugetang/serverdirectory:latest
-    container_name: ServerDirectory
+  ServerNavigation:
+    image: ghcr.io/gugetang/servernavigation:latest
+    container_name: ServerNavigation
     restart: unless-stopped
     init: true
     ports:
       - "9999:9999"
     environment:
       TZ: Asia/Shanghai
-      DB_PATH: /app/data/serverdirectory.db
+      DB_PATH: /app/data/servernavigation.db
     volumes:
-      - /opt/docker/serverdirectory:/app/data
+      - /opt/docker/servernavigation:/app/data
     env_file:
       - .env

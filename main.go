@@ -1,4 +1,4 @@
-// ServerDirectory — Go backend.
+// ServerNavigation — Go backend.
 // VPS deals directory with provider scraping, real-time stock monitoring and
 // restock alerts. Single service: HTTP API + static SPA + stock monitor loop.
 package main
@@ -98,7 +98,7 @@ func main() {
 		}
 	}
 	host := getEnv("HOST", "0.0.0.0")
-	dbPath := getEnv("DB_PATH", filepath.Join("data", "serverdirectory.db"))
+	dbPath := getEnv("DB_PATH", filepath.Join("data", "servernavigation.db"))
 
 	if err := openDB(dbPath); err != nil {
 		log.Fatalf("open db: %v", err)
@@ -123,7 +123,7 @@ func main() {
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 60 * time.Second,
 	}
-	log.Printf("[server] ServerDirectory listening on http://%s", addr)
+	log.Printf("[server] ServerNavigation listening on http://%s", addr)
 	if err := srv.ListenAndServe(); err != nil {
 		log.Fatalf("listen: %v", err)
 	}

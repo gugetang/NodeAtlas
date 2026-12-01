@@ -1,4 +1,4 @@
-module serverdirectory
+module servernavigation
 
 go 1.26.0
 

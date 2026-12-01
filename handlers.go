@@ -162,7 +162,7 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		"bannerAutoplay":       bannerAutoplay(),
 		"bannerIntervalSeconds": bannerIntervalSeconds(),
 		"bannerSlides":         bannerSlides(),
-		"siteName":             envOrSetting("SITE_NAME", "site_name", "ServerDirectory"),
+		"siteName":             envOrSetting("SITE_NAME", "site_name", "ServerNavigation"),
 		"siteLogo":             envOrSetting("SITE_LOGO", "site_logo", "/logo.png"),
 	})
 }

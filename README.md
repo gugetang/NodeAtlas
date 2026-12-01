@@ -1,4 +1,4 @@
-# ServerDirectory — Go 版
+# ServerNavigation — Go 版
 
 VPS 优惠与库存目录的 Go 后端实现。
 前端 `public/`（`app.js`、`index.html`、`style.css`）与 Node 版完全相同，原样复制；
@@ -10,7 +10,7 @@ VPS 优惠与库存目录的 Go 后端实现。
 - **抓取**：`goquery` + `net/http`
 - **密码**：`golang.org/x/crypto/bcrypt`
 - **配置**：手写 `.env` 解析（无第三方依赖），环境变量优先于数据库设置
-- **数据库**：SQLite（`data/serverdirectory.db`），表结构与 Node 版 `src/db.js` 一致，
+- **数据库**：SQLite（`data/servernavigation.db`），表结构与 Node 版 `src/db.js` 一致，
   旧库字段缺失时启动自动迁移补上
 - **前端**：无构建步骤的静态 SPA，直接由 Go 服务托管
 
@@ -28,8 +28,8 @@ VPS 优惠与库存目录的 Go 后端实现。
 **1. 克隆仓库**
 
 ```bash
-git clone https://github.com/gugetang/ServerDirectory.git
-cd ServerDirectory
+git clone https://github.com/gugetang/ServerNavigation.git
+cd ServerNavigation
 ```
 
 **2. 配置环境变量**
@@ -54,18 +54,18 @@ Telegram 提醒（`TG_BOT_TOKEN`）、SMTP 邮件（`SMTP_*`）。
 
 ```yaml
 services:
-  ServerDirectory:
-    image: ghcr.io/gugetang/serverdirectory:latest
-    container_name: ServerDirectory
+  ServerNavigation:
+    image: ghcr.io/gugetang/servernavigation:latest
+    container_name: ServerNavigation
     restart: unless-stopped
     init: true
     ports:
       - "9999:9999"
     environment:
       TZ: Asia/Shanghai
-      DB_PATH: /app/data/serverdirectory.db
+      DB_PATH: /app/data/servernavigation.db
     volumes:
-      - /opt/docker/serverdirectory:/app/data
+      - /opt/docker/servernavigation:/app/data
     env_file:
       - .env
 ```
@@ -80,7 +80,7 @@ docker compose up -d
 打开 http://服务器IP:9999，能看到首页即成功。
 看日志：`docker compose logs -f`。
 首次启动自动写入 18 家商家 / 61 个产品的种子数据，并创建管理员账号（默认 `admin` / `admin`）。
-数据在宿主机 `/opt/docker/serverdirectory`（SQLite）。
+数据在宿主机 `/opt/docker/servernavigation`（SQLite）。
 
 **5. 反向代理 + 域名（对外访问）**
 
@@ -99,7 +99,7 @@ docker compose up -d
 docker compose pull && docker compose up -d
 ```
 
-镜像是 `ghcr.io/gugetang/serverdirectory:latest`，由 GitHub Actions 在打 v* 发布标签时
+镜像是 `ghcr.io/gugetang/servernavigation:latest`，由 GitHub Actions 在打 v* 发布标签时
 构建并推送，多架构 amd64 + arm64。
 
 ## 本地运行（不用 Docker）
@@ -108,8 +108,8 @@ docker compose pull && docker compose up -d
 cp .env.example .env   # 填好 SESSION_SECRET 等
 go run .               # 默认监听 0.0.0.0:9999
 # 或先编译再跑：
-go build -o serverdirectory .
-./serverdirectory
+go build -o servernavigation .
+./servernavigation
 ```
 
 ## 多架构构建（amd64 + arm64）
@@ -118,7 +118,7 @@ go build -o serverdirectory .
 同时打出两个架构：
 
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 -t serverdirectory:latest .
+docker buildx build --platform linux/amd64,linux/arm64 -t servernavigation:latest .
 ```
 
 `docker-compose.yml` 用的是预构建镜像，不指定平台，Docker 会按宿主机架构自动选择；
@@ -130,7 +130,7 @@ ARM 服务器（如 Phoenix）上直接 `docker compose pull && docker compose u
 |---|---|---|---|
 | `PORT` | 否 | `9999` | 监听端口 |
 | `HOST` | 否 | `0.0.0.0` | 监听地址 |
-| `DB_PATH` | 否 | `data/serverdirectory.db` | SQLite 路径（Compose 里为 `/app/data/serverdirectory.db`） |
+| `DB_PATH` | 否 | `data/servernavigation.db` | SQLite 路径（Compose 里为 `/app/data/servernavigation.db`） |
 | `SESSION_SECRET` | 是 | — | 会话密钥，任意长随机串；更换后所有登录失效 |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | 否 | `admin` / `admin` | 初始管理员账号，仅首次启动、库里无管理员时创建；不填也按 `admin`/`admin` 创建，首次登录后请改掉 |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | 否 | — | Google 一键登录；验证时调 `oauth2.googleapis.com/tokeninfo`，aud 必须等于 Client ID |
