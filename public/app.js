@@ -1,4 +1,4 @@
-// Server Directory — SPA frontend (vanilla JS, no build step).
+// server-directory — SPA frontend (vanilla JS, no build step).
 'use strict';
 
 // ---------------- i18n ----------------
@@ -57,7 +57,7 @@ const I18N = {
     navTagsAdmin:'导航标签管理', navTagName:'标签名称', navTagMatch:'匹配规则', matchKeywords:'关键词', matchTags:'标签',
     moveUp:'上移', moveDown:'下移', navTagTitle:'页面标题', navTagDesc:'页面简介', addNavTag:'新增标签',
     matchMode:'匹配方式', matchByKeyword:'按关键词', matchByTag:'按标签', matchPrice:'价格区间', minPrice:'最低价', maxPrice:'最高价',
-    quickLinks:'快速链接', about:'关于', footerDesc:'Server Directory 收录各家 VPS 商家的套餐与实时库存，帮你快速找到合适又便宜的服务器。',
+    quickLinks:'快速链接', about:'关于', footerDesc:'server-directory 收录各家 VPS 商家的套餐与实时库存，帮你快速找到合适又便宜的服务器。',
     contactBody:'如果你是商家，想上架产品或纠正信息，欢迎联系站长；普通访客反馈问题也可以通过以下方式联系我们。',
     coopBody:'我们欢迎 VPS 商家合作：产品收录、促销推广、库存监控对接。合作请先联系站长，说明商家名称、官网和合作方式。',
     copyrightBody:'本站收录的商家名称、Logo 与产品信息版权归各商家所有；本站内容仅供选购参考，价格与库存以商家官网为准。发现侵权内容请联系站长处理。' },
@@ -110,7 +110,7 @@ const I18N = {
     navTagsAdmin:'Navigation Tags', navTagName:'Tag name', navTagMatch:'Match rules', matchKeywords:'Keywords', matchTags:'Tags',
     moveUp:'Move up', moveDown:'Move down', navTagTitle:'Page title', navTagDesc:'Page description', addNavTag:'Add tag',
     matchMode:'Match by', matchByKeyword:'Keywords', matchByTag:'Tags', matchPrice:'Price range', minPrice:'Min price', maxPrice:'Max price',
-    quickLinks:'Quick Links', about:'About', footerDesc:'Server Directory lists VPS deals and live stock from providers around the world, helping you find the right server at the right price.',
+    quickLinks:'Quick Links', about:'About', footerDesc:'server-directory lists VPS deals and live stock from providers around the world, helping you find the right server at the right price.',
     contactBody:'Providers who want to list products or correct information are welcome to contact the site owner; visitors can also use the contacts below to report issues.',
     coopBody:'We welcome partnerships with VPS providers: product listings, promo features and stock-monitoring integration. Please contact the site owner with your provider name, website and how you would like to work together.',
     copyrightBody:'Provider names, logos and product information belong to their respective owners. Content on this site is for reference only; prices and stock are authoritative on the provider website. Contact the site owner to report any infringement.' },
@@ -163,7 +163,7 @@ const I18N = {
     navTagsAdmin:'ナビタグ管理', navTagName:'タグ名', navTagMatch:'一致ルール', matchKeywords:'キーワード', matchTags:'タグ',
     moveUp:'上へ', moveDown:'下へ', navTagTitle:'ページタイトル', navTagDesc:'ページ紹介', addNavTag:'タグを追加',
     matchMode:'一致方法', matchByKeyword:'キーワード', matchByTag:'タグ', matchPrice:'価格帯', minPrice:'最低価格', maxPrice:'最高価格',
-    quickLinks:'クイックリンク', about:'概要', footerDesc:'Server Directory は各社 VPS のセールと在庫を集め、最適でお得なサーバー探しをお手伝いします。',
+    quickLinks:'クイックリンク', about:'概要', footerDesc:'server-directory は各社 VPS のセールと在庫を集め、最適でお得なサーバー探しをお手伝いします。',
     contactBody:'商品の掲載や情報の訂正を希望する業者の方は、サイト運営者までご連絡ください。訪問者の方からの不具合報告もこちらで受け付けています。',
     coopBody:'VPS 業者との提携を歓迎します。商品掲載、セール紹介、在庫監視の連携など。提携の際は業者名、サイト、提携内容を添えて運営者へご連絡ください。',
     copyrightBody:'掲載されている業者名・ロゴ・商品情報の著作権は各業者に帰属します。本サイトの内容は参考情報であり、価格と在庫は業者サイトが正式です。権利侵害を見つけた場合は運営者へご連絡ください。' },
@@ -216,7 +216,7 @@ const I18N = {
     navTagsAdmin:'탐색 태그 관리', navTagName:'태그 이름', navTagMatch:'매칭 규칙', matchKeywords:'키워드', matchTags:'태그',
     moveUp:'위로', moveDown:'아래로', navTagTitle:'페이지 제목', navTagDesc:'페이지 설명', addNavTag:'태그 추가',
     matchMode:'매칭 방식', matchByKeyword:'키워드', matchByTag:'태그', matchPrice:'가격 범위', minPrice:'최저가', maxPrice:'최고가',
-    quickLinks:'빠른 링크', about:'소개', footerDesc:'Server Directory는 전 세계 VPS 업체의 특가와 실시간 재고를 모아 알맞고 저렴한 서버를 빠르게 찾을 수 있게 합니다.',
+    quickLinks:'빠른 링크', about:'소개', footerDesc:'server-directory는 전 세계 VPS 업체의 특가와 실시간 재고를 모아 알맞고 저렴한 서버를 빠르게 찾을 수 있게 합니다.',
     contactBody:'상품 등록이나 정보 수정을 원하는 업체는 사이트 운영자에게 연락해 주세요. 방문자의 문제 신고도 아래 연락처로 받습니다.',
     coopBody:'VPS 업체와의 협력을 환영합니다. 상품 등록, 프로모션 소개, 재고 모니터링 연동 등. 협력 시 업체명, 웹사이트, 협력 방식을 알려 주세요.',
     copyrightBody:'게재된 업체명, 로고, 상품 정보의 저작권은 각 업체에 있습니다. 본 사이트 내용은 참고용이며 가격과 재고는 업체 웹사이트가 기준입니다. 권리 침해를 발견하면 운영자에게 연락해 주세요.' },
@@ -269,7 +269,7 @@ const I18N = {
     navTagsAdmin:'Управление вкладками', navTagName:'Название вкладки', navTagMatch:'Правила совпадения', matchKeywords:'Ключевые слова', matchTags:'Теги',
     moveUp:'Вверх', moveDown:'Вниз', navTagTitle:'Заголовок страницы', navTagDesc:'Описание страницы', addNavTag:'Добавить вкладку',
     matchMode:'Совпадение по', matchByKeyword:'Ключевым словам', matchByTag:'Тегам', matchPrice:'Диапазон цен', minPrice:'Мин. цена', maxPrice:'Макс. цена',
-    quickLinks:'Быстрые ссылки', about:'О нас', footerDesc:'Server Directory собирает предложения VPS и наличие у провайдеров со всего мира, помогая быстро найти подходящий сервер по хорошей цене.',
+    quickLinks:'Быстрые ссылки', about:'О нас', footerDesc:'server-directory собирает предложения VPS и наличие у провайдеров со всего мира, помогая быстро найти подходящий сервер по хорошей цене.',
     contactBody:'Провайдеры, желающие разместить товары или исправить информацию, могут связаться с владельцем сайта; посетители также могут сообщать о проблемах по контактам ниже.',
     coopBody:'Мы открыты для сотрудничества с VPS-провайдерами: размещение товаров, продвижение акций, интеграция мониторинга наличия. Напишите владельцу сайта, указав название провайдера, сайт и формат сотрудничества.',
     copyrightBody:'Названия провайдеров, логотипы и информация о товарах принадлежат их владельцам. Материалы сайта — справочные; цены и наличие уточняйте на сайте провайдера. О нарушениях сообщайте владельцу сайта.' },
@@ -322,7 +322,7 @@ const I18N = {
     navTagsAdmin:'مدیریت برچسب‌های ناوبری', navTagName:'نام برچسب', navTagMatch:'قوانین تطابق', matchKeywords:'کلیدواژه‌ها', matchTags:'برچسب‌ها',
     moveUp:'بالا', moveDown:'پایین', navTagTitle:'عنوان صفحه', navTagDesc:'توضیح صفحه', addNavTag:'افزودن برچسب',
     matchMode:'تطابق بر اساس', matchByKeyword:'کلیدواژه', matchByTag:'برچسب', matchPrice:'بازه قیمت', minPrice:'حداقل قیمت', maxPrice:'حداکثر قیمت',
-    quickLinks:'پیوندهای سریع', about:'درباره', footerDesc:'Server Directory معاملات VPS و موجودی لحظه‌ای ارائه‌دهندگان سراسر جهان را گرد می‌آورد تا سریع سرور مناسب و ارزان را پیدا کنید.',
+    quickLinks:'پیوندهای سریع', about:'درباره', footerDesc:'server-directory معاملات VPS و موجودی لحظه‌ای ارائه‌دهندگان سراسر جهان را گرد می‌آورد تا سریع سرور مناسب و ارزان را پیدا کنید.',
     contactBody:'ارائه‌دهندگانی که می‌خواهند محصول ثبت کنند یا اطلاعات را اصلاح کنند، می‌توانند با صاحب سایت تماس بگیرند؛ بازدیدکنندگان نیز می‌توانند مشکلات را از طریق زیر گزارش دهند.',
     coopBody:'ما از همکاری با ارائه‌دهندگان VPS استقبال می‌کنیم: ثبت محصول، معرفی تخفیف‌ها و اتصال پایش موجودی. برای همکاری نام ارائه‌دهنده، وب‌سایت و نوع همکاری را به صاحب سایت اطلاع دهید.',
     copyrightBody:'نام‌ها، لوگوها و اطلاعات محصولات متعلق به صاحبان آن‌هاست. محتوای این سایت صرفاً برای مرجع است؛ قیمت و موجودی نهایی در وب‌سایت ارائه‌دهنده معتبر است. برای گزارش تخلف با صاحب سایت تماس بگیرید.' },
@@ -524,7 +524,7 @@ function renderFooter() {
   const el = document.getElementById('footerInner');
   if (!el) return;
   el.innerHTML = `<div class="footer-brand">
-      <a class="logo" href="#/">Server Directory</a>
+      <a class="logo" href="#/">server-directory</a>
       <p>${esc(t('footerDesc'))}</p>
     </div>
     <div>
@@ -545,7 +545,7 @@ function renderFooter() {
       </ul>
     </div>`;
   const bottom = document.getElementById('footerBottom');
-  if (bottom) bottom.textContent = `© ${new Date().getFullYear()} Server Directory`;
+  if (bottom) bottom.textContent = `© ${new Date().getFullYear()} server-directory`;
 }
 
 // ---------------- router ----------------

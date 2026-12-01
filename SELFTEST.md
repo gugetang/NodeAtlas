@@ -1,4 +1,4 @@
-# SELFTEST — Server Directory Go 版
+# SELFTEST — server-directory Go 版
 
 自测时间：2026-12-01 00:00–00:10 CST。测试库 `/tmp/sd-test.db`（临时库，
 测完可删），管理员 `admin@example.com` / `test-admin-pass`。

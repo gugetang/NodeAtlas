@@ -1,4 +1,4 @@
-// Server Directory — Go backend.
+// server-directory — Go backend.
 // VPS deals directory with provider scraping, real-time stock monitoring and
 // restock alerts. Single service: HTTP API + static SPA + stock monitor loop.
 package main
@@ -117,7 +117,7 @@ func main() {
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 60 * time.Second,
 	}
-	log.Printf("[server] Server Directory listening on http://%s", addr)
+	log.Printf("[server] server-directory listening on http://%s", addr)
 	if err := srv.ListenAndServe(); err != nil {
 		log.Fatalf("listen: %v", err)
 	}
