@@ -47,7 +47,7 @@ var (
 	cpuModelRe  = regexp.MustCompile(`(?i)\b(AMD EPYC|AMD Ryzen(?: \d+)?|Intel Xeon(?: [A-Z0-9-]+)?|Intel(?: Core)? i\d)\b`)
 	diskRe      = regexp.MustCompile(`(?i)\b(NVMe SSD|NVMe|SSD|HDD)\b`)
 	portRe      = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(Gbps|Mbps)\b`)
-	currencyRe  = regexp.MustCompile(`(?i)(USD|EUR|CNY|GBP)`)
+	currencyRe  = regexp.MustCompile(`(?i)\b(USD|EUR|CNY|GBP)\b`)
 	monthRe     = regexp.MustCompile(`(?i)/\s*(mo|month)`)
 	wsRe        = regexp.MustCompile(`\s+`)
 )
