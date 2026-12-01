@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -317,6 +318,127 @@ func fetchHTML(urlStr string, timeout time.Duration) (string, string, error) {
 	return string(body), finalURL, nil
 }
 
+// productLinkKeywords scores a link as a likely product/plans page.
+// Matched against the link URL path and its visible text.
+var productLinkKeywords = []string{
+	"vps", "dedicated", "bare-metal", "baremetal", "cloud-server", "cloudserver",
+	"server", "hosting", "plan", "pricing", "price", "configure", "deploy",
+	"ryzen", "epyc", "xeon", "kvm", "storage-vps", "storage",
+}
+
+var nonProductLinkKeywords = []string{
+	"login", "sign-in", "signin", "signup", "sign-up", "register", "cart",
+	"checkout", "contact", "support", "ticket", "blog", "news", "about",
+	"terms", "privacy", "legal", "affiliate", "reseller", "partner",
+	"datacenter", "datacenters", "status", "sla", "faq", "knowledge",
+	"announcement", "black-friday", "blackfriday", "promo", "coupon",
+}
+
+// extractProductLinks returns same-domain links from the page that look like
+// product/plans pages, best first, deduplicated. Used to auto-discover
+// sub-pages when the given URL itself has no pricing table.
+func extractProductLinks(doc *goquery.Document, base string) []string {
+	baseURL, err := url.Parse(base)
+	if err != nil {
+		return nil
+	}
+	type cand struct {
+		u     string
+		score int
+	}
+	best := map[string]int{}
+	doc.Find("a[href]").Each(func(_ int, a *goquery.Selection) {
+		href, ok := a.Attr("href")
+		if !ok || href == "" {
+			return
+		}
+		abs := absURL(base, href)
+		if abs == nil {
+			return
+		}
+		u, err := url.Parse(*abs)
+		if err != nil || u.Hostname() != baseURL.Hostname() {
+			return
+		}
+		// Same page / anchor only.
+		if u.Path == baseURL.Path && u.RawQuery == baseURL.RawQuery {
+			return
+		}
+		path := strings.ToLower(u.Path)
+		text := strings.ToLower(strings.TrimSpace(a.Text()))
+		for _, bad := range nonProductLinkKeywords {
+			if strings.Contains(path, bad) {
+				return
+			}
+		}
+		score := 0
+		for _, kw := range productLinkKeywords {
+			if strings.Contains(path, kw) {
+				score += 3
+				// This is a VPS directory: a VPS plans page is worth more
+				// than a dedicated-servers page.
+				if kw == "vps" {
+					score += 4
+				}
+			}
+			if strings.Contains(text, kw) {
+				score += 1
+			}
+		}
+		if score == 0 {
+			return
+		}
+		if score > best[*abs] {
+			best[*abs] = score
+		}
+	})
+	cands := make([]cand, 0, len(best))
+	for u, s := range best {
+		cands = append(cands, cand{u, s})
+	}
+	sort.Slice(cands, func(i, j int) bool {
+		if cands[i].score != cands[j].score {
+			return cands[i].score > cands[j].score
+		}
+		return cands[i].u < cands[j].u
+	})
+	out := make([]string, 0, len(cands))
+	for _, c := range cands {
+		out = append(out, c.u)
+	}
+	return out
+}
+
+// scrapePageProducts extracts products from one fetched HTML document.
+func scrapePageProducts(doc *goquery.Document, base string, seen map[string]bool) []ScrapedProduct {
+	products := []ScrapedProduct{}
+	selectors := []string{
+		".pricing-table .plan, .pricing .plan, .pricing-card, .plan-card",
+		`[class*="pricing"] [class*="plan"], [class*="package"], [class*="product-card"]`,
+		"table.pricing tr, table.plans tr, table.plan-list tr, table[class*=\"plan\"] tr, .server-list tr",
+		".plan, .package, .pricing-item",
+	}
+	for _, sel := range selectors {
+		doc.Find(sel).Each(func(_ int, el *goquery.Selection) {
+			p := parseBlock(el, base)
+			if p == nil {
+				return
+			}
+			key := fmt.Sprintf("%s|%v|%v", p.Name, ptrFloat(p.PriceMonth), ptrFloat(p.PriceYear))
+			if seen[key] {
+				return
+			}
+			seen[key] = true
+			p.SourceURL = base
+			products = append(products, *p)
+		})
+		if len(products) >= 3 {
+			break
+		}
+	}
+	return products
+}
+
 // scrapeProvider fetches a provider website and heuristically extracts the
 // provider name, logo, description and VPS product plans.
 func scrapeProvider(rawURL string) (*scrapeResult, error) {
@@ -372,29 +494,29 @@ func scrapeProvider(rawURL string) (*scrapeResult, error) {
 	}
 
 	seen := map[string]bool{}
-	products := []ScrapedProduct{}
-	selectors := []string{
-		".pricing-table .plan, .pricing .plan, .pricing-card, .plan-card",
-		`[class*="pricing"] [class*="plan"], [class*="package"], [class*="product-card"]`,
-		"table.pricing tr, table.plans tr, table.plan-list tr, table[class*=\"plan\"] tr, .server-list tr",
-		".plan, .package, .pricing-item",
-	}
-	for _, sel := range selectors {
-		doc.Find(sel).Each(func(_ int, el *goquery.Selection) {
-			p := parseBlock(el, base)
-			if p == nil {
-				return
+	products := scrapePageProducts(doc, base, seen)
+	// If the given page has no (or almost no) pricing table — e.g. a
+	// homepage — follow same-domain links that look like product/plans
+	// pages and scrape those too.
+	if len(products) < 3 {
+		// Try up to 5 sub-pages (not just until a product count is hit),
+		// so a VPS plans page still gets tried even if a dedicated-servers
+		// page already yielded many products.
+		tried := 0
+		for _, link := range extractProductLinks(doc, base) {
+			if tried >= 5 || len(products) >= 30 {
+				break
 			}
-			key := fmt.Sprintf("%s|%v|%v", p.Name, ptrFloat(p.PriceMonth), ptrFloat(p.PriceYear))
-			if seen[key] {
-				return
+			tried++
+			subHTML, subBase, err := fetchHTML(link, 20*time.Second)
+			if err != nil {
+				continue
 			}
-			seen[key] = true
-			p.SourceURL = base
-			products = append(products, *p)
-		})
-		if len(products) >= 3 {
-			break
+			subDoc, err := goquery.NewDocumentFromReader(strings.NewReader(subHTML))
+			if err != nil {
+				continue
+			}
+			products = append(products, scrapePageProducts(subDoc, subBase, seen)...)
 		}
 	}
 	if len(products) > 0 {
