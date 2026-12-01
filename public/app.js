@@ -21,7 +21,7 @@ const I18N = {
     perMonth:'/月', perYear:'/年', original:'原价', locations:'机房', testIp:'测试 IP', views:'浏览', clicks:'点击', sourcePage:'来源页',
     email:'邮箱', password:'密码', name:'昵称', telegram:'Telegram 用户名', loginTitle:'登录', registerTitle:'注册账号',
     googleLogin:'使用 Google 账号登录', turnstileNotConfigured:'管理员尚未配置人机验证，暂时无法注册', turnstileFailed:'人机验证未通过',
-    invalidCredentials:'邮箱或密码不正确', passwordTooShort:'密码至少 8 位', emailTaken:'该邮箱已被注册', invalidEmail:'邮箱格式不正确',
+    invalidCredentials:'邮箱或密码不正确', passwordTooShort:'密码至少 8 位', emailTaken:'该邮箱已被注册', invalidEmail:'邮箱格式不正确', verifyEmailTitle:'验证邮箱', verificationCode:'验证码', verifyCode:'验证', resendCode:'重新发送验证码', codeSent:'验证码已发送到 {email}，15 分钟内有效', codeExpired:'验证码已过期，请重新发送', invalidCode:'验证码不正确', emailNotConfigured:'邮箱发送未配置，请联系管理员', emailSendFailed:'验证码发送失败，请稍后再试', alreadyVerified:'该邮箱已验证', emailNotVerified:'邮箱尚未验证，请先验证',
     needsContact:'请先在账号页填写 Telegram 用户名或确认邮箱', accountSaved:'已保存', mySubscriptions:'我的订阅', notifications:'通知记录',
     noSubscriptions:'还没有订阅任何商品', contactHint:'订阅后，补货通知会发到这里的联系方式。',
     scrape:'抓取商家', scrapeUrl:'商家网站地址', scrapeStart:'开始抓取', scrapePreview:'抓取预览', applyScrape:'确认入库', productsFound:'个商品',
@@ -74,7 +74,7 @@ const I18N = {
     perMonth:'/mo', perYear:'/yr', original:'Original', locations:'Locations', testIp:'Test IP', views:'views', clicks:'clicks', sourcePage:'Source page',
     email:'Email', password:'Password', name:'Name', telegram:'Telegram username', loginTitle:'Log in', registerTitle:'Create account',
     googleLogin:'Continue with Google', turnstileNotConfigured:'The admin has not configured human verification, registration is unavailable for now', turnstileFailed:'Human verification failed',
-    invalidCredentials:'Wrong email or password', passwordTooShort:'Password must be at least 8 characters', emailTaken:'This email is already registered', invalidEmail:'Invalid email format',
+    invalidCredentials:'Wrong email or password', passwordTooShort:'Password must be at least 8 characters', emailTaken:'This email is already registered', invalidEmail:'Invalid email format', verifyEmailTitle:'Verify Email', verificationCode:'Verification Code', verifyCode:'Verify', resendCode:'Resend Code', codeSent:'Verification code sent to {email}, valid for 15 minutes', codeExpired:'Code expired, please resend', invalidCode:'Invalid verification code', emailNotConfigured:'Email sending is not configured, please contact the admin', emailSendFailed:'Failed to send the code, please try again later', alreadyVerified:'This email is already verified', emailNotVerified:'Email not verified yet, please verify first',
     needsContact:'Please add your Telegram username or confirm your email on the Account page first', accountSaved:'Saved', mySubscriptions:'My Subscriptions', notifications:'Notification Log',
     noSubscriptions:'No subscriptions yet', contactHint:'Restock alerts will be sent to the contact info here.',
     scrape:'Scrape Provider', scrapeUrl:'Provider website URL', scrapeStart:'Start scraping', scrapePreview:'Scrape preview', applyScrape:'Save to catalog', productsFound:'products',
@@ -127,7 +127,7 @@ const I18N = {
     perMonth:'/月', perYear:'/年', original:'元の価格', locations:'ロケーション', testIp:'テスト IP', views:'閲覧', clicks:'クリック', sourcePage:'ソースページ',
     email:'メール', password:'パスワード', name:'名前', telegram:'Telegram ユーザー名', loginTitle:'ログイン', registerTitle:'アカウント作成',
     googleLogin:'Google でログイン', turnstileNotConfigured:'管理者が人間認証を設定していないため、登録は現在できません', turnstileFailed:'人間認証に失敗しました',
-    invalidCredentials:'メールまたはパスワードが正しくありません', passwordTooShort:'パスワードは 8 文字以上', emailTaken:'このメールは既に登録されています', invalidEmail:'メールの形式が正しくありません',
+    invalidCredentials:'メールまたはパスワードが正しくありません', passwordTooShort:'パスワードは 8 文字以上', emailTaken:'このメールは既に登録されています', invalidEmail:'メールの形式が正しくありません', verifyEmailTitle:'メール認証', verificationCode:'認証コード', verifyCode:'認証する', resendCode:'コードを再送', codeSent:'認証コードを {email} に送信しました。15 分以内にご利用ください', codeExpired:'コードの有効期限が切れました。再送してください', invalidCode:'認証コードが正しくありません', emailNotConfigured:'メール送信が設定されていません。管理者にご連絡ください', emailSendFailed:'コードの送信に失敗しました。しばらくしてからお試しください', alreadyVerified:'このメールは既に認証済みです', emailNotVerified:'メールがまだ認証されていません。先に認証してください',
     needsContact:'先にアカウント画面で Telegram ユーザー名またはメールを確認してください', accountSaved:'保存しました', mySubscriptions:'購読中の商品', notifications:'通知履歴',
     noSubscriptions:'購読中の商品はありません', contactHint:'再入荷通知はこちらの連絡先に届きます。',
     scrape:'プロバイダ取得', scrapeUrl:'プロバイダのサイト URL', scrapeStart:'取得開始', scrapePreview:'取得プレビュー', applyScrape:'カタログに保存', productsFound:'件の商品',
@@ -180,7 +180,7 @@ const I18N = {
     perMonth:'/월', perYear:'/년', original:'원가', locations:'지역', testIp:'테스트 IP', views:'조회', clicks:'클릭', sourcePage:'원본 페이지',
     email:'이메일', password:'비밀번호', name:'이름', telegram:'Telegram 사용자 이름', loginTitle:'로그인', registerTitle:'계정 만들기',
     googleLogin:'Google로 로그인', turnstileNotConfigured:'관리자가 본인 인증을 설정하지 않아 현재 가입할 수 없습니다', turnstileFailed:'본인 인증에 실패했습니다',
-    invalidCredentials:'이메일 또는 비밀번호가 올바르지 않습니다', passwordTooShort:'비밀번호는 8자 이상이어야 합니다', emailTaken:'이미 등록된 이메일입니다', invalidEmail:'이메일 형식이 올바르지 않습니다',
+    invalidCredentials:'이메일 또는 비밀번호가 올바르지 않습니다', passwordTooShort:'비밀번호는 8자 이상이어야 합니다', emailTaken:'이미 등록된 이메일입니다', invalidEmail:'이메일 형식이 올바르지 않습니다', verifyEmailTitle:'이메일 인증', verificationCode:'인증 코드', verifyCode:'인증하기', resendCode:'코드 다시 보내기', codeSent:'인증 코드를 {email}로 보냈습니다. 15분 이내에 사용해 주세요', codeExpired:'코드가 만료되었습니다. 다시 보내 주세요', invalidCode:'인증 코드가 올바르지 않습니다', emailNotConfigured:'이메일 발송이 설정되지 않았습니다. 관리자에게 문의해 주세요', emailSendFailed:'코드 전송에 실패했습니다. 잠시 후 다시 시도해 주세요', alreadyVerified:'이 이메일은 이미 인증되었습니다', emailNotVerified:'이메일이 아직 인증되지 않았습니다. 먼저 인증해 주세요',
     needsContact:'먼저 계정 페이지에서 Telegram 사용자 이름 또는 이메일을 확인해 주세요', accountSaved:'저장했습니다', mySubscriptions:'내 구독', notifications:'알림 기록',
     noSubscriptions:'구독 중인 상품이 없습니다', contactHint:'재입고 알림은 이곳의 연락처로 발송됩니다.',
     scrape:'업체 가져오기', scrapeUrl:'업체 웹사이트 주소', scrapeStart:'가져오기 시작', scrapePreview:'가져오기 미리보기', applyScrape:'카탈로그에 저장', productsFound:'개 상품',
@@ -233,7 +233,7 @@ const I18N = {
     perMonth:'/мес', perYear:'/год', original:'Исходная цена', locations:'Локации', testIp:'Тестовый IP', views:'просмотров', clicks:'кликов', sourcePage:'Страница источника',
     email:'Email', password:'Пароль', name:'Имя', telegram:'Имя в Telegram', loginTitle:'Вход', registerTitle:'Создать аккаунт',
     googleLogin:'Войти через Google', turnstileNotConfigured:'Администратор не настроил проверку, регистрация временно недоступна', turnstileFailed:'Проверка не пройдена',
-    invalidCredentials:'Неверный email или пароль', passwordTooShort:'Пароль — минимум 8 символов', emailTaken:'Этот email уже зарегистрирован', invalidEmail:'Неверный формат email',
+    invalidCredentials:'Неверный email или пароль', passwordTooShort:'Пароль — минимум 8 символов', emailTaken:'Этот email уже зарегистрирован', invalidEmail:'Неверный формат email', verifyEmailTitle:'Подтверждение email', verificationCode:'Код подтверждения', verifyCode:'Подтвердить', resendCode:'Отправить код повторно', codeSent:'Код подтверждения отправлен на {email}, действует 15 минут', codeExpired:'Срок действия кода истёк, отправьте новый', invalidCode:'Неверный код подтверждения', emailNotConfigured:'Отправка email не настроена, обратитесь к администратору', emailSendFailed:'Не удалось отправить код, попробуйте позже', alreadyVerified:'Этот email уже подтверждён', emailNotVerified:'Email ещё не подтверждён, сначала подтвердите его',
     needsContact:'Сначала укажите имя в Telegram или подтвердите email на странице аккаунта', accountSaved:'Сохранено', mySubscriptions:'Мои подписки', notifications:'Журнал уведомлений',
     noSubscriptions:'Подписок пока нет', contactHint:'Уведомления о пополнении будут приходить на указанные здесь контакты.',
     scrape:'Собрать провайдера', scrapeUrl:'Адрес сайта провайдера', scrapeStart:'Начать сбор', scrapePreview:'Предпросмотр', applyScrape:'Сохранить в каталог', productsFound:'товаров',
@@ -286,7 +286,7 @@ const I18N = {
     perMonth:'/ماه', perYear:'/سال', original:'قیمت اصلی', locations:'مکان‌ها', testIp:'IP تست', views:'بازدید', clicks:'کلیک', sourcePage:'صفحه منبع',
     email:'ایمیل', password:'گذرواژه', name:'نام', telegram:'نام کاربری تلگرام', loginTitle:'ورود', registerTitle:'ایجاد حساب',
     googleLogin:'ادامه با Google', turnstileNotConfigured:'مدیر هنوز احراز هویت انسانی را پیکربندی نکرده است، ثبت‌نام فعلاً در دسترس نیست', turnstileFailed:'احراز هویت انسانی ناموفق بود',
-    invalidCredentials:'ایمیل یا گذرواژه نادرست است', passwordTooShort:'گذرواژه باید حداقل ۸ کاراکتر باشد', emailTaken:'این ایمیل قبلاً ثبت شده است', invalidEmail:'قالب ایمیل نادرست است',
+    invalidCredentials:'ایمیل یا گذرواژه نادرست است', passwordTooShort:'گذرواژه باید حداقل ۸ کاراکتر باشد', emailTaken:'این ایمیل قبلاً ثبت شده است', invalidEmail:'قالب ایمیل نادرست است', verifyEmailTitle:'تأیید ایمیل', verificationCode:'کد تأیید', verifyCode:'تأیید', resendCode:'ارسال دوباره کد', codeSent:'کد تأیید به {email} ارسال شد؛ ۱۵ دقیقه معتبر است', codeExpired:'کد منقضی شده است، لطفاً دوباره ارسال کنید', invalidCode:'کد تأیید نادرست است', emailNotConfigured:'ارسال ایمیل پیکربندی نشده است، با مدیر تماس بگیرید', emailSendFailed:'ارسال کد ناموفق بود، لطفاً بعداً تلاش کنید', alreadyVerified:'این ایمیل قبلاً تأیید شده است', emailNotVerified:'ایمیل هنوز تأیید نشده است، ابتدا آن را تأیید کنید',
     needsContact:'لطفاً ابتدا نام کاربری تلگرام یا ایمیل خود را در صفحه حساب وارد کنید', accountSaved:'ذخیره شد', mySubscriptions:'اشتراک‌های من', notifications:'سوابق اعلان',
     noSubscriptions:'هنوز اشتراکی ندارید', contactHint:'هشدارهای شارژ مجدد به اطلاعات تماس اینجا ارسال می‌شود.',
     scrape:'دریافت ارائه‌دهنده', scrapeUrl:'آدرس وب‌سایت ارائه‌دهنده', scrapeStart:'شروع دریافت', scrapePreview:'پیش‌نمایش دریافت', applyScrape:'ذخیره در کاتالوگ', productsFound:'محصول',
@@ -759,7 +759,8 @@ function buyButtonHtml(p, small) {
 }
 function subscribeButtonHtml(p, small) {
   const cls = small ? 'btn small sub' : 'btn sub';
-  return `<button class="${cls} ${p.subscribed ? 'active' : ''}" data-sub="${p.id}">${esc(p.subscribed ? t('subscribed') : t('subscribe'))}</button>`;
+  const label = !state.user ? t('subscribeLogin') : (p.subscribed ? t('subscribed') : t('subscribe'));
+  return `<button class="${cls} ${p.subscribed ? 'active' : ''}" data-sub="${p.id}">${esc(label)}</button>`;
 }
 function specRowsHtml(p) {
   const rows = [
@@ -1341,6 +1342,8 @@ function errorText(code) {
   const map = {
     invalid_email: 'invalidEmail', password_too_short: 'passwordTooShort',
     email_taken: 'emailTaken', invalid_credentials: 'invalidCredentials',
+    invalid_code: 'invalidCode', code_expired: 'codeExpired', email_not_configured: 'emailNotConfigured',
+    email_send_failed: 'emailSendFailed', already_verified: 'alreadyVerified', email_not_verified: 'emailNotVerified',
     turnstile_failed: 'turnstileFailed', turnstile_not_configured: 'turnstileNotConfigured',
     needs_contact: 'needsContact', login_required: 'loginRequired', admin_required: 'adminRequired',
     google_not_configured: 'google', invalid_google_token: 'google',
@@ -1370,6 +1373,42 @@ async function renderAuthPage(view, mode) {
   </div>`;
   if (cfg.turnstileSiteKey) await renderTurnstile('turnstileBox', cfg.turnstileSiteKey);
   if (cfg.googleClientId) await renderGoogleButton('googleBtn', cfg.googleClientId);
+  // Step 2: email verification code entry (shared by register + unverified login).
+  function showVerifyStep(email) {
+    const h1 = view.querySelector('h1');
+    if (h1) h1.textContent = t('verifyEmailTitle');
+    const msg = document.getElementById('authMsg');
+    msg.innerHTML = `<div class="success">${esc(t('codeSent').replace('{email}', email))}</div>`;
+    const form = document.getElementById('authForm');
+    form.outerHTML = `<form id="verifyForm">
+      <p class="muted">${esc(email)}</p>
+      <label>${esc(t('verificationCode'))} *</label>
+      <input name="code" type="text" inputmode="numeric" maxlength="6" required autocomplete="one-time-code">
+      <button class="btn primary" type="submit" style="width:100%;margin-top:8px">${esc(t('verifyCode'))}</button>
+      <p style="margin-top:14px"><a href="#" id="resendCodeLink">${esc(t('resendCode'))}</a></p>
+    </form>`;
+    document.getElementById('verifyForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        const d = await api('/api/auth/verify-email', { method: 'POST', body: JSON.stringify({ email, code: fd.get('code') }) });
+        setUser(d.user, d.token);
+        location.hash = '#/';
+        route();
+      } catch (err) {
+        msg.innerHTML = `<div class="error">${esc(errorText(err.code || err.message))}</div>`;
+      }
+    };
+    document.getElementById('resendCodeLink').onclick = async (e) => {
+      e.preventDefault();
+      try {
+        await api('/api/auth/resend-verification', { method: 'POST', body: JSON.stringify({ email }) });
+        msg.innerHTML = `<div class="success">${esc(t('codeSent').replace('{email}', email))}</div>`;
+      } catch (err) {
+        msg.innerHTML = `<div class="error">${esc(errorText(err.code || err.message))}</div>`;
+      }
+    };
+  }
   document.getElementById('authForm').onsubmit = async (e) => {
     e.preventDefault();
     const msg = document.getElementById('authMsg');
@@ -1381,10 +1420,12 @@ async function renderAuthPage(view, mode) {
     if (!isLogin) body.name = fd.get('name');
     try {
       const d = await api(isLogin ? '/api/auth/login' : '/api/auth/register', { method: 'POST', body: JSON.stringify(body) });
+      if (d.needsVerification) { showVerifyStep(d.email); return; }
       setUser(d.user, d.token);
       location.hash = '#/';
       route();
     } catch (err) {
+      if (err.code === 'email_not_verified') { showVerifyStep(body.email); return; }
       msg.innerHTML = `<div class="error">${esc(errorText(err.code || err.message))}</div>`;
       resetTurnstile();
     }
@@ -1404,8 +1445,9 @@ async function renderAccount(view) {
   view.innerHTML = `<h1>${esc(t('myAccount'))}</h1>
   <div class="form" style="margin:0 0 20px;max-width:640px">
     <div id="acctMsg"></div>
-    <p><b>${esc(state.user.email)}</b></p>
+    ${state.user.is_admin ? '' : `<p><b>${esc(state.user.email)}</b></p>`}
     <form id="acctForm">
+      ${state.user.is_admin ? `<label>${esc(t('email'))}</label><input name="email" type="email" value="${esc(state.user.email)}">` : ''}
       <label>${esc(t('name'))}</label><input name="name" value="${esc(state.user.name || '')}">
       <label>${esc(t('telegram'))} ${esc(t('optional'))}</label><input name="telegram_username" value="${esc(state.user.telegram_username || '')}" placeholder="@username">
       <p class="muted">${esc(t('contactHint'))}</p>
@@ -1421,8 +1463,10 @@ async function renderAccount(view) {
   document.getElementById('acctForm').onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
+    const body = { name: fd.get('name'), telegram_username: fd.get('telegram_username') };
+    if (fd.has('email')) body.email = fd.get('email');
     try {
-      const d = await api('/api/account', { method: 'PUT', body: JSON.stringify({ name: fd.get('name'), telegram_username: fd.get('telegram_username') }) });
+      const d = await api('/api/account', { method: 'PUT', body: JSON.stringify(body) });
       state.user = d.user;
       document.getElementById('acctMsg').innerHTML = `<div class="success">${esc(t('accountSaved'))}</div>`;
       renderAuthLinks();

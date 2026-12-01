@@ -20,13 +20,14 @@ type userRow struct {
 	TgChatID         *string
 	GoogleID         *string
 	IsAdmin          int64
+	EmailVerified    int64
 	CreatedAt        string
 }
 
 func scanUser(row *sql.Row) (*userRow, error) {
 	u := &userRow{}
 	err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.TelegramUsername,
-		&u.TgChatID, &u.GoogleID, &u.IsAdmin, &u.CreatedAt)
+		&u.TgChatID, &u.GoogleID, &u.IsAdmin, &u.EmailVerified, &u.CreatedAt)
 	if err != nil {
 		return nil, err
 	}

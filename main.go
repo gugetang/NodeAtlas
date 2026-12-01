@@ -84,7 +84,9 @@ func bootstrapAdmin() {
 	if err != nil {
 		return
 	}
-	_, _ = db.Exec(`INSERT INTO users(email, password_hash, name, is_admin) VALUES (?, ?, 'Admin', 1)`,
+	// The bootstrapped admin is the site owner: always verified, so the
+	// owner can never be locked out by the email-verification requirement.
+	_, _ = db.Exec(`INSERT INTO users(email, password_hash, name, is_admin, email_verified) VALUES (?, ?, 'Admin', 1, 1)`,
 		email, string(hash))
 	log.Printf("[bootstrap] admin account created: %s", email)
 }
@@ -156,6 +158,8 @@ func registerRoutes(mux *http.ServeMux) {
 
 	// Auth.
 	mux.HandleFunc("/api/auth/register", method("POST", handleRegister))
+	mux.HandleFunc("/api/auth/verify-email", method("POST", handleVerifyEmail))
+	mux.HandleFunc("/api/auth/resend-verification", method("POST", handleResendVerification))
 	mux.HandleFunc("/api/auth/login", method("POST", handleLogin))
 	mux.HandleFunc("/api/auth/google", method("POST", handleGoogleAuth))
 	mux.HandleFunc("/api/auth/logout", method("POST", handleLogout))

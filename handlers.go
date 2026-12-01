@@ -3,11 +3,13 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
+	"math/big"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -810,6 +812,123 @@ func handleRanking(w http.ResponseWriter, r *http.Request) {
 
 // ---- auth endpoints ----
 
+// ---- email verification ----
+
+// verificationCodeTTL is how long a registration verification code stays valid.
+const verificationCodeTTL = 15 * time.Minute
+
+// sendVerificationCode generates a 6-digit code for the email, stores it
+// (invalidating any earlier unused code), and emails it. It returns an error
+// when SMTP is not configured or the send fails.
+func sendVerificationCode(email string) error {
+	if smtpConfig() == nil {
+		return errors.New("email_not_configured")
+	}
+	// 6-digit code, crypto-random.
+	n, err := rand.Int(rand.Reader, big.NewInt(900000))
+	if err != nil {
+		return err
+	}
+	code := fmt.Sprintf("%06d", n.Int64()+100000)
+	_, _ = db.Exec(`UPDATE email_verifications SET used = 1 WHERE email = ? AND used = 0`, email)
+	_, err = db.Exec(`INSERT INTO email_verifications(email, code, expires_at)
+		VALUES (?, ?, datetime('now', ?))`, email, code, fmt.Sprintf("+%d minutes", int(verificationCodeTTL.Minutes())))
+	if err != nil {
+		return err
+	}
+	siteName := getSetting("site_name", "ServerNavigation")
+	subject := fmt.Sprintf("[%s] %s", siteName, "邮箱验证码")
+	text := fmt.Sprintf("您的注册验证码是：%s\n\n该验证码 15 分钟内有效，请勿泄露给他人。\n如果这不是您的操作，请忽略本邮件。", code)
+	if err := sendEmail(email, subject, text); err != nil {
+		return err
+	}
+	return nil
+}
+
+// verifyCode checks the latest unused, unexpired code for the email.
+// It returns ("ok"|"invalid_code"|"code_expired", matched).
+func verifyCode(email, code string) string {
+	var stored, expires string
+	err := db.QueryRow(`SELECT code, expires_at FROM email_verifications
+		WHERE email = ? AND used = 0 ORDER BY id DESC LIMIT 1`, email).Scan(&stored, &expires)
+	if err != nil {
+		return "invalid_code"
+	}
+	if stored != strings.TrimSpace(code) {
+		return "invalid_code"
+	}
+	var expired int
+	_ = db.QueryRow(`SELECT CASE WHEN datetime(?) > datetime('now') THEN 0 ELSE 1 END`, expires).Scan(&expired)
+	if expired != 0 {
+		return "code_expired"
+	}
+	_, _ = db.Exec(`UPDATE email_verifications SET used = 1 WHERE email = ? AND code = ? AND used = 0`, email, stored)
+	return "ok"
+}
+
+func handleVerifyEmail(w http.ResponseWriter, r *http.Request) {
+	b := decodeBody(r)
+	email := strings.ToLower(bodyStr(b, "email"))
+	code := bodyStr(b, "code")
+	if email == "" || code == "" {
+		writeErr(w, http.StatusBadRequest, "invalid_code")
+		return
+	}
+	user, err := getUserByEmail(email)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid_code")
+		return
+	}
+	if user.EmailVerified != 0 {
+		writeErr(w, http.StatusBadRequest, "already_verified")
+		return
+	}
+	switch verifyCode(email, code) {
+	case "ok":
+		if _, err := db.Exec(`UPDATE users SET email_verified = 1 WHERE id = ?`, user.ID); err != nil {
+			writeErr(w, http.StatusInternalServerError, "db_error")
+			return
+		}
+		user, err = getUserByID(user.ID)
+		if err != nil {
+			writeErr(w, http.StatusInternalServerError, "db_error")
+			return
+		}
+		issueAuth(w, user)
+	case "code_expired":
+		writeErr(w, http.StatusBadRequest, "code_expired")
+	default:
+		writeErr(w, http.StatusBadRequest, "invalid_code")
+	}
+}
+
+func handleResendVerification(w http.ResponseWriter, r *http.Request) {
+	b := decodeBody(r)
+	email := strings.ToLower(bodyStr(b, "email"))
+	if email == "" || !emailRe.MatchString(email) {
+		writeErr(w, http.StatusBadRequest, "invalid_email")
+		return
+	}
+	user, err := getUserByEmail(email)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "email_not_found")
+		return
+	}
+	if user.EmailVerified != 0 {
+		writeErr(w, http.StatusBadRequest, "already_verified")
+		return
+	}
+	if err := sendVerificationCode(email); err != nil {
+		if err.Error() == "email_not_configured" {
+			writeErr(w, http.StatusServiceUnavailable, "email_not_configured")
+			return
+		}
+		writeErr(w, http.StatusInternalServerError, "email_send_failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
 func handleRegister(w http.ResponseWriter, r *http.Request) {
 	b := decodeBody(r)
 	email := strings.ToLower(bodyStr(b, "email"))
@@ -841,6 +960,13 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 	var total int64
 	_ = db.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&total)
 	isFirst := total == 0
+	// The first user (site admin) is auto-verified: a fresh install may not
+	// have SMTP configured yet, and the owner must never be locked out.
+	// Every later account must verify its email before it can log in.
+	if !isFirst && smtpConfig() == nil {
+		writeErr(w, http.StatusServiceUnavailable, "email_not_configured")
+		return
+	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), 10)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
@@ -850,8 +976,8 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 	if displayName == "" {
 		displayName = strings.Split(email, "@")[0]
 	}
-	res, err := db.Exec(`INSERT INTO users(email, password_hash, name, is_admin)
-		VALUES (?, ?, ?, ?)`, email, string(hash), displayName, boolInt(isFirst))
+	res, err := db.Exec(`INSERT INTO users(email, password_hash, name, is_admin, email_verified)
+		VALUES (?, ?, ?, ?, ?)`, email, string(hash), displayName, boolInt(isFirst), boolInt(isFirst))
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, "email_taken")
 		return
@@ -862,7 +988,22 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
-	issueAuth(w, user)
+	if isFirst {
+		issueAuth(w, user)
+		return
+	}
+	if err := sendVerificationCode(email); err != nil {
+		// Registration is atomic: if the code email cannot be sent, the
+		// unverified account is removed so the user can simply retry.
+		_, _ = db.Exec(`DELETE FROM users WHERE id = ?`, id)
+		if err.Error() == "email_not_configured" {
+			writeErr(w, http.StatusServiceUnavailable, "email_not_configured")
+			return
+		}
+		writeErr(w, http.StatusInternalServerError, "email_send_failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"needsVerification": true, "email": email})
 }
 
 func handleLogin(w http.ResponseWriter, r *http.Request) {
@@ -882,6 +1023,11 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(*user.PasswordHash), []byte(password)); err != nil {
 		writeErr(w, http.StatusUnauthorized, "invalid_credentials")
+		return
+	}
+	// Unverified accounts cannot log in until they confirm the email code.
+	if user.EmailVerified == 0 {
+		writeErr(w, http.StatusForbidden, "email_not_verified")
 		return
 	}
 	issueAuth(w, user)
@@ -911,6 +1057,11 @@ func handleGoogleAuth(w http.ResponseWriter, r *http.Request) {
 		if user.PasswordHash == nil && (user.Name == nil || *user.Name == "") && data.Name != "" {
 			_, _ = db.Exec(`UPDATE users SET name = ? WHERE id = ?`, data.Name, user.ID)
 		}
+		// Google has verified this email, so the account is verified too.
+		if user.EmailVerified == 0 {
+			_, _ = db.Exec(`UPDATE users SET email_verified = 1 WHERE id = ?`, user.ID)
+			user, _ = getUserByID(user.ID)
+		}
 	} else {
 		var total int64
 		_ = db.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&total)
@@ -919,8 +1070,9 @@ func handleGoogleAuth(w http.ResponseWriter, r *http.Request) {
 		if displayName == "" {
 			displayName = strings.Split(email, "@")[0]
 		}
-		res, err := db.Exec(`INSERT INTO users(email, password_hash, name, google_id, is_admin)
-			VALUES (?, NULL, ?, ?, ?)`, email, displayName, data.Sub, boolInt(isFirst))
+		// Google-verified email: no separate code check needed.
+		res, err := db.Exec(`INSERT INTO users(email, password_hash, name, google_id, is_admin, email_verified)
+			VALUES (?, NULL, ?, ?, ?, 1)`, email, displayName, data.Sub, boolInt(isFirst))
 		if err != nil {
 			writeErr(w, http.StatusBadRequest, "invalid_google_token")
 			return
@@ -962,6 +1114,24 @@ func handleAccountUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b := decodeBody(r)
+	// An admin may change their own email without a verification code: the
+	// admin is the site owner, and the new address is trusted immediately
+	// (marked verified so the admin can keep logging in).
+	newEmail := ""
+	if u.IsAdmin != 0 && bodyHas(b, "email") && !bodyIsNull(b, "email") {
+		if v := strings.ToLower(strings.TrimSpace(bodyStr(b, "email"))); v != "" && v != u.Email {
+			if !emailRe.MatchString(v) {
+				writeErr(w, http.StatusBadRequest, "invalid_email")
+				return
+			}
+			var taken int
+			if err := db.QueryRow(`SELECT id FROM users WHERE email = ? AND id != ?`, v, u.ID).Scan(&taken); err == nil {
+				writeErr(w, http.StatusBadRequest, "email_taken")
+				return
+			}
+			newEmail = v
+		}
+	}
 	name := u.Name
 	if bodyHas(b, "name") && !bodyIsNull(b, "name") {
 		name = strPtr(truncateRunes(bodyStr(b, "name"), 80))
@@ -983,7 +1153,12 @@ func handleAccountUpdate(w http.ResponseWriter, r *http.Request) {
 	if name != nil {
 		nameVal = *name
 	}
-	_, _ = db.Exec(`UPDATE users SET name = ?, telegram_username = ? WHERE id = ?`, nameVal, nullStrVal(tg), u.ID)
+	if newEmail != "" {
+		_, _ = db.Exec(`UPDATE users SET name = ?, telegram_username = ?, email = ?, email_verified = 1 WHERE id = ?`,
+			nameVal, nullStrVal(tg), newEmail, u.ID)
+	} else {
+		_, _ = db.Exec(`UPDATE users SET name = ?, telegram_username = ? WHERE id = ?`, nameVal, nullStrVal(tg), u.ID)
+	}
 	user, err := getUserByID(u.ID)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")

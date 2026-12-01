@@ -81,8 +81,18 @@ CREATE TABLE IF NOT EXISTS users (
   tg_chat_id TEXT,
   google_id TEXT UNIQUE,
   is_admin INTEGER DEFAULT 0,
+  email_verified INTEGER DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS email_verifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL,
+  code TEXT NOT NULL,
+  used INTEGER DEFAULT 0,
+  expires_at TEXT NOT NULL,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_email_verif_email ON email_verifications(email);
 CREATE TABLE IF NOT EXISTS sessions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -156,10 +166,20 @@ func openDB(dbPath string) error {
 		{"providers", "telegram", "TEXT"},
 		{"providers", "region", "TEXT"},
 		{"providers", "is_default", "INTEGER DEFAULT 0"},
+		{"users", "email_verified", "INTEGER DEFAULT 0"},
 	} {
 		if err := ensureColumn(m.table, m.column, m.ddl); err != nil {
 			return err
 		}
+	}
+	// One-time: users registered before email verification existed are trusted.
+	// (Guarded by a settings flag so new unverified accounts are not
+	// auto-verified by a later restart.)
+	if _, ok := getSettingRaw("email_verify_migrated"); !ok {
+		if _, err := db.Exec(`UPDATE users SET email_verified = 1`); err != nil {
+			return err
+		}
+		setSetting("email_verify_migrated", "1")
 	}
 	return nil
 }
