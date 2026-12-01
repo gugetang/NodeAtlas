@@ -28,8 +28,8 @@ VPS 优惠与库存目录的 Go 后端实现。
 **1. 克隆仓库**
 
 ```bash
-git clone https://github.com/gugetang/server-directory.git
-cd server-directory
+git clone https://github.com/gugetang/serverdirectory.git
+cd serverdirectory
 ```
 
 **2. 配置环境变量**
