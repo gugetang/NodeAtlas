@@ -10,6 +10,6 @@ services:
       TZ: Asia/Shanghai
       DB_PATH: /app/data/serverdirectory.db
     volumes:
-      - /opt/docker/serverdirectory:/app/data
+      - /opt/ServerDirectory:/app/data
     env_file:
       - .env

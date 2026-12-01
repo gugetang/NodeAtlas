@@ -41,7 +41,7 @@ cp .env.example .env
 编辑 `.env`，至少填这三项：
 
 - `SESSION_SECRET`：任意长随机串（可用 `openssl rand -hex 32` 生成）；更换后所有登录会话失效
-- `ADMIN_EMAIL` / `ADMIN_PASSWORD`：初始管理员账号，仅首次启动、库里无管理员时创建
+- `ADMIN_EMAIL` / `ADMIN_PASSWORD`：初始管理员账号，仅首次启动、库里无管理员时创建；默认均为 `admin`，不填也按 `admin`/`admin` 创建，首次登录后请改掉
 
 其余可选：Google 一键登录（`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`）、
 Cloudflare Turnstile（`TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`）、
@@ -65,7 +65,7 @@ services:
       TZ: Asia/Shanghai
       DB_PATH: /app/data/serverdirectory.db
     volumes:
-      - /opt/docker/serverdirectory:/app/data
+      - /opt/ServerDirectory:/app/data
     env_file:
       - .env
 ```
@@ -79,8 +79,8 @@ docker compose up -d
 
 打开 http://服务器IP:9999，能看到首页即成功。
 看日志：`docker compose logs -f`。
-首次启动自动写入 18 家商家 / 61 个产品的种子数据，并创建管理员账号。
-数据在宿主机 `/opt/docker/serverdirectory`（SQLite）。
+首次启动自动写入 18 家商家 / 61 个产品的种子数据，并创建管理员账号（默认 `admin` / `admin`）。
+数据在宿主机 `/opt/ServerDirectory`（SQLite）。
 
 **5. 反向代理 + 域名（对外访问）**
 
@@ -89,7 +89,7 @@ docker compose up -d
 
 **6. 首次进后台**
 
-用 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 登录，进「管理」：
+用默认账号 `admin` / 密码 `admin` 登录（或 `.env` 里填的 `ADMIN_EMAIL` / `ADMIN_PASSWORD`），进「管理」：
 - 填 Google OAuth 和 Turnstile 的 key（没有 key 时注册不可用）
 - 抓第一个真实商家：后台粘一个商家网址抓取，首页热度、推荐、最新三个分区才会填满
 
@@ -132,7 +132,7 @@ ARM 服务器（如 Phoenix）上直接 `docker compose pull && docker compose u
 | `HOST` | 否 | `0.0.0.0` | 监听地址 |
 | `DB_PATH` | 否 | `data/serverdirectory.db` | SQLite 路径（Compose 里为 `/app/data/serverdirectory.db`） |
 | `SESSION_SECRET` | 是 | — | 会话密钥，任意长随机串；更换后所有登录失效 |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | 是 | — | 初始管理员账号，仅首次启动、库里无管理员时创建 |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | 否 | `admin` / `admin` | 初始管理员账号，仅首次启动、库里无管理员时创建；不填也按 `admin`/`admin` 创建，首次登录后请改掉 |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | 否 | — | Google 一键登录；验证时调 `oauth2.googleapis.com/tokeninfo`，aud 必须等于 Client ID |
 | `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | 否 | — | Cloudflare Turnstile；不填则注册被拒绝（403 `turnstile_not_configured`），登录不受影响 |
 | `TG_BOT_TOKEN` | 否 | — | Telegram 库存提醒；订阅者需先给 bot 发过一次消息 |

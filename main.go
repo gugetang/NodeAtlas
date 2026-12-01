@@ -66,9 +66,12 @@ func bootstrapAdmin() {
 		return
 	}
 	email := strings.ToLower(os.Getenv("ADMIN_EMAIL"))
+	if email == "" {
+		email = "admin"
+	}
 	pass := os.Getenv("ADMIN_PASSWORD")
-	if email == "" || pass == "" {
-		return
+	if pass == "" {
+		pass = "admin"
 	}
 	var exists int
 	if err := db.QueryRow(`SELECT id FROM users WHERE email = ?`, email).Scan(&exists); err == nil {
