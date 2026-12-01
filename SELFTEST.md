@@ -134,7 +134,7 @@ is_default）在重启后丢失，库里只剩产品类写入。复查后在当�
 
 - **Docker 构建**：本机无 Docker，`docker buildx build --platform
   linux/amd64,linux/arm64` 未跑过；Dockerfile 为标准多阶段写法
-  （`golang:1.23-alpine` + `CGO_ENABLED=0` + `TARGETARCH`），需在有
+  （`golang:1.26-alpine` + `CGO_ENABLED=0` + `TARGETARCH`），需在有
   Docker 的机器上验证。
 - **真浏览器渲染**：未测。`public/` 与 Node 版逐字节一致，接口已按
   Node 版对齐，但卡片布局、悬浮弹窗、毛玻璃、深色模式仍需真机查看。

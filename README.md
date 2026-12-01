@@ -6,7 +6,7 @@ VPS 优惠与库存目录的 Go 后端实现。
 
 ## 技术栈
 
-- **后端**：Go 1.23+ 标准库 + `modernc.org/sqlite`（纯 Go，不用 CGO，跨架构编译才顺）
+- **后端**：Go 1.26+ 标准库 + `modernc.org/sqlite`（纯 Go，不用 CGO，跨架构编译才顺）
 - **抓取**：`goquery` + `net/http`
 - **密码**：`golang.org/x/crypto/bcrypt`
 - **配置**：手写 `.env` 解析（无第三方依赖），环境变量优先于数据库设置
@@ -87,7 +87,7 @@ ARM 服务器（如 Phoenix）上直接 `docker compose pull && docker compose u
 | `src/notify.js`（Telegram + SMTP） | `notify.go` |
 | `public/` | `public/`（原样复制，未改动） |
 | `package.json` / `node_modules` | `go.mod` / `go.sum` |
-| `Dockerfile`（node:alpine） | `Dockerfile`（多阶段：`golang:1.23-alpine` 构建 → `alpine:latest` 运行） |
+| `Dockerfile`（node:alpine） | `Dockerfile`（多阶段：`golang:1.26-alpine` 构建 → `alpine:latest` 运行） |
 
 行为差异（有意为之）：
 
