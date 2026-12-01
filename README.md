@@ -1,6 +1,6 @@
 # Server Directory — Go 版
 
-VPS 优惠与库存目录（原 NodeCompass / Server Inventory Monitoring）的 Go 后端重写。
+VPS 优惠与库存目录的 Go 后端实现。
 前端 `public/`（`app.js`、`index.html`、`style.css`）与 Node 版完全相同，原样复制；
 后端接口与 Node 版完全一致（路径、参数、返回字段、错误码），前端不用改。
 
