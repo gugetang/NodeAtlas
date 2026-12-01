@@ -26,7 +26,7 @@ const I18N = {
     noSubscriptions:'还没有订阅任何商品', contactHint:'订阅后，补货通知会发到这里的联系方式。',
     scrape:'抓取商家', scrapeUrl:'商家网站地址', scrapeStart:'开始抓取', scrapePreview:'抓取预览', applyScrape:'确认入库', productsFound:'个商品',
     noProductsFound:'没有识别到商品，请检查网址或手动添加。', settings:'设置', stockInterval:'库存复查间隔（分钟，最小 1 分钟）', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', changePassword:'修改密码', currentPassword:'当前密码', newPassword:'新密码', confirmPassword:'确认新密码', passwordChanged:'密码已修改', passwordMismatch:'两次输入的新密码不一致', wrongCurrentPassword:'当前密码不正确', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
+    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', changePassword:'修改密码', currentPassword:'当前密码', newPassword:'新密码', confirmPassword:'确认新密码', passwordChanged:'密码已修改', passwordMismatch:'两次输入的新密码不一致', wrongCurrentPassword:'当前密码不正确', siteSettings:'站点设置', bannerSettings:'横幅设置', navSettings:'导航设置', tagSettings:'标签设置', backupRestore:'备份与恢复', systemInfo:'系统信息', downloadBackup:'下载备份', restoreBackup:'恢复备份', restoreConfirm:'恢复将替换当前数据库并重启服务器，确定继续吗？', restoreDone:'备份已恢复，服务器正在重启', enableBanner:'启用横幅', autoplay:'自动播放', carouselInterval:'轮播间隔（秒）', slide:'轮播图', seconds:'秒', accountSecurity:'账号安全', notifySettings:'通知设置', loginSettings:'登录设置', users:'用户', subscriptions:'订阅', dbSize:'数据库大小', uptime:'运行时间', selectBackupFile:'选择备份文件', restore:'恢复', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
     confirmDelete:'确定删除吗？', stockCheckNow:'立即检查库存', scrapeJobs:'抓取记录', website:'网站', logo:'Logo', description:'简介', company:'公司',
     founded:'成立年份', rating:'评分', premium:'推荐', verified:'已验证', stock:'库存', actions:'操作', back:'返回', loading:'加载中…',
     prev:'上一页', next:'下一页', page:'第', of:'页，共', loginRequired:'请先登录', adminRequired:'需要管理员权限', goLogin:'去登录',
@@ -79,7 +79,7 @@ const I18N = {
     noSubscriptions:'No subscriptions yet', contactHint:'Restock alerts will be sent to the contact info here.',
     scrape:'Scrape Provider', scrapeUrl:'Provider website URL', scrapeStart:'Start scraping', scrapePreview:'Scrape preview', applyScrape:'Save to catalog', productsFound:'products',
     noProductsFound:'No products recognized. Check the URL or add products manually.', settings:'Settings', stockInterval:'Stock recheck interval (minutes, min 1)', tgToken:'Telegram Bot Token',
-    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', changePassword:'Change Password', currentPassword:'Current Password', newPassword:'New Password', confirmPassword:'Confirm New Password', passwordChanged:'Password changed', passwordMismatch:'New passwords do not match', wrongCurrentPassword:'Current password is incorrect', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
+    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', changePassword:'Change Password', currentPassword:'Current Password', newPassword:'New Password', confirmPassword:'Confirm New Password', passwordChanged:'Password changed', passwordMismatch:'New passwords do not match', wrongCurrentPassword:'Current password is incorrect', siteSettings:'Site Settings', bannerSettings:'Banner Settings', navSettings:'Navigation Settings', tagSettings:'Tag Settings', backupRestore:'Backup & Restore', systemInfo:'System Info', downloadBackup:'Download Backup', restoreBackup:'Restore Backup', restoreConfirm:'Restoring will replace the current database and restart the server. Continue?', restoreDone:'Backup restored, server is restarting', enableBanner:'Enable Banner', autoplay:'Autoplay', carouselInterval:'Carousel Interval (seconds)', slide:'Slide', seconds:'seconds', accountSecurity:'Account Security', notifySettings:'Notification Settings', loginSettings:'Login Settings', users:'Users', subscriptions:'Subscriptions', dbSize:'Database size', uptime:'Uptime', selectBackupFile:'Choose backup file', restore:'Restore', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
     confirmDelete:'Are you sure you want to delete it?', stockCheckNow:'Check stock now', scrapeJobs:'Scrape Jobs', website:'Website', logo:'Logo', description:'Description', company:'Company',
     founded:'Founded', rating:'Rating', premium:'Premium', verified:'Verified', stock:'Stock', actions:'Actions', back:'Back', loading:'Loading…',
     prev:'Previous', next:'Next', page:'Page', of:'of', loginRequired:'Please log in first', adminRequired:'Admin access required', goLogin:'Go to login',
@@ -132,7 +132,7 @@ const I18N = {
     noSubscriptions:'購読中の商品はありません', contactHint:'再入荷通知はこちらの連絡先に届きます。',
     scrape:'プロバイダ取得', scrapeUrl:'プロバイダのサイト URL', scrapeStart:'取得開始', scrapePreview:'取得プレビュー', applyScrape:'カタログに保存', productsFound:'件の商品',
     noProductsFound:'商品を認識できませんでした。URL を確認するか手動で追加してください。', settings:'設定', stockInterval:'在庫再確認間隔（分、最小 1 分）', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 設定', google:'Google ワンクリックログイン', turnstile:'Cloudflare Turnstile', changePassword:'パスワード変更', currentPassword:'現在のパスワード', newPassword:'新しいパスワード', confirmPassword:'新しいパスワード（確認）', passwordChanged:'パスワードを変更しました', passwordMismatch:'新しいパスワードが一致しません', wrongCurrentPassword:'現在のパスワードが正しくありません', save:'保存', saved:'保存しました', edit:'編集', delete:'削除', add:'追加',
+    smtp:'SMTP 設定', google:'Google ワンクリックログイン', turnstile:'Cloudflare Turnstile', changePassword:'パスワード変更', currentPassword:'現在のパスワード', newPassword:'新しいパスワード', confirmPassword:'新しいパスワード（確認）', passwordChanged:'パスワードを変更しました', passwordMismatch:'新しいパスワードが一致しません', wrongCurrentPassword:'現在のパスワードが正しくありません', siteSettings:'サイト設定', bannerSettings:'バナー設定', navSettings:'ナビゲーション設定', tagSettings:'タグ設定', backupRestore:'バックアップと復元', systemInfo:'システム情報', downloadBackup:'バックアップをダウンロード', restoreBackup:'バックアップを復元', restoreConfirm:'復元すると現在のデータベースが置き換えられ、サーバーが再起動します。続行しますか？', restoreDone:'バックアップを復元しました。サーバーを再起動しています', enableBanner:'バナーを有効化', autoplay:'自動再生', carouselInterval:'切替間隔（秒）', slide:'スライド', seconds:'秒', accountSecurity:'アカウント安全', notifySettings:'通知設定', loginSettings:'ログイン設定', users:'ユーザー', subscriptions:'購読', dbSize:'データベース容量', uptime:'稼働時間', selectBackupFile:'バックアップファイルを選択', restore:'復元', save:'保存', saved:'保存しました', edit:'編集', delete:'削除', add:'追加',
     confirmDelete:'本当に削除しますか？', stockCheckNow:'今すぐ在庫確認', scrapeJobs:'取得履歴', website:'サイト', logo:'ロゴ', description:'説明', company:'会社',
     founded:'設立年', rating:'評価', premium:'プレミアム', verified:'認証済み', stock:'在庫', actions:'操作', back:'戻る', loading:'読み込み中…',
     prev:'前へ', next:'次へ', page:'ページ', of:'/', loginRequired:'まずログインしてください', adminRequired:'管理者権限が必要です', goLogin:'ログインへ',
@@ -185,7 +185,7 @@ const I18N = {
     noSubscriptions:'구독 중인 상품이 없습니다', contactHint:'재입고 알림은 이곳의 연락처로 발송됩니다.',
     scrape:'업체 가져오기', scrapeUrl:'업체 웹사이트 주소', scrapeStart:'가져오기 시작', scrapePreview:'가져오기 미리보기', applyScrape:'카탈로그에 저장', productsFound:'개 상품',
     noProductsFound:'상품을 인식하지 못했습니다. URL을 확인하거나 수동으로 추가하세요.', settings:'설정', stockInterval:'재고 재확인 간격(분, 최소 1분)', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 설정', google:'Google 원클릭 로그인', turnstile:'Cloudflare Turnstile', changePassword:'비밀번호 변경', currentPassword:'현재 비밀번호', newPassword:'새 비밀번호', confirmPassword:'새 비밀번호 확인', passwordChanged:'비밀번호가 변경되었습니다', passwordMismatch:'새 비밀번호가 일치하지 않습니다', wrongCurrentPassword:'현재 비밀번호가 올바르지 않습니다', save:'저장', saved:'저장했습니다', edit:'편집', delete:'삭제', add:'추가',
+    smtp:'SMTP 설정', google:'Google 원클릭 로그인', turnstile:'Cloudflare Turnstile', changePassword:'비밀번호 변경', currentPassword:'현재 비밀번호', newPassword:'새 비밀번호', confirmPassword:'새 비밀번호 확인', passwordChanged:'비밀번호가 변경되었습니다', passwordMismatch:'새 비밀번호가 일치하지 않습니다', wrongCurrentPassword:'현재 비밀번호가 올바르지 않습니다', siteSettings:'사이트 설정', bannerSettings:'배너 설정', navSettings:'네비게이션 설정', tagSettings:'태그 설정', backupRestore:'백업 및 복원', systemInfo:'시스템 정보', downloadBackup:'백업 다운로드', restoreBackup:'백업 복원', restoreConfirm:'복원하면 현재 데이터베이스가 교체되고 서버가 재시작됩니다. 계속하시겠습니까?', restoreDone:'백업이 복원되었습니다. 서버가 재시작되고 있습니다', enableBanner:'배너 사용', autoplay:'자동 재생', carouselInterval:'전환 간격(초)', slide:'슬라이드', seconds:'초', accountSecurity:'계정 보안', notifySettings:'알림 설정', loginSettings:'로그인 설정', users:'사용자', subscriptions:'구독', dbSize:'데이터베이스 크기', uptime:'가동 시간', selectBackupFile:'백업 파일 선택', restore:'복원', save:'저장', saved:'저장했습니다', edit:'편집', delete:'삭제', add:'추가',
     confirmDelete:'정말 삭제하시겠습니까?', stockCheckNow:'지금 재고 확인', scrapeJobs:'가져오기 기록', website:'웹사이트', logo:'로고', description:'설명', company:'회사',
     founded:'설립 연도', rating:'평점', premium:'프리미엄', verified:'인증됨', stock:'재고', actions:'작업', back:'뒤로', loading:'로딩 중…',
     prev:'이전', next:'다음', page:'페이지', of:'/', loginRequired:'먼저 로그인해 주세요', adminRequired:'관리자 권한이 필요합니다', goLogin:'로그인으로 이동',
@@ -238,7 +238,7 @@ const I18N = {
     noSubscriptions:'Подписок пока нет', contactHint:'Уведомления о пополнении будут приходить на указанные здесь контакты.',
     scrape:'Собрать провайдера', scrapeUrl:'Адрес сайта провайдера', scrapeStart:'Начать сбор', scrapePreview:'Предпросмотр', applyScrape:'Сохранить в каталог', productsFound:'товаров',
     noProductsFound:'Товары не распознаны. Проверьте URL или добавьте товары вручную.', settings:'Настройки', stockInterval:'Интервал проверки наличия (мин, мин. 1)', tgToken:'Telegram Bot Token',
-    smtp:'Настройки SMTP', google:'Вход через Google', turnstile:'Cloudflare Turnstile', changePassword:'Сменить пароль', currentPassword:'Текущий пароль', newPassword:'Новый пароль', confirmPassword:'Подтвердите новый пароль', passwordChanged:'Пароль изменён', passwordMismatch:'Новые пароли не совпадают', wrongCurrentPassword:'Неверный текущий пароль', save:'Сохранить', saved:'Сохранено', edit:'Изменить', delete:'Удалить', add:'Добавить',
+    smtp:'Настройки SMTP', google:'Вход через Google', turnstile:'Cloudflare Turnstile', changePassword:'Сменить пароль', currentPassword:'Текущий пароль', newPassword:'Новый пароль', confirmPassword:'Подтвердите новый пароль', passwordChanged:'Пароль изменён', passwordMismatch:'Новые пароли не совпадают', wrongCurrentPassword:'Неверный текущий пароль', siteSettings:'Настройки сайта', bannerSettings:'Настройки баннера', navSettings:'Настройки навигации', tagSettings:'Настройки тегов', backupRestore:'Резервное копирование', systemInfo:'Сведения о системе', downloadBackup:'Скачать резервную копию', restoreBackup:'Восстановить из копии', restoreConfirm:'Восстановление заменит текущую базу данных и перезапустит сервер. Продолжить?', restoreDone:'Резервная копия восстановлена, сервер перезапускается', enableBanner:'Включить баннер', autoplay:'Автовоспроизведение', carouselInterval:'Интервал смены (сек)', slide:'Слайд', seconds:'сек', accountSecurity:'Безопасность учётной записи', notifySettings:'Настройки уведомлений', loginSettings:'Настройки входа', users:'Пользователи', subscriptions:'Подписки', dbSize:'Размер базы данных', uptime:'Время работы', selectBackupFile:'Выберите файл резервной копии', restore:'Восстановить', save:'Сохранить', saved:'Сохранено', edit:'Изменить', delete:'Удалить', add:'Добавить',
     confirmDelete:'Точно удалить?', stockCheckNow:'Проверить наличие сейчас', scrapeJobs:'Журнал сбора', website:'Сайт', logo:'Логотип', description:'Описание', company:'Компания',
     founded:'Основан', rating:'Рейтинг', premium:'Премиум', verified:'Проверен', stock:'Наличие', actions:'Действия', back:'Назад', loading:'Загрузка…',
     prev:'Назад', next:'Вперёд', page:'Страница', of:'из', loginRequired:'Сначала войдите', adminRequired:'Требуются права администратора', goLogin:'К входу',
@@ -291,7 +291,7 @@ const I18N = {
     noSubscriptions:'هنوز اشتراکی ندارید', contactHint:'هشدارهای شارژ مجدد به اطلاعات تماس اینجا ارسال می‌شود.',
     scrape:'دریافت ارائه‌دهنده', scrapeUrl:'آدرس وب‌سایت ارائه‌دهنده', scrapeStart:'شروع دریافت', scrapePreview:'پیش‌نمایش دریافت', applyScrape:'ذخیره در کاتالوگ', productsFound:'محصول',
     noProductsFound:'محصولی شناسایی نشد. آدرس را بررسی کنید یا دستی اضافه کنید.', settings:'تنظیمات', stockInterval:'بازه بررسی موجودی (دقیقه، حداقل ۱)', tgToken:'توکن ربات تلگرام',
-    smtp:'تنظیمات SMTP', google:'ورود با یک کلیک Google', turnstile:'Cloudflare Turnstile', changePassword:'تغيير كلمة المرور', currentPassword:'كلمة المرور الحالية', newPassword:'كلمة المرور الجديدة', confirmPassword:'تأكيد كلمة المرور الجديدة', passwordChanged:'تم تغيير كلمة المرور', passwordMismatch:'كلمتا المرور الجديدتان غير متطابقتين', wrongCurrentPassword:'كلمة المرور الحالية غير صحيحة', save:'ذخیره', saved:'ذخیره شد', edit:'ویرایش', delete:'حذف', add:'افزودن',
+    smtp:'تنظیمات SMTP', google:'ورود با یک کلیک Google', turnstile:'Cloudflare Turnstile', changePassword:'تغيير كلمة المرور', currentPassword:'كلمة المرور الحالية', newPassword:'كلمة المرور الجديدة', confirmPassword:'تأكيد كلمة المرور الجديدة', passwordChanged:'تم تغيير كلمة المرور', passwordMismatch:'كلمتا المرور الجديدتان غير متطابقتين', wrongCurrentPassword:'كلمة المرور الحالية غير صحيحة', siteSettings:'إعدادات الموقع', bannerSettings:'إعدادات اللافتة', navSettings:'إعدادات التنقل', tagSettings:'إعدادات الوسوم', backupRestore:'النسخ الاحتياطي والاستعادة', systemInfo:'معلومات النظام', downloadBackup:'تنزيل نسخة احتياطية', restoreBackup:'استعادة نسخة احتياطية', restoreConfirm:'ستؤدي الاستعادة إلى استبدال قاعدة البيانات الحالية وإعادة تشغيل الخادم. هل تريد المتابعة؟', restoreDone:'تمت استعادة النسخة الاحتياطية، وجارٍ إعادة تشغيل الخادم', enableBanner:'تفعيل اللافتة', autoplay:'تشغيل تلقائي', carouselInterval:'فترة التبديل (ثوانٍ)', slide:'شريحة', seconds:'ثوانٍ', accountSecurity:'أمان الحساب', notifySettings:'إعدادات الإشعارات', loginSettings:'إعدادات تسجيل الدخول', users:'المستخدمون', subscriptions:'الاشتراكات', dbSize:'حجم قاعدة البيانات', uptime:'مدة التشغيل', selectBackupFile:'اختر ملف النسخة الاحتياطية', restore:'استعادة', save:'ذخیره', saved:'ذخیره شد', edit:'ویرایش', delete:'حذف', add:'افزودن',
     confirmDelete:'آیا مطمئن هستید که می‌خواهید حذف کنید؟', stockCheckNow:'بررسی موجودی اکنون', scrapeJobs:'سوابق دریافت', website:'وب‌سایت', logo:'لوگو', description:'توضیحات', company:'شرکت',
     founded:'سال تأسیس', rating:'امتیاز', premium:'ویژه', verified:'تأییدشده', stock:'موجودی', actions:'اقدامات', back:'بازگشت', loading:'در حال بارگذاری…',
     prev:'قبلی', next:'بعدی', page:'صفحه', of:'از', loginRequired:'لطفاً ابتدا وارد شوید', adminRequired:'دسترسی مدیر لازم است', goLogin:'رفتن به ورود',
@@ -556,11 +556,22 @@ function parseHash() {
   const query = new URLSearchParams(queryPart || '');
   return { seg, query };
 }
+function bannerConfig() {
+  const c = state.config || {};
+  return {
+    enabled: c.bannerEnabled !== false,
+    autoplay: c.bannerAutoplay !== false,
+    intervalMs: Math.max(2, Math.min(60, Number(c.bannerIntervalSeconds) || 5)) * 1000,
+    slides: Array.isArray(c.bannerSlides) && c.bannerSlides.length ? c.bannerSlides.map(Number) : [1, 2, 3, 4, 5],
+  };
+}
+
 function updateHero(isHome) {
   const wrap = document.getElementById('homeHeroWrap');
   if (!wrap) return;
-  wrap.hidden = !isHome;
-  if (isHome) {
+  const show = isHome && bannerConfig().enabled;
+  wrap.hidden = !show;
+  if (show) {
     document.getElementById('heroTitle').textContent = t('heroTitle');
     document.getElementById('heroSub').textContent = t('heroSub');
     initHeroCarousel();
@@ -573,7 +584,7 @@ function updateHero(isHome) {
 let heroTimer = null;
 let heroIndex = 0;
 let heroTouchX = null;
-function heroSlides() { return Array.from(document.querySelectorAll('#heroCarousel .slide')); }
+function heroSlides() { return Array.from(document.querySelectorAll('#heroCarousel .slide')).filter(s => s.style.display !== 'none'); }
 function heroGoTo(i) {
   const slides = heroSlides();
   if (!slides.length) return;
@@ -585,36 +596,49 @@ function heroNext() { heroGoTo(heroIndex + 1); }
 function heroPrev() { heroGoTo(heroIndex - 1); }
 function startHeroCarousel() {
   stopHeroCarousel();
-  heroTimer = setInterval(heroNext, 5000);
+  if (!bannerConfig().autoplay) return;
+  heroTimer = setInterval(heroNext, bannerConfig().intervalMs);
 }
 function stopHeroCarousel() {
   if (heroTimer) { clearInterval(heroTimer); heroTimer = null; }
 }
 function initHeroCarousel() {
   const carousel = document.getElementById('heroCarousel');
-  if (!carousel || carousel.dataset.bound) { if (carousel) startHeroCarousel(); return; }
-  carousel.dataset.bound = '1';
-  const slides = heroSlides();
+  if (!carousel) return;
+  const cfg = bannerConfig();
+  const all = Array.from(carousel.querySelectorAll('.slide'));
+  all.forEach((s, i) => { s.style.display = cfg.slides.includes(i + 1) ? '' : 'none'; s.classList.remove('active'); });
+  const visible = heroSlides();
   const dots = document.getElementById('heroDots');
-  dots.innerHTML = slides.map((_, k) => `<button type="button" data-i="${k}" aria-label="Slide ${k + 1}"></button>`).join('');
-  dots.addEventListener('click', (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    heroGoTo(Number(b.dataset.i));
-    startHeroCarousel();
-  });
-  document.getElementById('heroPrev').addEventListener('click', () => { heroPrev(); startHeroCarousel(); });
-  document.getElementById('heroNext').addEventListener('click', () => { heroNext(); startHeroCarousel(); });
-  carousel.addEventListener('mouseenter', stopHeroCarousel);
-  carousel.addEventListener('mouseleave', startHeroCarousel);
-  carousel.addEventListener('touchstart', (e) => { heroTouchX = e.touches[0].clientX; stopHeroCarousel(); }, { passive: true });
-  carousel.addEventListener('touchend', (e) => {
-    if (heroTouchX == null) return;
-    const dx = e.changedTouches[0].clientX - heroTouchX;
-    if (Math.abs(dx) > 40) { if (dx < 0) heroNext(); else heroPrev(); }
-    heroTouchX = null;
-    startHeroCarousel();
-  }, { passive: true });
+  const prev = document.getElementById('heroPrev');
+  const next = document.getElementById('heroNext');
+  const single = visible.length <= 1;
+  if (prev) prev.style.display = single ? 'none' : '';
+  if (next) next.style.display = single ? 'none' : '';
+  if (dots) dots.style.display = single ? 'none' : '';
+  if (!carousel.dataset.bound) {
+    carousel.dataset.bound = '1';
+    dots.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      heroGoTo(Number(b.dataset.i));
+      startHeroCarousel();
+    });
+    prev.addEventListener('click', () => { heroPrev(); startHeroCarousel(); });
+    next.addEventListener('click', () => { heroNext(); startHeroCarousel(); });
+    carousel.addEventListener('mouseenter', stopHeroCarousel);
+    carousel.addEventListener('mouseleave', startHeroCarousel);
+    carousel.addEventListener('touchstart', (e) => { heroTouchX = e.touches[0].clientX; stopHeroCarousel(); }, { passive: true });
+    carousel.addEventListener('touchend', (e) => {
+      if (heroTouchX == null) return;
+      const dx = e.changedTouches[0].clientX - heroTouchX;
+      if (Math.abs(dx) > 40) { if (dx < 0) heroNext(); else heroPrev(); }
+      heroTouchX = null;
+      startHeroCarousel();
+    }, { passive: true });
+  }
+  dots.innerHTML = visible.map((_, k) => `<button type="button" data-i="${k}" aria-label="Slide ${k + 1}"></button>`).join('');
+  heroIndex = 0;
   heroGoTo(0);
   startHeroCarousel();
 }
@@ -1394,7 +1418,7 @@ async function renderAccount(view) {
 
 // ---------------- admin ----------------
 function adminTabs(view, tab) {
-  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['products', 'adminProducts'], ['navtags', 'navTagsAdmin'], ['settings', 'adminSettings'], ['jobs', 'adminJobs']];
+  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['products', 'adminProducts'], ['banner', 'bannerSettings'], ['navigation', 'navSettings'], ['tags', 'tagSettings'], ['settings', 'adminSettings'], ['jobs', 'adminJobs']];
   return `<div class="admin-tabs">${tabs.map(([k, label]) =>
     `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</div>`;
 }
@@ -1416,7 +1440,9 @@ async function renderAdmin(view, tab) {
     if (tab === 'scrape') await renderAdminScrape(body);
     else if (tab === 'providers') await renderAdminProviders(body);
     else if (tab === 'products') await renderAdminProducts(body);
-    else if (tab === 'navtags') await renderAdminNavTags(body);
+    else if (tab === 'banner') await renderAdminBanner(body);
+    else if (tab === 'navigation') await renderAdminNavigation(body);
+    else if (tab === 'tags') await renderAdminTags(body);
     else if (tab === 'settings') await renderAdminSettings(body);
     else if (tab === 'jobs') await renderAdminJobs(body);
   } catch (e) {
@@ -1478,11 +1504,133 @@ async function renderAdminScrape(body) {
   };
 }
 
-async function renderAdminNavTags(body) {
+// Merge an edited subset of nav-tags back into the full list, keeping the
+// positions of the other items. `match` is a kind string or a predicate.
+// Added items append after the last position of that kind; removed items
+// drop their positions.
+function mergeNavTags(full, edited, match) {
+  const isMatch = typeof match === 'function' ? match : (t) => t.kind === match;
+  const positions = [];
+  full.forEach((t, i) => { if (isMatch(t)) positions.push(i); });
+  const result = [];
+  let j = 0;
+  const posSet = new Set(positions);
+  for (let i = 0; i < full.length; i++) {
+    if (posSet.has(i)) {
+      if (j < edited.length) result.push(edited[j++]);
+    } else {
+      result.push(full[i]);
+    }
+  }
+  if (j < edited.length) {
+    const rest = edited.slice(j);
+    let lastIdx = -1;
+    result.forEach((t, i) => { if (isMatch(t)) lastIdx = i; });
+    if (lastIdx >= 0) result.splice(lastIdx + 1, 0, ...rest);
+    else result.push(...rest);
+  }
+  return result;
+}
+
+async function renderAdminBanner(body) {
+  const d = await api('/api/admin/settings');
+  const s = d.settings || {};
+  const enabled = s.banner_enabled == null ? true : !!s.banner_enabled;
+  const autoplay = s.banner_autoplay == null ? true : !!s.banner_autoplay;
+  const interval = s.banner_interval_seconds == null ? 5 : Math.max(2, Math.min(60, Number(s.banner_interval_seconds) || 5));
+  const slides = Array.isArray(s.banner_slides) && s.banner_slides.length ? s.banner_slides.map(Number) : [1, 2, 3, 4, 5];
+  body.innerHTML = `<div class="panel"><form id="bannerForm">
+    <h3>${esc(t('bannerSettings'))}</h3>
+    <label style="display:flex;gap:8px;align-items:center"><input name="banner_enabled" type="checkbox" style="width:auto" ${enabled ? 'checked' : ''}> ${esc(t('enableBanner'))}</label>
+    <label style="display:flex;gap:8px;align-items:center"><input name="banner_autoplay" type="checkbox" style="width:auto" ${autoplay ? 'checked' : ''}> ${esc(t('autoplay'))}</label>
+    <label>${esc(t('carouselInterval'))}</label>
+    <input name="banner_interval_seconds" type="number" min="2" max="60" value="${interval}">
+    <h3 style="margin-top:18px">${esc(t('slide'))}</h3>
+    ${[1, 2, 3, 4, 5].map(n => `<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
+      <img src="/banner/banner${n}.jpg" alt="" style="width:160px;height:70px;object-fit:cover;border-radius:8px">
+      <label style="display:flex;gap:8px;align-items:center"><input name="slide_${n}" type="checkbox" style="width:auto" ${slides.includes(n) ? 'checked' : ''}> ${esc(t('slide'))} ${n}</label>
+    </div>`).join('')}
+    <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
+    <span id="bannerMsg"></span>
+  </form></div>`;
+  document.getElementById('bannerForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const enabledSlides = [1, 2, 3, 4, 5].filter(n => fd.get('slide_' + n) === 'on');
+    const payload = {
+      banner_enabled: fd.get('banner_enabled') === 'on',
+      banner_autoplay: fd.get('banner_autoplay') === 'on',
+      banner_interval_seconds: Math.max(2, Math.min(60, Number(fd.get('banner_interval_seconds')) || 5)),
+      banner_slides: enabledSlides.length ? enabledSlides : [1, 2, 3, 4, 5],
+    };
+    try {
+      await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
+      state.config = null;
+      document.getElementById('bannerMsg').innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
+    } catch (err) {
+      document.getElementById('bannerMsg').innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
+    }
+  };
+}
+
+async function renderAdminNavigation(body) {
   const d = await api('/api/admin/nav-tags');
-  let tags = d.items || [];
+  const full = d.items || [];
+  let items = full.filter(t => t.kind !== 'topic');
+  const rowHtml = (tag, i) => `<div class="panel" data-row="${i}" style="margin-bottom:12px">
+      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+        <div style="flex:1;min-width:140px"><label>${esc(t('navTagName'))}</label><input data-f="label" value="${esc(tag.label || '')}"></div>
+        <div style="min-width:110px"><label>ID</label><input value="${esc(tag.id)}" disabled></div>
+        <div style="min-width:110px"><label>${esc(t('navTagMatch'))}</label><input value="${esc(tag.kind)}" disabled></div>
+        <div style="display:flex;gap:4px">
+          <button class="btn small" data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑ ${esc(t('moveUp'))}</button>
+          <button class="btn small" data-down="${i}" ${i === items.length - 1 ? 'disabled' : ''}>↓ ${esc(t('moveDown'))}</button>
+          <button class="btn small danger" data-del="${i}" ${tag.id === 'home' ? 'disabled' : ''}>${esc(t('delete'))}</button>
+        </div>
+      </div>
+    </div>`;
+  const render = () => {
+    body.innerHTML = `<div class="panel">
+      <h3>${esc(t('navSettings'))}</h3>
+      <div id="navRows">${items.map(rowHtml).join('')}</div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+        <button class="btn primary" id="saveNavBtn">${esc(t('save'))}</button>
+        <span id="navMsg"></span>
+      </div>
+    </div>`;
+    const readRows = () => {
+      body.querySelectorAll('[data-row]').forEach((rowEl) => {
+        const i = Number(rowEl.dataset.row);
+        const tag = items[i];
+        const get = (f) => rowEl.querySelector(`[data-f="${f}"]`);
+        if (get('label')) tag.label = get('label').value;
+      });
+    };
+    body.querySelectorAll('[data-up]').forEach(b => { b.onclick = () => { readRows(); const i = Number(b.dataset.up); [items[i - 1], items[i]] = [items[i], items[i - 1]]; render(); }; });
+    body.querySelectorAll('[data-down]').forEach(b => { b.onclick = () => { readRows(); const i = Number(b.dataset.down); [items[i], items[i + 1]] = [items[i + 1], items[i]]; render(); }; });
+    body.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => { readRows(); items.splice(Number(b.dataset.del), 1); render(); }; });
+    document.getElementById('saveNavBtn').onclick = async () => {
+      readRows();
+      try {
+        const merged = mergeNavTags(full, items, (x) => x.kind !== 'topic');
+        await api('/api/admin/nav-tags', { method: 'PUT', body: JSON.stringify({ items: merged }) });
+        state.navTags = null;
+        await loadNavTags();
+        renderNav();
+        document.getElementById('navMsg').innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
+      } catch (err) {
+        document.getElementById('navMsg').innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
+      }
+    };
+  };
+  render();
+}
+
+async function renderAdminTags(body) {
+  const d = await api('/api/admin/nav-tags');
+  const full = d.items || [];
+  let tags = full.filter(t => t.kind === 'topic');
   const rowHtml = (tag, i) => {
-    const isTopic = tag.kind === 'topic';
     const m = tag.match || {};
     const mode = (m.tags && m.tags.length) ? 'tag' : 'keyword';
     const values = mode === 'tag' ? (m.tags || []).join(', ') : (m.keywords || []).join(', ');
@@ -1497,7 +1645,7 @@ async function renderAdminNavTags(body) {
           <button class="btn small danger" data-del="${i}">${esc(t('delete'))}</button>
         </div>
       </div>
-      ${isTopic ? `<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
         <div style="flex:1;min-width:140px"><label>${esc(t('navTagTitle'))}</label><input data-f="title" value="${esc(tag.title || '')}"></div>
         <div style="flex:2;min-width:180px"><label>${esc(t('navTagDesc'))}</label><input data-f="desc" value="${esc(tag.desc || '')}"></div>
       </div>
@@ -1509,17 +1657,17 @@ async function renderAdminNavTags(body) {
         <div style="flex:2;min-width:180px"><label>${esc(t('matchKeywords'))} / ${esc(t('matchTags'))}</label><input data-f="matchValues" value="${esc(values)}" placeholder="CN2, 9929"></div>
         <div style="min-width:100px"><label>${esc(t('minPrice'))}</label><input type="number" step="0.01" data-f="minPrice" value="${m.minPrice != null ? m.minPrice : ''}"></div>
         <div style="min-width:100px"><label>${esc(t('maxPrice'))}</label><input type="number" step="0.01" data-f="maxPrice" value="${m.maxPrice != null ? m.maxPrice : ''}"></div>
-      </div>` : ''}
+      </div>
     </div>`;
   };
   const render = () => {
     body.innerHTML = `<div class="panel">
-      <h3>${esc(t('navTagsAdmin'))}</h3>
-      <div id="navTagRows">${tags.map(rowHtml).join('')}</div>
+      <h3>${esc(t('tagSettings'))}</h3>
+      <div id="tagRows">${tags.map(rowHtml).join('')}</div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
-        <button class="btn" id="addNavTagBtn">${esc(t('addNavTag'))}</button>
-        <button class="btn primary" id="saveNavTagsBtn">${esc(t('save'))}</button>
-        <span id="navTagMsg"></span>
+        <button class="btn" id="addTagBtn">${esc(t('addNavTag'))}</button>
+        <button class="btn primary" id="saveTagBtn">${esc(t('save'))}</button>
+        <span id="tagMsg"></span>
       </div>
     </div>`;
     const readRows = () => {
@@ -1528,38 +1676,37 @@ async function renderAdminNavTags(body) {
         const tag = tags[i];
         const get = (f) => rowEl.querySelector(`[data-f="${f}"]`);
         if (get('label')) tag.label = get('label').value;
-        if (tag.kind === 'topic') {
-          if (get('title')) tag.title = get('title').value;
-          if (get('desc')) tag.desc = get('desc').value;
-          const m = tag.match || (tag.match = {});
-          const mode = get('matchMode') ? get('matchMode').value : 'keyword';
-          const vals = (get('matchValues') ? get('matchValues').value : '').split(',').map(s => s.trim()).filter(Boolean);
-          m.keywords = mode === 'keyword' ? vals : [];
-          m.tags = mode === 'tag' ? vals : [];
-          m.minPrice = get('minPrice') && get('minPrice').value !== '' ? Number(get('minPrice').value) : null;
-          m.maxPrice = get('maxPrice') && get('maxPrice').value !== '' ? Number(get('maxPrice').value) : null;
-          delete tag.labelKey; delete tag.titleKey; delete tag.descKey;
-        }
+        if (get('title')) tag.title = get('title').value;
+        if (get('desc')) tag.desc = get('desc').value;
+        const m = tag.match || (tag.match = {});
+        const mode = get('matchMode') ? get('matchMode').value : 'keyword';
+        const vals = (get('matchValues') ? get('matchValues').value : '').split(',').map(s => s.trim()).filter(Boolean);
+        m.keywords = mode === 'keyword' ? vals : [];
+        m.tags = mode === 'tag' ? vals : [];
+        m.minPrice = get('minPrice') && get('minPrice').value !== '' ? Number(get('minPrice').value) : null;
+        m.maxPrice = get('maxPrice') && get('maxPrice').value !== '' ? Number(get('maxPrice').value) : null;
+        delete tag.labelKey; delete tag.titleKey; delete tag.descKey;
       });
     };
     body.querySelectorAll('[data-up]').forEach(b => { b.onclick = () => { readRows(); const i = Number(b.dataset.up); [tags[i - 1], tags[i]] = [tags[i], tags[i - 1]]; render(); }; });
     body.querySelectorAll('[data-down]').forEach(b => { b.onclick = () => { readRows(); const i = Number(b.dataset.down); [tags[i], tags[i + 1]] = [tags[i + 1], tags[i]]; render(); }; });
     body.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => { readRows(); tags.splice(Number(b.dataset.del), 1); render(); }; });
-    document.getElementById('addNavTagBtn').onclick = () => {
+    document.getElementById('addTagBtn').onclick = () => {
       readRows();
       tags.push({ id: 'tag-' + Date.now(), label: '', kind: 'topic', title: '', desc: '', match: { keywords: [], tags: [], virtualizations: [], cpuModels: [], diskTypes: [], minPrice: null, maxPrice: null } });
       render();
     };
-    document.getElementById('saveNavTagsBtn').onclick = async () => {
+    document.getElementById('saveTagBtn').onclick = async () => {
       readRows();
       try {
-        await api('/api/admin/nav-tags', { method: 'PUT', body: JSON.stringify({ items: tags }) });
+        const merged = mergeNavTags(full, tags, 'topic');
+        await api('/api/admin/nav-tags', { method: 'PUT', body: JSON.stringify({ items: merged }) });
         state.navTags = null;
         await loadNavTags();
         renderNav();
-        document.getElementById('navTagMsg').innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
+        document.getElementById('tagMsg').innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
       } catch (err) {
-        document.getElementById('navTagMsg').innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
+        document.getElementById('tagMsg').innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
       }
     };
   };
@@ -1712,73 +1859,192 @@ async function renderAdminSettings(body) {
   const s = d.settings || {};
   const val = (k) => esc(s[k] == null ? '' : String(s[k]));
   const secretVal = (k) => (s[k] === '********' ? '********' : '');
-  body.innerHTML = `<div class="panel"><form id="settingsForm">
-    <h3>${esc(t('settings'))}</h3>
-    <label>${esc(t('stockInterval'))}</label>
-    <input name="stock_check_interval_seconds" type="number" min="60" step="60" value="${Math.max(60, Math.round((s.stock_check_interval_seconds || 300) / 60))}">
-    <p class="muted">${esc(t('recheckNote'))}</p>
-    <label>${esc(t('tgToken'))}</label>
-    <input name="tg_bot_token" type="password" value="${secretVal('tg_bot_token')}" placeholder="123456:ABC...">
-    <p class="muted">${esc(t('tgHint'))}</p>
-    <h3 style="margin-top:18px">${esc(t('smtp'))}</h3>
-    <div class="row"><div><label>${esc(t('smtpHost'))}</label><input name="smtp_host" value="${val('smtp_host')}"></div>
-    <div><label>${esc(t('smtpPort'))}</label><input name="smtp_port" type="number" value="${val('smtp_port') || 587}"></div></div>
-    <div class="row"><div><label>${esc(t('smtpUser'))}</label><input name="smtp_user" value="${val('smtp_user')}"></div>
-    <div><label>${esc(t('smtpPass'))}</label><input name="smtp_pass" type="password" value="${secretVal('smtp_pass')}"></div></div>
-    <div class="row"><div><label>${esc(t('smtpFrom'))}</label><input name="smtp_from" value="${val('smtp_from')}"></div>
-    <div><label>${esc(t('smtpSecure'))}</label><select name="smtp_secure"><option value="false" ${String(s.smtp_secure) !== 'true' ? 'selected' : ''}>false</option><option value="true" ${String(s.smtp_secure) === 'true' ? 'selected' : ''}>true</option></select></div></div>
-    <p class="muted">${esc(t('smtpHint'))}</p>
-    <h3 style="margin-top:18px">${esc(t('google'))}</h3>
-    <label>${esc(t('googleClientId'))}</label><input name="google_client_id" value="${val('google_client_id')}">
-    <label>${esc(t('googleClientSecret'))}</label><input name="google_client_secret" type="password" value="${secretVal('google_client_secret')}">
-    <h3 style="margin-top:18px">${esc(t('turnstile'))}</h3>
-    <label>${esc(t('turnstileSiteKey'))}</label><input name="turnstile_site_key" value="${val('turnstile_site_key')}">
-    <label>${esc(t('turnstileSecretKey'))}</label><input name="turnstile_secret_key" type="password" value="${secretVal('turnstile_secret_key')}">
-    <h3 style="margin-top:18px">${esc(t('footerContact'))}</h3>
-    <label>${esc(t('footerEmail'))}</label><input name="footer_email" type="email" value="${val('footer_email')}">
-    <label>${esc(t('footerTelegram'))}</label><input name="footer_telegram" value="${val('footer_telegram')}" placeholder="@username">
-    <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
-    <span id="setMsg"></span>
-  </form></div>
-  <div class="panel" style="margin-top:16px"><form id="passwordForm">
-    <h3>${esc(t('changePassword'))}</h3>
-    <label>${esc(t('currentPassword'))}</label>
-    <input name="current_password" type="password" autocomplete="current-password">
-    <label>${esc(t('newPassword'))}</label>
-    <input name="new_password" type="password" autocomplete="new-password">
-    <label>${esc(t('confirmPassword'))}</label>
-    <input name="confirm_password" type="password" autocomplete="new-password">
-    <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
-    <span id="pwMsg"></span>
-  </form></div>`;
-  document.getElementById('settingsForm').onsubmit = async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const payload = {};
-    for (const [k, v] of fd.entries()) payload[k] = v;
-    payload.stock_check_interval_seconds = Math.max(60, Math.round(Number(payload.stock_check_interval_seconds || 5) * 60));
-    await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
-    state.config = null;
-    document.getElementById('setMsg').innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
+  let sub = 'site';
+  const fmtMB = (b) => ((Number(b) || 0) / 1048576).toFixed(2) + ' MB';
+  const fmtUptime = (sec) => {
+    const t = Number(sec) || 0;
+    if (t < 60) return t + ' ' + t('seconds');
+    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60);
+    return h > 0 ? h + 'h ' + m + 'm' : m + 'm';
   };
-  document.getElementById('passwordForm').onsubmit = async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const msg = document.getElementById('pwMsg');
-    const current = String(fd.get('current_password') || '');
-    const next = String(fd.get('new_password') || '');
-    const confirm = String(fd.get('confirm_password') || '');
-    if (next.length < 8) { msg.innerHTML = `<span class="error">${esc(t('passwordTooShort'))}</span>`; return; }
-    if (next !== confirm) { msg.innerHTML = `<span class="error">${esc(t('passwordMismatch'))}</span>`; return; }
+  const saveSettings = async (payload, msgEl) => {
     try {
-      await api('/api/admin/password', { method: 'POST', body: JSON.stringify({ current_password: current, new_password: next, confirm_password: confirm }) });
-      e.target.reset();
-      msg.innerHTML = `<span class="success">${esc(t('passwordChanged'))}</span>`;
+      await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
+      state.config = null;
+      msgEl.innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
     } catch (err) {
-      const key = err.code === 'invalid_credentials' ? 'wrongCurrentPassword' : err.code === 'password_too_short' ? 'passwordTooShort' : err.code === 'password_mismatch' ? 'passwordMismatch' : null;
-      msg.innerHTML = `<span class="error">${esc(key ? t(key) : (err.message || 'error'))}</span>`;
+      msgEl.innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
     }
   };
+  const render = () => {
+    const subs = [['site', 'siteSettings'], ['notify', 'notifySettings'], ['login', 'loginSettings'], ['backup', 'backupRestore'], ['account', 'accountSecurity']];
+    body.innerHTML = `<div class="admin-tabs sub-tabs">${subs.map(([k, label]) =>
+      `<button data-sub="${k}" class="${sub === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</div>
+      <div id="settingsBody"></div>`;
+    body.querySelectorAll('[data-sub]').forEach(b => { b.onclick = () => { sub = b.dataset.sub; render(); }; });
+    const sb = document.getElementById('settingsBody');
+    if (sub === 'site') {
+      sb.innerHTML = `<div class="panel"><form id="siteForm">
+        <h3>${esc(t('siteSettings'))}</h3>
+        <label>${esc(t('stockInterval'))}</label>
+        <input name="stock_check_interval_seconds" type="number" min="60" step="60" value="${Math.max(60, Math.round((s.stock_check_interval_seconds || 300) / 60))}">
+        <p class="muted">${esc(t('recheckNote'))}</p>
+        <h3 style="margin-top:18px">${esc(t('footerContact'))}</h3>
+        <label>${esc(t('footerEmail'))}</label><input name="footer_email" type="email" value="${val('footer_email')}">
+        <label>${esc(t('footerTelegram'))}</label><input name="footer_telegram" value="${val('footer_telegram')}" placeholder="@username">
+        <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
+        <span id="siteMsg"></span>
+      </form></div>`;
+      document.getElementById('siteForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        await saveSettings({
+          stock_check_interval_seconds: Math.max(60, Math.round(Number(fd.get('stock_check_interval_seconds') || 5) * 60)),
+          footer_email: fd.get('footer_email'),
+          footer_telegram: fd.get('footer_telegram'),
+        }, document.getElementById('siteMsg'));
+      };
+    } else if (sub === 'notify') {
+      sb.innerHTML = `<div class="panel"><form id="notifyForm">
+        <h3>${esc(t('notifySettings'))}</h3>
+        <label>${esc(t('tgToken'))}</label>
+        <input name="tg_bot_token" type="password" value="${secretVal('tg_bot_token')}" placeholder="123456:ABC...">
+        <p class="muted">${esc(t('tgHint'))}</p>
+        <h3 style="margin-top:18px">${esc(t('smtp'))}</h3>
+        <div class="row"><div><label>${esc(t('smtpHost'))}</label><input name="smtp_host" value="${val('smtp_host')}"></div>
+        <div><label>${esc(t('smtpPort'))}</label><input name="smtp_port" type="number" value="${val('smtp_port') || 587}"></div></div>
+        <div class="row"><div><label>${esc(t('smtpUser'))}</label><input name="smtp_user" value="${val('smtp_user')}"></div>
+        <div><label>${esc(t('smtpPass'))}</label><input name="smtp_pass" type="password" value="${secretVal('smtp_pass')}"></div></div>
+        <div class="row"><div><label>${esc(t('smtpFrom'))}</label><input name="smtp_from" value="${val('smtp_from')}"></div>
+        <div><label>${esc(t('smtpSecure'))}</label><select name="smtp_secure"><option value="false" ${String(s.smtp_secure) !== 'true' ? 'selected' : ''}>false</option><option value="true" ${String(s.smtp_secure) === 'true' ? 'selected' : ''}>true</option></select></div></div>
+        <p class="muted">${esc(t('smtpHint'))}</p>
+        <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
+        <span id="notifyMsg"></span>
+      </form></div>`;
+      document.getElementById('notifyForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const payload = {};
+        for (const [k, v] of fd.entries()) payload[k] = v;
+        await saveSettings(payload, document.getElementById('notifyMsg'));
+      };
+    } else if (sub === 'login') {
+      sb.innerHTML = `<div class="panel"><form id="loginForm">
+        <h3>${esc(t('loginSettings'))}</h3>
+        <label>${esc(t('googleClientId'))}</label><input name="google_client_id" value="${val('google_client_id')}">
+        <label>${esc(t('googleClientSecret'))}</label><input name="google_client_secret" type="password" value="${secretVal('google_client_secret')}">
+        <h3 style="margin-top:18px">${esc(t('turnstile'))}</h3>
+        <label>${esc(t('turnstileSiteKey'))}</label><input name="turnstile_site_key" value="${val('turnstile_site_key')}">
+        <label>${esc(t('turnstileSecretKey'))}</label><input name="turnstile_secret_key" type="password" value="${secretVal('turnstile_secret_key')}">
+        <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
+        <span id="loginMsg"></span>
+      </form></div>`;
+      document.getElementById('loginForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const payload = {};
+        for (const [k, v] of fd.entries()) payload[k] = v;
+        await saveSettings(payload, document.getElementById('loginMsg'));
+      };
+    } else if (sub === 'backup') {
+      sb.innerHTML = `<div class="panel"><h3>${esc(t('backupRestore'))}</h3><p class="muted">${esc(t('loading'))}</p></div>`;
+      (async () => {
+        try {
+          const info = await api('/api/admin/system-info');
+          sb.innerHTML = `<div class="panel"><h3>${esc(t('systemInfo'))}</h3>
+            <table class="admin"><tbody>
+              <tr><td>${esc(t('providers'))}</td><td>${info.providers ?? 0}</td></tr>
+              <tr><td>${esc(t('products'))}</td><td>${info.products ?? 0}</td></tr>
+              <tr><td>${esc(t('users'))}</td><td>${info.users ?? 0}</td></tr>
+              <tr><td>${esc(t('subscriptions'))}</td><td>${info.subscriptions ?? 0}</td></tr>
+              <tr><td>${esc(t('scrapeJobs'))}</td><td>${info.scrapeJobs ?? 0}</td></tr>
+              <tr><td>${esc(t('dbSize'))}</td><td>${fmtMB(info.dbSizeBytes)}</td></tr>
+              <tr><td>${esc(t('uptime'))}</td><td>${fmtUptime(info.uptimeSeconds)}</td></tr>
+            </tbody></table>
+            <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;align-items:center">
+              <button class="btn primary" id="dlBackupBtn">${esc(t('downloadBackup'))}</button>
+              <span id="dlMsg"></span>
+            </div>
+            <h3 style="margin-top:24px">${esc(t('restoreBackup'))}</h3>
+            <label>${esc(t('selectBackupFile'))}</label>
+            <input id="restoreFile" type="file" accept=".db">
+            <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+              <button class="btn danger" id="restoreBtn">${esc(t('restore'))}</button>
+              <span id="restoreMsg"></span>
+            </div>
+          </div>`;
+          document.getElementById('dlBackupBtn').onclick = async () => {
+            const msg = document.getElementById('dlMsg');
+            try {
+              const res = await fetch('/api/admin/backup', { headers: { Authorization: 'Bearer ' + token() } });
+              if (!res.ok) throw new Error('backup_failed');
+              const blob = await res.blob();
+              let name = 'serverdirectory-backup.db';
+              const cd = res.headers.get('Content-Disposition') || '';
+              const m = cd.match(/filename[^;=\n]*=(?:(\\?['"])(.*?)\1|([^;\n]*))/);
+              if (m && (m[2] || m[3])) name = (m[2] || m[3]).trim();
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url; a.download = name; a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+              msg.innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
+            } catch (err) {
+              msg.innerHTML = `<span class="error">${esc(err.code || err.message || 'error')}</span>`;
+            }
+          };
+          document.getElementById('restoreBtn').onclick = async () => {
+            const msg = document.getElementById('restoreMsg');
+            const file = document.getElementById('restoreFile').files[0];
+            if (!file) { msg.innerHTML = `<span class="error">${esc(t('selectBackupFile'))}</span>`; return; }
+            if (!confirm(t('restoreConfirm'))) return;
+            const fd = new FormData();
+            fd.append('backup', file);
+            try {
+              const res = await fetch('/api/admin/restore', { method: 'POST', headers: { Authorization: 'Bearer ' + token() }, body: fd });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(data.error || 'restore_failed');
+              msg.innerHTML = `<span class="success">${esc(t('restoreDone'))}</span>`;
+            } catch (err) {
+              msg.innerHTML = `<span class="error">${esc(err.code || err.message || 'error')}</span>`;
+            }
+          };
+        } catch (err) {
+          sb.innerHTML = `<div class="panel"><div class="error">${esc(err.code || err.message)}</div></div>`;
+        }
+      })();
+    } else if (sub === 'account') {
+      sb.innerHTML = `<div class="panel"><form id="passwordForm">
+        <h3>${esc(t('changePassword'))}</h3>
+        <label>${esc(t('currentPassword'))}</label>
+        <input name="current_password" type="password" autocomplete="current-password">
+        <label>${esc(t('newPassword'))}</label>
+        <input name="new_password" type="password" autocomplete="new-password">
+        <label>${esc(t('confirmPassword'))}</label>
+        <input name="confirm_password" type="password" autocomplete="new-password">
+        <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
+        <span id="pwMsg"></span>
+      </form></div>`;
+      document.getElementById('passwordForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const msg = document.getElementById('pwMsg');
+        const current = String(fd.get('current_password') || '');
+        const next = String(fd.get('new_password') || '');
+        const confirm = String(fd.get('confirm_password') || '');
+        if (next.length < 8) { msg.innerHTML = `<span class="error">${esc(t('passwordTooShort'))}</span>`; return; }
+        if (next !== confirm) { msg.innerHTML = `<span class="error">${esc(t('passwordMismatch'))}</span>`; return; }
+        try {
+          await api('/api/admin/password', { method: 'POST', body: JSON.stringify({ current_password: current, new_password: next, confirm_password: confirm }) });
+          e.target.reset();
+          msg.innerHTML = `<span class="success">${esc(t('passwordChanged'))}</span>`;
+        } catch (err) {
+          const key = err.code === 'invalid_credentials' ? 'wrongCurrentPassword' : err.code === 'password_too_short' ? 'passwordTooShort' : err.code === 'password_mismatch' ? 'passwordMismatch' : null;
+          msg.innerHTML = `<span class="error">${esc(key ? t(key) : (err.message || 'error'))}</span>`;
+        }
+      };
+    }
+  };
+  render();
 }
 
 async function renderAdminJobs(body) {

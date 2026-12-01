@@ -2,14 +2,18 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
+	_ "modernc.org/sqlite"
 )
 
 var secretKeys = map[string]bool{
@@ -118,6 +122,151 @@ func handleAdminChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// ---- backup / restore / system info ----
+
+var requiredBackupTables = []string{"providers", "products", "settings", "users", "sessions"}
+
+func validateBackupDB(path string) error {
+	vdb, err := sql.Open("sqlite", path+"?mode=ro")
+	if err != nil {
+		return err
+	}
+	defer vdb.Close()
+	for _, t := range requiredBackupTables {
+		var name string
+		if err := vdb.QueryRow(`SELECT name FROM sqlite_master WHERE type='table' AND name=?`, t).Scan(&name); err != nil {
+			return fmt.Errorf("missing table %s", t)
+		}
+	}
+	return nil
+}
+
+func handleAdminBackup(w http.ResponseWriter, r *http.Request) {
+	if requireAdmin(w, r) == nil {
+		return
+	}
+	if dbFilePath == "" {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	// Checkpoint WAL so the .db file holds all data before we copy it.
+	_, _ = db.Exec(`PRAGMA wal_checkpoint(TRUNCATE)`)
+	f, err := os.Open(dbFilePath)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	name := "serverdirectory-backup-" + time.Now().Format("20060102-150405") + ".db"
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	w.Header().Set("Content-Length", strconv.FormatInt(st.Size(), 10))
+	_, _ = io.Copy(w, f)
+}
+
+func handleAdminRestore(w http.ResponseWriter, r *http.Request) {
+	if requireAdmin(w, r) == nil {
+		return
+	}
+	if err := r.ParseMultipartForm(200 << 20); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid_backup")
+		return
+	}
+	f, _, err := r.FormFile("backup")
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid_backup")
+		return
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, 200<<20))
+	if err != nil || len(data) == 0 {
+		writeErr(w, http.StatusBadRequest, "invalid_backup")
+		return
+	}
+	tmp, err := os.CreateTemp("", "sd-restore-*.db")
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	tmpPath := tmp.Name()
+	defer os.Remove(tmpPath)
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	tmp.Close()
+	if err := validateBackupDB(tmpPath); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid_backup")
+		return
+	}
+	if dbFilePath == "" {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	// Keep a safety copy of the current DB, then swap in the backup.
+	_ = copyFile(dbFilePath, dbFilePath+".bak")
+	staging := dbFilePath + ".restore"
+	if err := copyFile(tmpPath, staging); err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	_ = os.Remove(dbFilePath + "-wal")
+	_ = os.Remove(dbFilePath + "-shm")
+	if err := os.Rename(staging, dbFilePath); err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "restarting": true})
+	// Restart the container (Docker restart policy brings it back with the
+	// restored DB). Delay briefly so the response flushes first.
+	go func() {
+		time.Sleep(500 * time.Millisecond)
+		os.Exit(0)
+	}()
+}
+
+func copyFile(src, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+	_, err = io.Copy(out, in)
+	return err
+}
+
+func handleAdminSystemInfo(w http.ResponseWriter, r *http.Request) {
+	if requireAdmin(w, r) == nil {
+		return
+	}
+	var dbSize int64
+	if dbFilePath != "" {
+		if st, err := os.Stat(dbFilePath); err == nil {
+			dbSize = st.Size()
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"providers":     countQuery(`SELECT COUNT(*) FROM providers`),
+		"products":      countQuery(`SELECT COUNT(*) FROM products`),
+		"users":         countQuery(`SELECT COUNT(*) FROM users`),
+		"subscriptions": countQuery(`SELECT COUNT(*) FROM subscriptions`),
+		"scrapeJobs":    countQuery(`SELECT COUNT(*) FROM scrape_jobs`),
+		"dbSizeBytes":   dbSize,
+		"uptimeSeconds": int64(time.Since(startedAt).Seconds()),
+	})
 }
 
 func handleAdminNavTagsGet(w http.ResponseWriter, r *http.Request) {

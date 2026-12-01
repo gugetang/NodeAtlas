@@ -15,6 +15,9 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+// startedAt is the process start time (for uptime in system info).
+var startedAt = time.Now()
+
 func getEnv(key, def string) string {
 	if v := os.Getenv(key); v != "" {
 		return v
@@ -185,6 +188,9 @@ func registerRoutes(mux *http.ServeMux) {
 		}
 	})
 	mux.HandleFunc("/api/admin/password", method("POST", handleAdminChangePassword))
+	mux.HandleFunc("/api/admin/backup", method("GET", handleAdminBackup))
+	mux.HandleFunc("/api/admin/restore", method("POST", handleAdminRestore))
+	mux.HandleFunc("/api/admin/system-info", method("GET", handleAdminSystemInfo))
 	mux.HandleFunc("/api/admin/nav-tags", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:

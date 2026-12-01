@@ -195,6 +195,8 @@ table.list tr:hover td { background: var(--row-hover); }
 .admin-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 16px 0; }
 .admin-tabs button { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; }
 .admin-tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.admin-tabs.sub-tabs { margin: 0 0 14px; }
+.admin-tabs.sub-tabs button { padding: 6px 12px; font-size: 13.5px; }
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; }
 table.admin { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 table.admin th, table.admin td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; vertical-align: top; }

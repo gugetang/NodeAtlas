@@ -158,6 +158,10 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		"fx":                   fxRates(),
 		"stockIntervalSeconds": stockCheckIntervalSeconds(),
 		"publicUrl":            strings.TrimSuffix(getEnv("PUBLIC_URL", ""), "/"),
+		"bannerEnabled":        bannerEnabled(),
+		"bannerAutoplay":       bannerAutoplay(),
+		"bannerIntervalSeconds": bannerIntervalSeconds(),
+		"bannerSlides":         bannerSlides(),
 	})
 }
 

@@ -15,6 +15,10 @@ import (
 
 var db *sql.DB
 
+// dbFilePath is the SQLite file in use (set by openDB); the backup
+// download/restore handlers need it to copy/replace the file.
+var dbFilePath string
+
 const schemaSQL = `
 CREATE TABLE IF NOT EXISTS providers (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -119,6 +123,7 @@ CREATE TABLE IF NOT EXISTS scrape_jobs (
 // openDB opens (and creates) the SQLite database, applies the schema and the
 // lightweight column migrations for databases created before a column existed.
 func openDB(dbPath string) error {
+	dbFilePath = dbPath
 	if dir := filepath.Dir(dbPath); dir != "" && dir != "." {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return err
@@ -259,6 +264,79 @@ func stockCheckIntervalSeconds() int {
 		n = 60
 	}
 	return n
+}
+
+// ---- banner (homepage carousel) settings ----
+
+func bannerEnabled() bool {
+	v := getSetting("banner_enabled", true)
+	if b, ok := v.(bool); ok {
+		return b
+	}
+	if s, ok := v.(string); ok {
+		return s != "false" && s != "0"
+	}
+	return true
+}
+
+func bannerAutoplay() bool {
+	v := getSetting("banner_autoplay", true)
+	if b, ok := v.(bool); ok {
+		return b
+	}
+	if s, ok := v.(string); ok {
+		return s != "false" && s != "0"
+	}
+	return true
+}
+
+func bannerIntervalSeconds() int {
+	s := 0.0
+	if v, ok := getSettingRaw("banner_interval_seconds"); ok && v != "" {
+		if f, err := strconv.ParseFloat(strings.TrimSpace(v), 64); err == nil {
+			s = f
+		}
+	}
+	if s <= 0 {
+		s = 5
+	}
+	if s < 2 {
+		s = 2
+	}
+	if s > 60 {
+		s = 60
+	}
+	return int(s)
+}
+
+// bannerSlides returns the enabled slide numbers (1..5), default all five.
+func bannerSlides() []int {
+	v := getSetting("banner_slides", nil)
+	if v == nil {
+		return []int{1, 2, 3, 4, 5}
+	}
+	var out []int
+	switch t := v.(type) {
+	case []any:
+		for _, e := range t {
+			if f, ok := e.(float64); ok {
+				n := int(f)
+				if n >= 1 && n <= 5 {
+					out = append(out, n)
+				}
+			}
+		}
+	case string:
+		for _, part := range strings.Split(t, ",") {
+			if n, err := strconv.Atoi(strings.TrimSpace(part)); err == nil && n >= 1 && n <= 5 {
+				out = append(out, n)
+			}
+		}
+	}
+	if len(out) == 0 {
+		return []int{1, 2, 3, 4, 5}
+	}
+	return out
 }
 
 // fxRates returns the currency rates relative to 1 USD.
