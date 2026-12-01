@@ -26,7 +26,7 @@ const I18N = {
     noSubscriptions:'还没有订阅任何商品', contactHint:'订阅后，补货通知会发到这里的联系方式。',
     scrape:'抓取商家', scrapeUrl:'商家网站地址', scrapeStart:'开始抓取', scrapePreview:'抓取预览', applyScrape:'确认入库', productsFound:'个商品',
     noProductsFound:'没有识别到商品，请检查网址或手动添加。', settings:'设置', stockInterval:'库存复查间隔（分钟，最小 1 分钟）', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
+    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', changePassword:'修改密码', currentPassword:'当前密码', newPassword:'新密码', confirmPassword:'确认新密码', passwordChanged:'密码已修改', passwordMismatch:'两次输入的新密码不一致', wrongCurrentPassword:'当前密码不正确', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
     confirmDelete:'确定删除吗？', stockCheckNow:'立即检查库存', scrapeJobs:'抓取记录', website:'网站', logo:'Logo', description:'简介', company:'公司',
     founded:'成立年份', rating:'评分', premium:'推荐', verified:'已验证', stock:'库存', actions:'操作', back:'返回', loading:'加载中…',
     prev:'上一页', next:'下一页', page:'第', of:'页，共', loginRequired:'请先登录', adminRequired:'需要管理员权限', goLogin:'去登录',
@@ -79,7 +79,7 @@ const I18N = {
     noSubscriptions:'No subscriptions yet', contactHint:'Restock alerts will be sent to the contact info here.',
     scrape:'Scrape Provider', scrapeUrl:'Provider website URL', scrapeStart:'Start scraping', scrapePreview:'Scrape preview', applyScrape:'Save to catalog', productsFound:'products',
     noProductsFound:'No products recognized. Check the URL or add products manually.', settings:'Settings', stockInterval:'Stock recheck interval (minutes, min 1)', tgToken:'Telegram Bot Token',
-    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
+    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', changePassword:'Change Password', currentPassword:'Current Password', newPassword:'New Password', confirmPassword:'Confirm New Password', passwordChanged:'Password changed', passwordMismatch:'New passwords do not match', wrongCurrentPassword:'Current password is incorrect', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
     confirmDelete:'Are you sure you want to delete it?', stockCheckNow:'Check stock now', scrapeJobs:'Scrape Jobs', website:'Website', logo:'Logo', description:'Description', company:'Company',
     founded:'Founded', rating:'Rating', premium:'Premium', verified:'Verified', stock:'Stock', actions:'Actions', back:'Back', loading:'Loading…',
     prev:'Previous', next:'Next', page:'Page', of:'of', loginRequired:'Please log in first', adminRequired:'Admin access required', goLogin:'Go to login',
@@ -132,7 +132,7 @@ const I18N = {
     noSubscriptions:'購読中の商品はありません', contactHint:'再入荷通知はこちらの連絡先に届きます。',
     scrape:'プロバイダ取得', scrapeUrl:'プロバイダのサイト URL', scrapeStart:'取得開始', scrapePreview:'取得プレビュー', applyScrape:'カタログに保存', productsFound:'件の商品',
     noProductsFound:'商品を認識できませんでした。URL を確認するか手動で追加してください。', settings:'設定', stockInterval:'在庫再確認間隔（分、最小 1 分）', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 設定', google:'Google ワンクリックログイン', turnstile:'Cloudflare Turnstile', save:'保存', saved:'保存しました', edit:'編集', delete:'削除', add:'追加',
+    smtp:'SMTP 設定', google:'Google ワンクリックログイン', turnstile:'Cloudflare Turnstile', changePassword:'パスワード変更', currentPassword:'現在のパスワード', newPassword:'新しいパスワード', confirmPassword:'新しいパスワード（確認）', passwordChanged:'パスワードを変更しました', passwordMismatch:'新しいパスワードが一致しません', wrongCurrentPassword:'現在のパスワードが正しくありません', save:'保存', saved:'保存しました', edit:'編集', delete:'削除', add:'追加',
     confirmDelete:'本当に削除しますか？', stockCheckNow:'今すぐ在庫確認', scrapeJobs:'取得履歴', website:'サイト', logo:'ロゴ', description:'説明', company:'会社',
     founded:'設立年', rating:'評価', premium:'プレミアム', verified:'認証済み', stock:'在庫', actions:'操作', back:'戻る', loading:'読み込み中…',
     prev:'前へ', next:'次へ', page:'ページ', of:'/', loginRequired:'まずログインしてください', adminRequired:'管理者権限が必要です', goLogin:'ログインへ',
@@ -185,7 +185,7 @@ const I18N = {
     noSubscriptions:'구독 중인 상품이 없습니다', contactHint:'재입고 알림은 이곳의 연락처로 발송됩니다.',
     scrape:'업체 가져오기', scrapeUrl:'업체 웹사이트 주소', scrapeStart:'가져오기 시작', scrapePreview:'가져오기 미리보기', applyScrape:'카탈로그에 저장', productsFound:'개 상품',
     noProductsFound:'상품을 인식하지 못했습니다. URL을 확인하거나 수동으로 추가하세요.', settings:'설정', stockInterval:'재고 재확인 간격(분, 최소 1분)', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 설정', google:'Google 원클릭 로그인', turnstile:'Cloudflare Turnstile', save:'저장', saved:'저장했습니다', edit:'편집', delete:'삭제', add:'추가',
+    smtp:'SMTP 설정', google:'Google 원클릭 로그인', turnstile:'Cloudflare Turnstile', changePassword:'비밀번호 변경', currentPassword:'현재 비밀번호', newPassword:'새 비밀번호', confirmPassword:'새 비밀번호 확인', passwordChanged:'비밀번호가 변경되었습니다', passwordMismatch:'새 비밀번호가 일치하지 않습니다', wrongCurrentPassword:'현재 비밀번호가 올바르지 않습니다', save:'저장', saved:'저장했습니다', edit:'편집', delete:'삭제', add:'추가',
     confirmDelete:'정말 삭제하시겠습니까?', stockCheckNow:'지금 재고 확인', scrapeJobs:'가져오기 기록', website:'웹사이트', logo:'로고', description:'설명', company:'회사',
     founded:'설립 연도', rating:'평점', premium:'프리미엄', verified:'인증됨', stock:'재고', actions:'작업', back:'뒤로', loading:'로딩 중…',
     prev:'이전', next:'다음', page:'페이지', of:'/', loginRequired:'먼저 로그인해 주세요', adminRequired:'관리자 권한이 필요합니다', goLogin:'로그인으로 이동',
@@ -238,7 +238,7 @@ const I18N = {
     noSubscriptions:'Подписок пока нет', contactHint:'Уведомления о пополнении будут приходить на указанные здесь контакты.',
     scrape:'Собрать провайдера', scrapeUrl:'Адрес сайта провайдера', scrapeStart:'Начать сбор', scrapePreview:'Предпросмотр', applyScrape:'Сохранить в каталог', productsFound:'товаров',
     noProductsFound:'Товары не распознаны. Проверьте URL или добавьте товары вручную.', settings:'Настройки', stockInterval:'Интервал проверки наличия (мин, мин. 1)', tgToken:'Telegram Bot Token',
-    smtp:'Настройки SMTP', google:'Вход через Google', turnstile:'Cloudflare Turnstile', save:'Сохранить', saved:'Сохранено', edit:'Изменить', delete:'Удалить', add:'Добавить',
+    smtp:'Настройки SMTP', google:'Вход через Google', turnstile:'Cloudflare Turnstile', changePassword:'Сменить пароль', currentPassword:'Текущий пароль', newPassword:'Новый пароль', confirmPassword:'Подтвердите новый пароль', passwordChanged:'Пароль изменён', passwordMismatch:'Новые пароли не совпадают', wrongCurrentPassword:'Неверный текущий пароль', save:'Сохранить', saved:'Сохранено', edit:'Изменить', delete:'Удалить', add:'Добавить',
     confirmDelete:'Точно удалить?', stockCheckNow:'Проверить наличие сейчас', scrapeJobs:'Журнал сбора', website:'Сайт', logo:'Логотип', description:'Описание', company:'Компания',
     founded:'Основан', rating:'Рейтинг', premium:'Премиум', verified:'Проверен', stock:'Наличие', actions:'Действия', back:'Назад', loading:'Загрузка…',
     prev:'Назад', next:'Вперёд', page:'Страница', of:'из', loginRequired:'Сначала войдите', adminRequired:'Требуются права администратора', goLogin:'К входу',
@@ -291,7 +291,7 @@ const I18N = {
     noSubscriptions:'هنوز اشتراکی ندارید', contactHint:'هشدارهای شارژ مجدد به اطلاعات تماس اینجا ارسال می‌شود.',
     scrape:'دریافت ارائه‌دهنده', scrapeUrl:'آدرس وب‌سایت ارائه‌دهنده', scrapeStart:'شروع دریافت', scrapePreview:'پیش‌نمایش دریافت', applyScrape:'ذخیره در کاتالوگ', productsFound:'محصول',
     noProductsFound:'محصولی شناسایی نشد. آدرس را بررسی کنید یا دستی اضافه کنید.', settings:'تنظیمات', stockInterval:'بازه بررسی موجودی (دقیقه، حداقل ۱)', tgToken:'توکن ربات تلگرام',
-    smtp:'تنظیمات SMTP', google:'ورود با یک کلیک Google', turnstile:'Cloudflare Turnstile', save:'ذخیره', saved:'ذخیره شد', edit:'ویرایش', delete:'حذف', add:'افزودن',
+    smtp:'تنظیمات SMTP', google:'ورود با یک کلیک Google', turnstile:'Cloudflare Turnstile', changePassword:'تغيير كلمة المرور', currentPassword:'كلمة المرور الحالية', newPassword:'كلمة المرور الجديدة', confirmPassword:'تأكيد كلمة المرور الجديدة', passwordChanged:'تم تغيير كلمة المرور', passwordMismatch:'كلمتا المرور الجديدتان غير متطابقتين', wrongCurrentPassword:'كلمة المرور الحالية غير صحيحة', save:'ذخیره', saved:'ذخیره شد', edit:'ویرایش', delete:'حذف', add:'افزودن',
     confirmDelete:'آیا مطمئن هستید که می‌خواهید حذف کنید؟', stockCheckNow:'بررسی موجودی اکنون', scrapeJobs:'سوابق دریافت', website:'وب‌سایت', logo:'لوگو', description:'توضیحات', company:'شرکت',
     founded:'سال تأسیس', rating:'امتیاز', premium:'ویژه', verified:'تأییدشده', stock:'موجودی', actions:'اقدامات', back:'بازگشت', loading:'در حال بارگذاری…',
     prev:'قبلی', next:'بعدی', page:'صفحه', of:'از', loginRequired:'لطفاً ابتدا وارد شوید', adminRequired:'دسترسی مدیر لازم است', goLogin:'رفتن به ورود',
@@ -556,6 +556,16 @@ function parseHash() {
   const query = new URLSearchParams(queryPart || '');
   return { seg, query };
 }
+function updateHero(isHome) {
+  const wrap = document.getElementById('homeHeroWrap');
+  if (!wrap) return;
+  wrap.hidden = !isHome;
+  if (isHome) {
+    document.getElementById('heroTitle').textContent = t('heroTitle');
+    document.getElementById('heroSub').textContent = t('heroSub');
+  }
+}
+
 async function route(rerender) {
   await loadConfig();
   if (!state.user && token()) await loadMe();
@@ -566,6 +576,7 @@ async function route(rerender) {
   const { seg, query } = parseHash();
   const view = document.getElementById('view');
   const page = seg[0] || '';
+  updateHero(page === '');
   try {
     if (page === '') { await renderHome(view); }
     else if (page === 'products') { await renderProducts(view, query); }
@@ -793,10 +804,6 @@ async function renderHome(view) {
     return `<div class="section section-head"><h2>${icon} ${esc(t(titleKey))}</h2><a href="${href}">${esc(t('viewAll'))} →</a></div>${cards}`;
   };
   view.innerHTML = `
-    <section class="hero">
-      <h1>${esc(t('heroTitle'))}</h1>
-      <p>${esc(t('heroSub'))}</p>
-    </section>
     <div class="stats">
       <div class="stat"><b>${stats.inStock}</b><span>${esc(t('inStock'))}</span></div>
       <div class="stat"><b>${stats.providers}</b><span>${esc(t('totalProviders'))}</span></div>
@@ -1679,6 +1686,17 @@ async function renderAdminSettings(body) {
     <label>${esc(t('footerTelegram'))}</label><input name="footer_telegram" value="${val('footer_telegram')}" placeholder="@username">
     <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
     <span id="setMsg"></span>
+  </form></div>
+  <div class="panel" style="margin-top:16px"><form id="passwordForm">
+    <h3>${esc(t('changePassword'))}</h3>
+    <label>${esc(t('currentPassword'))}</label>
+    <input name="current_password" type="password" autocomplete="current-password">
+    <label>${esc(t('newPassword'))}</label>
+    <input name="new_password" type="password" autocomplete="new-password">
+    <label>${esc(t('confirmPassword'))}</label>
+    <input name="confirm_password" type="password" autocomplete="new-password">
+    <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
+    <span id="pwMsg"></span>
   </form></div>`;
   document.getElementById('settingsForm').onsubmit = async (e) => {
     e.preventDefault();
@@ -1689,6 +1707,24 @@ async function renderAdminSettings(body) {
     await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
     state.config = null;
     document.getElementById('setMsg').innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
+  };
+  document.getElementById('passwordForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const msg = document.getElementById('pwMsg');
+    const current = String(fd.get('current_password') || '');
+    const next = String(fd.get('new_password') || '');
+    const confirm = String(fd.get('confirm_password') || '');
+    if (next.length < 8) { msg.innerHTML = `<span class="error">${esc(t('passwordTooShort'))}</span>`; return; }
+    if (next !== confirm) { msg.innerHTML = `<span class="error">${esc(t('passwordMismatch'))}</span>`; return; }
+    try {
+      await api('/api/admin/password', { method: 'POST', body: JSON.stringify({ current_password: current, new_password: next, confirm_password: confirm }) });
+      e.target.reset();
+      msg.innerHTML = `<span class="success">${esc(t('passwordChanged'))}</span>`;
+    } catch (err) {
+      const key = err.code === 'invalid_credentials' ? 'wrongCurrentPassword' : err.code === 'password_too_short' ? 'passwordTooShort' : err.code === 'password_mismatch' ? 'passwordMismatch' : null;
+      msg.innerHTML = `<span class="error">${esc(key ? t(key) : (err.message || 'error'))}</span>`;
+    }
   };
 }
 

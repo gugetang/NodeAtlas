@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 var secretKeys = map[string]bool{
@@ -83,6 +85,39 @@ func handleAdminSettingsPut(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "stock_check_interval_seconds": stockCheckIntervalSeconds()})
+}
+
+func handleAdminChangePassword(w http.ResponseWriter, r *http.Request) {
+	u := requireAdmin(w, r)
+	if u == nil {
+		return
+	}
+	b := decodeBody(r)
+	current := bodyStr(b, "current_password")
+	newPass := bodyStr(b, "new_password")
+	confirm := bodyStr(b, "confirm_password")
+	if u.PasswordHash == nil || bcrypt.CompareHashAndPassword([]byte(*u.PasswordHash), []byte(current)) != nil {
+		writeErr(w, http.StatusUnauthorized, "invalid_credentials")
+		return
+	}
+	if len(newPass) < 8 {
+		writeErr(w, http.StatusBadRequest, "password_too_short")
+		return
+	}
+	if confirm != "" && confirm != newPass {
+		writeErr(w, http.StatusBadRequest, "password_mismatch")
+		return
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPass), 10)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	if _, err := db.Exec(`UPDATE users SET password_hash=? WHERE id=?`, string(hash), u.ID); err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 func handleAdminNavTagsGet(w http.ResponseWriter, r *http.Request) {

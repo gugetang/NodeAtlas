@@ -69,6 +69,11 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 60px; }
 .hero { background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; border-radius: var(--radius); padding: 28px 24px; margin-bottom: 20px; }
 .hero h1 { margin: 0 0 6px; font-size: 26px; color: #fff; }
 .hero p { opacity: .9; margin: 0; }
+/* homepage order: header (logo) / banner / nav menu / cards / footer */
+.hero-wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 16px; }
+.hero-wrap .hero { margin-bottom: 0; }
+.nav-bar { background: var(--surface); border-bottom: 1px solid var(--border); }
+.nav-bar nav.main { max-width: 1240px; margin: 0 auto; padding: 8px 16px; }
 .stats { display: flex; gap: 16px; margin: 20px 0; flex-wrap: wrap; }
 .stat { flex: 1; min-width: 140px; background: var(--glass); backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 14px 18px; box-shadow: var(--shadow); }
 .stat b { font-size: 28px; display: block; color: var(--primary); font-family: var(--font-display); }
