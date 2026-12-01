@@ -1,9 +1,21 @@
-FROM node:24-alpine
-WORKDIR /app
-COPY package.json package-lock.json* ./
-RUN npm install --omit=dev
+# Server Directory — Go backend
+# Multi-stage, multi-arch (linux/amd64 + linux/arm64).
+# Pure Go + CGO_ENABLED=0, so the same Dockerfile builds for both arches.
+FROM --platform=$BUILDPLATFORM golang:1.23-alpine AS builder
+ARG TARGETOS
+ARG TARGETARCH
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+    go build -trimpath -ldflags="-s -w" -o /out/server-directory .
+
+FROM alpine:latest
+RUN apk --no-cache add ca-certificates tzdata
+WORKDIR /app
+COPY --from=builder /out/server-directory /app/server-directory
+COPY public/ /app/public/
 RUN mkdir -p /app/data
-ENV NODE_ENV=production
 EXPOSE 9999
-CMD ["node", "server.js"]
+CMD ["/app/server-directory"]

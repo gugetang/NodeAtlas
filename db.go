@@ -1,0 +1,280 @@
+// SQLite layer (modernc.org/sqlite, pure Go — no CGO).
+package main
+
+import (
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	_ "modernc.org/sqlite"
+)
+
+var db *sql.DB
+
+const schemaSQL = `
+CREATE TABLE IF NOT EXISTS providers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  website TEXT,
+  logo_url TEXT,
+  description TEXT DEFAULT '',
+  company TEXT,
+  founded INTEGER,
+  rating REAL DEFAULT 0,
+  premium INTEGER DEFAULT 0,
+  verified INTEGER DEFAULT 1,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS products (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  provider_id INTEGER NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL,
+  cpu INTEGER,
+  ram_mb INTEGER,
+  storage_gb REAL,
+  traffic_gb REAL,
+  traffic_unlimited INTEGER DEFAULT 0,
+  ipv4 INTEGER DEFAULT 1,
+  ipv6 INTEGER DEFAULT 0,
+  locations TEXT DEFAULT '[]',
+  price_month REAL,
+  price_year REAL,
+  currency TEXT DEFAULT 'USD',
+  original_price REAL,
+  original_currency TEXT,
+  original_period TEXT,
+  stock TEXT DEFAULT 'unknown' CHECK (stock IN ('in','out','unknown')),
+  virtualization TEXT,
+  cpu_model TEXT,
+  disk_type TEXT,
+  port_speed TEXT,
+  test_ip TEXT,
+  buy_url TEXT,
+  source_url TEXT,
+  tags TEXT DEFAULT '[]',
+  featured INTEGER DEFAULT 0,
+  hot_score INTEGER DEFAULT 0,
+  views INTEGER DEFAULT 0,
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_products_provider ON products(provider_id);
+CREATE INDEX IF NOT EXISTS idx_products_stock ON products(stock);
+CREATE INDEX IF NOT EXISTS idx_products_featured ON products(featured);
+CREATE INDEX IF NOT EXISTS idx_products_hot ON products(hot_score);
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT,
+  name TEXT,
+  telegram_username TEXT,
+  tg_chat_id TEXT,
+  google_id TEXT UNIQUE,
+  is_admin INTEGER DEFAULT 0,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE,
+  created_at TEXT DEFAULT (datetime('now')),
+  expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS subscriptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  created_at TEXT DEFAULT (datetime('now')),
+  UNIQUE(user_id, product_id)
+);
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  channel TEXT NOT NULL,
+  status TEXT NOT NULL,
+  message TEXT,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT
+);
+CREATE TABLE IF NOT EXISTS scrape_jobs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  url TEXT NOT NULL,
+  status TEXT DEFAULT 'done',
+  products_found INTEGER DEFAULT 0,
+  result_json TEXT,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+`
+
+// openDB opens (and creates) the SQLite database, applies the schema and the
+// lightweight column migrations for databases created before a column existed.
+func openDB(dbPath string) error {
+	if dir := filepath.Dir(dbPath); dir != "" && dir != "." {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+	}
+	var err error
+	db, err = sql.Open("sqlite", dbPath+"?_pragma=journal_mode(WAL)&_pragma=foreign_keys(ON)")
+	if err != nil {
+		return err
+	}
+	// Serialize all access through one connection: SQLite is single-writer
+	// and this service is small; it also matches Node's synchronous driver.
+	db.SetMaxOpenConns(1)
+	if _, err := db.Exec(schemaSQL); err != nil {
+		return fmt.Errorf("schema: %w", err)
+	}
+	for _, m := range []struct{ table, column, ddl string }{
+		{"providers", "telegram", "TEXT"},
+		{"providers", "region", "TEXT"},
+		{"providers", "is_default", "INTEGER DEFAULT 0"},
+	} {
+		if err := ensureColumn(m.table, m.column, m.ddl); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func ensureColumn(table, column, ddl string) error {
+	rows, err := db.Query(`PRAGMA table_info(` + table + `)`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cid int
+		var name, typ string
+		var notnull int
+		var dflt any
+		var pk int
+		if err := rows.Scan(&cid, &name, &typ, &notnull, &dflt, &pk); err != nil {
+			return err
+		}
+		if name == column {
+			return nil
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	_, err = db.Exec(fmt.Sprintf(`ALTER TABLE %s ADD COLUMN %s %s`, table, column, ddl))
+	return err
+}
+
+// ---- settings helpers ----
+
+// getSettingRaw returns the stored string value, or "" when absent.
+func getSettingRaw(key string) (string, bool) {
+	var v string
+	err := db.QueryRow(`SELECT value FROM settings WHERE key = ?`, key).Scan(&v)
+	if err != nil {
+		return "", false
+	}
+	return v, true
+}
+
+// getSetting mirrors Node's getSetting: JSON-parse the stored value, fall
+// back to the raw string when it is not valid JSON.
+func getSetting(key string, fallback any) any {
+	v, ok := getSettingRaw(key)
+	if !ok {
+		return fallback
+	}
+	return parseJSONValue(v, v)
+}
+
+// getSettingString returns the stored value as a plain string (raw, no JSON
+// parsing) — used by envOrSetting.
+func getSettingString(key string) (string, bool) {
+	return getSettingRaw(key)
+}
+
+func setSetting(key string, value any) {
+	var v string
+	switch t := value.(type) {
+	case string:
+		v = t
+	case nil:
+		v = ""
+	default:
+		b, err := json.Marshal(t)
+		if err != nil {
+			v = fmt.Sprint(t)
+		} else {
+			v = string(b)
+		}
+	}
+	_, _ = db.Exec(`INSERT INTO settings(key, value) VALUES(?, ?)
+		ON CONFLICT(key) DO UPDATE SET value = excluded.value`, key, v)
+}
+
+// envOrSetting mirrors Node: a non-empty env var wins, then a non-empty
+// setting, then the fallback.
+func envOrSetting(envKey, settingKey, fallback string) string {
+	if v := os.Getenv(envKey); v != "" {
+		return v
+	}
+	if s, ok := getSettingString(settingKey); ok && s != "" {
+		return s
+	}
+	return fallback
+}
+
+// stockCheckIntervalSeconds: stored seconds (or STOCK_CHECK_INTERVAL_SECONDS
+// env), floored at 60s.
+func stockCheckIntervalSeconds() int {
+	s := 0.0
+	if v, ok := getSettingRaw("stock_check_interval_seconds"); ok && v != "" {
+		if f, err := strconv.ParseFloat(strings.TrimSpace(v), 64); err == nil {
+			s = f
+		}
+	}
+	if s == 0 {
+		if ev := os.Getenv("STOCK_CHECK_INTERVAL_SECONDS"); ev != "" {
+			if f, err := strconv.ParseFloat(strings.TrimSpace(ev), 64); err == nil {
+				s = f
+			}
+		}
+	}
+	if s == 0 {
+		s = 300
+	}
+	if s <= 0 || s != s { // NaN guard
+		s = 300
+	}
+	n := int(jsRound(s))
+	if n < 60 {
+		n = 60
+	}
+	return n
+}
+
+// fxRates returns the currency rates relative to 1 USD.
+func fxRates() map[string]any {
+	get := func(env string, def float64) float64 {
+		if v := os.Getenv(env); v != "" {
+			if f, err := strconv.ParseFloat(strings.TrimSpace(v), 64); err == nil {
+				return f
+			}
+		}
+		return def
+	}
+	return map[string]any{
+		"USD": get("FX_USD", 1),
+		"CNY": get("FX_CNY", 7.2),
+		"EUR": get("FX_EUR", 0.92),
+		"RUB": get("FX_RUB", 90),
+	}
+}

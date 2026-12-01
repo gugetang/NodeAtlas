@@ -10,4 +10,4 @@ services:
     env_file:
       - .env
     environment:
-      - DB_PATH=/app/data/server-directory.db
+      DB_PATH: /app/data/server-directory.db

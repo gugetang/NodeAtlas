@@ -1,129 +1,99 @@
-# Server Directory
+# Server Directory — Go 版
 
-VPS deals & promo directory with provider scraping, real-time stock monitoring
-and restock alerts — a self-hosted directory inspired by
-[nodecompass.com](https://nodecompass.com/).
+VPS 优惠与库存目录（原 NodeCompass / Server Inventory Monitoring）的 Go 后端重写。
+前端 `public/`（`app.js`、`index.html`、`style.css`）与 Node 版完全相同，原样复制；
+后端接口与 Node 版完全一致（路径、参数、返回字段、错误码），前端不用改。
 
-- **Homepage**: live stats (products in stock / providers), three sections of
-  3 cards each — hot products (by clicks/views, ranked), featured, recent.
-  Section titles link to the matching list. **Home sections list only real
-  (non-default) providers** — all seed providers are marked default, so the
-  sections stay empty until an admin scrapes a real provider or clears the
-  default flag; the full list, categories and search still show default
-  providers.
-- **Navigation tags are admin-manageable** (Admin → Navigation Tags): rename,
-  reorder (up/down), delete, edit a topic tag's title/description and match
-  rules (keywords or tags matching product tags, name, CPU model, disk type,
-  virtualization, plus price bounds), add new tags. Saved tags apply to the
-  front navigation immediately; the default set is 首页、实惠、高端、性能、独服、
-  解锁、线路、商家、热度排行、我的提醒、管理.
-- **Product list**: card and table views, full filters (location, price, CPU, RAM,
-  storage, traffic, IPv4/IPv6, tags, virtualization, CPU model, disk type, port
-  speed, in-stock only), dynamic filter options, combined filters, one-click clear,
-  live result count; sort by price, popularity, newest, or region.
-- **In-site search** with suggestions (products, providers, locations, tags).
-- **Compare** 2–4 products side by side with differences highlighted.
-- **Providers** page with ratings, company info and product counts, filterable
-  by all / domestic / overseas; provider detail pages. A provider's
-  domestic/overseas region is **manual only** — set in the admin provider form
-  (未设置 / 境内商家 / 境外商家); scraping never auto-detects it, unset
-  providers show no badge and appear only under "全部".
-- **Ranking** page by clicks + views.
-- **Buy button**: blue when in stock, red "无货" and disabled when out of stock
-  (stock unknown is purchasable). In-stock products without a direct buy link
-  still show a blue Buy button that opens the source/purchase page — never a
-  grey "source page" button. **Subscribe** button on every card and detail page; restock
-  alerts go to the contact saved on the account (Telegram username or email).
-- **Card layout**: provider logo 44px + larger bold provider name on top,
-  product name second, tags third, then spec info (line SVG icons — memory
-  stick for RAM, up/down arrows for traffic, gauge for port speed), locations,
-  price and Buy/Subscribe buttons. A **stock dot** sits at the card's top-right
-  corner (green in stock, red out of stock, amber unknown). **Telegram contact
-  button** (blue) appears on cards and provider pages only when the provider's
-  Telegram contact is filled in admin.
-- **Hover detail popover** on cards; tap the product name for the full detail page.
-- **Auth**: email/password register & login, Google one-click login, Cloudflare
-  Turnstile human verification on register/login.
-- **Admin**: paste a provider website URL to scrape its name, logo, description
-  and VPS plans (in-stock and historical); review the preview and save — every
-  scraped field is editable afterwards. Configurable stock recheck interval,
-  Telegram Bot Token, SMTP, Google OAuth, Turnstile keys and **footer contact**
-  (email / Telegram shown on the contact page).
-- **Notifications**: Telegram and email restock alerts.
-- **Languages**: 中文 / English / 日本語 / 한국어 / Русский / فارسی + follow-system.
-- **Currency**: USD / CNY / EUR.
-- **Theme**: follows the system light/dark setting; navigation bar and cards
-  use frosted glass (translucent + backdrop blur); main buttons are blue filled.
-- **Typography**: Roboto for body/interface, Roboto Serif for headings; the site
-  name, home stat numbers and "view all" links use the primary blue.
-- **Footer**: original site copy, quick links to the site's own tags
-  (实惠套餐 / 高端套餐), an "关于" column with 联系我们 / 合作 / 版权声明 pages.
-  The contact page's email/Telegram come from Admin → Settings → 页脚联系方式;
-  unset shows "暂未公开".
+## 技术栈
 
-## Quick start (Docker)
+- **后端**：Go 1.23+ 标准库 + `modernc.org/sqlite`（纯 Go，不用 CGO，跨架构编译才顺）
+- **抓取**：`goquery` + `net/http`
+- **密码**：`golang.org/x/crypto/bcrypt`
+- **配置**：手写 `.env` 解析（无第三方依赖），环境变量优先于数据库设置
+- **数据库**：SQLite（`data/server-directory.db`），表结构与 Node 版 `src/db.js` 一致，
+  旧库字段缺失时启动自动迁移补上
+- **前端**：无构建步骤的静态 SPA，直接由 Go 服务托管
+
+## 快速部署（Docker Compose）
 
 ```bash
+git clone https://github.com/gugetang/server-directory.git
+cd server-directory
 cp .env.example .env
-# edit .env: set SESSION_SECRET and ADMIN_EMAIL / ADMIN_PASSWORD
+# 编辑 .env：至少填 SESSION_SECRET、ADMIN_EMAIL、ADMIN_PASSWORD
 docker compose up -d --build
 ```
 
-Open http://localhost:9999 — the catalog is seeded on first run (18 providers,
-61 products read from nodecompass.com on 2026-11-30). Log in with the admin
-account from `.env`; the first registered user becomes admin if no admin exists.
+打开 http://服务器IP:9999 即可访问。数据在 `./data`（SQLite），首次启动自动写入
+18 家商家 / 61 个产品的种子数据，并创建管理员账号。
 
-## Quick start (Node.js)
+对外访问建议走反向代理 + 域名（与 CDT 面板相同做法），不要直接暴露端口。
 
-Requires Node.js 24+ (uses the built-in `node:sqlite`, no native addons).
+## 本地运行（不用 Docker）
 
 ```bash
-cp .env.example .env
-npm install
-npm start
+cp .env.example .env   # 填好 SESSION_SECRET 等
+go run .               # 默认监听 0.0.0.0:9999
+# 或先编译再跑：
+go build -o server-directory .
+./server-directory
 ```
 
-## Configuration
+## 多架构构建（amd64 + arm64）
 
-All settings can be changed in **Admin → Settings**; environment variables in
-`.env` are the defaults.
+镜像是纯 Go 静态二进制（`CGO_ENABLED=0`），同一份 Dockerfile 可用 buildx
+同时打出两个架构：
 
-| Setting | Env var | Notes |
-|---|---|---|
-| Port / host | `PORT`, `HOST` | Default `9999` / `0.0.0.0` |
-| Database | `DB_PATH` | Default `./data/server-directory.db` |
-| Admin account | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Created on first run if no admin exists |
-| Google login | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Create a Web-application OAuth client in Google Cloud Console; add your site origin to “Authorized JavaScript origins”. Leave empty to hide the Google button |
-| Turnstile | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Create a Turnstile widget in the Cloudflare dashboard. Leave empty to disable verification — register then shows “admin has not configured verification” and the button is disabled; login keeps working |
-| Telegram | `TG_BOT_TOKEN` | Create a bot with @BotFather. Subscribers must message the bot once before it can deliver to them |
-| Email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Leave `SMTP_HOST` empty to disable email notifications |
-| Currency rates | `FX_CNY`, `FX_EUR`, `FX_RUB` | Rates relative to 1 USD |
-| Stock recheck | `STOCK_CHECK_INTERVAL_SECONDS` | Minimum **60** seconds — smaller values are clamped to 60 (the scheduler runs at 1-minute granularity, so a 5-second check is not possible) |
-
-## Stock monitoring
-
-A background loop re-probes product source pages in rotating batches (15 per
-cycle) and updates the stock status. When a product flips from out-of-stock to
-in-stock, all subscribers are notified via their saved Telegram username and/or
-email. **Admin → Products → Check stock now** runs one immediate pass.
-
-## Project layout
-
-```
-server.js            Express API + static SPA + stock monitor loop
-public/              SPA frontend (index.html, app.js, style.css) — no build step
-src/db.js            SQLite schema + settings helpers
-src/seed.js          Seed catalog (real providers/products from nodecompass.com)
-src/scraper.js       Heuristic provider/product scraper + stock probe
-src/notify.js        Telegram + email notifications
-data/                SQLite database (created on first run)
+```bash
+docker buildx build --platform linux/amd64,linux/arm64 -t server-directory:latest .
 ```
 
-## Notes & limits
+`docker-compose.yml` 不指定平台，buildx / Docker 会按宿主机架构自动选择；
+在 ARM 服务器（如 Phoenix）上直接 `docker compose up -d --build` 即可编出 arm64 镜像。
 
-- The scraper is heuristic: provider websites all have different layouts, so
-  recognized plans are always shown for admin review/edit before saving.
-- Telegram can only message a chat id, not a username. When a user gives a
-  Telegram username, notifications stay `pending_link` until the user messages
-  the bot once; then the bot's `getUpdates` resolves the username to a chat id.
-- Prices are stored in USD; CNY/EUR display uses the configured FX rates.
+## 配置表
+
+| 变量 | 必填 | 默认 | 说明 |
+|---|---|---|---|
+| `PORT` | 否 | `9999` | 监听端口 |
+| `HOST` | 否 | `0.0.0.0` | 监听地址 |
+| `DB_PATH` | 否 | `data/server-directory.db` | SQLite 路径（Compose 里为 `/app/data/server-directory.db`） |
+| `SESSION_SECRET` | 是 | — | 会话密钥，任意长随机串；更换后所有登录失效 |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | 是 | — | 初始管理员账号，仅首次启动、库里无管理员时创建 |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | 否 | — | Google 一键登录；验证时调 `oauth2.googleapis.com/tokeninfo`，aud 必须等于 Client ID |
+| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | 否 | — | Cloudflare Turnstile；不填则注册被拒绝（403 `turnstile_not_configured`），登录不受影响 |
+| `TG_BOT_TOKEN` | 否 | — | Telegram 库存提醒；订阅者需先给 bot 发过一次消息 |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` / `SMTP_SECURE` | 否 | 端口 587 | SMTP 邮件提醒；不填则跳过，不报错 |
+
+其余设置（汇率、库存检查间隔、页脚联系方式、导航标签等）在管理后台
+「管理 → 设置」里改，存数据库；环境变量优先于数据库设置。
+
+库存检查间隔 `stock_check_interval_seconds` 最小 60 秒（小于 60 会被钳到 60），
+每轮抽查最多 15 个产品，库存从 out 变 in 时通知订阅者（Telegram + 邮件）。
+
+## 与 Node 版的对应关系
+
+| Node 版 | Go 版 |
+|---|---|
+| `server.js`（Express 路由 + 中间件） | `main.go`（路由注册、启动）、`handlers.go`（公共接口 + 认证）、`admin.go`（管理端 + 库存监控） |
+| `src/db.js`（表结构、设置读写） | `db.go` |
+| `src/seed.js`（18 商家 / 61 产品） | `seed.go`（数据完全一致，含 `is_default=1`、region、telegram 字段） |
+| `src/scraper.js`（goquery 对应物） | `scraper.go`（goquery，同样的选择器与价格/规格正则） |
+| `src/notify.js`（Telegram + SMTP） | `notify.go` |
+| `public/` | `public/`（原样复制，未改动） |
+| `package.json` / `node_modules` | `go.mod` / `go.sum` |
+| `Dockerfile`（node:alpine） | `Dockerfile`（多阶段：`golang:1.23-alpine` 构建 → `alpine:latest` 运行） |
+
+行为差异（有意为之）：
+
+- **NULL 字段**：Node 的 `normalizeProductInput` 会把未填的 `currency` / `stock` /
+  `hot_score` 写成 NULL，API 原样返回 `null`；Go 版同样返回 `null`
+  （内部用 `*string` / `*int64` 承载）。而 `locations` / `tags` 缺失时 Node 写 `'[]'`、
+  `traffic_unlimited` / `featured` 缺失时 Node 写 `0`，Go 版的归一化与之一致；
+  扫描时这四列用 `sql.NullString` / `sql.NullBool` 兜底，旧库里的 NULL 行也不会报错。
+- **单连接 SQLite**：`SetMaxOpenConns(1)`，与 Node 同步驱动的行为一致；
+  写操作前必须先关掉已打开的 rows，否则会死锁——代码里已按此处理。
+
+## 自测
+
+见 [SELFTEST.md](SELFTEST.md)。

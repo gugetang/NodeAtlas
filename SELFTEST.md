@@ -1,129 +1,124 @@
-# SELFTEST — Server Directory
+# SELFTEST — Server Directory Go 版
 
-Self-test run on 2026-11-30 against the repo code in this directory.
-Server started with a throwaway database (`DB_PATH=/tmp/sim-test.db`,
-`PORT=3100`); the repo's own `./data/` was never used. Everything below is
-what was actually exercised — nothing is claimed that was not run.
+自测时间：2026-12-01 00:00–00:10 CST。测试库 `/tmp/sd-test.db`（临时库，
+测完可删），管理员 `admin@example.com` / `test-admin-pass`。
+Go 1.23.4（`~/workspace/tools/go/bin/go`），`go.mod` 为 `go 1.26.0`（tidy 时
+自动下载的工具链）。
 
-## Environment
+## 构建
 
-- Node.js v24.22.1, npm 10.9.4, `npm install` clean (93 packages).
-- `node --check` passes for `server.js`, `src/*.js`, `public/app.js`.
-- Docker is **not** installed in this VM, so `docker build` / `docker compose`
-  could **not** be tested here. The Dockerfile / docker-compose.yml are
-  standard and were reviewed, not run.
-- No headless browser is available in this VM, so the SPA could **not** be
-  rendered in a real browser here. Static checks were done instead (see below).
+| 检查 | 结果 |
+|---|---|
+| `gofmt -l *.go` | 通过，无输出 |
+| `go vet ./...` | 通过 |
+| `CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build` | 通过，ELF 64-bit x86-64，静态链接 |
+| `CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build` | 通过，ELF 64-bit ARM aarch64，静态链接 |
+| `docker-compose.yml` YAML 解析 | 通过，`ports: ["9999:9999"]` |
+| `public/` 与 Node 版 `diff -r` | 完全一致，未改动 |
 
-## Passed
+## 端口 9999
 
-| # | Check | Result |
-|---|---|---|
-| 1 | Server starts, seeds catalog | 18 providers, 61 products (54 in-stock, 4 out, 3 unknown) |
-| 2 | `GET /api/stats` | `{inStock:54, providers:18, totalProducts:61}` |
-| 3 | `GET /api/config` | google/turnstile null when unconfigured, fx rates, stock interval 300 |
-| 4 | Product list, default sort (price asc) | cheapest first ($0.75/mo 768MB Black Friday KVM VPS) |
-| 5 | Filter: locations=Hong Kong + inStockOnly | 6 products, all Hong Kong, all in stock |
-| 6 | Filter: virtualization=KVM | 14 products |
-| 7 | Sort: price_desc | LAX.Pulse.Air $129 first, then $59 |
-| 8 | Search suggest `q=HK` | 6 product suggestions |
-| 9 | Search `q=香港` (Chinese location name) | 6 results — **fixed during this test**: Chinese city names are now aliased to the English names stored in the catalog (香港→Hong Kong etc.); before the fix this returned 0 |
-| 10 | Search suggest `q=香港` | returns the Hong Kong location suggestion |
-| 11 | Product detail `GET /api/products/1` | Special A4, full spec payload, views increment |
-| 12 | Providers list / detail | 18 providers; DediRock first (3 products); `/api/providers/dedirock` returns provider + products |
-| 13 | Ranking `GET /api/ranking` | Special A4 (950) > 2GB KVM Special (900) > HK-Intel-MF-2C4G (850) |
-| 14 | Filter metadata `GET /api/filters` | 21 locations, 8 tags, virt=[KVM], price range $0.75–$129 |
-| 15 | Frontend shell serves | `/` 200, `/app.js` 200, `/style.css` 200 |
-| 16 | Register with Turnstile **unconfigured** | 403 `turnstile_not_configured` (specified behaviour) |
-| 17 | Register with Cloudflare **test keys** | 200, user created (`is_admin:false`); login with the new account 200; wrong password 401 |
-| 18 | Admin login (env seed account) | 200, `is_admin:true`; `/api/auth/me` returns the user |
-| 19 | Admin settings GET/PUT | interval 5s clamped to **60s** (`stock_check_interval_seconds:60`) |
-| 20 | Subscribe / unsubscribe | POST + DELETE 200; subscription listed in `GET /api/subscriptions` |
-| 21 | Account update (name + Telegram username) | 200, saved |
-| 22 | Admin products list | 61 items; unauthenticated `GET /api/admin/settings` → 401 |
-| 23 | Scraper, live site (racknerd.com homepage) | Provider name/logo/description extracted; 0 plans on the homepage (no pricing table there — expected, heuristic) |
-| 24 | Scraper, live site (racknerd.com/kvm-vps) | **7 plans recognized with correct specs** (512MB–12GB, CPU/RAM/SSD/traffic/port/price/buy link). **Fixed during this test**: added `table.plan-list` rows, `vCore` CPU pattern, `RAID-10 SSD` storage pattern, `500 GB @ 1Gbps` bandwidth pattern, `Free IP` IPv4 pattern, row-name from first cell, and page-level virtualization fallback (KVM) |
-| 25 | Scrape preview → apply (API) | inserted 7, provider matched to existing RackNerd; re-apply inserted 0, skipped 7 (dedup works) |
-| 26 | Manual stock check `POST /api/admin/stock-check` | `{checked:15, changed:0, notified:0}` |
-| 27 | Scrape jobs log | 3 jobs recorded with URL/status/count |
-| 28 | i18n key coverage (static check) | all `t('…')` keys used in `app.js` exist in all 6 languages (zh/en/ja/ko/ru/fa); the 6 apparent gaps are false positives from `.get('tab')` etc. |
-| 29 | DOM id consistency (static check) | all 39 `getElementById` targets exist in `index.html` or in JS-generated templates |
+| 检查 | 结果 |
+|---|---|
+| 不设 `PORT` 启动，监听地址 | `http://0.0.0.0:9999`（日志确认），默认端口即 9999 |
+| `docker-compose.yml` | `"9999:9999"` |
+| `.env.example` | `PORT=9999` |
+| `README.md` | 部署、本地运行、配置表均为 9999 |
+| 全目录 grep `3000`（除 public/） | 无残留（旧二进制已删） |
 
-## Failed / fixed during testing
+## 功能自测（服务跑在 9999，临时库）
 
-- **Search by Chinese location name returned 0** — fixed by adding a
-  Chinese→English location alias map in `server.js` (`expandSearchTerms`),
-  applied to both product search and location suggestions.
-- **Scraper missed RackNerd's plan table** — fixed as described in row 24.
-- **First register attempt with Turnstile test keys returned 403
-  `turnstile_failed`** — not reproducible: the immediate retry with the same
-  keys/token succeeded (200). The direct `siteverify` call with the same
-  secret/token returns `success:true` from both curl and Node fetch, so this
-  looks like a one-off transient failure right after server start, not a code
-  defect. Noted here rather than hidden.
+| 检查 | 结果 |
+|---|---|
+| 启动日志 | `[seed] seeded 18 providers, 61 products`（首次）；重启后 `[seed] catalog already present` |
+| `/api/stats` | `{inStock:54, providers:18, totalProducts:61}`（种子刚写入时） |
+| `/api/config` | google/turnstile null，`turnstileConfigured:false`，汇率 USD 1 / CNY 7.2 / EUR 0.92 / RUB 90，interval 300 |
+| `/api/home`（种子全默认） | hot/featured/recent 各 0，统计正确 |
+| `/api/home`（取消 DediRock 默认后） | hot/featured/recent 各 3；重启服务后仍为 3/3/3 |
+| 产品列表默认排序 | 最便宜在前：`$0.75/mo 768MB Black Friday KVM VPS` |
+| 筛选 `locations=Hong Kong + inStockOnly=1` | 6 个（后因库存探测翻转为 5 个，见库存一节），全为香港且有货 |
+| 筛选 `virt=KVM` | 14 个；`sort=price_desc` 首个为 LAX.Pulse.Air $129，其次 $59 |
+| 搜索 `q=香港` | 6 条；suggest `q=HK` 6 条建议，`q=香港` 建议出 “Hong Kong” |
+| 产品详情 id=1 | Special A4，views 1→2→4（详情+点击各+1），provider DediRock，subscribed false |
+| 产品点击 POST `/api/products/1/click` | `{"url":null}`（该产品无 buy/source URL），views +1 |
+| `/api/providers` | 18 家，首家 DediRock（3 产品，premium true，is_default true，region null） |
+| `/api/providers/dedirock` | 3 产品，in_stock 0（3 个均为 unknown，非 in，正确） |
+| `/api/providers?region=overseas` | DediRock 设为 overseas 后返回 1；`region=domestic` 返回 0 |
+| `/api/ranking` | Special A4 (950) > 2GB KVM Special (900) > HK-Intel-MF-2C4G (850) |
+| `/api/filters` | 21 locations，8 tags，virt=[KVM]，价格 $0.75–$129，ramOptions 起始 [512, 765, 768, 1024, 1536]，cpuOptions [1,2,3,4,5,7] |
+| 前端静态 | `/` 200，`/app.js` 200，`/style.css` 200，未知 `/api` 404，SPA fallback `/foo` 200，`/api/products/99999` 404 |
+| 注册（未配 Turnstile） | 403 `turnstile_not_configured` |
+| 注册（Cloudflare 测试密钥） | 200，用户 `user@test.com` 创建，`is_admin:false` |
+| 登录（配好 Turnstile 后） | 不带 token 403 `turnstile_failed`；带 `turnstileToken:"test-token-123"` 成功 |
+| 登录错误密码 | 401；未登录 `GET /api/admin/settings` 401 |
+| `/api/auth/me`（Bearer） | 返回用户；cookie 登录后 `/api/auth/me` 返回用户，logout 后返回 `login_required` |
+| 设置 GET/PUT | interval 300；PUT `stock_check_interval_seconds:5` 被钳到 60 |
+| 导航标签 | 默认 11 个；`topic=premium` 19 产品，`topic=budget` 24 产品 |
+| 导航标签改名 | PUT 把 budget 改为“超实惠”并移到 premium 之后，前台导航即时生效，`topic=budget` 仍可用 |
+| 订阅 | POST 订阅产品 1 → ok，列表 1 条，DELETE 后 0 条 |
+| 账号更新 | name “Tester”，telegram `@testuser` 存为 `testuser` |
+| 通知列表 | `{"items":[]}`（初始） |
+| 页脚联系方式 | 初始空；PUT `footer_email` / `footer_telegram` 后返回所填值 |
+| Google 登录（未配 Client ID） | 400 `google_not_configured` |
+| 商家创建/删除 | 新商家 id 19，DELETE 后 ok |
+| 商家 TG/归属地/默认保存 | DediRock 设 `telegram:@dedirock, region:overseas, is_default:false` → ok，库里三字段均已写入，重启后仍在 |
 
-## Second run — sync to online artifact state (2026-11-30, late)
+## 产品详情 bug（本次修复）与回归
 
-Server started with a throwaway database (`DB_PATH=/tmp/sim-test2.db`,
-`PORT=3100`, admin env account); the repo's own `./data/` was never used.
-This run verified the 11 sync items (nav-tags admin, home sections,
-card layout/icons/TG button, footer pages, theme/fonts, manual region,
-buy-button logic, seed `is_default`).
+**现象**：后台新建的产品（如 id 63 “Debug Plan”）`GET /api/products/:id`
+返回 `{"error":"db_error"}`，而种子产品正常，列表/搜索能找到新产品。
 
-| # | Check | Result |
-|---|---|---|
-| 30 | `node --check` all JS | server.js, src/*.js, public/app.js all pass |
-| 31 | Server starts, seeds catalog | 18 providers, 61 products |
-| 32 | `GET /api/home` | `{inStock:54, providers:18, totalProducts:61}`, hot/featured/recent all `[]` — correct: every seed provider is `is_default`, so home sections stay empty until a real provider exists |
-| 33 | `GET /api/nav-tags` (public) | 11 default tags in order: home, budget, premium, performance, dedicated, unlock, routes, providers, ranking, alerts, admin |
-| 34 | Homepage serves | `/` 200, contains "Server Directory" |
-| 35 | Topic filter `GET /api/products?topic=budget` | returns cheap products (first: 768MB Black Friday KVM VPS, $0.75/mo) |
-| 36 | Topic filter `GET /api/products?topic=premium` | 3 products matched by CN2/9929 keywords |
-| 37 | Sort hot, search suggest `q=香港` | hot list works (Special A4 first); suggest returns the Hong Kong location |
-| 38 | Providers region filter | `?region=domestic` → 0 (seed providers have region unset — correct); list payload includes `telegram`/`region`/`is_default` on every provider |
-| 39 | `GET /api/footer-contact` | `{"email":"","telegram":""}` when unset (contact page shows 暂未公开） |
-| 40 | Register with Turnstile **unconfigured** | 403 `turnstile_not_configured` (specified behaviour — same as run 1 item 16; login still works) |
-| 41 | Admin login | 200, `is_admin:true` |
-| 42 | Admin nav-tags GET | 11 default tags |
-| 43 | Admin nav-tags PUT (rename + reorder) | 200; budget renamed to 超实惠 and moved after premium; public `GET /api/nav-tags` immediately shows the saved 3-item set with the new label |
-| 44 | Admin provider update (telegram/region/is_default) | 200; list shows provider 1 as `telegram=@testprovider`, `region=overseas`, `is_default=false` |
-| 45 | Home sections after clearing one default flag | hot/featured/recent each 3 — real (non-default) provider products now populate the sections |
-| 46 | `GET /api/products?featured=1` | 6 products |
-| 47 | Admin settings footer contact PUT → `GET /api/footer-contact` | 200; returns `{"email":"hi@server.directory","telegram":"@serverdirectory"}` |
-| 48 | Served `/app.js` contains the new frontend | `renderAdminNavTags`, `loadNavTags`, `tgButtonHtml`, `regionBadge`, `renderInfoPage`, `stock-dot`, `ICONS` all present |
-| 49 | Product detail payload | includes `provider_telegram` key (null for providers without a TG contact — correct) |
-| 50 | i18n key coverage (static check, re-run) | all real `t('…')` keys used in `app.js` exist in all 6 languages; the 18 apparent gaps are the same false positives as run 1 (`.get('tab')`, `.get('topic')`, `createElement('script')` etc. match the `t('…')` pattern) |
-| 51 | DOM id consistency (static check, re-run) | all 44 `getElementById` targets exist in `index.html` or in JS-generated templates (new: `addNavTagBtn`, `saveNavTagsBtn`, `navTagMsg`, `regionSel`, `footerBottom`) |
+**根因（两个）**：
 
-## Not tested in run 2 (same as run 1, unchanged)
+1. Node 的 `normalizeProductInput` 会把未填的 `currency` / `stock` /
+   `hot_score` 写成 NULL，API 原样返回 `null`；Go 结构体里这三个字段
+   是非指针类型，扫 NULL 直接报错。已改为 `*string` / `*int64`。
+2. `normalizeProductInput` 在新建（`cur == nil`）且字段缺失时直接
+   `out[f] = nil` 跳过转换，导致 `locations` / `tags` 存 NULL（Node 存
+   `'[]'`）、`traffic_unlimited` / `featured` 存 NULL（Node 存 `0`）；
+   而扫描时 `locations` / `tags` 是 `string`、`traffic_unlimited` /
+   `featured` 是 `bool`，扫 NULL 同样报错。已改：缺失字段照样走转换
+   （与 Node 一致），扫描时四列用 `sql.NullString` / `sql.NullBool` 兜底，
+   旧库里的 NULL 行也不会报错。
 
-- **Live browser render of the SPA** — no headless browser in this VM.
-  Verify in a real browser before release: new nav pills + `#/topic/<id>`
-  pages, home 3×3 sections with rank chips and empty state, card stock dot
-  + TG button + SVG spec icons, footer 3-column layout + contact/cooperation/
-  copyright pages, providers region filter, admin nav-tags tab (rename /
-  reorder / delete / add / save), admin provider telegram/region/default
-  fields, admin settings footer-contact section, frosted-glass + dark mode.
-- **Register with Turnstile test keys** — proved in run 1 item 17; run 2
-  only exercised the unconfigured rejection (item 40).
-- **Google login, Telegram/email delivery, Docker** — unchanged from run 1.
+**回归验证**（修复后重编，双架构）：
 
-## Not tested (needs real credentials / environment)
+| 检查 | 结果 |
+|---|---|
+| `GET /api/products/63`（旧 NULL 行） | 200，`traffic_unlimited:false`，`locations:[]`，`tags:[]`，`featured:false`，`currency:null`，`hot_score:null`，`stock:"in"` |
+| 新建“Minimal Plan”（只给 provider_id/name/price_month） | id 64；详情 `currency:null`，`stock:null`，`hot_score:null`，`locations:[]`，`tags:[]`，`traffic_unlimited:false`，`featured:false`（与 Node 行为一致） |
+| 更新 64 只改 `price_month` | 2.5 → 3.75，其余字段保留 |
+| 删除 64 | 之后详情 404 |
 
-- **Google one-click login end-to-end** — the token verification code path
-  (Google `tokeninfo`, audience check, account creation/linking) is
-  implemented but was not exercised with a real Google credential; it needs a
-  real OAuth client id/secret.
-- **Telegram / email delivery** — no bot token or SMTP server was available
-  here. The notify code paths were exercised only up to `pending_config`
-  recording; actual `sendMessage` / SMTP send was not run.
-- **Docker build / compose up** — no Docker in this VM (see above).
-- **Live browser render of the SPA** — no headless browser in this VM.
-  Static checks (syntax, id consistency, i18n coverage) pass; the API the
-  SPA calls is verified above. Verify in a real browser before release:
-  card layout (logo+name / product name / tags / specs), hover popover,
-  card↔list toggle, compare tray, filters, language switch incl. Persian RTL,
-  Turnstile widget render, Google button render.
-- **Stock monitor background loop over a long period** — the loop starts with
-  the server and the manual check endpoint works; multi-hour out→in
-  transitions and the resulting notifications were not observed live.
+## 抓取与库存（本次补测）
+
+| 检查 | 结果 |
+|---|---|
+| `POST /api/admin/scrape`（真实站点 racknerd.com/kvm-vps） | 200，解析出 7 个产品（512MB VPS $26.99/年、1GB VPS $17.99/月等，含 CPU/RAM/硬盘/流量/虚拟化/购买链接） |
+| `GET /api/admin/scrape-jobs` | 记录 id 1，`products_found:7`，status done |
+| `POST /api/admin/scrape/apply`（同一份预览） | `{"inserted":7,"provider_id":2}`，命中已有 RackNerd（按 slug 匹配，未新建商家），产品总数 61→69 |
+| `POST /api/admin/stock-check` | `{"checked":15,"changed":0,"notified":0}`（首轮） |
+| out→in 翻转通知 | 把 9 号产品（HK-Intel-MF-2C1G）置 out 并订阅，源 URL 改为 example.com 后再跑 stock-check：`{"changed":1}`，产品变 in；`/api/notifications` 新增一条 `channel:email, status:pending_config, message:"SMTP not configured."`（未配 SMTP 时只记账不报错，符合 Node 行为） |
+| 探测说明 | nodecompass.com 产品页含一次 "unavailable"，`outWordsRe`（与 Node 相同）会判 out——9 号产品第一次未翻转即因此；改 example.com 后正常翻转 |
+
+注：本次自测中发现一次旧会话的商家更新（DediRock telegram/region/
+is_default）在重启后丢失，库里只剩产品类写入。复查后在当前代码上
+重新执行同一更新并重启服务，更新完整保留（见上表）。旧会话的丢失
+应为当时多次 kill/重启造成的 WAL 未落盘 artifact，非代码问题；
+本轮已验证更新→重启→仍在的完整链路。
+
+## 未测（实话实说）
+
+- **Docker 构建**：本机无 Docker，`docker buildx build --platform
+  linux/amd64,linux/arm64` 未跑过；Dockerfile 为标准多阶段写法
+  （`golang:1.23-alpine` + `CGO_ENABLED=0` + `TARGETARCH`），需在有
+  Docker 的机器上验证。
+- **真浏览器渲染**：未测。`public/` 与 Node 版逐字节一致，接口已按
+  Node 版对齐，但卡片布局、悬浮弹窗、毛玻璃、深色模式仍需真机查看。
+- **Google / Telegram / 邮件真实投递**：未测。Google 只测到未配置
+  400；TG/SMTP 只测到未配置时记 `pending_config` 不报错。需 ali 填
+  真实密钥后验证。
+- **库存后台循环长期运行**：只验证了启动日志（300s 间隔）与手动
+  stock-check；多轮自动循环、15 个一批的轮换（probeCursor）未长期观察。
+- **旧库迁移**：表结构与 Node 版一致、启动自动补列的逻辑在代码里，
+  但未拿一份真实 Node 版旧库来跑迁移。

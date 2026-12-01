@@ -1,0 +1,274 @@
+// Server Directory — Go backend.
+// VPS deals directory with provider scraping, real-time stock monitoring and
+// restock alerts. Single service: HTTP API + static SPA + stock monitor loop.
+package main
+
+import (
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"golang.org/x/crypto/bcrypt"
+)
+
+func getEnv(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}
+
+// loadDotEnv parses a .env file in the working directory (KEY=VALUE lines,
+// # comments, optional quotes, optional `export ` prefix) and sets each key
+// only when it is not already present in the process environment — real env
+// vars (e.g. from docker-compose `environment:`) always win.
+func loadDotEnv(path string) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		if strings.HasPrefix(line, "export ") {
+			line = strings.TrimSpace(line[7:])
+		}
+		i := strings.Index(line, "=")
+		if i < 0 {
+			continue
+		}
+		key := strings.TrimSpace(line[:i])
+		val := strings.TrimSpace(line[i+1:])
+		if len(val) >= 2 {
+			if (val[0] == '"' && val[len(val)-1] == '"') || (val[0] == '\'' && val[len(val)-1] == '\'') {
+				val = val[1 : len(val)-1]
+			}
+		}
+		if key == "" {
+			continue
+		}
+		if _, exists := os.LookupEnv(key); !exists {
+			_ = os.Setenv(key, val)
+		}
+	}
+}
+
+func bootstrapAdmin() {
+	var adminCount int64
+	_ = db.QueryRow(`SELECT COUNT(*) FROM users WHERE is_admin = 1`).Scan(&adminCount)
+	if adminCount > 0 {
+		return
+	}
+	email := strings.ToLower(os.Getenv("ADMIN_EMAIL"))
+	pass := os.Getenv("ADMIN_PASSWORD")
+	if email == "" || pass == "" {
+		return
+	}
+	var exists int
+	if err := db.QueryRow(`SELECT id FROM users WHERE email = ?`, email).Scan(&exists); err == nil {
+		return
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(pass), 10)
+	if err != nil {
+		return
+	}
+	_, _ = db.Exec(`INSERT INTO users(email, password_hash, name, is_admin) VALUES (?, ?, 'Admin', 1)`,
+		email, string(hash))
+	log.Printf("[bootstrap] admin account created: %s", email)
+}
+
+func main() {
+	loadDotEnv(".env")
+	port := 9999
+	if v := os.Getenv("PORT"); v != "" {
+		if p, err := strconv.Atoi(v); err == nil && p > 0 {
+			port = p
+		}
+	}
+	host := getEnv("HOST", "0.0.0.0")
+	dbPath := getEnv("DB_PATH", filepath.Join("data", "server-directory.db"))
+
+	if err := openDB(dbPath); err != nil {
+		log.Fatalf("open db: %v", err)
+	}
+	providers, products, skipped := seed()
+	if skipped {
+		log.Printf("[seed] catalog already present")
+	} else {
+		log.Printf("[seed] seeded %d providers, %d products", providers, products)
+	}
+	bootstrapAdmin()
+	go stockLoop()
+	log.Printf("[stock] recheck every %ds (min 60s)", stockCheckIntervalSeconds())
+
+	mux := http.NewServeMux()
+	registerRoutes(mux)
+
+	addr := host + ":" + strconv.Itoa(port)
+	srv := &http.Server{
+		Addr:         addr,
+		Handler:      mux,
+		ReadTimeout:  30 * time.Second,
+		WriteTimeout: 60 * time.Second,
+	}
+	log.Printf("[server] Server Directory listening on http://%s", addr)
+	if err := srv.ListenAndServe(); err != nil {
+		log.Fatalf("listen: %v", err)
+	}
+}
+
+func registerRoutes(mux *http.ServeMux) {
+	// Public.
+	mux.HandleFunc("/api/config", method("GET", handleConfig))
+	mux.HandleFunc("/api/stats", method("GET", handleStats))
+	mux.HandleFunc("/api/nav-tags", method("GET", handleNavTags))
+	mux.HandleFunc("/api/footer-contact", method("GET", handleFooterContact))
+	mux.HandleFunc("/api/home", method("GET", handleHome))
+	mux.HandleFunc("/api/products", method("GET", handleProducts))
+	mux.HandleFunc("/api/filters", method("GET", handleFilters))
+	mux.HandleFunc("/api/search/suggest", method("GET", handleSearchSuggest))
+	mux.HandleFunc("/api/products/", func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/click") && r.Method == http.MethodPost {
+			handleProductClick(w, r)
+			return
+		}
+		if r.Method == http.MethodGet {
+			handleProductDetail(w, r)
+			return
+		}
+		writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+	})
+	mux.HandleFunc("/api/providers", method("GET", handleProviders))
+	mux.HandleFunc("/api/providers/", method("GET", handleProviderDetail))
+	mux.HandleFunc("/api/ranking", method("GET", handleRanking))
+
+	// Auth.
+	mux.HandleFunc("/api/auth/register", method("POST", handleRegister))
+	mux.HandleFunc("/api/auth/login", method("POST", handleLogin))
+	mux.HandleFunc("/api/auth/google", method("POST", handleGoogleAuth))
+	mux.HandleFunc("/api/auth/logout", method("POST", handleLogout))
+	mux.HandleFunc("/api/auth/me", method("GET", handleMe))
+
+	// Account / subscriptions.
+	mux.HandleFunc("/api/account", method("PUT", handleAccountUpdate))
+	mux.HandleFunc("/api/subscriptions", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handleSubscriptionsList(w, r)
+		case http.MethodPost:
+			handleSubscriptionCreate(w, r)
+		default:
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		}
+	})
+	mux.HandleFunc("/api/subscriptions/", method("DELETE", handleSubscriptionDelete))
+	mux.HandleFunc("/api/notifications", method("GET", handleNotifications))
+
+	// Admin.
+	mux.HandleFunc("/api/admin/settings", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handleAdminSettingsGet(w, r)
+		case http.MethodPut:
+			handleAdminSettingsPut(w, r)
+		default:
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		}
+	})
+	mux.HandleFunc("/api/admin/nav-tags", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handleAdminNavTagsGet(w, r)
+		case http.MethodPut:
+			handleAdminNavTagsPut(w, r)
+		default:
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		}
+	})
+	mux.HandleFunc("/api/admin/providers", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handleAdminProvidersList(w, r)
+		case http.MethodPost:
+			handleAdminProviderCreate(w, r)
+		default:
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		}
+	})
+	mux.HandleFunc("/api/admin/providers/", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodPut:
+			handleAdminProviderUpdate(w, r)
+		case http.MethodDelete:
+			handleAdminProviderDelete(w, r)
+		default:
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		}
+	})
+	mux.HandleFunc("/api/admin/products", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handleAdminProductsList(w, r)
+		case http.MethodPost:
+			handleAdminProductCreate(w, r)
+		default:
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		}
+	})
+	mux.HandleFunc("/api/admin/products/", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodPut:
+			handleAdminProductUpdate(w, r)
+		case http.MethodDelete:
+			handleAdminProductDelete(w, r)
+		default:
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		}
+	})
+	mux.HandleFunc("/api/admin/scrape", method("POST", handleAdminScrape))
+	mux.HandleFunc("/api/admin/scrape/apply", method("POST", handleAdminScrapeApply))
+	mux.HandleFunc("/api/admin/scrape-jobs", method("GET", handleAdminScrapeJobs))
+	mux.HandleFunc("/api/admin/stock-check", method("POST", handleAdminStockCheck))
+
+	// Static SPA + fallback (hash routing handles the rest).
+	mux.HandleFunc("/", serveSPA)
+}
+
+// method wraps a handler with a method check.
+func method(m string, h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != m {
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+			return
+		}
+		h(w, r)
+	}
+}
+
+// serveSPA serves files from public/ and falls back to index.html for any
+// non-/api/ path (the SPA uses hash routing).
+func serveSPA(w http.ResponseWriter, r *http.Request) {
+	if strings.HasPrefix(r.URL.Path, "/api/") {
+		writeErr(w, http.StatusNotFound, "not_found")
+		return
+	}
+	publicDir := "public"
+	path := strings.TrimPrefix(r.URL.Path, "/")
+	if path == "" {
+		path = "index.html"
+	}
+	full := filepath.Join(publicDir, filepath.Clean("/"+path))
+	if info, err := os.Stat(full); err == nil && !info.IsDir() {
+		w.Header().Set("Cache-Control", "public, max-age=3600")
+		http.ServeFile(w, r, full)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-cache")
+	http.ServeFile(w, r, filepath.Join(publicDir, "index.html"))
+}
