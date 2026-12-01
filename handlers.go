@@ -457,6 +457,11 @@ func handleProducts(w http.ResponseWriter, r *http.Request) {
 	}
 	offset := (page - 1) * limit
 	total := countQuery(`SELECT COUNT(*) FROM products p JOIN providers pr ON pr.id = p.provider_id `+where, params...)
+	// Load the user's subscriptions BEFORE opening the product rows:
+	// the DB has a single connection, so a nested query while rows are
+	// open deadlocks (rows hold the connection, authUser/subscribedIDs
+	// wait for it forever).
+	subs := subscribedIDs(authUser(r))
 	rows, err := db.Query(`SELECT `+productCols+`, pr.name AS provider_name, pr.slug AS provider_slug,
 		pr.logo_url AS provider_logo, pr.premium AS provider_premium, pr.telegram AS provider_telegram
 		FROM products p JOIN providers pr ON pr.id = p.provider_id
@@ -466,7 +471,6 @@ func handleProducts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer rows.Close()
-	subs := subscribedIDs(authUser(r))
 	items := []*productJSON{}
 	for rows.Next() {
 		p, err := scanProductRowJoined(rows, 5)
