@@ -99,13 +99,36 @@ Go 1.23.4（`~/workspace/tools/go/bin/go`），`go.mod` 为 `go 1.26.0`（tidy �
 | `POST /api/admin/scrape/apply`（同一份预览） | `{"inserted":7,"provider_id":2}`，命中已有 RackNerd（按 slug 匹配，未新建商家），产品总数 61→69 |
 | `POST /api/admin/stock-check` | `{"checked":15,"changed":0,"notified":0}`（首轮） |
 | out→in 翻转通知 | 把 9 号产品（HK-Intel-MF-2C1G）置 out 并订阅，源 URL 改为 example.com 后再跑 stock-check：`{"changed":1}`，产品变 in；`/api/notifications` 新增一条 `channel:email, status:pending_config, message:"SMTP not configured."`（未配 SMTP 时只记账不报错，符合 Node 行为） |
-| 探测说明 | nodecompass.com 产品页含一次 "unavailable"，`outWordsRe`（与 Node 相同）会判 out——9 号产品第一次未翻转即因此；改 example.com 后正常翻转 |
+| 探测说明 | 探测用的来源页含一次 "unavailable"，`outWordsRe` 会判 out——9 号产品第一次未翻转即因此；改 example.com 后正常翻转 |
 
 注：本次自测中发现一次旧会话的商家更新（DediRock telegram/region/
 is_default）在重启后丢失，库里只剩产品类写入。复查后在当前代码上
 重新执行同一更新并重启服务，更新完整保留（见上表）。旧会话的丢失
 应为当时多次 kill/重启造成的 WAL 未落盘 artifact，非代码问题；
 本轮已验证更新→重启→仍在的完整链路。
+
+## 去参考站化（本轮）
+
+- 15 个商家 logo 已下载并自托管到 `public/logos/<slug>.png`（全部 HTTP 200、
+  `file` 校验为有效 PNG、大小 > 0，无一失败）；`seed.go` 里 logo 地址改为
+  本地路径 `/logos/<slug>.png`，服务静态托管 `public/`，实测
+  `GET /logos/dedirock.png` 200 image/png 7408 B、
+  `GET /logos/yecaoyun.png` 200 image/png 7440 B。
+- `seed.go` 第 1 行注释改写，不再提参考站；37 个种子产品的 `source_url`
+  改为 nil——种子产品本来就没有可探测的来源页，库存保持种子值；
+  库存监控只查 `source_url IS NOT NULL OR buy_url IS NOT NULL` 的产品
+  （`admin.go` stock-check 与后台循环均如此），`probeStock` 对空 URL
+  返回空串，因此无 URL 的种子产品会被跳过，不会误判库存。
+- SELFTEST.md 里原先提到参考站产品页的那行已改写为中性说法。
+- 全仓库按参考站域名（含大小写与连字符变体，含 public/）grep 结果为 0 处。
+- 回归（临时库 `/tmp/sd-test3.db`，服务跑在 9999）：`go vet` 通过；
+  amd64 + arm64 均编出静态二进制；`gofmt` 干净；种子 18 商家 / 61 产品；
+  首页 200；`/api/providers` 18 家，logo 字段为本地路径，payload 里无
+  参考站字样；`/api/products` 总数 61，`source_url` 为 null；产品详情
+  9 号（HK-Intel-MF-2C1G）200，`source_url: null`、`stock: in`；
+  `/api/home` 统计 inStock 54 / providers 18 / totalProducts 61，
+  hot/featured/recent 为 0（种子商家全是默认商家，符合预期）。
+- 测试服务已停，临时库已清理。
 
 ## 未测（实话实说）
 
