@@ -40,7 +40,7 @@ const I18N = {
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'已入库', skippedDup:'跳过重复', newProvider:'新商家', addProvider:'添加商家', addProduct:'添加产品',
     total:'总计', hotScore:'热度', pendingConfig:'未配置', pendingLink:'需先给机器人发消息', sent:'已发送', failed:'发送失败',
-    selectLang:'语言', followSystem:'跟随系统', currency:'货币', searchSuggest:'建议', all:'全部', min:'最小', max:'最大',
+    selectLang:'语言', followSystem:'跟随系统', followSystemLang:'跟随系统语言', theme:'主题', themeLight:'浅色', themeDark:'深色', currency:'货币', searchSuggest:'建议', all:'全部', min:'最小', max:'最大',
     status:'状态', createdAt:'创建时间', url:'地址', result:'结果', noJobs:'暂无记录', editProduct:'编辑产品', editProvider:'编辑商家',
     buyUrl:'购买链接', sourceUrl:'来源链接', featuredLbl:'精选', hotLbl:'热度值', slug:'标识', required:'必填', optional:'可选',
     scrapeNote:'抓取是启发式识别，不同商家版式差异大，结果请核对后再入库。', recheckNote:'间隔小于 1 分钟时自动按 1 分钟执行。',
@@ -93,7 +93,7 @@ const I18N = {
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'Saved', skippedDup:'duplicates skipped', newProvider:'New provider', addProvider:'Add provider', addProduct:'Add product',
     total:'Total', hotScore:'Hot score', pendingConfig:'Not configured', pendingLink:'Message the bot first', sent:'Sent', failed:'Failed',
-    selectLang:'Language', followSystem:'Follow system', currency:'Currency', searchSuggest:'Suggestions', all:'All', min:'Min', max:'Max',
+    selectLang:'Language', followSystem:'Follow system', followSystemLang:'Follow system language', theme:'Theme', themeLight:'Light', themeDark:'Dark', currency:'Currency', searchSuggest:'Suggestions', all:'All', min:'Min', max:'Max',
     status:'Status', createdAt:'Created', url:'URL', result:'Result', noJobs:'No records yet', editProduct:'Edit product', editProvider:'Edit provider',
     buyUrl:'Buy URL', sourceUrl:'Source URL', featuredLbl:'Featured', hotLbl:'Hot score', slug:'Slug', required:'Required', optional:'Optional',
     scrapeNote:'Scraping is heuristic — provider layouts differ, so review the results before saving.', recheckNote:'Values under 1 minute are clamped to 1 minute.',
@@ -146,7 +146,7 @@ const I18N = {
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'保存しました', skippedDup:'件の重複をスキップ', newProvider:'新規プロバイダ', addProvider:'プロバイダ追加', addProduct:'商品追加',
     total:'合計', hotScore:'人気スコア', pendingConfig:'未設定', pendingLink:'先にボットへメッセージを送信', sent:'送信済み', failed:'送信失敗',
-    selectLang:'言語', followSystem:'システムに従う', currency:'通貨', searchSuggest:'候補', all:'すべて', min:'最小', max:'最大',
+    selectLang:'言語', followSystem:'システムに従う', followSystemLang:'システムの言語に従う', theme:'テーマ', themeLight:'ライト', themeDark:'ダーク', currency:'通貨', searchSuggest:'候補', all:'すべて', min:'最小', max:'最大',
     status:'状態', createdAt:'作成日時', url:'URL', result:'結果', noJobs:'履歴はまだありません', editProduct:'商品を編集', editProvider:'プロバイダを編集',
     buyUrl:'購入 URL', sourceUrl:'ソース URL', featuredLbl:'注目', hotLbl:'人気スコア', slug:'スラッグ', required:'必須', optional:'任意',
     scrapeNote:'取得はヒューリスティックです。プロバイダによりレイアウトが異なるため、保存前に確認してください。', recheckNote:'1 分未満の値は 1 分に切り上げられます。',
@@ -199,7 +199,7 @@ const I18N = {
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'저장했습니다', skippedDup:'개 중복 건너뜀', newProvider:'새 업체', addProvider:'업체 추가', addProduct:'상품 추가',
     total:'합계', hotScore:'인기 점수', pendingConfig:'미설정', pendingLink:'먼저 봇에 메시지 보내기', sent:'발송됨', failed:'발송 실패',
-    selectLang:'언어', followSystem:'시스템 따르기', currency:'통화', searchSuggest:'제안', all:'전체', min:'최소', max:'최대',
+    selectLang:'언어', followSystem:'시스템 따르기', followSystemLang:'시스템 언어 따르기', theme:'테마', themeLight:'라이트', themeDark:'다크', currency:'통화', searchSuggest:'제안', all:'전체', min:'최소', max:'최대',
     status:'상태', createdAt:'생성일', url:'URL', result:'결과', noJobs:'기록이 아직 없습니다', editProduct:'상품 편집', editProvider:'업체 편집',
     buyUrl:'구매 URL', sourceUrl:'원본 URL', featuredLbl:'추천', hotLbl:'인기 점수', slug:'슬러그', required:'필수', optional:'선택',
     scrapeNote:'가져오기는 휴리스틱 방식입니다. 업체마다 레이아웃이 다르므로 저장 전에 확인하세요.', recheckNote:'1분 미만의 값은 1분으로 조정됩니다.',
@@ -252,7 +252,7 @@ const I18N = {
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'Сохранено', skippedDup:'дубликатов пропущено', newProvider:'Новый провайдер', addProvider:'Добавить провайдера', addProduct:'Добавить товар',
     total:'Всего', hotScore:'Популярность', pendingConfig:'Не настроено', pendingLink:'Сначала напишите боту', sent:'Отправлено', failed:'Ошибка отправки',
-    selectLang:'Язык', followSystem:'Как в системе', currency:'Валюта', searchSuggest:'Подсказки', all:'Все', min:'Мин.', max:'Макс.',
+    selectLang:'Язык', followSystem:'Как в системе', followSystemLang:'Язык системы', theme:'Тема', themeLight:'Светлая', themeDark:'Тёмная', currency:'Валюта', searchSuggest:'Подсказки', all:'Все', min:'Мин.', max:'Макс.',
     status:'Статус', createdAt:'Создано', url:'URL', result:'Результат', noJobs:'Записей пока нет', editProduct:'Изменить товар', editProvider:'Изменить провайдера',
     buyUrl:'Ссылка покупки', sourceUrl:'Ссылка источника', featuredLbl:'Рекомендуемый', hotLbl:'Популярность', slug:'Slug', required:'Обязательно', optional:'Необязательно',
     scrapeNote:'Сбор эвристический — макеты у провайдеров разные, проверьте результат перед сохранением.', recheckNote:'Значения меньше 1 минуты округляются до 1 минуты.',
@@ -305,7 +305,7 @@ const I18N = {
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'ذخیره شد', skippedDup:'مورد تکراری رد شد', newProvider:'ارائه‌دهنده جدید', addProvider:'افزودن ارائه‌دهنده', addProduct:'افزودن محصول',
     total:'مجموع', hotScore:'امتیاز محبوبیت', pendingConfig:'پیکربندی نشده', pendingLink:'ابتدا به ربات پیام دهید', sent:'ارسال شد', failed:'ارسال ناموفق',
-    selectLang:'زبان', followSystem:'پیروی از سیستم', currency:'واحد پول', searchSuggest:'پیشنهادها', all:'همه', min:'حداقل', max:'حداکثر',
+    selectLang:'زبان', followSystem:'پیروی از سیستم', followSystemLang:'پیروی از زبان سیستم', theme:'تم', themeLight:'روشن', themeDark:'تیره', currency:'واحد پول', searchSuggest:'پیشنهادها', all:'همه', min:'حداقل', max:'حداکثر',
     status:'وضعیت', createdAt:'ایجاد شده', url:'آدرس', result:'نتیجه', noJobs:'هنوز سابقه‌ای نیست', editProduct:'ویرایش محصول', editProvider:'ویرایش ارائه‌دهنده',
     buyUrl:'پیوند خرید', sourceUrl:'پیوند منبع', featuredLbl:'منتخب', hotLbl:'امتیاز محبوبیت', slug:'شناسه', required:'الزامی', optional:'اختیاری',
     scrapeNote:'دریافت به روش اکتشافی است — چیدمان ارائه‌دهندگان متفاوت است، پس پیش از ذخیره بررسی کنید.', recheckNote:'مقادیر کمتر از ۱ دقیقه به ۱ دقیقه گرد می‌شوند.',
@@ -516,7 +516,7 @@ async function renderNav() {
 function renderLangSel() {
   const sel = document.getElementById('langSel');
   const saved = localStorage.getItem('sim_lang') || 'system';
-  sel.innerHTML = `<option value="system">${esc(t('followSystem'))}</option>` +
+  sel.innerHTML = `<option value="system">${esc(t('followSystemLang'))}</option>` +
     LANGS.map(l => `<option value="${l.code}" ${saved === l.code ? 'selected' : ''}>${l.label}</option>`).join('');
   sel.onchange = () => {
     localStorage.setItem('sim_lang', sel.value);
@@ -525,6 +525,26 @@ function renderLangSel() {
     document.documentElement.dir = LANG === 'fa' ? 'rtl' : 'ltr';
     route(true);
   };
+}
+function applyTheme() {
+  const saved = localStorage.getItem('sim_theme') || 'system';
+  const root = document.documentElement;
+  if (saved === 'light') root.setAttribute('data-theme', 'light');
+  else if (saved === 'dark') root.setAttribute('data-theme', 'dark');
+  else root.removeAttribute('data-theme');
+}
+function renderThemeSel() {
+  const sel = document.getElementById('themeSel');
+  if (!sel) return;
+  const saved = localStorage.getItem('sim_theme') || 'system';
+  sel.innerHTML = `<option value="system">${esc(t('followSystem'))}</option>` +
+    `<option value="light" ${saved === 'light' ? 'selected' : ''}>${esc(t('themeLight'))}</option>` +
+    `<option value="dark" ${saved === 'dark' ? 'selected' : ''}>${esc(t('themeDark'))}</option>`;
+  sel.onchange = () => {
+    localStorage.setItem('sim_theme', sel.value);
+    applyTheme();
+  };
+  applyTheme();
 }
 function renderCurrencySel() {
   const sel = document.getElementById('currencySel');
@@ -664,7 +684,7 @@ async function route(rerender) {
   if (!state.user && token()) await loadMe();
   document.documentElement.lang = LANG;
   document.documentElement.dir = LANG === 'fa' ? 'rtl' : 'ltr';
-  renderNav(); renderLangSel(); renderCurrencySel(); renderAuthLinks(); renderFooter();
+  renderNav(); renderLangSel(); renderThemeSel(); renderCurrencySel(); renderAuthLinks(); renderFooter();
   initSearchBox();
   const { seg, query } = parseHash();
   const view = document.getElementById('view');
