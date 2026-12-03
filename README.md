@@ -16,15 +16,9 @@ VPS 优惠与库存目录的 Go 后端实现。
 
 ## 部署（Docker Compose）
 
-与 CDT 面板同样的部署方式。
-
-### 目录一览（都在 /opt/ 下）
-
-| 路径 | 内容 |
-|---|---|
-| `/opt/ServerNavigation/ServerNavigation/` | 源码与部署文件：`docker-compose.yml`、`Dockerfile`、`.env.example`、`.env`、`public/` |
-| `/opt/ServerNavigation/ServerNavigation/.env` | 环境变量（由 `.env.example` 复制后填写） |
-| `/opt/docker/servernavigation/` | 数据目录：SQLite 数据库 `servernavigation.db` |
+与 CDT 面板同样的部署方式。部署只用 `/opt/ServerNavigation` 这一个目录：
+代码直接在该目录下，`docker-compose.yml`、`Dockerfile`、`.env.example`、`.env`、`public/`
+都在里面；数据随容器挂载持久化。
 
 ### 前置条件
 
@@ -36,22 +30,20 @@ VPS 优惠与库存目录的 Go 后端实现。
 **1. 克隆仓库**
 
 ```bash
-mkdir -p /opt/ServerNavigation
+git clone https://github.com/gugetang/ServerNavigation.git /opt/ServerNavigation
 cd /opt/ServerNavigation
-git clone https://github.com/gugetang/ServerNavigation.git
-cd /opt/ServerNavigation/ServerNavigation
 ```
 
-已部署过的主机上直接用现有的 `/opt/ServerNavigation/ServerNavigation/`，不用重新克隆。
+已部署过的主机上直接用现有的 `/opt/ServerNavigation`，不用重新克隆。
 
 **2. 配置环境变量**
 
 ```bash
-cd /opt/ServerNavigation/ServerNavigation
+cd /opt/ServerNavigation
 cp .env.example .env
 ```
 
-编辑 `/opt/ServerNavigation/ServerNavigation/.env`，至少填这三项：
+编辑 `.env`，至少填这三项：
 
 - `SESSION_SECRET`：任意长随机串（可用 `openssl rand -hex 32` 生成）；更换后所有登录会话失效
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD`：初始管理员账号，仅首次启动、库里无管理员时创建；默认均为 `admin`，不填也按 `admin`/`admin` 创建，首次登录后请改掉
@@ -63,43 +55,27 @@ Telegram 提醒（`TG_BOT_TOKEN`）、SMTP 邮件（`SMTP_*`）。
 
 **3. 启动**
 
-在 `/opt/ServerNavigation/ServerNavigation/`（`docker-compose.yml` 所在目录）执行：
+在 `/opt/ServerNavigation`（`docker-compose.yml` 所在目录）执行：
 
 ```bash
 docker compose pull
 docker compose up -d
 ```
 
-`docker-compose.yml`（仓库里已有，直接用）：
-
-```yaml
-services:
-  ServerNavigation:
-    image: ghcr.io/gugetang/servernavigation:latest
-    container_name: ServerNavigation
-    restart: unless-stopped
-    init: true
-    ports:
-      - "9999:9999"
-    environment:
-      TZ: Asia/Shanghai
-      DB_PATH: /app/data/servernavigation.db
-    volumes:
-      - /opt/docker/servernavigation:/app/data
-    env_file:
-      - .env
-```
+`docker-compose.yml`（仓库里已有，直接用）：镜像 `ghcr.io/gugetang/servernavigation:latest`，
+容器名 `ServerNavigation`，端口 `9999:9999`，`restart: unless-stopped`，
+数据随容器挂载持久化，`.env` 由 `env_file` 引入。
 
 **4. 验证**
 
 ```bash
 curl http://127.0.0.1:9999/   # 应返回 200
-docker compose logs -f        # 在 /opt/ServerNavigation/ServerNavigation/ 下执行
+docker compose logs -f        # 在 /opt/ServerNavigation 下执行
 ```
 
 打开 http://服务器IP:9999，能看到首页即成功。
 首次启动自动写入 18 家商家 / 61 个产品的种子数据，并创建管理员账号（默认 `admin` / `admin`）。
-数据在宿主机 `/opt/docker/servernavigation`，数据库文件是 `/opt/docker/servernavigation/servernavigation.db`（SQLite）。
+数据随容器挂载持久化（SQLite）。
 
 **5. 反向代理 + 域名（对外访问）**
 
@@ -111,7 +87,7 @@ docker compose logs -f        # 在 /opt/ServerNavigation/ServerNavigation/ 下�
 用默认账号 `admin` / 密码 `admin` 登录（或 `.env` 里填的 `ADMIN_EMAIL` / `ADMIN_PASSWORD`），先做两件事：
 
 - 立即修改管理员密码
-- 如 `/opt/ServerNavigation/ServerNavigation/.env` 里的 `SESSION_SECRET` 还是示例值，换成随机串后重启（在 `/opt/ServerNavigation/ServerNavigation/` 下执行 `docker compose up -d`），旧登录会话会失效
+- 如 `.env` 里的 `SESSION_SECRET` 还是示例值，换成随机串后重启（在 `/opt/ServerNavigation` 下执行 `docker compose up -d`），旧登录会话会失效
 
 然后进「管理」：
 - 填 Google OAuth 和 Turnstile 的 key（没有 key 时注册不可用）
@@ -120,7 +96,7 @@ docker compose logs -f        # 在 /opt/ServerNavigation/ServerNavigation/ 下�
 ### 更新
 
 ```bash
-cd /opt/ServerNavigation/ServerNavigation
+cd /opt/ServerNavigation
 docker compose pull && docker compose up -d
 ```
 
