@@ -2,7 +2,9 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"net/http"
+	"strings"
 	"testing"
 
 	"golang.org/x/crypto/bcrypt"
@@ -250,6 +252,61 @@ func TestChangePasswordFlow(t *testing.T) {
 	}
 }
 
+// Admins change their own email/password without a verification code;
+// the current password is still required for a password change, a taken
+// new email is still rejected, and regular users still need a code.
+func TestAdminChangeNoCode(t *testing.T) {
+	openTestDB(t)
+	restore := stubAccountMail(t)
+	defer restore()
+
+	adminID, adminToken := createLoginTestUser(t, "admin", "admin@example.com", "password123", 1)
+	if _, err := db.Exec(`UPDATE users SET is_admin = 1 WHERE id = ?`, adminID); err != nil {
+		t.Fatalf("make admin: %v", err)
+	}
+	_, userToken := createLoginTestUser(t, "alice", "alice@example.com", "password123", 1)
+
+	// Admin changes email with no code at all: succeeds.
+	rec := callBindHandler(t, handleAccountUpdate, adminToken, `{"email":"admin2@example.com"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("admin email change without code: status %d, body %s, want 200", rec.Code, rec.Body.String())
+	}
+	var email string
+	_ = db.QueryRow(`SELECT email FROM users WHERE id = ?`, adminID).Scan(&email)
+	if email != "admin2@example.com" {
+		t.Fatalf("admin email = %q, want admin2@example.com", email)
+	}
+	// Admin changing to a taken email still fails.
+	rec = callBindHandler(t, handleAccountUpdate, adminToken, `{"email":"alice@example.com"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "email_taken" {
+		t.Fatalf("admin email to taken: status %d, body %s, want 400 email_taken", rec.Code, rec.Body.String())
+	}
+	// Admin changes password with no code: succeeds with the right
+	// current password...
+	rec = callBindHandler(t, handleChangePassword, adminToken, `{"current_password":"password123","new_password":"newpass456","confirm_password":"newpass456"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("admin password change without code: status %d, body %s, want 200", rec.Code, rec.Body.String())
+	}
+	rec = callBindHandler(t, handleLogin, "", `{"login":"admin","password":"newpass456"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("admin login with new password: status %d, body %s", rec.Code, rec.Body.String())
+	}
+	// ...but a wrong current password is still rejected.
+	rec = callBindHandler(t, handleChangePassword, adminToken, `{"current_password":"wrongpass","new_password":"newpass789","confirm_password":"newpass789"}`)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("admin wrong current password: status %d, want 401", rec.Code)
+	}
+	// Regular users are unchanged: no code, no change.
+	rec = callBindHandler(t, handleAccountUpdate, userToken, `{"email":"alice2@example.com"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "invalid_code" {
+		t.Fatalf("user email change without code: status %d, body %s, want 400 invalid_code", rec.Code, rec.Body.String())
+	}
+	rec = callBindHandler(t, handleChangePassword, userToken, `{"current_password":"password123","new_password":"newpass456","confirm_password":"newpass456"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "invalid_code" {
+		t.Fatalf("user password change without code: status %d, body %s, want 400 invalid_code", rec.Code, rec.Body.String())
+	}
+}
+
 func TestRegisterNameUnique(t *testing.T) {
 	openTestDB(t)
 	restore := stubAccountMail(t)
@@ -265,6 +322,85 @@ func TestRegisterNameUnique(t *testing.T) {
 		t.Fatalf("duplicate name register: status %d, body %s, want 400 name_taken", rec.Code, rec.Body.String())
 	}
 }
+
+// Registration requires both email and username; the username is
+// validated (no "@"/whitespace, max 64 chars) and a custom username is
+// stored and usable for login.
+func TestRegisterNameRequired(t *testing.T) {
+	openTestDB(t)
+	restore := stubAccountMail(t)
+	defer restore()
+
+	// Missing email: rejected.
+	rec := callBindHandler(t, handleRegister, "", `{"email":"","password":"password123","name":"bob"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "invalid_email" {
+		t.Fatalf("missing email register: status %d, body %s, want 400 invalid_email", rec.Code, rec.Body.String())
+	}
+	// Missing username: rejected, never silently replaced by the email
+	// prefix (the frontend pre-fills it, but the backend must not).
+	for _, body := range []string{
+		`{"email":"bob@example.com","password":"password123","name":""}`,
+		`{"email":"bob@example.com","password":"password123","name":"   "}`,
+		`{"email":"bob@example.com","password":"password123"}`,
+	} {
+		rec = callBindHandler(t, handleRegister, "", body)
+		if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "username_required" {
+			t.Fatalf("missing name register %s: status %d, body %s, want 400 username_required", body, rec.Code, rec.Body.String())
+		}
+	}
+	// Bad username shapes are rejected.
+	for _, body := range []string{
+		`{"email":"bob@example.com","password":"password123","name":"bob smith"}`,
+		`{"email":"bob@example.com","password":"password123","name":"bob@example.com"}`,
+		`{"email":"bob@example.com","password":"password123","name":"` + strings.Repeat("x", 65) + `"}`,
+	} {
+		rec = callBindHandler(t, handleRegister, "", body)
+		if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "invalid_username" {
+			t.Fatalf("bad name register %s: status %d, body %s, want 400 invalid_username", body, rec.Code, rec.Body.String())
+		}
+	}
+
+	// A custom username registers fine (first user: auto-verified, no
+	// verification email) and works for login, as does the email.
+	stubTurnstileOK(t)
+	rec = callBindHandler(t, handleRegister, "", `{"email":"bob@example.com","password":"password123","name":"bobby","turnstileToken":"test-token"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("custom name register: status %d, body %s, want 200", rec.Code, rec.Body.String())
+	}
+	var stored string
+	if err := db.QueryRow(`SELECT name FROM users WHERE email = 'bob@example.com'`).Scan(&stored); err != nil || stored != "bobby" {
+		t.Fatalf("stored name = %q, err %v, want bobby", stored, err)
+	}
+	rec = callBindHandler(t, handleLogin, "", `{"login":"bobby","password":"password123","turnstileToken":"test-token"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("login by custom username: status %d, body %s", rec.Code, rec.Body.String())
+	}
+	rec = callBindHandler(t, handleLogin, "", `{"login":"bob@example.com","password":"password123","turnstileToken":"test-token"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("login by email: status %d, body %s", rec.Code, rec.Body.String())
+	}
+}
+
+// stubTurnstileOK makes Turnstile verification succeed by answering the
+// Cloudflare siteverify call with {"success":true}. Test data only.
+func stubTurnstileOK(t *testing.T) {
+	t.Helper()
+	t.Setenv("TURNSTILE_SECRET_KEY", "test-secret")
+	orig := http.DefaultTransport
+	http.DefaultTransport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Body:       io.NopCloser(strings.NewReader(`{"success":true}`)),
+			Header:     make(http.Header),
+			Request:    req,
+		}, nil
+	})
+	t.Cleanup(func() { http.DefaultTransport = orig })
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }
 
 // ---- helpers ----
 

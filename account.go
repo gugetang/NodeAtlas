@@ -1,5 +1,8 @@
 // Account changes that need an email code: changing the account email
-// and changing the password.
+// and changing the password. Admins skip the code step (decided in the
+// handlers, by the caller's is_admin flag); the current password is
+// still required for a password change, and a taken new email is still
+// rejected for everyone.
 //
 // Both use the account_change_codes table (5 min TTL, single-use, 5 wrong
 // attempts locks that attempt, 60 s between sends to the same target

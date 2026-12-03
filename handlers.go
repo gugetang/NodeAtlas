@@ -940,10 +940,24 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 	b := decodeBody(r)
 	email := strings.ToLower(bodyStr(b, "email"))
 	password := bodyStr(b, "password")
-	name := bodyStr(b, "name")
+	name := strings.TrimSpace(bodyStr(b, "name"))
 	turnstileToken := bodyStr(b, "turnstileToken")
 	if email == "" || !emailRe.MatchString(email) {
 		writeErr(w, http.StatusBadRequest, "invalid_email")
+		return
+	}
+	// Both email and username are required at registration. The username
+	// is a login credential and cannot be changed later, so it must be
+	// given explicitly — the frontend pre-fills it with the email prefix,
+	// but an empty value is never silently replaced here.
+	if name == "" {
+		writeErr(w, http.StatusBadRequest, "username_required")
+		return
+	}
+	// Usernames are looked up before emails at login, so they must not
+	// contain "@" or whitespace, and are capped at 64 characters.
+	if len(name) > 64 || strings.ContainsAny(name, " \t\r\n@") {
+		writeErr(w, http.StatusBadRequest, "invalid_username")
 		return
 	}
 	if len(password) < 8 {
@@ -952,15 +966,12 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 	}
 	// Usernames double as a login credential, so they must be unique too
 	// (the name is also shown in the header account menu and cannot be
-	// changed later). An empty name falls back to the email prefix below.
-	// Uniqueness is checked before Turnstile so a taken name fails fast
-	// without spending a verification.
-	if name != "" {
-		var nameTaken int
-		if err := db.QueryRow(`SELECT id FROM users WHERE name = ?`, name).Scan(&nameTaken); err == nil {
-			writeErr(w, http.StatusBadRequest, "name_taken")
-			return
-		}
+	// changed later). Uniqueness is checked before Turnstile so a taken
+	// name fails fast without spending a verification.
+	var nameTaken int
+	if err := db.QueryRow(`SELECT id FROM users WHERE name = ?`, name).Scan(&nameTaken); err == nil {
+		writeErr(w, http.StatusBadRequest, "name_taken")
+		return
 	}
 	vt := verifyTurnstile(turnstileToken, clientIP(r))
 	if !vt.configured {
@@ -991,12 +1002,8 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
-	displayName := name
-	if displayName == "" {
-		displayName = strings.Split(email, "@")[0]
-	}
 	res, err := db.Exec(`INSERT INTO users(email, password_hash, name, is_admin, email_verified)
-		VALUES (?, ?, ?, ?, ?)`, email, string(hash), displayName, boolInt(isFirst), boolInt(isFirst))
+		VALUES (?, ?, ?, ?, ?)`, email, string(hash), name, boolInt(isFirst), boolInt(isFirst))
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, "email_taken")
 		return
@@ -1180,8 +1187,9 @@ func handleAccountUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	// Changing the email needs a verification code sent to the *new*
-	// address (any user, admins included — the old admin bypass is gone).
-	// The new address is trusted immediately once the code checks out.
+	// address — for regular users. Admins skip the code step (the new
+	// address is still checked for format and uniqueness). The new
+	// address is trusted immediately once the code checks out.
 	newEmail := ""
 	if bodyHas(b, "email") && !bodyIsNull(b, "email") {
 		if v := strings.ToLower(strings.TrimSpace(bodyStr(b, "email"))); v != "" && v != u.Email {
@@ -1194,8 +1202,10 @@ func handleAccountUpdate(w http.ResponseWriter, r *http.Request) {
 				writeErr(w, http.StatusBadRequest, "email_taken")
 				return
 			}
-			if accountCodeError(w, verifyAccountChangeCode(u.ID, accountChangeEmail, v, bodyStr(b, "email_code"))) {
-				return
+			if u.IsAdmin == 0 {
+				if accountCodeError(w, verifyAccountChangeCode(u.ID, accountChangeEmail, v, bodyStr(b, "email_code"))) {
+					return
+				}
 			}
 			newEmail = v
 		}

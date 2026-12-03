@@ -119,10 +119,14 @@ func handleChangePassword(w http.ResponseWriter, r *http.Request) {
 	}
 	// Changing the password needs an email code sent to the current
 	// verified email, on top of the current password — both are
-	// required. The code is only spent once the new password itself
-	// is valid, so a mistyped new password does not burn a code.
-	if accountCodeError(w, verifyAccountChangeCode(u.ID, accountChangePassword, u.Email, bodyStr(b, "code"))) {
-		return
+	// required for regular users. Admins skip the code step, but the
+	// current password is still required for everyone. The code is
+	// only spent once the new password itself is valid, so a mistyped
+	// new password does not burn a code.
+	if u.IsAdmin == 0 {
+		if accountCodeError(w, verifyAccountChangeCode(u.ID, accountChangePassword, u.Email, bodyStr(b, "code"))) {
+			return
+		}
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(newPass), 10)
 	if err != nil {
