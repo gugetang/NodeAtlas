@@ -40,35 +40,19 @@ func emptyMatch() *navMatch {
 }
 
 func defaultNavTags() []navTag {
-	mk := func(id, labelKey, titleKey, descKey string, match *navMatch) navTag {
-		return navTag{ID: id, LabelKey: strPtr(labelKey), Kind: "topic", TitleKey: strPtr(titleKey), DescKey: strPtr(descKey), Match: match}
-	}
-	budget := emptyMatch()
-	budget.MaxPrice = floatPtr(2)
-	premium := emptyMatch()
-	premium.Keywords = []string{"Premium CN", "High Value", "CN2", "9929"}
-	performance := emptyMatch()
-	performance.Keywords = []string{"EPYC", "Ryzen", "NVMe"}
-	dedicated := emptyMatch()
-	dedicated.Keywords = []string{"Dedicated", "独服"}
-	unlock := emptyMatch()
-	unlock.Keywords = []string{"Netflix", "Disney", "解锁", "Unlock", "流媒体"}
-	routes := emptyMatch()
-	routes.Keywords = []string{"CN2", "BGP", "9929", "CMIN2", "Premium CN"}
+	// Defaults are the structural page links plus the 5 placeholder topic
+	// tags ("标签 1".."标签 5") only. There are no built-in keyword topics
+	// any more (budget/premium/performance/dedicated/unlock/routes were
+	// removed): nav categories are now driven by library tags bound to a
+	// topic, so a fresh install starts with exactly 5 topic tags and the
+	// admin adds more by hand. Stored nav lists are left untouched — an
+	// admin who saved the old defaults can delete the topics they no
+	// longer want in Settings -> Navigation.
 	base := []navTag{
 		{ID: "home", LabelKey: strPtr("home"), Kind: "home"},
-		mk("budget", "navBudget", "navBudget", "navBudgetDesc", budget),
-		mk("premium", "navPremium", "navPremium", "navPremiumDesc", premium),
-		mk("performance", "navPerformance", "navPerformance", "navPerformanceDesc", performance),
-		mk("dedicated", "navDedicated", "navDedicated", "navDedicatedDesc", dedicated),
-		mk("unlock", "navUnlock", "navUnlock", "navUnlockDesc", unlock),
-		mk("routes", "navRoutes", "navRoutes", "navRoutesDesc", routes),
 		{ID: "providers", LabelKey: strPtr("providers"), Kind: "providers"},
 		{ID: "ranking", LabelKey: strPtr("ranking"), Kind: "ranking"},
-		// No "alerts" (myAlerts) entry here: the alerts link lives in the
-		// account-name dropdown (renderAuthLinks), not the top nav, so the
-		// top bar doesn't duplicate it. Stored nav_tags lists that still
-		// contain a kind='subscriptions' item are filtered out in renderNav.
+		{ID: "alerts", LabelKey: strPtr("myAlerts"), Kind: "subscriptions"},
 		{ID: "admin", LabelKey: strPtr("admin"), Kind: "admin"},
 	}
 	return append(base, defaultPlaceholderNavTags()...)
@@ -78,8 +62,10 @@ func defaultNavTags() []navTag {
 // defaults. The names are placeholders ("标签 1".."标签 5" — only the first
 // two were given as examples, the rest follow the same pattern); the admin
 // can rename, delete or reorder them in Settings -> Navigation like any
-// custom topic tag. They carry an empty match (no filter), so a placeholder
-// topic page lists all products until the admin sets match rules.
+// custom topic tag. They carry an empty match (no filter): a placeholder
+// topic lists only products carrying a library tag bound to it, so it
+// starts empty until the admin binds a tag in the tag library and checks
+// that tag on products.
 func defaultPlaceholderNavTags() []navTag {
 	tags := make([]navTag, 0, 5)
 	for i := 1; i <= 5; i++ {
@@ -169,7 +155,20 @@ func findNavTag(id string) *navTag {
 }
 
 // applyTopicFilter pushes SQL conditions for one topic tag into the product
-// query builder (mirrors Node's applyTopicFilter).
+// query builder.
+//
+// Classification is decided by the tags a product carries ("勾选标签自动
+// 分类"):
+//   - a product carrying a library tag bound to this topic (type "nav",
+//     navId == topic id) belongs to the topic;
+//   - a product carrying only custom tags belongs to no topic;
+//   - the topic's legacy match rules (keywords, tag names, virtualization,
+//     CPU/disk, price bounds) only apply to products that carry no tags at
+//     all, so a tagged product is never pulled into extra topics by a
+//     keyword its name happens to contain — tags win on conflict.
+//
+// A topic with neither bound tags nor legacy rules classifies nothing
+// (previously an empty match listed every product).
 func applyTopicFilter(topicID string, where *[]string, params *[]any) {
 	tag := findNavTag(topicID)
 	if tag == nil || tag.Kind != "topic" || tag.Match == nil {
@@ -177,12 +176,45 @@ func applyTopicFilter(topicID string, where *[]string, params *[]any) {
 		return
 	}
 	m := tag.Match
+	bound := navBoundTagNames(topicID)
+	hasLegacy := len(m.Keywords) > 0 || len(m.Tags) > 0 || len(m.Virtualizations) > 0 ||
+		len(m.CPUModels) > 0 || len(m.DiskTypes) > 0 || m.MinPrice != nil || m.MaxPrice != nil
+	if len(bound) == 0 && !hasLegacy {
+		*where = append(*where, "1 = 0")
+		return
+	}
+	clauses := []string{}
+	if len(bound) > 0 {
+		qs := make([]string, len(bound))
+		for i := range qs {
+			qs[i] = "?"
+		}
+		clauses = append(clauses, `EXISTS (SELECT 1 FROM json_each(p.tags) WHERE value IN (`+strings.Join(qs, ",")+`))`)
+		for _, n := range bound {
+			*params = append(*params, n)
+		}
+	}
+	if hasLegacy {
+		if cond, lp := legacyTopicCondition(m); cond != "" {
+			clauses = append(clauses, `(json_array_length(COALESCE(p.tags,'[]')) = 0 AND `+cond+`)`)
+			*params = append(*params, lp...)
+		}
+	}
+	*where = append(*where, "("+strings.Join(clauses, " OR ")+")")
+}
+
+// legacyTopicCondition builds the pre-tag-classification match for a topic
+// (keywords, tag names, virtualizations, CPU models, disk types, plus price
+// bounds) as a single SQL condition. It mirrors the old applyTopicFilter
+// body; callers guard it so it only sees untagged products.
+func legacyTopicCondition(m *navMatch) (string, []any) {
 	ors := []string{}
+	params := []any{}
 	kwFields := `(p.name LIKE ? OR p.tags LIKE ? OR p.cpu_model LIKE ? OR p.disk_type LIKE ? OR p.virtualization LIKE ?)`
 	for _, kw := range m.Keywords {
 		ors = append(ors, kwFields)
 		v := "%" + kw + "%"
-		*params = append(*params, v, v, v, v, v)
+		params = append(params, v, v, v, v, v)
 	}
 	if len(m.Tags) > 0 {
 		parts := []string{}
@@ -191,7 +223,7 @@ func applyTopicFilter(topicID string, where *[]string, params *[]any) {
 		}
 		ors = append(ors, "("+strings.Join(parts, " OR ")+")")
 		for _, t := range m.Tags {
-			*params = append(*params, t)
+			params = append(params, t)
 		}
 	}
 	if len(m.Virtualizations) > 0 {
@@ -201,7 +233,7 @@ func applyTopicFilter(topicID string, where *[]string, params *[]any) {
 		}
 		ors = append(ors, "p.virtualization IN ("+strings.Join(qs, ",")+")")
 		for _, t := range m.Virtualizations {
-			*params = append(*params, t)
+			params = append(params, t)
 		}
 	}
 	if len(m.CPUModels) > 0 {
@@ -211,7 +243,7 @@ func applyTopicFilter(topicID string, where *[]string, params *[]any) {
 		}
 		ors = append(ors, "p.cpu_model IN ("+strings.Join(qs, ",")+")")
 		for _, t := range m.CPUModels {
-			*params = append(*params, t)
+			params = append(params, t)
 		}
 	}
 	if len(m.DiskTypes) > 0 {
@@ -221,21 +253,23 @@ func applyTopicFilter(topicID string, where *[]string, params *[]any) {
 		}
 		ors = append(ors, "p.disk_type IN ("+strings.Join(qs, ",")+")")
 		for _, t := range m.DiskTypes {
-			*params = append(*params, t)
+			params = append(params, t)
 		}
 	}
+	conds := []string{}
 	if len(ors) > 0 {
-		*where = append(*where, "("+strings.Join(ors, " OR ")+")")
+		conds = append(conds, "("+strings.Join(ors, " OR ")+")")
 	}
 	monthly := `COALESCE(p.price_month, p.price_year / 12.0)`
 	if m.MinPrice != nil {
-		*where = append(*where, monthly+" >= ?")
-		*params = append(*params, *m.MinPrice)
+		conds = append(conds, monthly+" >= ?")
+		params = append(params, *m.MinPrice)
 	}
 	if m.MaxPrice != nil {
-		*where = append(*where, monthly+" <= ?")
-		*params = append(*params, *m.MaxPrice)
+		conds = append(conds, monthly+" <= ?")
+		params = append(params, *m.MaxPrice)
 	}
+	return strings.Join(conds, " AND "), params
 }
 
 // cleanNavTags mirrors the Node admin PUT cleaning: validate kinds, truncate

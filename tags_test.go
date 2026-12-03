@@ -1,0 +1,285 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+// Tag library two-type model ("nav" follows a nav topic, "custom" stands
+// alone) and tag-driven product classification (checking a "nav" tag puts
+// a product into the bound topic; checking only custom tags puts it into
+// no topic). Test data only, never production.
+
+func callTagsHandler(t *testing.T, h http.HandlerFunc, method, target, token, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(method, target, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	rec := httptest.NewRecorder()
+	h(rec, req)
+	return rec
+}
+
+func createTagsAdmin(t *testing.T) string {
+	t.Helper()
+	res, err := db.Exec(`INSERT INTO users(email, password_hash, name, is_admin, email_verified) VALUES ('admin@test.local', 'x', 'Admin', 1, 1)`)
+	if err != nil {
+		t.Fatalf("insert admin: %v", err)
+	}
+	id, _ := res.LastInsertId()
+	return createSession(id)
+}
+
+func tagsJSON(t *testing.T, rec *httptest.ResponseRecorder) map[string]any {
+	t.Helper()
+	var out map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("bad json %q: %v", rec.Body.String(), err)
+	}
+	return out
+}
+
+func libNames(entries []tagEntry) []string {
+	out := []string{}
+	for _, e := range entries {
+		out = append(out, e.Name)
+	}
+	return out
+}
+
+// Old libraries stored plain strings; they come back as "custom" tags.
+func TestTagLibraryMigrationFromStrings(t *testing.T) {
+	openTestDB(t)
+	setSetting(tagLibraryKey, []string{"a", "b", "a", " ", "c"})
+	got := getTagLibrary()
+	if len(got) != 3 {
+		t.Fatalf("migrated library = %v, want 3 entries", libNames(got))
+	}
+	for _, e := range got {
+		if e.Type != tagTypeCustom || e.NavID != "" {
+			t.Fatalf("migrated entry %+v: want custom with no navId", e)
+		}
+	}
+}
+
+// A "nav" tag is bound to a topic at creation: its name tracks the topic
+// label, a second tag cannot follow the same topic, and it cannot be
+// renamed here (rename the nav topic instead).
+func TestTagLibraryNavFollowCreate(t *testing.T) {
+	openTestDB(t)
+	token := createTagsAdmin(t)
+
+	// Unknown nav id.
+	rec := callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"name":"x","type":"nav","navId":"nope"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "nav_not_found" {
+		t.Fatalf("unknown nav: status %d body %s, want 400 nav_not_found", rec.Code, rec.Body.String())
+	}
+	// Non-topic nav id.
+	rec = callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"name":"x","type":"nav","navId":"home"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "nav_not_topic" {
+		t.Fatalf("non-topic nav: status %d body %s, want 400 nav_not_topic", rec.Code, rec.Body.String())
+	}
+	// Bind to placeholder 标签 1: name comes from the topic label.
+	rec = callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"type":"nav","navId":"default-tag-1"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("nav create: status %d body %s", rec.Code, rec.Body.String())
+	}
+	lib := getTagLibrary()
+	if len(lib) != 1 || lib[0].Name != "标签 1" || lib[0].Type != tagTypeNav || lib[0].NavID != "default-tag-1" {
+		t.Fatalf("library after nav create = %+v, want one nav tag 标签 1 bound to default-tag-1", lib)
+	}
+	// Same topic again: already bound.
+	rec = callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"type":"nav","navId":"default-tag-1"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "nav_already_bound" {
+		t.Fatalf("second bind: status %d body %s, want 400 nav_already_bound", rec.Code, rec.Body.String())
+	}
+	// Custom tag with the same name: taken.
+	rec = callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"name":"标签 1","type":"custom"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "tag_exists" {
+		t.Fatalf("duplicate name: status %d body %s, want 400 tag_exists", rec.Code, rec.Body.String())
+	}
+	// A "nav" tag cannot be renamed in the library.
+	rec = callTagsHandler(t, handleAdminTagRename, "PUT", "/", token, `{"old":"标签 1","name":"新名"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "tag_follows_nav" {
+		t.Fatalf("rename nav tag: status %d body %s, want 400 tag_follows_nav", rec.Code, rec.Body.String())
+	}
+	// A custom tag can still be created and renamed.
+	rec = callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"name":"自定义A","type":"custom"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("custom create: status %d body %s", rec.Code, rec.Body.String())
+	}
+	rec = callTagsHandler(t, handleAdminTagRename, "PUT", "/", token, `{"old":"自定义A","name":"自定义B"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("custom rename: status %d body %s", rec.Code, rec.Body.String())
+	}
+	if got := libNames(getTagLibrary()); len(got) != 2 || got[1] != "自定义B" {
+		t.Fatalf("library after custom rename = %v, want [标签 1 自定义B]", got)
+	}
+}
+
+// Renaming a nav topic renames its following library tag (and the products
+// carrying it); deleting a nav topic deletes its following library tags.
+func TestNavTopicRenameDeleteSyncsLibrary(t *testing.T) {
+	openTestDB(t)
+	token := createTagsAdmin(t)
+	// Library tag following 标签 1, on one product.
+	if _, code := createTagEntry("", tagTypeNav, "default-tag-1"); code != "" {
+		t.Fatalf("create nav tag: %s", code)
+	}
+	if _, err := db.Exec(`INSERT INTO providers(id, name, slug) VALUES(1, 'P', 'p')`); err != nil {
+		t.Fatalf("insert provider: %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO products(provider_id, name, slug, tags) VALUES(1, '机', 'm', '["标签 1"]')`); err != nil {
+		t.Fatalf("insert product: %v", err)
+	}
+
+	// Rename the topic via the admin nav PUT.
+	items := getNavTags()
+	for i := range items {
+		if items[i].ID == "default-tag-1" {
+			items[i].Label = strPtr("超值专区")
+		}
+	}
+	body, _ := json.Marshal(map[string]any{"items": items})
+	rec := callTagsHandler(t, handleAdminNavTagsPut, "PUT", "/", token, string(body))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("nav PUT rename: status %d body %s", rec.Code, rec.Body.String())
+	}
+	if got := libNames(getTagLibrary()); len(got) != 1 || got[0] != "超值专区" {
+		t.Fatalf("library after topic rename = %v, want [超值专区]", got)
+	}
+	var tags string
+	if err := db.QueryRow(`SELECT tags FROM products WHERE id = 1`).Scan(&tags); err != nil || tags != `["超值专区"]` {
+		t.Fatalf("product tags after topic rename = %q (err %v), want [\"超值专区\"]", tags, err)
+	}
+
+	// Delete the topic via the admin nav PUT.
+	items = getNavTags()
+	kept := []navTag{}
+	for _, tg := range items {
+		if tg.ID != "default-tag-1" {
+			kept = append(kept, tg)
+		}
+	}
+	body, _ = json.Marshal(map[string]any{"items": kept})
+	rec = callTagsHandler(t, handleAdminNavTagsPut, "PUT", "/", token, string(body))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("nav PUT delete: status %d body %s", rec.Code, rec.Body.String())
+	}
+	if got := getTagLibrary(); len(got) != 0 {
+		t.Fatalf("library after topic delete = %v, want empty", libNames(got))
+	}
+	if err := db.QueryRow(`SELECT tags FROM products WHERE id = 1`).Scan(&tags); err != nil || tags != `[]` {
+		t.Fatalf("product tags after topic delete = %q (err %v), want []", tags, err)
+	}
+}
+
+// Products carrying a "nav" tag belong to the bound topic; products with
+// only custom tags belong to no topic; legacy keyword rules only classify
+// products with no tags at all; a topic with no rules classifies nothing.
+// (There is no separate category column on products — classification is
+// computed from tags at query time, so no stored data needs recomputing.)
+func TestTopicFilterTagClassification(t *testing.T) {
+	openTestDB(t)
+	if _, err := db.Exec(`INSERT INTO providers(id, name, slug) VALUES(1, 'P', 'p')`); err != nil {
+		t.Fatalf("insert provider: %v", err)
+	}
+	insertProduct := func(name, slug, tags string) int64 {
+		t.Helper()
+		res, err := db.Exec(`INSERT INTO products(provider_id, name, slug, tags) VALUES(1, ?, ?, ?)`, name, slug, tags)
+		if err != nil {
+			t.Fatalf("insert product %s: %v", name, err)
+		}
+		id, _ := res.LastInsertId()
+		return id
+	}
+	pNav := insertProduct("普通机器", "p-nav", `["标签 1"]`)
+	pCustom := insertProduct("普通机器2", "p-custom", `["自定义A"]`)
+	pUntaggedKW := insertProduct("CN2 机器", "p-kw", `[]`)
+	pNavKW := insertProduct("CN2 机器 pro", "p-nav-kw", `["标签 1","自定义A"]`)
+	pUntagged := insertProduct("普通", "p-plain", `[]`)
+
+	// Library: 标签 1 follows topic default-tag-1; 自定义A is custom.
+	setTagLibrary([]tagEntry{
+		{Name: "标签 1", Type: tagTypeNav, NavID: "default-tag-1"},
+		{Name: "自定义A", Type: tagTypeCustom},
+	})
+	// Stored nav list: defaults plus one keyword topic.
+	items := getNavTags()
+	items = append(items, navTag{ID: "kw", Label: strPtr("关键词"), Kind: "topic", Match: &navMatch{Keywords: []string{"CN2"}, Tags: []string{}, Virtualizations: []string{}, CPUModels: []string{}, DiskTypes: []string{}}})
+	setSetting("nav_tags", items)
+
+	ids := func(topicID string) []int64 {
+		t.Helper()
+		var where []string
+		var params []any
+		applyTopicFilter(topicID, &where, &params)
+		q := `SELECT id FROM products p`
+		if len(where) > 0 {
+			q += " WHERE " + strings.Join(where, " AND ")
+		}
+		rows, err := db.Query(q, params...)
+		if err != nil {
+			t.Fatalf("topic %s query %q: %v", topicID, q, err)
+		}
+		defer rows.Close()
+		out := []int64{}
+		for rows.Next() {
+			var id int64
+			if err := rows.Scan(&id); err != nil {
+				t.Fatalf("scan: %v", err)
+			}
+			out = append(out, id)
+		}
+		return out
+	}
+	sameIDs := func(got, want []int64) bool {
+		if len(got) != len(want) {
+			return false
+		}
+		for i := range got {
+			if got[i] != want[i] {
+				return false
+			}
+		}
+		return true
+	}
+	// Tag-driven: only products carrying 标签 1.
+	if got := ids("default-tag-1"); !sameIDs(got, []int64{pNav, pNavKW}) {
+		t.Fatalf("topic 标签 1 = %v, want [%d %d]", got, pNav, pNavKW)
+	}
+	// Empty placeholder topic: nothing.
+	if got := ids("default-tag-2"); len(got) != 0 {
+		t.Fatalf("topic 标签 2 = %v, want empty", got)
+	}
+	// Keyword topic: only the untagged CN2 product — the custom-tagged
+	// and nav-tagged CN2 products are decided by their tags, not keywords.
+	if got := ids("kw"); !sameIDs(got, []int64{pUntaggedKW}) {
+		t.Fatalf("topic kw = %v, want [%d]", got, pUntaggedKW)
+	}
+	// Custom-only product is in no topic at all.
+	for _, topic := range []string{"default-tag-1", "default-tag-2", "kw"} {
+		for _, id := range ids(topic) {
+			if id == pCustom {
+				t.Fatalf("custom-only product %d appears in topic %s, want no topic", pCustom, topic)
+			}
+		}
+	}
+	// Untagged plain product is in no topic either.
+	for _, topic := range []string{"default-tag-1", "default-tag-2", "kw"} {
+		for _, id := range ids(topic) {
+			if id == pUntagged {
+				t.Fatalf("untagged product %d appears in topic %s, want no topic", pUntagged, topic)
+			}
+		}
+	}
+	// Unknown topic: nothing.
+	if got := ids("no-such-topic"); len(got) != 0 {
+		t.Fatalf("unknown topic = %v, want empty", got)
+	}
+}

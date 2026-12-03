@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"path/filepath"
+	"strconv"
 	"testing"
 )
 
@@ -92,17 +93,6 @@ func TestEnsureDefaultNavTagsAppendsOnce(t *testing.T) {
 }
 
 // Same name, different id: not rebuilt.
-// The alerts link (我的提醒) lives in the account-name dropdown, not the
-// top nav: defaults must not contain a kind='subscriptions' tag.
-func TestDefaultNavTagsExcludeAlerts(t *testing.T) {
-	openTestDB(t)
-	for _, tg := range getNavTags() {
-		if tg.Kind == "subscriptions" {
-			t.Fatalf("default nav tags contain kind=subscriptions item %q, want none (alerts moved to the account menu)", tg.ID)
-		}
-	}
-}
-
 func TestEnsureDefaultNavTagsSkipsSameName(t *testing.T) {
 	openTestDB(t)
 	stored := []navTag{
@@ -149,6 +139,34 @@ func TestEnsureDefaultNavTagsDeleteSticks(t *testing.T) {
 	for _, tg := range getNavTags() {
 		if tg.ID == "default-tag-3" {
 			t.Fatal("deleted placeholder default-tag-3 was resurrected")
+		}
+	}
+}
+
+// Defaults ship exactly 5 topic tags — the placeholders — and no built-in
+// keyword topics: nav categories are now driven by library tags bound to a
+// topic, not by seeded keyword rules.
+func TestDefaultNavTagsOnlyFiveTopics(t *testing.T) {
+	openTestDB(t)
+	tags := getNavTags()
+	topics := []navTag{}
+	for _, tg := range tags {
+		if tg.Kind == "topic" {
+			topics = append(topics, tg)
+		}
+	}
+	if len(topics) != 5 {
+		t.Fatalf("default topic tags = %d, want 5", len(topics))
+	}
+	for i, tg := range topics {
+		want := "default-tag-" + strconv.Itoa(i+1)
+		if tg.ID != want {
+			t.Fatalf("default topic %d id = %q, want %q", i, tg.ID, want)
+		}
+	}
+	for _, id := range []string{"budget", "premium", "performance", "dedicated", "unlock", "routes"} {
+		if findNavTag(id) != nil {
+			t.Fatalf("built-in topic %q still in defaults, want it gone", id)
 		}
 	}
 }

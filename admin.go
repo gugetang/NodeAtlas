@@ -303,11 +303,16 @@ func handleAdminNavTagsPut(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid_nav_tags")
 		return
 	}
+	old := getNavTags()
 	clean := cleanNavTags(body.Items)
 	setSetting("nav_tags", clean)
 	// An explicit admin save captures the admin's intent (including any
 	// placeholder they deleted), so later restarts must not re-add them.
 	setSetting("nav_default_tags_seeded", "1")
+	// A renamed topic renames its following library tags; a deleted topic
+	// deletes them. Runs after the new list is stored, so the rename /
+	// delete propagation sees the new list.
+	syncNavTagChanges(old, clean)
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "items": clean})
 }
 

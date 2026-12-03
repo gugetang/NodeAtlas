@@ -1,14 +1,27 @@
 // Product tag library (admin-manageable).
 //
 // The library is the single vocabulary for product tags: admins add tags
-// here (e.g. a, b, c, d) and product editing only offers these tags as
-// checkboxes — no free-text tags. It is stored in the settings table
-// under "tag_library" (JSON array of strings), like nav_tags.
+// here and product editing only offers these tags as checkboxes — no
+// free-text tags. It is stored in the settings table under "tag_library"
+// (JSON array), like nav_tags.
+//
+// A library tag has one of two types:
+//   - "nav" (follows a nav topic): bound to one topic nav tag by navId.
+//     Its name tracks the topic's label — renaming the topic renames the
+//     tag, deleting the topic deletes the tag. Checking a "nav" tag on a
+//     product puts the product into that topic (see applyTopicFilter).
+//     At most one "nav" tag follows each topic, and it cannot be renamed
+//     here — rename the nav topic instead.
+//   - "custom": stands on its own, follows no nav topic. Checking only
+//     custom tags puts a product into no nav topic.
 //
 // Rename/delete propagate server-side so no dirty data is left behind:
 // every product carrying the tag is updated, and so is every topic
 // (nav-tags) whose match.tags reference it — topics match products by
 // exact tag value, so a stale name would silently stop matching.
+//
+// Old libraries stored plain strings; they are read back as "custom"
+// entries, so existing data keeps working.
 package main
 
 import (
@@ -19,39 +32,99 @@ import (
 
 const tagLibraryKey = "tag_library"
 
+const (
+	// tagTypeNav follows a nav topic; tagTypeCustom stands alone.
+	tagTypeNav    = "nav"
+	tagTypeCustom = "custom"
+)
+
+// tagEntry is one library tag.
+type tagEntry struct {
+	Name  string `json:"name"`
+	Type  string `json:"type"` // "nav" | "custom"
+	NavID string `json:"navId,omitempty"`
+}
+
 // getTagLibrary returns the canonical tag list, trimmed, de-duplicated,
-// in saved order.
-func getTagLibrary() []string {
+// in saved order. Plain-string entries from older versions are read as
+// "custom" tags.
+func getTagLibrary() []tagEntry {
 	v := getSetting(tagLibraryKey, nil)
 	if v == nil {
-		return []string{}
+		return []tagEntry{}
 	}
 	arr, ok := v.([]any)
 	if !ok {
-		return []string{}
+		return []tagEntry{}
 	}
-	out := []string{}
+	out := []tagEntry{}
 	seen := map[string]bool{}
 	for _, e := range arr {
-		s, ok := e.(string)
-		if !ok {
+		var ent tagEntry
+		switch t := e.(type) {
+		case string:
+			ent = tagEntry{Name: strings.TrimSpace(t), Type: tagTypeCustom}
+		case map[string]any:
+			name, _ := t["name"].(string)
+			typ, _ := t["type"].(string)
+			navID, _ := t["navId"].(string)
+			ent = tagEntry{Name: strings.TrimSpace(name), Type: typ, NavID: strings.TrimSpace(navID)}
+			if ent.Type != tagTypeNav {
+				ent.Type = tagTypeCustom
+			}
+			if ent.Type == tagTypeCustom {
+				ent.NavID = ""
+			}
+		default:
 			continue
 		}
-		s = strings.TrimSpace(s)
-		if s == "" || seen[s] {
+		if ent.Name == "" || seen[ent.Name] {
 			continue
 		}
-		seen[s] = true
-		out = append(out, s)
+		seen[ent.Name] = true
+		out = append(out, ent)
 	}
 	return out
 }
 
-func setTagLibrary(tags []string) {
+func setTagLibrary(tags []tagEntry) {
 	if tags == nil {
-		tags = []string{}
+		tags = []tagEntry{}
 	}
 	setSetting(tagLibraryKey, tags)
+}
+
+func findTagEntry(tags []tagEntry, name string) *tagEntry {
+	for i := range tags {
+		if tags[i].Name == name {
+			return &tags[i]
+		}
+	}
+	return nil
+}
+
+// navBoundTagNames returns the names of library tags bound to one nav
+// topic, in library order. Topic membership is computed from this binding
+// at query time (see applyTopicFilter), never from stored match lists.
+func navBoundTagNames(navID string) []string {
+	out := []string{}
+	for _, e := range getTagLibrary() {
+		if e.Type == tagTypeNav && e.NavID == navID {
+			out = append(out, e.Name)
+		}
+	}
+	return out
+}
+
+// navBoundEntry returns the library tag following one nav topic, if any.
+func navBoundEntry(navID string) *tagEntry {
+	for _, e := range getTagLibrary() {
+		if e.Type == tagTypeNav && e.NavID == navID {
+			ent := e
+			return &ent
+		}
+	}
+	return nil
 }
 
 func containsStr(list []string, s string) bool {
@@ -61,6 +134,47 @@ func containsStr(list []string, s string) bool {
 		}
 	}
 	return false
+}
+
+// renameTagInList rewrites one tag name inside a tag list, de-duplicated.
+func renameTagInList(ts []string, old, name string) []string {
+	out := []string{}
+	for _, t := range ts {
+		if t == old {
+			t = name
+		}
+		if !containsStr(out, t) {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// removeTagFromList drops one tag name from a tag list.
+func removeTagFromList(ts []string, name string) []string {
+	out := []string{}
+	for _, t := range ts {
+		if t != name {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// propagateTagRename renames a tag everywhere it is referenced (products
+// and topic match lists) and returns how many of each actually changed.
+func propagateTagRename(old, name string) (productsUpdated, topicsUpdated int) {
+	productsUpdated = updateProductTags(func(ts []string) []string { return renameTagInList(ts, old, name) })
+	topicsUpdated = updateTopicTags(func(ts []string) []string { return renameTagInList(ts, old, name) })
+	return productsUpdated, topicsUpdated
+}
+
+// propagateTagDelete removes a tag everywhere it is referenced (products
+// and topic match lists) and returns how many of each actually changed.
+func propagateTagDelete(name string) (productsUpdated, topicsUpdated int) {
+	productsUpdated = updateProductTags(func(ts []string) []string { return removeTagFromList(ts, name) })
+	topicsUpdated = updateTopicTags(func(ts []string) []string { return removeTagFromList(ts, name) })
+	return productsUpdated, topicsUpdated
 }
 
 // updateProductTags rewrites every product's tags with fn and returns the
@@ -119,6 +233,103 @@ func updateTopicTags(fn func([]string) []string) int {
 	return changed
 }
 
+// createTagEntry validates and appends one library tag. It returns the
+// stored tag name, or "" plus an error code:
+// "name_required", "tag_exists", "nav_not_found", "nav_not_topic",
+// "nav_already_bound".
+func createTagEntry(name, typ, navID string) (string, string) {
+	name = strings.TrimSpace(name)
+	typ = strings.TrimSpace(typ)
+	if typ != tagTypeNav {
+		typ = tagTypeCustom
+	}
+	if typ == tagTypeNav {
+		navID = strings.TrimSpace(navID)
+		nav := findNavTag(navID)
+		if nav == nil {
+			return "", "nav_not_found"
+		}
+		if nav.Kind != "topic" {
+			return "", "nav_not_topic"
+		}
+		// The following tag's name tracks the topic's label.
+		if nav.Label != nil && strings.TrimSpace(*nav.Label) != "" {
+			name = strings.TrimSpace(*nav.Label)
+		}
+		if name == "" {
+			return "", "name_required"
+		}
+		for _, e := range getTagLibrary() {
+			if e.Type == tagTypeNav && e.NavID == navID {
+				return "", "nav_already_bound"
+			}
+		}
+	} else {
+		navID = ""
+		if name == "" {
+			return "", "name_required"
+		}
+	}
+	tags := getTagLibrary()
+	if findTagEntry(tags, name) != nil {
+		return "", "tag_exists"
+	}
+	tags = append(tags, tagEntry{Name: name, Type: typ, NavID: navID})
+	setTagLibrary(tags)
+	return name, ""
+}
+
+// syncNavTagChanges keeps library tags that follow nav topics in sync
+// with an admin-saved nav list (call after the new list is stored):
+// a renamed topic renames its following library tag (and the products and
+// topics carrying it); a deleted topic deletes its following library tags
+// (and strips them from products and topics).
+func syncNavTagChanges(oldTags, newTags []navTag) {
+	newByID := map[string]*navTag{}
+	for i := range newTags {
+		if newTags[i].Kind == "topic" {
+			newByID[newTags[i].ID] = &newTags[i]
+		}
+	}
+	lib := getTagLibrary()
+	kept := []tagEntry{}
+	libChanged := false
+	names := map[string]bool{}
+	for _, e := range lib {
+		names[e.Name] = true
+	}
+	for _, ent := range lib {
+		if ent.Type != tagTypeNav || ent.NavID == "" {
+			kept = append(kept, ent)
+			continue
+		}
+		nt, ok := newByID[ent.NavID]
+		if !ok {
+			// Nav topic deleted: the following tag goes with it.
+			propagateTagDelete(ent.Name)
+			delete(names, ent.Name)
+			libChanged = true
+			continue
+		}
+		if nt.Label != nil && strings.TrimSpace(*nt.Label) != "" && strings.TrimSpace(*nt.Label) != ent.Name {
+			// Nav topic renamed: the following tag follows the new label,
+			// unless another library tag already holds that name.
+			newName := strings.TrimSpace(*nt.Label)
+			if !names[newName] {
+				propagateTagRename(ent.Name, newName)
+				delete(names, ent.Name)
+				names[newName] = true
+				ent.Name = newName
+				libChanged = true
+			}
+		}
+		kept = append(kept, ent)
+	}
+	if libChanged {
+		setTagLibrary(kept)
+	}
+}
+
 func handleAdminTagsGet(w http.ResponseWriter, r *http.Request) {
 	if requireAdmin(w, r) == nil {
 		return
@@ -132,18 +343,14 @@ func handleAdminTagCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	b := decodeBody(r)
 	name := strings.TrimSpace(bodyStr(b, "name"))
-	if name == "" {
-		writeErr(w, http.StatusBadRequest, "name_required")
+	typ := strings.TrimSpace(bodyStr(b, "type"))
+	navID := strings.TrimSpace(bodyStr(b, "navId"))
+	stored, errCode := createTagEntry(name, typ, navID)
+	if errCode != "" {
+		writeErr(w, http.StatusBadRequest, errCode)
 		return
 	}
-	tags := getTagLibrary()
-	if containsStr(tags, name) {
-		writeErr(w, http.StatusBadRequest, "tag_exists")
-		return
-	}
-	tags = append(tags, name)
-	setTagLibrary(tags)
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "tags": tags})
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "name": stored, "tags": getTagLibrary()})
 }
 
 func handleAdminTagRename(w http.ResponseWriter, r *http.Request) {
@@ -158,34 +365,28 @@ func handleAdminTagRename(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tags := getTagLibrary()
-	if !containsStr(tags, old) {
+	ent := findTagEntry(tags, old)
+	if ent == nil {
 		writeErr(w, http.StatusNotFound, "tag_not_found")
 		return
 	}
-	if name != old && containsStr(tags, name) {
+	// A tag that follows a nav topic tracks that topic's label; rename
+	// the nav topic in Settings -> Navigation instead.
+	if ent.Type == tagTypeNav {
+		writeErr(w, http.StatusBadRequest, "tag_follows_nav")
+		return
+	}
+	if name != old && findTagEntry(tags, name) != nil {
 		writeErr(w, http.StatusBadRequest, "tag_exists")
 		return
 	}
-	for i, t := range tags {
-		if t == old {
-			tags[i] = name
+	for i := range tags {
+		if tags[i].Name == old {
+			tags[i].Name = name
 		}
 	}
 	setTagLibrary(tags)
-	rename := func(ts []string) []string {
-		out := []string{}
-		for _, t := range ts {
-			if t == old {
-				t = name
-			}
-			if !containsStr(out, t) {
-				out = append(out, t)
-			}
-		}
-		return out
-	}
-	productsUpdated := updateProductTags(rename)
-	topicsUpdated := updateTopicTags(rename)
+	productsUpdated, topicsUpdated := propagateTagRename(old, name)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok": true, "tags": tags,
 		"products_updated": productsUpdated, "topics_updated": topicsUpdated,
@@ -202,28 +403,18 @@ func handleAdminTagDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tags := getTagLibrary()
-	if !containsStr(tags, name) {
+	if findTagEntry(tags, name) == nil {
 		writeErr(w, http.StatusNotFound, "tag_not_found")
 		return
 	}
-	kept := []string{}
+	kept := []tagEntry{}
 	for _, t := range tags {
-		if t != name {
+		if t.Name != name {
 			kept = append(kept, t)
 		}
 	}
 	setTagLibrary(kept)
-	remove := func(ts []string) []string {
-		out := []string{}
-		for _, t := range ts {
-			if t != name {
-				out = append(out, t)
-			}
-		}
-		return out
-	}
-	productsUpdated := updateProductTags(remove)
-	topicsUpdated := updateTopicTags(remove)
+	productsUpdated, topicsUpdated := propagateTagDelete(name)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok": true, "tags": kept,
 		"products_updated": productsUpdated, "topics_updated": topicsUpdated,
