@@ -502,7 +502,7 @@ func handleAdminProviderDelete(w http.ResponseWriter, r *http.Request) {
 var productFields = []string{"provider_id", "name", "slug", "cpu", "ram_mb", "storage_gb", "traffic_gb",
 	"traffic_unlimited", "ipv4", "ipv6", "locations", "price_month", "price_year", "currency",
 	"original_price", "original_currency", "original_period", "stock", "virtualization",
-	"cpu_model", "disk_type", "port_speed", "test_ip", "buy_url", "source_url", "tags", "featured", "hot_score"}
+	"cpu_model", "arch", "disk_type", "port_speed", "test_ip", "buy_url", "source_url", "tags", "featured", "hot_score"}
 
 // normalizedProduct holds one product's columns as driver values.
 type normalizedProduct map[string]any
@@ -608,6 +608,8 @@ func curField(cur *productJSON, f string) any {
 		return nullStrPtr(cur.Virtualization)
 	case "cpu_model":
 		return nullStrPtr(cur.CPUModel)
+	case "arch":
+		return nullStrPtr(cur.Arch)
 	case "disk_type":
 		return nullStrPtr(cur.DiskType)
 	case "port_speed":
@@ -963,12 +965,12 @@ func handleAdminScrapeApply(w http.ResponseWriter, r *http.Request) {
 		slug := slugify(p.Name) + "-" + strconv.FormatInt(time.Now().UnixMilli(), 10) + "-" + strconv.Itoa(inserted)
 		_, _ = db.Exec(`INSERT INTO products(provider_id, name, slug, cpu, ram_mb, storage_gb,
 			traffic_gb, traffic_unlimited, ipv4, ipv6, locations, price_month, price_year, currency,
-			stock, virtualization, cpu_model, disk_type, port_speed, buy_url, source_url, tags)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			stock, virtualization, cpu_model, arch, disk_type, port_speed, buy_url, source_url, tags)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			providerID, p.Name, slug, nullInt64(p.CPU), nullInt64(p.RAMMB), nullFloat64(p.StorageGB),
 			nullFloat64(p.TrafficGB), p.TrafficUnlimited, p.IPv4, p.IPv6, toJSONStr(p.Locations),
 			nullFloat64(p.PriceMonth), nullFloat64(p.PriceYear), p.Currency, p.Stock,
-			nullStrPtr(p.Virtualization), nullStrPtr(p.CPUModel), nullStrPtr(p.DiskType), nullStrPtr(p.PortSpeed),
+			nullStrPtr(p.Virtualization), nullStrPtr(p.CPUModel), nullStrPtr(p.Arch), nullStrPtr(p.DiskType), nullStrPtr(p.PortSpeed),
 			nullStrPtr(p.BuyURL), p.SourceURL, toJSONStr(p.Tags))
 		inserted++
 	}

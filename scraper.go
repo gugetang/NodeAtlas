@@ -46,11 +46,17 @@ var (
 	ipv6Re      = regexp.MustCompile(`(?i)(\d+)\s*IPv6`)
 	virtRe      = regexp.MustCompile(`(?i)\b(KVM|OpenVZ|LXC|Xen|Hyper-V|VMware)\b`)
 	cpuModelRe  = regexp.MustCompile(`(?i)\b(AMD EPYC|AMD Ryzen(?: \d+)?|Intel Xeon(?: [A-Z0-9-]+)?|Intel(?: Core)? i\d)\b`)
-	diskRe      = regexp.MustCompile(`(?i)\b(NVMe SSD|NVMe|SSD|HDD)\b`)
-	portRe      = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(Gbps|Mbps)\b`)
-	currencyRe  = regexp.MustCompile(`(?i)\b(USD|EUR|CNY|GBP)\b`)
-	monthRe     = regexp.MustCompile(`(?i)/\s*(mo|month)`)
-	wsRe        = regexp.MustCompile(`\s+`)
+	// archARMRe / archX86Re: CPU architecture tokens in spec text.
+	// ARM first: "Ampere" (Ampere Altra) and bare "ARM" both mean ARM64
+	// servers; x86_64 covers the usual x86 spellings. Anything else
+	// (e.g. a bare "64-bit") is not treated as an architecture signal.
+	archARMRe  = regexp.MustCompile(`(?i)\b(ARM64|AArch64|ARM|Ampere)\b`)
+	archX86Re  = regexp.MustCompile(`(?i)\b(x86_64|AMD64|x64)\b`)
+	diskRe     = regexp.MustCompile(`(?i)\b(NVMe SSD|NVMe|SSD|HDD)\b`)
+	portRe     = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(Gbps|Mbps)\b`)
+	currencyRe = regexp.MustCompile(`(?i)\b(USD|EUR|CNY|GBP)\b`)
+	monthRe    = regexp.MustCompile(`(?i)/\s*(mo|month)`)
+	wsRe       = regexp.MustCompile(`\s+`)
 )
 
 // ScrapedProduct is one recognized plan from a provider page.
@@ -70,6 +76,7 @@ type ScrapedProduct struct {
 	Stock            string   `json:"stock"`
 	Virtualization   *string  `json:"virtualization"`
 	CPUModel         *string  `json:"cpu_model"`
+	Arch             *string  `json:"arch"`
 	DiskType         *string  `json:"disk_type"`
 	PortSpeed        *string  `json:"port_speed"`
 	BuyURL           *string  `json:"buy_url"`
@@ -117,6 +124,21 @@ func parseNum(m []string) *float64 {
 		return nil
 	}
 	return &f
+}
+
+// parseArch extracts the CPU architecture from spec text, normalized to
+// "ARM64" or "x86_64". Returns nil when the text carries no architecture
+// signal — never guess: a plan without an arch token stays blank.
+func parseArch(text string) *string {
+	if archARMRe.MatchString(text) {
+		v := "ARM64"
+		return &v
+	}
+	if archX86Re.MatchString(text) {
+		v := "x86_64"
+		return &v
+	}
+	return nil
 }
 
 func toGB(v *float64, unit string) *float64 {
@@ -191,6 +213,7 @@ func parseBlock(s *goquery.Selection, base string) *ScrapedProduct {
 	ipv6M := ipv6Re.FindStringSubmatch(text)
 	virtM := virtRe.FindStringSubmatch(text)
 	cpuModelM := cpuModelRe.FindStringSubmatch(text)
+	arch := parseArch(text)
 	diskM := diskRe.FindStringSubmatch(text)
 	portM := portRe.FindStringSubmatch(text)
 
@@ -278,7 +301,7 @@ func parseBlock(s *goquery.Selection, base string) *ScrapedProduct {
 		TrafficUnlimited: trafficUnlimited,
 		IPv4:             ipv4, IPv6: ipv6, Locations: locations,
 		PriceMonth: priceMonth, PriceYear: priceYear, Currency: currency,
-		Stock: stock, Virtualization: virt, CPUModel: cpuModel, DiskType: disk,
+		Stock: stock, Virtualization: virt, CPUModel: cpuModel, Arch: arch, DiskType: disk,
 		PortSpeed: port, BuyURL: buyURL, Tags: []string{},
 	}
 }
@@ -525,6 +548,16 @@ func scrapeProvider(rawURL string) (*scrapeResult, error) {
 				if products[i].Virtualization == nil {
 					v := m[1]
 					products[i].Virtualization = &v
+				}
+			}
+		}
+		// Same page-level fallback for architecture: a plan block may not
+		// name the arch while the page does (e.g. an "ARM VPS" category).
+		if a := parseArch(doc.Find("body").Text()); a != nil {
+			for i := range products {
+				if products[i].Arch == nil {
+					v := *a
+					products[i].Arch = &v
 				}
 			}
 		}

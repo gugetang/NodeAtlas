@@ -125,6 +125,7 @@ type productJSON struct {
 	Stock            *string  `json:"stock"`
 	Virtualization   *string  `json:"virtualization"`
 	CPUModel         *string  `json:"cpu_model"`
+	Arch             *string  `json:"arch"`
 	DiskType         *string  `json:"disk_type"`
 	PortSpeed        *string  `json:"port_speed"`
 	TestIP           *string  `json:"test_ip"`
@@ -167,7 +168,7 @@ type productRow struct {
 const productCols = `p.id, p.provider_id, p.name, p.slug, p.cpu, p.ram_mb, p.storage_gb,
 	p.traffic_gb, p.traffic_unlimited, p.ipv4, p.ipv6, p.locations, p.price_month,
 	p.price_year, p.currency, p.original_price, p.original_currency, p.original_period,
-	p.stock, p.virtualization, p.cpu_model, p.disk_type, p.port_speed, p.test_ip,
+	p.stock, p.virtualization, p.cpu_model, p.arch, p.disk_type, p.port_speed, p.test_ip,
 	p.buy_url, p.source_url, p.tags, p.featured, p.hot_score, p.views, p.created_at, p.updated_at`
 
 func scanProductRow(row *sql.Rows) (*productJSON, error) {
@@ -180,7 +181,7 @@ func scanProductRow(row *sql.Rows) (*productJSON, error) {
 	err := row.Scan(&p.ID, &p.ProviderID, &p.Name, &p.Slug, &p.CPU, &p.RAMMB,
 		&p.StorageGB, &p.TrafficGB, &tu, &p.IPv4, &p.IPv6, &locs,
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
-		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.DiskType,
+		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
 		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt)
 	if err != nil {
@@ -203,7 +204,7 @@ func scanProductRowJoined(row *sql.Rows, extra int) (*productJSON, error) {
 	vals := []any{&p.ID, &p.ProviderID, &p.Name, &p.Slug, &p.CPU, &p.RAMMB,
 		&p.StorageGB, &p.TrafficGB, &tu, &p.IPv4, &p.IPv6, &locs,
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
-		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.DiskType,
+		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
 		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt}
 	switch extra {

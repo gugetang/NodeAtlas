@@ -31,7 +31,7 @@ const I18N = {
     founded:'成立年份', rating:'评分', premium:'推荐', verified:'已验证', stock:'库存', actions:'操作', back:'返回', loading:'加载中…',
     prev:'上一页', next:'下一页', page:'第', of:'页，共', loginRequired:'请先登录', adminRequired:'需要管理员权限', goLogin:'去登录',
     productDetail:'产品详情', providerProducts:'该商家产品', inStockCount:'在售', foundedYear:'成立于', companyLbl:'公司', ratingLbl:'评分',
-    ramLbl:'内存', storageLbl:'硬盘', trafficLbl:'流量', unlimited:'不限量', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', portLbl:'端口', diskLbl:'硬盘类型',
+    ramLbl:'内存', storageLbl:'硬盘', trafficLbl:'流量', unlimited:'不限量', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', ipLbl:'IP', archLbl:'架构', portLbl:'端口', diskLbl:'硬盘类型',
     virtLbl:'虚拟化', cpuModelLbl:'CPU 型号', cpuLbl:'CPU', priceLbl:'价格', updatedAt:'库存检查时间', buyNow:'立即购买',
     home_desc:'便宜 VPS 优惠与实时库存监控', footer:'数据来自各商家官网与公开列表，价格以商家页面为准。',
     registerFirst:'还没有账号？', loginFirst:'已有账号？', logoutOk:'已退出', welcome:'你好', myAccount:'我的账号', saveAccount:'保存账号',
@@ -84,7 +84,7 @@ const I18N = {
     founded:'Founded', rating:'Rating', premium:'Premium', verified:'Verified', stock:'Stock', actions:'Actions', back:'Back', loading:'Loading…',
     prev:'Previous', next:'Next', page:'Page', of:'of', loginRequired:'Please log in first', adminRequired:'Admin access required', goLogin:'Go to login',
     productDetail:'Product Details', providerProducts:'Products from this provider', inStockCount:'In stock', foundedYear:'Founded', companyLbl:'Company', ratingLbl:'Rating',
-    ramLbl:'RAM', storageLbl:'Storage', trafficLbl:'Traffic', unlimited:'Unlimited', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', portLbl:'Port', diskLbl:'Disk type',
+    ramLbl:'RAM', storageLbl:'Storage', trafficLbl:'Traffic', unlimited:'Unlimited', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', ipLbl:'IP', archLbl:'Architecture', portLbl:'Port', diskLbl:'Disk type',
     virtLbl:'Virtualization', cpuModelLbl:'CPU model', cpuLbl:'CPU', priceLbl:'Price', updatedAt:'Last stock check', buyNow:'Buy now',
     home_desc:'Cheap VPS deals and real-time stock monitoring', footer:'Data comes from provider websites and public listings; the provider page is authoritative for prices.',
     registerFirst:'No account yet?', loginFirst:'Already have an account?', logoutOk:'Logged out', welcome:'Hello', myAccount:'My Account', saveAccount:'Save account',
@@ -137,7 +137,7 @@ const I18N = {
     founded:'設立年', rating:'評価', premium:'プレミアム', verified:'認証済み', stock:'在庫', actions:'操作', back:'戻る', loading:'読み込み中…',
     prev:'前へ', next:'次へ', page:'ページ', of:'/', loginRequired:'まずログインしてください', adminRequired:'管理者権限が必要です', goLogin:'ログインへ',
     productDetail:'商品詳細', providerProducts:'このプロバイダの商品', inStockCount:'在庫あり', foundedYear:'設立', companyLbl:'会社', ratingLbl:'評価',
-    ramLbl:'メモリ', storageLbl:'ストレージ', trafficLbl:'トラフィック', unlimited:'無制限', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', portLbl:'ポート', diskLbl:'ディスク種別',
+    ramLbl:'メモリ', storageLbl:'ストレージ', trafficLbl:'トラフィック', unlimited:'無制限', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', ipLbl:'IP', archLbl:'アーキテクチャ', portLbl:'ポート', diskLbl:'ディスク種別',
     virtLbl:'仮想化', cpuModelLbl:'CPU モデル', cpuLbl:'CPU', priceLbl:'価格', updatedAt:'最終在庫確認', buyNow:'今すぐ購入',
     home_desc:'格安 VPS セールと在庫リアルタイム監視', footer:'データは各社サイトと公開リストから取得。価格はプロバイダのページが正式です。',
     registerFirst:'アカウントがありませんか？', loginFirst:'アカウントをお持ちですか？', logoutOk:'ログアウトしました', welcome:'こんにちは', myAccount:'マイアカウント', saveAccount:'保存',
@@ -190,7 +190,7 @@ const I18N = {
     founded:'설립 연도', rating:'평점', premium:'프리미엄', verified:'인증됨', stock:'재고', actions:'작업', back:'뒤로', loading:'로딩 중…',
     prev:'이전', next:'다음', page:'페이지', of:'/', loginRequired:'먼저 로그인해 주세요', adminRequired:'관리자 권한이 필요합니다', goLogin:'로그인으로 이동',
     productDetail:'상품 상세', providerProducts:'이 업체의 상품', inStockCount:'재고 있음', foundedYear:'설립', companyLbl:'회사', ratingLbl:'평점',
-    ramLbl:'메모리', storageLbl:'스토리지', trafficLbl:'트래픽', unlimited:'무제한', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', portLbl:'포트', diskLbl:'디스크 종류',
+    ramLbl:'메모리', storageLbl:'스토리지', trafficLbl:'트래픽', unlimited:'무제한', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', ipLbl:'IP', archLbl:'아키텍처', portLbl:'포트', diskLbl:'디스크 종류',
     virtLbl:'가상화', cpuModelLbl:'CPU 모델', cpuLbl:'CPU', priceLbl:'가격', updatedAt:'마지막 재고 확인', buyNow:'지금 구매',
     home_desc:'저렴한 VPS 특가와 실시간 재고 모니터링', footer:'데이터는 업체 웹사이트와 공개 목록에서 가져옵니다. 가격은 업체 페이지가 기준입니다.',
     registerFirst:'계정이 없으신가요?', loginFirst:'이미 계정이 있으신가요?', logoutOk:'로그아웃했습니다', welcome:'안녕하세요', myAccount:'내 계정', saveAccount:'계정 저장',
@@ -243,7 +243,7 @@ const I18N = {
     founded:'Основан', rating:'Рейтинг', premium:'Премиум', verified:'Проверен', stock:'Наличие', actions:'Действия', back:'Назад', loading:'Загрузка…',
     prev:'Назад', next:'Вперёд', page:'Страница', of:'из', loginRequired:'Сначала войдите', adminRequired:'Требуются права администратора', goLogin:'К входу',
     productDetail:'Детали товара', providerProducts:'Товары этого провайдера', inStockCount:'В наличии', foundedYear:'Основан', companyLbl:'Компания', ratingLbl:'Рейтинг',
-    ramLbl:'ОЗУ', storageLbl:'Диск', trafficLbl:'Трафик', unlimited:'Безлимит', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', portLbl:'Порт', diskLbl:'Тип диска',
+    ramLbl:'ОЗУ', storageLbl:'Диск', trafficLbl:'Трафик', unlimited:'Безлимит', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', ipLbl:'IP', archLbl:'Архитектура', portLbl:'Порт', diskLbl:'Тип диска',
     virtLbl:'Виртуализация', cpuModelLbl:'Модель CPU', cpuLbl:'CPU', priceLbl:'Цена', updatedAt:'Последняя проверка', buyNow:'Купить сейчас',
     home_desc:'Дешёвые VPS и мониторинг наличия в реальном времени', footer:'Данные — с сайтов провайдеров и открытых списков; цены уточняйте на странице провайдера.',
     registerFirst:'Нет аккаунта?', loginFirst:'Уже есть аккаунт?', logoutOk:'Вы вышли', welcome:'Здравствуйте', myAccount:'Мой аккаунт', saveAccount:'Сохранить аккаунт',
@@ -296,7 +296,7 @@ const I18N = {
     founded:'سال تأسیس', rating:'امتیاز', premium:'ویژه', verified:'تأییدشده', stock:'موجودی', actions:'اقدامات', back:'بازگشت', loading:'در حال بارگذاری…',
     prev:'قبلی', next:'بعدی', page:'صفحه', of:'از', loginRequired:'لطفاً ابتدا وارد شوید', adminRequired:'دسترسی مدیر لازم است', goLogin:'رفتن به ورود',
     productDetail:'جزئیات محصول', providerProducts:'محصولات این ارائه‌دهنده', inStockCount:'موجود', foundedYear:'تأسیس', companyLbl:'شرکت', ratingLbl:'امتیاز',
-    ramLbl:'حافظه', storageLbl:'فضا', trafficLbl:'ترافیک', unlimited:'نامحدود', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', portLbl:'پورت', diskLbl:'نوع دیسک',
+    ramLbl:'حافظه', storageLbl:'فضا', trafficLbl:'ترافیک', unlimited:'نامحدود', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', ipLbl:'IP', archLbl:'معماری', portLbl:'پورت', diskLbl:'نوع دیسک',
     virtLbl:'مجازی‌سازی', cpuModelLbl:'مدل CPU', cpuLbl:'CPU', priceLbl:'قیمت', updatedAt:'آخرین بررسی موجودی', buyNow:'خرید اکنون',
     home_desc:'معاملات ارزان VPS و پایش لحظه‌ای موجودی', footer:'داده‌ها از وب‌سایت ارائه‌دهندگان و فهرست‌های عمومی است؛ قیمت نهایی در صفحه ارائه‌دهنده معتبر است.',
     registerFirst:'حساب ندارید؟', loginFirst:'حساب دارید؟', logoutOk:'خارج شدید', welcome:'سلام', myAccount:'حساب من', saveAccount:'ذخیره حساب',
@@ -889,9 +889,10 @@ function subscribeButtonHtml(p, small) {
 }
 // Product-card field visibility, from public /api/config (cardFields).
 // Absent means all fields (existing display unchanged); the admin can
-// toggle them in Settings -> Card Display. Rows with a null field key
-// (IP addresses, virtualization, CPU model) are not toggleable.
-const CARD_FIELDS = ['cpu', 'ram', 'storage', 'port_speed', 'traffic', 'price', 'stock'];
+// toggle them in Settings -> Card Display. 'ip' controls both the IPv4
+// and IPv6 rows; 'arch' is the CPU architecture row; 'cpu_model' is the
+// CPU model row. Only the virtualization row is not toggleable.
+const CARD_FIELDS = ['cpu', 'ram', 'storage', 'port_speed', 'traffic', 'price', 'stock', 'ip', 'arch', 'cpu_model'];
 function cardFieldVisible(f) {
   const c = state.config || {};
   if (!Array.isArray(c.cardFields)) return true;
@@ -900,13 +901,14 @@ function cardFieldVisible(f) {
 function specRowsHtml(p) {
   const rows = [
     ['cpu', 'cpu', t('cpuLbl'), p.cpu ? `${p.cpu} vCPU` : '—'],
+    ['arch', 'cpu', t('archLbl'), p.arch ? esc(p.arch) : '—'],
     ['ram', 'ram', t('ramLbl'), fmtRam(p.ram_mb)],
     ['storage', 'storage', t('storageLbl'), fmtGB(p.storage_gb) + (p.disk_type ? ` ${esc(p.disk_type)}` : '')],
     ['traffic', 'traffic', t('trafficLbl'), p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)],
-    [null, 'ip', t('ipv4Lbl'), p.ipv4 != null ? String(p.ipv4) : '—'],
-    [null, 'ip', t('ipv6Lbl'), p.ipv6 != null ? String(p.ipv6) : '—'],
+    ['ip', 'ip', t('ipv4Lbl'), p.ipv4 != null ? String(p.ipv4) : '—'],
+    ['ip', 'ip', t('ipv6Lbl'), p.ipv6 != null ? String(p.ipv6) : '—'],
     [null, 'virt', t('virtLbl'), p.virtualization ? esc(p.virtualization) : '—'],
-    [null, 'tag', t('cpuModelLbl'), p.cpu_model ? esc(p.cpu_model) : '—'],
+    ['cpu_model', 'tag', t('cpuModelLbl'), p.cpu_model ? esc(p.cpu_model) : '—'],
     ['port_speed', 'gauge', t('portLbl'), p.port_speed ? esc(p.port_speed) : '—'],
   ];
   return rows.filter(([f]) => f == null || cardFieldVisible(f)).map(([, ic, k, v]) => `<div><span class="spec-ic">${ICONS[ic] || ''}${k}</span><b>${v}</b></div>`).join('');
@@ -2757,6 +2759,7 @@ async function renderAdminSettings(body, initialSub) {
       const allFields = [
         ['cpu', 'cpuLbl'], ['ram', 'ramLbl'], ['storage', 'storageLbl'],
         ['port_speed', 'portLbl'], ['traffic', 'trafficLbl'], ['price', 'price'], ['stock', 'stock'],
+        ['ip', 'ipLbl'], ['arch', 'archLbl'], ['cpu_model', 'cpuModelLbl'],
       ];
       const enabled = Array.isArray(s.card_fields) ? s.card_fields : allFields.map(([f]) => f);
       sb.innerHTML = `<div class="panel"><form id="cardFieldsForm">

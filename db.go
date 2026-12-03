@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS products (
   stock TEXT DEFAULT 'unknown' CHECK (stock IN ('in','out','unknown')),
   virtualization TEXT,
   cpu_model TEXT,
+  arch TEXT,
   disk_type TEXT,
   port_speed TEXT,
   test_ip TEXT,
@@ -234,6 +235,7 @@ func openDB(dbPath string) error {
 		{"providers", "telegram", "TEXT"},
 		{"providers", "region", "TEXT"},
 		{"providers", "is_default", "INTEGER DEFAULT 0"},
+		{"products", "arch", "TEXT"},
 		{"users", "email_verified", "INTEGER DEFAULT 0"},
 		// Login-method bindings: tg_bound marks an explicit TG *login*
 		// binding (tg_chat_id alone is not one — notifications resolve and
@@ -488,8 +490,11 @@ func bannerItems() []bannerItem {
 
 // cardFieldKeys are the product-card fields the admin can toggle in
 // settings, in display order. They map 1:1 to product fields; the
-// settings key "card_fields" stores the enabled subset.
-var cardFieldKeys = []string{"cpu", "ram", "storage", "port_speed", "traffic", "price", "stock"}
+// settings key "card_fields" stores the enabled subset. "ip" controls
+// both the IPv4 and IPv6 rows; "arch" is the CPU architecture
+// (x86_64 / ARM64); "cpu_model" is the CPU model string.
+var cardFieldKeys = []string{"cpu", "ram", "storage", "port_speed", "traffic", "price", "stock",
+	"ip", "arch", "cpu_model"}
 
 // cardFields returns the enabled product-card fields. Unset means all
 // fields (existing display unchanged); an explicitly saved empty list
