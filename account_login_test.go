@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 
@@ -442,4 +443,53 @@ func latestAccountCode(t *testing.T, userID int64, kind, targetEmail string) str
 		t.Fatalf("no account code: %v", err)
 	}
 	return code
+}
+
+// Short passwords must still log in: the login form no longer enforces a
+// minimum length (the default admin password is 5 characters), while
+// registration still requires 8+.
+func TestLoginShortPassword(t *testing.T) {
+	openTestDB(t)
+	restore := stubAccountMail(t)
+	defer restore()
+
+	createLoginTestUser(t, "admin", "admin", "admin", 1)
+
+	// 5-character password logs in by username and by legacy email field.
+	for _, body := range []string{
+		`{"login":"admin","password":"admin"}`,
+		`{"email":"admin","password":"admin"}`,
+	} {
+		rec := callBindHandler(t, handleLogin, "", body)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("short-password login %s: status %d, body %s", body, rec.Code, rec.Body.String())
+		}
+	}
+	// A wrong short password still fails.
+	rec := callBindHandler(t, handleLogin, "", `{"login":"admin","password":"wrong"}`)
+	if rec.Code != http.StatusUnauthorized || bindErrCode(t, rec) != "invalid_credentials" {
+		t.Fatalf("wrong short password: status %d, body %s, want 401 invalid_credentials", rec.Code, rec.Body.String())
+	}
+	// Registration with a short password is still rejected.
+	rec = callBindHandler(t, handleRegister, "", `{"email":"new@example.com","name":"newuser","password":"short","turnstileToken":"x"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "password_too_short" {
+		t.Fatalf("short-password register: status %d, body %s, want 400 password_too_short", rec.Code, rec.Body.String())
+	}
+}
+
+// The login/register password input must not carry an unconditional
+// minlength: the login form has to accept short passwords (the default
+// admin password is 5 characters). Registration keeps its 8-character
+// minimum, gated on the register mode.
+func TestAuthFormPasswordMinlength(t *testing.T) {
+	src, err := os.ReadFile("public/app.js")
+	if err != nil {
+		t.Fatalf("read public/app.js: %v", err)
+	}
+	if strings.Contains(string(src), `required minlength="8"`) {
+		t.Fatalf("auth form password input still has an unconditional minlength=8")
+	}
+	if !strings.Contains(string(src), `${isLogin ? '' : ' minlength="8"'}`) {
+		t.Fatalf("register form lost its minlength=8")
+	}
 }

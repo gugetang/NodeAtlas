@@ -1665,7 +1665,7 @@ async function renderAuthPage(view, mode) {
       ${isLogin ? '' : `<label>${esc(t('username'))} *</label><input name="name" type="text" required autocomplete="username">`}
       ${isLogin ? `<label>${esc(t('loginId'))} *</label><input name="login" type="text" required autocomplete="username">`
         : `<label>${esc(t('email'))} *</label><input name="email" type="email" required autocomplete="email">`}
-      <label>${esc(t('password'))} *</label><input name="password" type="password" required minlength="8" autocomplete="${isLogin ? 'current-password' : 'new-password'}">
+      <label>${esc(t('password'))} *</label><input name="password" type="password" required${isLogin ? '' : ' minlength="8"'} autocomplete="${isLogin ? 'current-password' : 'new-password'}">
       ${cfg.turnstileSiteKey ? `<div id="turnstileBox" style="margin:14px 0"></div>` : ''}
       <button class="btn primary" type="submit" style="width:100%;margin-top:8px" ${!isLogin && turnstileOff ? 'disabled' : ''}>
         ${esc(isLogin ? t('loginTitle') : t('registerTitle'))}</button>
