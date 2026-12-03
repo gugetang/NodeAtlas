@@ -219,6 +219,20 @@ func registerRoutes(mux *http.ServeMux) {
 			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
 		}
 	})
+	mux.HandleFunc("/api/admin/tags", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handleAdminTagsGet(w, r)
+		case http.MethodPost:
+			handleAdminTagCreate(w, r)
+		case http.MethodPut:
+			handleAdminTagRename(w, r)
+		case http.MethodDelete:
+			handleAdminTagDelete(w, r)
+		default:
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		}
+	})
 	mux.HandleFunc("/api/admin/providers", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:

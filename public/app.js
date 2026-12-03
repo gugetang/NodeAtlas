@@ -26,7 +26,7 @@ const I18N = {
     noSubscriptions:'还没有订阅任何商品', contactHint:'订阅后，补货通知会发到这里的联系方式。',
     scrape:'抓取商家', scrapeUrl:'商家网站地址', scrapeStart:'开始抓取', scrapePreview:'抓取预览', applyScrape:'确认入库', productsFound:'个商品',
     noProductsFound:'没有识别到商品，请检查网址或手动添加。', settings:'设置', stockInterval:'库存复查间隔（分钟，最小 1 分钟）', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', changePassword:'修改密码', currentPassword:'当前密码', newPassword:'新密码', confirmPassword:'确认新密码', passwordChanged:'密码已修改', passwordMismatch:'两次输入的新密码不一致', wrongCurrentPassword:'当前密码不正确', siteSettings:'站点设置', siteName:'站点名称', siteLogo:'站点 Logo', siteLogoHint:'Logo 图片地址，留空则不显示 Logo（默认 /logo.png）', bannerSettings:'横幅设置', navSettings:'导航设置', tagSettings:'标签设置', backupRestore:'备份与恢复', systemInfo:'系统信息', downloadBackup:'下载备份', restoreBackup:'恢复备份', restoreConfirm:'恢复将替换当前数据库并重启服务器，确定继续吗？', restoreDone:'备份已恢复，服务器正在重启', enableBanner:'启用横幅', autoplay:'自动播放', carouselInterval:'轮播间隔（秒）', slide:'轮播图', seconds:'秒', accountSecurity:'账号安全', notifySettings:'通知设置', loginSettings:'登录设置', users:'用户', subscriptions:'订阅', dbSize:'数据库大小', uptime:'运行时间', selectBackupFile:'选择备份文件', restore:'恢复', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
+    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', changePassword:'修改密码', currentPassword:'当前密码', newPassword:'新密码', confirmPassword:'确认新密码', passwordChanged:'密码已修改', passwordMismatch:'两次输入的新密码不一致', wrongCurrentPassword:'当前密码不正确', siteSettings:'站点设置', siteName:'站点名称', siteLogo:'站点 Logo', siteLogoHint:'Logo 图片地址，留空则不显示 Logo（默认 /logo.png）', bannerSettings:'横幅设置', navSettings:'导航设置', tagSettings:'标签设置', backupRestore:'备份与恢复', systemInfo:'系统信息', downloadBackup:'下载备份', restoreBackup:'恢复备份', restoreConfirm:'恢复将替换当前数据库并重启服务器，确定继续吗？', restoreDone:'备份已恢复，服务器正在重启', enableBanner:'启用横幅', autoplay:'自动播放', carouselInterval:'轮播间隔（秒）', slide:'轮播图', bannerImage:'图片地址', bannerTitle:'标题', bannerLink:'链接', bannerEmptyHint:'列表为空时显示默认的 5 张内置横幅；要隐藏横幅请关闭“启用横幅”。', tagLibrary:'标签库', tagAdd:'添加标签', tagOrphans:'未入库标签', tagOrphansHint:'这些标签正被产品使用，但不在标签库里；加入后即可在产品编辑时勾选。', tagAdopt:'加入标签库', tagDeleteConfirm:'删除后将自动从已使用它的产品和专题中去掉，确定删除吗？', tagUsage:'{p} 个产品，{t} 个专题正在使用', tagSyncDone:'已同步：{p} 个产品，{t} 个专题', tagLibraryEmpty:'标签库还是空的，请先在系统设置 → 标签库里添加标签。', cardDisplay:'卡片显示', seconds:'秒', accountSecurity:'账号安全', notifySettings:'通知设置', loginSettings:'登录设置', users:'用户', subscriptions:'订阅', dbSize:'数据库大小', uptime:'运行时间', selectBackupFile:'选择备份文件', restore:'恢复', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
     confirmDelete:'确定删除吗？', stockCheckNow:'立即检查库存', scrapeJobs:'抓取记录', website:'网站', logo:'Logo', description:'简介', company:'公司',
     founded:'成立年份', rating:'评分', premium:'推荐', verified:'已验证', stock:'库存', actions:'操作', back:'返回', loading:'加载中…',
     prev:'上一页', next:'下一页', page:'第', of:'页，共', loginRequired:'请先登录', adminRequired:'需要管理员权限', goLogin:'去登录',
@@ -79,7 +79,7 @@ const I18N = {
     noSubscriptions:'No subscriptions yet', contactHint:'Restock alerts will be sent to the contact info here.',
     scrape:'Scrape Provider', scrapeUrl:'Provider website URL', scrapeStart:'Start scraping', scrapePreview:'Scrape preview', applyScrape:'Save to catalog', productsFound:'products',
     noProductsFound:'No products recognized. Check the URL or add products manually.', settings:'Settings', stockInterval:'Stock recheck interval (minutes, min 1)', tgToken:'Telegram Bot Token',
-    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', changePassword:'Change Password', currentPassword:'Current Password', newPassword:'New Password', confirmPassword:'Confirm New Password', passwordChanged:'Password changed', passwordMismatch:'New passwords do not match', wrongCurrentPassword:'Current password is incorrect', siteSettings:'Site Settings', siteName:'Site Name', siteLogo:'Site Logo', siteLogoHint:'Logo image URL — leave empty to hide the logo (default /logo.png)', bannerSettings:'Banner Settings', navSettings:'Navigation Settings', tagSettings:'Tag Settings', backupRestore:'Backup & Restore', systemInfo:'System Info', downloadBackup:'Download Backup', restoreBackup:'Restore Backup', restoreConfirm:'Restoring will replace the current database and restart the server. Continue?', restoreDone:'Backup restored, server is restarting', enableBanner:'Enable Banner', autoplay:'Autoplay', carouselInterval:'Carousel Interval (seconds)', slide:'Slide', seconds:'seconds', accountSecurity:'Account Security', notifySettings:'Notification Settings', loginSettings:'Login Settings', users:'Users', subscriptions:'Subscriptions', dbSize:'Database size', uptime:'Uptime', selectBackupFile:'Choose backup file', restore:'Restore', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
+    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', changePassword:'Change Password', currentPassword:'Current Password', newPassword:'New Password', confirmPassword:'Confirm New Password', passwordChanged:'Password changed', passwordMismatch:'New passwords do not match', wrongCurrentPassword:'Current password is incorrect', siteSettings:'Site Settings', siteName:'Site Name', siteLogo:'Site Logo', siteLogoHint:'Logo image URL — leave empty to hide the logo (default /logo.png)', bannerSettings:'Banner Settings', navSettings:'Navigation Settings', tagSettings:'Tag Settings', backupRestore:'Backup & Restore', systemInfo:'System Info', downloadBackup:'Download Backup', restoreBackup:'Restore Backup', restoreConfirm:'Restoring will replace the current database and restart the server. Continue?', restoreDone:'Backup restored, server is restarting', enableBanner:'Enable Banner', autoplay:'Autoplay', carouselInterval:'Carousel Interval (seconds)', slide:'Slide', bannerImage:'Image URL', bannerTitle:'Title', bannerLink:'Link', bannerEmptyHint:'When the list is empty, the 5 built-in banners are shown. Turn off “Enable Banner” to hide the carousel.', tagLibrary:'Tag Library', tagAdd:'Add tag', tagOrphans:'Tags not in the library', tagOrphansHint:'These tags are used by products but are not in the library yet. Add them to make them selectable when editing products.', tagAdopt:'Add to library', tagDeleteConfirm:'It will be removed automatically from products and topics using it. Delete?', tagUsage:'{p} products, {t} topics use it', tagSyncDone:'Synced: {p} products, {t} topics', tagLibraryEmpty:'The tag library is empty. Add tags in Settings → Tag Library first.', cardDisplay:'Card Display', seconds:'seconds', accountSecurity:'Account Security', notifySettings:'Notification Settings', loginSettings:'Login Settings', users:'Users', subscriptions:'Subscriptions', dbSize:'Database size', uptime:'Uptime', selectBackupFile:'Choose backup file', restore:'Restore', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
     confirmDelete:'Are you sure you want to delete it?', stockCheckNow:'Check stock now', scrapeJobs:'Scrape Jobs', website:'Website', logo:'Logo', description:'Description', company:'Company',
     founded:'Founded', rating:'Rating', premium:'Premium', verified:'Verified', stock:'Stock', actions:'Actions', back:'Back', loading:'Loading…',
     prev:'Previous', next:'Next', page:'Page', of:'of', loginRequired:'Please log in first', adminRequired:'Admin access required', goLogin:'Go to login',
@@ -132,7 +132,7 @@ const I18N = {
     noSubscriptions:'購読中の商品はありません', contactHint:'再入荷通知はこちらの連絡先に届きます。',
     scrape:'プロバイダ取得', scrapeUrl:'プロバイダのサイト URL', scrapeStart:'取得開始', scrapePreview:'取得プレビュー', applyScrape:'カタログに保存', productsFound:'件の商品',
     noProductsFound:'商品を認識できませんでした。URL を確認するか手動で追加してください。', settings:'設定', stockInterval:'在庫再確認間隔（分、最小 1 分）', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 設定', google:'Google ワンクリックログイン', turnstile:'Cloudflare Turnstile', changePassword:'パスワード変更', currentPassword:'現在のパスワード', newPassword:'新しいパスワード', confirmPassword:'新しいパスワード（確認）', passwordChanged:'パスワードを変更しました', passwordMismatch:'新しいパスワードが一致しません', wrongCurrentPassword:'現在のパスワードが正しくありません', siteSettings:'サイト設定', siteName:'サイト名', siteLogo:'サイトロゴ', siteLogoHint:'ロゴ画像の URL。空欄にするとロゴを表示しません（既定 /logo.png）', bannerSettings:'バナー設定', navSettings:'ナビゲーション設定', tagSettings:'タグ設定', backupRestore:'バックアップと復元', systemInfo:'システム情報', downloadBackup:'バックアップをダウンロード', restoreBackup:'バックアップを復元', restoreConfirm:'復元すると現在のデータベースが置き換えられ、サーバーが再起動します。続行しますか？', restoreDone:'バックアップを復元しました。サーバーを再起動しています', enableBanner:'バナーを有効化', autoplay:'自動再生', carouselInterval:'切替間隔（秒）', slide:'スライド', seconds:'秒', accountSecurity:'アカウント安全', notifySettings:'通知設定', loginSettings:'ログイン設定', users:'ユーザー', subscriptions:'購読', dbSize:'データベース容量', uptime:'稼働時間', selectBackupFile:'バックアップファイルを選択', restore:'復元', save:'保存', saved:'保存しました', edit:'編集', delete:'削除', add:'追加',
+    smtp:'SMTP 設定', google:'Google ワンクリックログイン', turnstile:'Cloudflare Turnstile', changePassword:'パスワード変更', currentPassword:'現在のパスワード', newPassword:'新しいパスワード', confirmPassword:'新しいパスワード（確認）', passwordChanged:'パスワードを変更しました', passwordMismatch:'新しいパスワードが一致しません', wrongCurrentPassword:'現在のパスワードが正しくありません', siteSettings:'サイト設定', siteName:'サイト名', siteLogo:'サイトロゴ', siteLogoHint:'ロゴ画像の URL。空欄にするとロゴを表示しません（既定 /logo.png）', bannerSettings:'バナー設定', navSettings:'ナビゲーション設定', tagSettings:'タグ設定', backupRestore:'バックアップと復元', systemInfo:'システム情報', downloadBackup:'バックアップをダウンロード', restoreBackup:'バックアップを復元', restoreConfirm:'復元すると現在のデータベースが置き換えられ、サーバーが再起動します。続行しますか？', restoreDone:'バックアップを復元しました。サーバーを再起動しています', enableBanner:'バナーを有効化', autoplay:'自動再生', carouselInterval:'切替間隔（秒）', slide:'スライド', bannerImage:'画像URL', bannerTitle:'タイトル', bannerLink:'リンク', bannerEmptyHint:'一覧が空の場合、内蔵バナー5枚を表示します。非表示にするには「バナーを有効化」をオフにしてください。', tagLibrary:'タグライブラリ', tagAdd:'タグを追加', tagOrphans:'未登録のタグ', tagOrphansHint:'これらのタグは商品で使われていますが、ライブラリ未登録です。追加すると商品編集で選択できるようになります。', tagAdopt:'ライブラリに追加', tagDeleteConfirm:'使用している商品とトピックから自動的に削除されます。削除しますか？', tagUsage:'{p}件の商品、{t}件のトピックが使用中', tagSyncDone:'同期しました：商品 {p}件、トピック {t}件', tagLibraryEmpty:'タグライブラリは空です。先に「設定 → タグライブラリ」でタグを追加してください。', cardDisplay:'カード表示', seconds:'秒', accountSecurity:'アカウント安全', notifySettings:'通知設定', loginSettings:'ログイン設定', users:'ユーザー', subscriptions:'購読', dbSize:'データベース容量', uptime:'稼働時間', selectBackupFile:'バックアップファイルを選択', restore:'復元', save:'保存', saved:'保存しました', edit:'編集', delete:'削除', add:'追加',
     confirmDelete:'本当に削除しますか？', stockCheckNow:'今すぐ在庫確認', scrapeJobs:'取得履歴', website:'サイト', logo:'ロゴ', description:'説明', company:'会社',
     founded:'設立年', rating:'評価', premium:'プレミアム', verified:'認証済み', stock:'在庫', actions:'操作', back:'戻る', loading:'読み込み中…',
     prev:'前へ', next:'次へ', page:'ページ', of:'/', loginRequired:'まずログインしてください', adminRequired:'管理者権限が必要です', goLogin:'ログインへ',
@@ -185,7 +185,7 @@ const I18N = {
     noSubscriptions:'구독 중인 상품이 없습니다', contactHint:'재입고 알림은 이곳의 연락처로 발송됩니다.',
     scrape:'업체 가져오기', scrapeUrl:'업체 웹사이트 주소', scrapeStart:'가져오기 시작', scrapePreview:'가져오기 미리보기', applyScrape:'카탈로그에 저장', productsFound:'개 상품',
     noProductsFound:'상품을 인식하지 못했습니다. URL을 확인하거나 수동으로 추가하세요.', settings:'설정', stockInterval:'재고 재확인 간격(분, 최소 1분)', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 설정', google:'Google 원클릭 로그인', turnstile:'Cloudflare Turnstile', changePassword:'비밀번호 변경', currentPassword:'현재 비밀번호', newPassword:'새 비밀번호', confirmPassword:'새 비밀번호 확인', passwordChanged:'비밀번호가 변경되었습니다', passwordMismatch:'새 비밀번호가 일치하지 않습니다', wrongCurrentPassword:'현재 비밀번호가 올바르지 않습니다', siteSettings:'사이트 설정', siteName:'사이트 이름', siteLogo:'사이트 로고', siteLogoHint:'로고 이미지 URL — 비워 두면 로고를 표시하지 않습니다(기본값 /logo.png)', bannerSettings:'배너 설정', navSettings:'네비게이션 설정', tagSettings:'태그 설정', backupRestore:'백업 및 복원', systemInfo:'시스템 정보', downloadBackup:'백업 다운로드', restoreBackup:'백업 복원', restoreConfirm:'복원하면 현재 데이터베이스가 교체되고 서버가 재시작됩니다. 계속하시겠습니까?', restoreDone:'백업이 복원되었습니다. 서버가 재시작되고 있습니다', enableBanner:'배너 사용', autoplay:'자동 재생', carouselInterval:'전환 간격(초)', slide:'슬라이드', seconds:'초', accountSecurity:'계정 보안', notifySettings:'알림 설정', loginSettings:'로그인 설정', users:'사용자', subscriptions:'구독', dbSize:'데이터베이스 크기', uptime:'가동 시간', selectBackupFile:'백업 파일 선택', restore:'복원', save:'저장', saved:'저장했습니다', edit:'편집', delete:'삭제', add:'추가',
+    smtp:'SMTP 설정', google:'Google 원클릭 로그인', turnstile:'Cloudflare Turnstile', changePassword:'비밀번호 변경', currentPassword:'현재 비밀번호', newPassword:'새 비밀번호', confirmPassword:'새 비밀번호 확인', passwordChanged:'비밀번호가 변경되었습니다', passwordMismatch:'새 비밀번호가 일치하지 않습니다', wrongCurrentPassword:'현재 비밀번호가 올바르지 않습니다', siteSettings:'사이트 설정', siteName:'사이트 이름', siteLogo:'사이트 로고', siteLogoHint:'로고 이미지 URL — 비워 두면 로고를 표시하지 않습니다(기본값 /logo.png)', bannerSettings:'배너 설정', navSettings:'네비게이션 설정', tagSettings:'태그 설정', backupRestore:'백업 및 복원', systemInfo:'시스템 정보', downloadBackup:'백업 다운로드', restoreBackup:'백업 복원', restoreConfirm:'복원하면 현재 데이터베이스가 교체되고 서버가 재시작됩니다. 계속하시겠습니까?', restoreDone:'백업이 복원되었습니다. 서버가 재시작되고 있습니다', enableBanner:'배너 사용', autoplay:'자동 재생', carouselInterval:'전환 간격(초)', slide:'슬라이드', bannerImage:'이미지 URL', bannerTitle:'제목', bannerLink:'링크', bannerEmptyHint:'목록이 비어 있으면 내장 배너 5개가 표시됩니다. 숨기려면 “배너 사용”을 끄세요.', tagLibrary:'태그 라이브러리', tagAdd:'태그 추가', tagOrphans:'라이브러리에 없는 태그', tagOrphansHint:'이 태그는 상품에서 사용 중이지만 라이브러리에 없습니다. 추가하면 상품 편집 시 선택할 수 있습니다.', tagAdopt:'라이브러리에 추가', tagDeleteConfirm:'사용하는 상품과 주제에서 자동으로 제거됩니다. 삭제하시겠습니까?', tagUsage:'상품 {p}개, 주제 {t}개에서 사용 중', tagSyncDone:'동기화됨: 상품 {p}개, 주제 {t}개', tagLibraryEmpty:'태그 라이브러리가 비어 있습니다. 설정 → 태그 라이브러리에서 먼저 태그를 추가하세요.', cardDisplay:'카드 표시', seconds:'초', accountSecurity:'계정 보안', notifySettings:'알림 설정', loginSettings:'로그인 설정', users:'사용자', subscriptions:'구독', dbSize:'데이터베이스 크기', uptime:'가동 시간', selectBackupFile:'백업 파일 선택', restore:'복원', save:'저장', saved:'저장했습니다', edit:'편집', delete:'삭제', add:'추가',
     confirmDelete:'정말 삭제하시겠습니까?', stockCheckNow:'지금 재고 확인', scrapeJobs:'가져오기 기록', website:'웹사이트', logo:'로고', description:'설명', company:'회사',
     founded:'설립 연도', rating:'평점', premium:'프리미엄', verified:'인증됨', stock:'재고', actions:'작업', back:'뒤로', loading:'로딩 중…',
     prev:'이전', next:'다음', page:'페이지', of:'/', loginRequired:'먼저 로그인해 주세요', adminRequired:'관리자 권한이 필요합니다', goLogin:'로그인으로 이동',
@@ -238,7 +238,7 @@ const I18N = {
     noSubscriptions:'Подписок пока нет', contactHint:'Уведомления о пополнении будут приходить на указанные здесь контакты.',
     scrape:'Собрать провайдера', scrapeUrl:'Адрес сайта провайдера', scrapeStart:'Начать сбор', scrapePreview:'Предпросмотр', applyScrape:'Сохранить в каталог', productsFound:'товаров',
     noProductsFound:'Товары не распознаны. Проверьте URL или добавьте товары вручную.', settings:'Настройки', stockInterval:'Интервал проверки наличия (мин, мин. 1)', tgToken:'Telegram Bot Token',
-    smtp:'Настройки SMTP', google:'Вход через Google', turnstile:'Cloudflare Turnstile', changePassword:'Сменить пароль', currentPassword:'Текущий пароль', newPassword:'Новый пароль', confirmPassword:'Подтвердите новый пароль', passwordChanged:'Пароль изменён', passwordMismatch:'Новые пароли не совпадают', wrongCurrentPassword:'Неверный текущий пароль', siteSettings:'Настройки сайта', siteName:'Название сайта', siteLogo:'Логотип сайта', siteLogoHint:'URL изображения логотипа — оставьте пустым, чтобы скрыть логотип (по умолчанию /logo.png)', bannerSettings:'Настройки баннера', navSettings:'Настройки навигации', tagSettings:'Настройки тегов', backupRestore:'Резервное копирование', systemInfo:'Сведения о системе', downloadBackup:'Скачать резервную копию', restoreBackup:'Восстановить из копии', restoreConfirm:'Восстановление заменит текущую базу данных и перезапустит сервер. Продолжить?', restoreDone:'Резервная копия восстановлена, сервер перезапускается', enableBanner:'Включить баннер', autoplay:'Автовоспроизведение', carouselInterval:'Интервал смены (сек)', slide:'Слайд', seconds:'сек', accountSecurity:'Безопасность учётной записи', notifySettings:'Настройки уведомлений', loginSettings:'Настройки входа', users:'Пользователи', subscriptions:'Подписки', dbSize:'Размер базы данных', uptime:'Время работы', selectBackupFile:'Выберите файл резервной копии', restore:'Восстановить', save:'Сохранить', saved:'Сохранено', edit:'Изменить', delete:'Удалить', add:'Добавить',
+    smtp:'Настройки SMTP', google:'Вход через Google', turnstile:'Cloudflare Turnstile', changePassword:'Сменить пароль', currentPassword:'Текущий пароль', newPassword:'Новый пароль', confirmPassword:'Подтвердите новый пароль', passwordChanged:'Пароль изменён', passwordMismatch:'Новые пароли не совпадают', wrongCurrentPassword:'Неверный текущий пароль', siteSettings:'Настройки сайта', siteName:'Название сайта', siteLogo:'Логотип сайта', siteLogoHint:'URL изображения логотипа — оставьте пустым, чтобы скрыть логотип (по умолчанию /logo.png)', bannerSettings:'Настройки баннера', navSettings:'Настройки навигации', tagSettings:'Настройки тегов', backupRestore:'Резервное копирование', systemInfo:'Сведения о системе', downloadBackup:'Скачать резервную копию', restoreBackup:'Восстановить из копии', restoreConfirm:'Восстановление заменит текущую базу данных и перезапустит сервер. Продолжить?', restoreDone:'Резервная копия восстановлена, сервер перезапускается', enableBanner:'Включить баннер', autoplay:'Автовоспроизведение', carouselInterval:'Интервал смены (сек)', slide:'Слайд', bannerImage:'URL изображения', bannerTitle:'Заголовок', bannerLink:'Ссылка', bannerEmptyHint:'Если список пуст, показываются 5 встроенных баннеров. Чтобы скрыть карусель, отключите «Включить баннер».', tagLibrary:'Библиотека тегов', tagAdd:'Добавить тег', tagOrphans:'Теги вне библиотеки', tagOrphansHint:'Эти теги используются товарами, но их нет в библиотеке. Добавьте их, чтобы их можно было выбирать при редактировании товаров.', tagAdopt:'В библиотеку', tagDeleteConfirm:'Тег будет автоматически удалён из товаров и тем, где он используется. Удалить?', tagUsage:'Используется: товаров — {p}, тем — {t}', tagSyncDone:'Синхронизировано: товаров — {p}, тем — {t}', tagLibraryEmpty:'Библиотека тегов пуста. Сначала добавьте теги в «Настройки → Библиотека тегов».', cardDisplay:'Отображение карточек', seconds:'сек', accountSecurity:'Безопасность учётной записи', notifySettings:'Настройки уведомлений', loginSettings:'Настройки входа', users:'Пользователи', subscriptions:'Подписки', dbSize:'Размер базы данных', uptime:'Время работы', selectBackupFile:'Выберите файл резервной копии', restore:'Восстановить', save:'Сохранить', saved:'Сохранено', edit:'Изменить', delete:'Удалить', add:'Добавить',
     confirmDelete:'Точно удалить?', stockCheckNow:'Проверить наличие сейчас', scrapeJobs:'Журнал сбора', website:'Сайт', logo:'Логотип', description:'Описание', company:'Компания',
     founded:'Основан', rating:'Рейтинг', premium:'Премиум', verified:'Проверен', stock:'Наличие', actions:'Действия', back:'Назад', loading:'Загрузка…',
     prev:'Назад', next:'Вперёд', page:'Страница', of:'из', loginRequired:'Сначала войдите', adminRequired:'Требуются права администратора', goLogin:'К входу',
@@ -291,7 +291,7 @@ const I18N = {
     noSubscriptions:'هنوز اشتراکی ندارید', contactHint:'هشدارهای شارژ مجدد به اطلاعات تماس اینجا ارسال می‌شود.',
     scrape:'دریافت ارائه‌دهنده', scrapeUrl:'آدرس وب‌سایت ارائه‌دهنده', scrapeStart:'شروع دریافت', scrapePreview:'پیش‌نمایش دریافت', applyScrape:'ذخیره در کاتالوگ', productsFound:'محصول',
     noProductsFound:'محصولی شناسایی نشد. آدرس را بررسی کنید یا دستی اضافه کنید.', settings:'تنظیمات', stockInterval:'بازه بررسی موجودی (دقیقه، حداقل ۱)', tgToken:'توکن ربات تلگرام',
-    smtp:'تنظیمات SMTP', google:'ورود با یک کلیک Google', turnstile:'Cloudflare Turnstile', changePassword:'تغيير كلمة المرور', currentPassword:'كلمة المرور الحالية', newPassword:'كلمة المرور الجديدة', confirmPassword:'تأكيد كلمة المرور الجديدة', passwordChanged:'تم تغيير كلمة المرور', passwordMismatch:'كلمتا المرور الجديدتان غير متطابقتين', wrongCurrentPassword:'كلمة المرور الحالية غير صحيحة', siteSettings:'إعدادات الموقع', siteName:'نام سایت', siteLogo:'لوگوی سایت', siteLogoHint:'نشانی تصویر لوگو — خالی بگذارید تا لوگو نمایش داده نشود (پیش‌فرض /logo.png)', bannerSettings:'إعدادات اللافتة', navSettings:'إعدادات التنقل', tagSettings:'إعدادات الوسوم', backupRestore:'النسخ الاحتياطي والاستعادة', systemInfo:'معلومات النظام', downloadBackup:'تنزيل نسخة احتياطية', restoreBackup:'استعادة نسخة احتياطية', restoreConfirm:'ستؤدي الاستعادة إلى استبدال قاعدة البيانات الحالية وإعادة تشغيل الخادم. هل تريد المتابعة؟', restoreDone:'تمت استعادة النسخة الاحتياطية، وجارٍ إعادة تشغيل الخادم', enableBanner:'تفعيل اللافتة', autoplay:'تشغيل تلقائي', carouselInterval:'فترة التبديل (ثوانٍ)', slide:'شريحة', seconds:'ثوانٍ', accountSecurity:'أمان الحساب', notifySettings:'إعدادات الإشعارات', loginSettings:'إعدادات تسجيل الدخول', users:'المستخدمون', subscriptions:'الاشتراكات', dbSize:'حجم قاعدة البيانات', uptime:'مدة التشغيل', selectBackupFile:'اختر ملف النسخة الاحتياطية', restore:'استعادة', save:'ذخیره', saved:'ذخیره شد', edit:'ویرایش', delete:'حذف', add:'افزودن',
+    smtp:'تنظیمات SMTP', google:'ورود با یک کلیک Google', turnstile:'Cloudflare Turnstile', changePassword:'تغيير كلمة المرور', currentPassword:'كلمة المرور الحالية', newPassword:'كلمة المرور الجديدة', confirmPassword:'تأكيد كلمة المرور الجديدة', passwordChanged:'تم تغيير كلمة المرور', passwordMismatch:'كلمتا المرور الجديدتان غير متطابقتين', wrongCurrentPassword:'كلمة المرور الحالية غير صحيحة', siteSettings:'إعدادات الموقع', siteName:'نام سایت', siteLogo:'لوگوی سایت', siteLogoHint:'نشانی تصویر لوگو — خالی بگذارید تا لوگو نمایش داده نشود (پیش‌فرض /logo.png)', bannerSettings:'إعدادات اللافتة', navSettings:'إعدادات التنقل', tagSettings:'إعدادات الوسوم', backupRestore:'النسخ الاحتياطي والاستعادة', systemInfo:'معلومات النظام', downloadBackup:'تنزيل نسخة احتياطية', restoreBackup:'استعادة نسخة احتياطية', restoreConfirm:'ستؤدي الاستعادة إلى استبدال قاعدة البيانات الحالية وإعادة تشغيل الخادم. هل تريد المتابعة؟', restoreDone:'تمت استعادة النسخة الاحتياطية، وجارٍ إعادة تشغيل الخادم', enableBanner:'تفعيل اللافتة', autoplay:'تشغيل تلقائي', carouselInterval:'فترة التبديل (ثوانٍ)', slide:'شريحة', bannerImage:'نشانی تصویر', bannerTitle:'عنوان', bannerLink:'پیوند', bannerEmptyHint:'اگر فهرست خالی باشد، ۵ بنر داخلی نمایش داده می‌شود. برای پنهان کردن چرخانه، «فعال‌سازی بنر» را خاموش کنید.', tagLibrary:'کتابخانه برچسب‌ها', tagAdd:'افزودن برچسب', tagOrphans:'برچسب‌های خارج از کتابخانه', tagOrphansHint:'این برچسب‌ها در محصولات استفاده می‌شوند اما در کتابخانه نیستند. با افزودن آن‌ها می‌توانید هنگام ویرایش محصول انتخابشان کنید.', tagAdopt:'افزودن به کتابخانه', tagDeleteConfirm:'این برچسب به‌طور خودکار از محصولات و موضوعاتی که از آن استفاده می‌کنند حذف می‌شود. حذف شود؟', tagUsage:'{p} محصول و {t} موضوع از آن استفاده می‌کنند', tagSyncDone:'همگام‌سازی شد: {p} محصول، {t} موضوع', tagLibraryEmpty:'کتابخانه برچسب‌ها خالی است. ابتدا در «تنظیمات → کتابخانه برچسب‌ها» برچسب اضافه کنید.', cardDisplay:'نمایش کارت', seconds:'ثوانٍ', accountSecurity:'أمان الحساب', notifySettings:'إعدادات الإشعارات', loginSettings:'إعدادات تسجيل الدخول', users:'المستخدمون', subscriptions:'الاشتراكات', dbSize:'حجم قاعدة البيانات', uptime:'مدة التشغيل', selectBackupFile:'اختر ملف النسخة الاحتياطية', restore:'استعادة', save:'ذخیره', saved:'ذخیره شد', edit:'ویرایش', delete:'حذف', add:'افزودن',
     confirmDelete:'آیا مطمئن هستید که می‌خواهید حذف کنید؟', stockCheckNow:'بررسی موجودی اکنون', scrapeJobs:'سوابق دریافت', website:'وب‌سایت', logo:'لوگو', description:'توضیحات', company:'شرکت',
     founded:'سال تأسیس', rating:'امتیاز', premium:'ویژه', verified:'تأییدشده', stock:'موجودی', actions:'اقدامات', back:'بازگشت', loading:'در حال بارگذاری…',
     prev:'قبلی', next:'بعدی', page:'صفحه', of:'از', loginRequired:'لطفاً ابتدا وارد شوید', adminRequired:'دسترسی مدیر لازم است', goLogin:'رفتن به ورود',
@@ -598,7 +598,23 @@ function bannerConfig() {
     autoplay: c.bannerAutoplay !== false,
     intervalMs: Math.max(2, Math.min(60, Number(c.bannerIntervalSeconds) || 5)) * 1000,
     slides: Array.isArray(c.bannerSlides) && c.bannerSlides.length ? c.bannerSlides.map(Number) : [1, 2, 3, 4, 5],
+    items: heroSlideItems(c),
   };
+}
+
+// heroSlideItems returns the ordered homepage banner list: the configured
+// banner_items when present, otherwise the legacy banner_slides numbers
+// mapped to the built-in images. Pure function of the public config, so
+// the homepage always shows banners in the saved list order.
+function heroSlideItems(c) {
+  const cfg = c || {};
+  if (Array.isArray(cfg.bannerItems) && cfg.bannerItems.length) {
+    return cfg.bannerItems.filter(it => it && it.image).map(it => ({
+      image: String(it.image), title: String(it.title || ''), link: String(it.link || ''),
+    }));
+  }
+  const slides = Array.isArray(cfg.bannerSlides) && cfg.bannerSlides.length ? cfg.bannerSlides.map(Number) : [1, 2, 3, 4, 5];
+  return slides.map(n => ({ image: '/banner/banner' + n + '.jpg', title: '', link: '' }));
 }
 
 function updateHero(isHome) {
@@ -641,8 +657,14 @@ function initHeroCarousel() {
   const carousel = document.getElementById('heroCarousel');
   if (!carousel) return;
   const cfg = bannerConfig();
+  const slidesBox = carousel.querySelector('.slides');
+  // Build the slides from the configured banner list, in list order.
+  // The five static banner1..5.jpg divs in index.html are only the
+  // first-paint fallback; the saved list wins.
+  slidesBox.innerHTML = cfg.items.map(it =>
+    `<div class="slide" style="background-image:url(${esc(it.image)})"${it.link ? ` data-link="${esc(it.link)}"` : ''}${it.title ? ` title="${esc(it.title)}" aria-label="${esc(it.title)}"` : ''}></div>`).join('');
   const all = Array.from(carousel.querySelectorAll('.slide'));
-  all.forEach((s, i) => { s.style.display = cfg.slides.includes(i + 1) ? '' : 'none'; s.classList.remove('active'); });
+  all.forEach(s => s.classList.remove('active'));
   const visible = heroSlides();
   const dots = document.getElementById('heroDots');
   const prev = document.getElementById('heroPrev');
@@ -653,6 +675,11 @@ function initHeroCarousel() {
   if (dots) dots.style.display = single ? 'none' : '';
   if (!carousel.dataset.bound) {
     carousel.dataset.bound = '1';
+    carousel.querySelector('.slides').addEventListener('click', (e) => {
+      const slide = e.target.closest('.slide');
+      const link = slide && slide.dataset.link;
+      if (link) window.open(link, '_blank', 'noopener');
+    });
     dots.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -705,7 +732,7 @@ async function route(rerender) {
     else if (page === 'login') { await renderAuthPage(view, 'login'); }
     else if (page === 'register') { await renderAuthPage(view, 'register'); }
     else if (page === 'account') { await renderAccount(view); }
-    else if (page === 'admin') { await renderAdmin(view, query.get('tab') || 'scrape'); }
+    else if (page === 'admin') { await renderAdmin(view, query.get('tab') || 'scrape', query); }
     else { view.innerHTML = `<h2>${esc(t('notFound'))}</h2><p><a href="#/">${esc(t('backHome'))}</a></p>`; }
   } catch (e) {
     console.error(e);
@@ -782,42 +809,52 @@ function subscribeButtonHtml(p, small) {
   const label = !state.user ? t('subscribeLogin') : (p.subscribed ? t('subscribed') : t('subscribe'));
   return `<button class="${cls} ${p.subscribed ? 'active' : ''}" data-sub="${p.id}">${esc(label)}</button>`;
 }
+// Product-card field visibility, from public /api/config (cardFields).
+// Absent means all fields (existing display unchanged); the admin can
+// toggle them in Settings -> Card Display. Rows with a null field key
+// (IP addresses, virtualization, CPU model) are not toggleable.
+const CARD_FIELDS = ['cpu', 'ram', 'storage', 'port_speed', 'traffic', 'price', 'stock'];
+function cardFieldVisible(f) {
+  const c = state.config || {};
+  if (!Array.isArray(c.cardFields)) return true;
+  return c.cardFields.includes(f);
+}
 function specRowsHtml(p) {
   const rows = [
-    ['cpu', t('cpuLbl'), p.cpu ? `${p.cpu} vCPU` : '—'],
-    ['ram', t('ramLbl'), fmtRam(p.ram_mb)],
-    ['storage', t('storageLbl'), fmtGB(p.storage_gb) + (p.disk_type ? ` ${esc(p.disk_type)}` : '')],
-    ['traffic', t('trafficLbl'), p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)],
-    ['ip', t('ipv4Lbl'), p.ipv4 != null ? String(p.ipv4) : '—'],
-    ['ip', t('ipv6Lbl'), p.ipv6 != null ? String(p.ipv6) : '—'],
-    ['virt', t('virtLbl'), p.virtualization ? esc(p.virtualization) : '—'],
-    ['tag', t('cpuModelLbl'), p.cpu_model ? esc(p.cpu_model) : '—'],
-    ['gauge', t('portLbl'), p.port_speed ? esc(p.port_speed) : '—'],
+    ['cpu', 'cpu', t('cpuLbl'), p.cpu ? `${p.cpu} vCPU` : '—'],
+    ['ram', 'ram', t('ramLbl'), fmtRam(p.ram_mb)],
+    ['storage', 'storage', t('storageLbl'), fmtGB(p.storage_gb) + (p.disk_type ? ` ${esc(p.disk_type)}` : '')],
+    ['traffic', 'traffic', t('trafficLbl'), p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)],
+    [null, 'ip', t('ipv4Lbl'), p.ipv4 != null ? String(p.ipv4) : '—'],
+    [null, 'ip', t('ipv6Lbl'), p.ipv6 != null ? String(p.ipv6) : '—'],
+    [null, 'virt', t('virtLbl'), p.virtualization ? esc(p.virtualization) : '—'],
+    [null, 'tag', t('cpuModelLbl'), p.cpu_model ? esc(p.cpu_model) : '—'],
+    ['port_speed', 'gauge', t('portLbl'), p.port_speed ? esc(p.port_speed) : '—'],
   ];
-  return rows.map(([ic, k, v]) => `<div><span class="spec-ic">${ICONS[ic] || ''}${k}</span><b>${v}</b></div>`).join('');
+  return rows.filter(([f]) => f == null || cardFieldVisible(f)).map(([, ic, k, v]) => `<div><span class="spec-ic">${ICONS[ic] || ''}${k}</span><b>${v}</b></div>`).join('');
 }
 function cardHtml(p, rank) {
   const inCompare = state.compare.has(p.id);
   const dotCls = p.stock === 'in' ? 'in' : p.stock === 'out' ? 'out' : 'unknown';
   const dotLabel = p.stock === 'in' ? t('inStock') : p.stock === 'out' ? t('outOfStock') : t('unknownStock');
   return `<article class="card" tabindex="0">
-    <span class="stock-dot ${dotCls}" title="${esc(dotLabel)}" aria-label="${esc(dotLabel)}"></span>
+    ${cardFieldVisible('stock') ? `<span class="stock-dot ${dotCls}" title="${esc(dotLabel)}" aria-label="${esc(dotLabel)}"></span>` : ''}
     <div class="card-row1">
       ${rank != null ? `<span class="rank-chip">#${rank}</span>` : ''}
       ${providerLogoHtml(p)}
       <span class="provider-name">${esc(p.provider_name)}</span>
       ${p.provider_premium ? `<span class="badge premium">★ ${esc(t('premium'))}</span>` : ''}
-      ${stockBadge(p)}
+      ${cardFieldVisible('stock') ? stockBadge(p) : ''}
     </div>
     <h3><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
     <div class="tags">${(p.tags || []).map(tg => `<span class="tag">${esc(tg)}</span>`).join('')}</div>
     <div class="specs">${specRowsHtml(p)}</div>
     <div class="locs">${esc(t('locations'))}: ${esc((p.locations || []).join(', ') || '—')}</div>
-    <div class="price">
+    ${cardFieldVisible('price') ? `<div class="price">
       <span class="m">${fmtPrice(monthlyOf(p), t('perMonth'))}</span>
       ${p.price_year != null ? `<span class="y">${fmtPrice(p.price_year, t('perYear'))}</span>` : ''}
       ${p.original_price != null ? `<span class="orig">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</span>` : ''}
-    </div>
+    </div>` : ''}
     <div class="card-actions">${buyButtonHtml(p)}${subscribeButtonHtml(p)}${tgButtonHtml(p, true)}</div>
     <label class="compare-check"><input type="checkbox" data-compare="${p.id}" ${inCompare ? 'checked' : ''}> ${esc(t('compareAdd'))}</label>
     <div class="popover" aria-hidden="true">
@@ -1498,11 +1535,11 @@ async function renderAccount(view) {
 
 // ---------------- admin ----------------
 function adminTabs(view, tab) {
-  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['products', 'adminProducts'], ['banner', 'bannerSettings'], ['navigation', 'navSettings'], ['tags', 'tagSettings'], ['settings', 'adminSettings'], ['jobs', 'adminJobs'], ['stats', 'siteStats'], ['users', 'userManagement']];
+  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['settings', 'adminSettings'], ['jobs', 'adminJobs'], ['stats', 'siteStats'], ['users', 'userManagement']];
   return `<nav class="admin-sidebar">${tabs.map(([k, label]) =>
     `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</nav>`;
 }
-async function renderAdmin(view, tab) {
+async function renderAdmin(view, tab, query) {
   if (!state.user) {
     view.innerHTML = `<div class="notice">${esc(t('loginRequired'))}</div><p><a class="btn primary" href="#/login">${esc(t('goLogin'))}</a></p>`;
     return;
@@ -1511,6 +1548,12 @@ async function renderAdmin(view, tab) {
     view.innerHTML = `<div class="error">${esc(t('adminRequired'))}</div>`;
     return;
   }
+  // 旧版独立“产品管理”页已并入商家子菜单：直接回到商家管理。
+  if (tab === 'products') { location.hash = '#/admin?tab=providers'; return; }
+  // 旧版独立“横幅设置”页已并入系统设置（站点设置）：直接跳过去。
+  if (tab === 'banner') { location.hash = '#/admin?tab=settings'; return; }
+  // 旧版独立“导航设置”“标签设置”页已并入系统设置（导航子页）：直接跳过去。
+  if (tab === 'navigation' || tab === 'tags') { location.hash = '#/admin?tab=settings&sub=navigation'; return; }
   view.innerHTML = `<h1>${esc(t('admin'))}</h1><div class="admin-layout">${adminTabs(view, tab)}<div class="admin-content" id="adminBody"><p>${esc(t('loading'))}</p></div></div>`;
   view.querySelectorAll('[data-tab]').forEach(b => {
     b.onclick = () => { location.hash = '#/admin?tab=' + b.dataset.tab; };
@@ -1518,12 +1561,12 @@ async function renderAdmin(view, tab) {
   const body = document.getElementById('adminBody');
   try {
     if (tab === 'scrape') await renderAdminScrape(body);
-    else if (tab === 'providers') await renderAdminProviders(body);
-    else if (tab === 'products') await renderAdminProducts(body);
-    else if (tab === 'banner') await renderAdminBanner(body);
-    else if (tab === 'navigation') await renderAdminNavigation(body);
-    else if (tab === 'tags') await renderAdminTags(body);
-    else if (tab === 'settings') await renderAdminSettings(body);
+    else if (tab === 'providers') {
+      const providerId = query ? Number(query.get('provider') || 0) : 0;
+      if (providerId) await renderAdminProviderProducts(body, providerId);
+      else await renderAdminProviders(body);
+    }
+    else if (tab === 'settings') await renderAdminSettings(body, query ? query.get('sub') : null);
     else if (tab === 'jobs') await renderAdminJobs(body);
     else if (tab === 'stats') await renderAdminStats(body);
     else if (tab === 'users') await renderAdminUsers(body);
@@ -1614,105 +1657,68 @@ function mergeNavTags(full, edited, match) {
   return result;
 }
 
-async function renderAdminBanner(body) {
-  const d = await api('/api/admin/settings');
-  const s = d.settings || {};
-  const enabled = s.banner_enabled == null ? true : !!s.banner_enabled;
-  const autoplay = s.banner_autoplay == null ? true : !!s.banner_autoplay;
-  const interval = s.banner_interval_seconds == null ? 5 : Math.max(2, Math.min(60, Number(s.banner_interval_seconds) || 5));
-  const slides = Array.isArray(s.banner_slides) && s.banner_slides.length ? s.banner_slides.map(Number) : [1, 2, 3, 4, 5];
-  body.innerHTML = `<div class="panel"><form id="bannerForm">
-    <h3>${esc(t('bannerSettings'))}</h3>
-    <label style="display:flex;gap:8px;align-items:center"><input name="banner_enabled" type="checkbox" style="width:auto" ${enabled ? 'checked' : ''}> ${esc(t('enableBanner'))}</label>
-    <label style="display:flex;gap:8px;align-items:center"><input name="banner_autoplay" type="checkbox" style="width:auto" ${autoplay ? 'checked' : ''}> ${esc(t('autoplay'))}</label>
-    <label>${esc(t('carouselInterval'))}</label>
-    <input name="banner_interval_seconds" type="number" min="2" max="60" value="${interval}">
-    <h3 style="margin-top:18px">${esc(t('slide'))}</h3>
-    ${[1, 2, 3, 4, 5].map(n => `<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
-      <img src="/banner/banner${n}.jpg" alt="" style="width:160px;height:70px;object-fit:cover;border-radius:8px">
-      <label style="display:flex;gap:8px;align-items:center"><input name="slide_${n}" type="checkbox" style="width:auto" ${slides.includes(n) ? 'checked' : ''}> ${esc(t('slide'))} ${n}</label>
-    </div>`).join('')}
-    <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
-    <span id="bannerMsg"></span>
-  </form></div>`;
-  document.getElementById('bannerForm').onsubmit = async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const enabledSlides = [1, 2, 3, 4, 5].filter(n => fd.get('slide_' + n) === 'on');
-    const payload = {
-      banner_enabled: fd.get('banner_enabled') === 'on',
-      banner_autoplay: fd.get('banner_autoplay') === 'on',
-      banner_interval_seconds: Math.max(2, Math.min(60, Number(fd.get('banner_interval_seconds')) || 5)),
-      banner_slides: enabledSlides.length ? enabledSlides : [1, 2, 3, 4, 5],
-    };
-    try {
-      await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
-      state.config = null;
-      document.getElementById('bannerMsg').innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
-    } catch (err) {
-      document.getElementById('bannerMsg').innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
-    }
-  };
-}
-
-async function renderAdminNavigation(body) {
+// 导航设置：已从独立管理页挪进系统设置，与横幅设置统一管理。
+// 导航菜单（非专题项）与专题标签共用同一份 nav-tags 数据：一次拉取、
+// 一次保存，避免两处各自保存互相覆盖。行编辑、上移/下移、删除、
+// 新增专题与原来完全一致。
+async function renderSettingsNavigation(sb) {
   const d = await api('/api/admin/nav-tags');
   const full = d.items || [];
   let items = full.filter(t => t.kind !== 'topic');
-  const rowHtml = (tag, i) => `<div class="panel" data-row="${i}" style="margin-bottom:12px">
+  let tags = full.filter(t => t.kind === 'topic');
+  sb.innerHTML = `<div class="panel" id="navPanel"></div><div class="panel" id="tagPanel"></div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+      <button class="btn primary" id="saveNavAllBtn">${esc(t('save'))}</button>
+      <span id="navAllMsg"></span>
+    </div>`;
+  const navPanel = document.getElementById('navPanel');
+  const tagPanel = document.getElementById('tagPanel');
+  const readNavRows = () => {
+    navPanel.querySelectorAll('[data-row]').forEach((rowEl) => {
+      const i = Number(rowEl.dataset.row);
+      const tag = items[i];
+      const get = (f) => rowEl.querySelector(`[data-f="${f}"]`);
+      if (get('label')) tag.label = get('label').value;
+    });
+  };
+  const readTagRows = () => {
+    tagPanel.querySelectorAll('[data-row]').forEach((rowEl) => {
+      const i = Number(rowEl.dataset.row);
+      const tag = tags[i];
+      const get = (f) => rowEl.querySelector(`[data-f="${f}"]`);
+      if (get('label')) tag.label = get('label').value;
+      if (get('title')) tag.title = get('title').value;
+      if (get('desc')) tag.desc = get('desc').value;
+      const m = tag.match || (tag.match = {});
+      const mode = get('matchMode') ? get('matchMode').value : 'keyword';
+      const vals = (get('matchValues') ? get('matchValues').value : '').split(',').map(s => s.trim()).filter(Boolean);
+      m.keywords = mode === 'keyword' ? vals : [];
+      m.tags = mode === 'tag' ? vals : [];
+      m.minPrice = get('minPrice') && get('minPrice').value !== '' ? Number(get('minPrice').value) : null;
+      m.maxPrice = get('maxPrice') && get('maxPrice').value !== '' ? Number(get('maxPrice').value) : null;
+      delete tag.labelKey; delete tag.titleKey; delete tag.descKey;
+    });
+  };
+  const navRowHtml = (tag, i) => `<div class="panel" data-row="${i}" style="margin-bottom:12px">
       <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
         <div style="flex:1;min-width:140px"><label>${esc(t('navTagName'))}</label><input data-f="label" value="${esc(tag.label || '')}"></div>
         <div style="min-width:110px"><label>ID</label><input value="${esc(tag.id)}" disabled></div>
         <div style="min-width:110px"><label>${esc(t('navTagMatch'))}</label><input value="${esc(tag.kind)}" disabled></div>
         <div style="display:flex;gap:4px">
-          <button class="btn small" data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑ ${esc(t('moveUp'))}</button>
-          <button class="btn small" data-down="${i}" ${i === items.length - 1 ? 'disabled' : ''}>↓ ${esc(t('moveDown'))}</button>
+          <button class="btn small" data-up="${i}" ${i === 0 ? 'disabled' : ''}>\u2191 ${esc(t('moveUp'))}</button>
+          <button class="btn small" data-down="${i}" ${i === items.length - 1 ? 'disabled' : ''}>\u2193 ${esc(t('moveDown'))}</button>
           <button class="btn small danger" data-del="${i}" ${tag.id === 'home' ? 'disabled' : ''}>${esc(t('delete'))}</button>
         </div>
       </div>
     </div>`;
-  const render = () => {
-    body.innerHTML = `<div class="panel">
-      <h3>${esc(t('navSettings'))}</h3>
-      <div id="navRows">${items.map(rowHtml).join('')}</div>
-      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
-        <button class="btn primary" id="saveNavBtn">${esc(t('save'))}</button>
-        <span id="navMsg"></span>
-      </div>
-    </div>`;
-    const readRows = () => {
-      body.querySelectorAll('[data-row]').forEach((rowEl) => {
-        const i = Number(rowEl.dataset.row);
-        const tag = items[i];
-        const get = (f) => rowEl.querySelector(`[data-f="${f}"]`);
-        if (get('label')) tag.label = get('label').value;
-      });
-    };
-    body.querySelectorAll('[data-up]').forEach(b => { b.onclick = () => { readRows(); const i = Number(b.dataset.up); [items[i - 1], items[i]] = [items[i], items[i - 1]]; render(); }; });
-    body.querySelectorAll('[data-down]').forEach(b => { b.onclick = () => { readRows(); const i = Number(b.dataset.down); [items[i], items[i + 1]] = [items[i + 1], items[i]]; render(); }; });
-    body.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => { readRows(); items.splice(Number(b.dataset.del), 1); render(); }; });
-    document.getElementById('saveNavBtn').onclick = async () => {
-      readRows();
-      try {
-        const merged = mergeNavTags(full, items, (x) => x.kind !== 'topic');
-        await api('/api/admin/nav-tags', { method: 'PUT', body: JSON.stringify({ items: merged }) });
-        state.navTags = null;
-        await loadNavTags();
-        renderNav();
-        document.getElementById('navMsg').innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
-      } catch (err) {
-        document.getElementById('navMsg').innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
-      }
-    };
+  const renderNavPanel = () => {
+    navPanel.innerHTML = `<h3>${esc(t('navSettings'))}</h3>
+      <div id="navRows">${items.map(navRowHtml).join('')}</div>`;
+    navPanel.querySelectorAll('[data-up]').forEach(b => { b.onclick = () => { readNavRows(); const i = Number(b.dataset.up); [items[i - 1], items[i]] = [items[i], items[i - 1]]; renderNavPanel(); }; });
+    navPanel.querySelectorAll('[data-down]').forEach(b => { b.onclick = () => { readNavRows(); const i = Number(b.dataset.down); [items[i + 1], items[i]] = [items[i], items[i + 1]]; renderNavPanel(); }; });
+    navPanel.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => { readNavRows(); items.splice(Number(b.dataset.del), 1); renderNavPanel(); }; });
   };
-  render();
-}
-
-async function renderAdminTags(body) {
-  const d = await api('/api/admin/nav-tags');
-  const full = d.items || [];
-  let tags = full.filter(t => t.kind === 'topic');
-  const rowHtml = (tag, i) => {
+  const tagRowHtml = (tag, i) => {
     const m = tag.match || {};
     const mode = (m.tags && m.tags.length) ? 'tag' : 'keyword';
     const values = mode === 'tag' ? (m.tags || []).join(', ') : (m.keywords || []).join(', ');
@@ -1722,8 +1728,8 @@ async function renderAdminTags(body) {
         <div style="min-width:110px"><label>ID</label><input value="${esc(tag.id)}" disabled></div>
         <div style="min-width:110px"><label>${esc(t('navTagMatch'))}</label><input value="${esc(tag.kind)}" disabled></div>
         <div style="display:flex;gap:4px">
-          <button class="btn small" data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑ ${esc(t('moveUp'))}</button>
-          <button class="btn small" data-down="${i}" ${i === tags.length - 1 ? 'disabled' : ''}>↓ ${esc(t('moveDown'))}</button>
+          <button class="btn small" data-up="${i}" ${i === 0 ? 'disabled' : ''}>\u2191 ${esc(t('moveUp'))}</button>
+          <button class="btn small" data-down="${i}" ${i === tags.length - 1 ? 'disabled' : ''}>\u2193 ${esc(t('moveDown'))}</button>
           <button class="btn small danger" data-del="${i}">${esc(t('delete'))}</button>
         </div>
       </div>
@@ -1742,66 +1748,141 @@ async function renderAdminTags(body) {
       </div>
     </div>`;
   };
-  const render = () => {
-    body.innerHTML = `<div class="panel">
-      <h3>${esc(t('tagSettings'))}</h3>
-      <div id="tagRows">${tags.map(rowHtml).join('')}</div>
+  const renderTagPanel = () => {
+    tagPanel.innerHTML = `<h3>${esc(t('tagSettings'))}</h3>
+      <div id="tagRows">${tags.map(tagRowHtml).join('')}</div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
         <button class="btn" id="addTagBtn">${esc(t('addNavTag'))}</button>
-        <button class="btn primary" id="saveTagBtn">${esc(t('save'))}</button>
-        <span id="tagMsg"></span>
-      </div>
-    </div>`;
-    const readRows = () => {
-      body.querySelectorAll('[data-row]').forEach((rowEl) => {
-        const i = Number(rowEl.dataset.row);
-        const tag = tags[i];
-        const get = (f) => rowEl.querySelector(`[data-f="${f}"]`);
-        if (get('label')) tag.label = get('label').value;
-        if (get('title')) tag.title = get('title').value;
-        if (get('desc')) tag.desc = get('desc').value;
-        const m = tag.match || (tag.match = {});
-        const mode = get('matchMode') ? get('matchMode').value : 'keyword';
-        const vals = (get('matchValues') ? get('matchValues').value : '').split(',').map(s => s.trim()).filter(Boolean);
-        m.keywords = mode === 'keyword' ? vals : [];
-        m.tags = mode === 'tag' ? vals : [];
-        m.minPrice = get('minPrice') && get('minPrice').value !== '' ? Number(get('minPrice').value) : null;
-        m.maxPrice = get('maxPrice') && get('maxPrice').value !== '' ? Number(get('maxPrice').value) : null;
-        delete tag.labelKey; delete tag.titleKey; delete tag.descKey;
-      });
-    };
-    body.querySelectorAll('[data-up]').forEach(b => { b.onclick = () => { readRows(); const i = Number(b.dataset.up); [tags[i - 1], tags[i]] = [tags[i], tags[i - 1]]; render(); }; });
-    body.querySelectorAll('[data-down]').forEach(b => { b.onclick = () => { readRows(); const i = Number(b.dataset.down); [tags[i], tags[i + 1]] = [tags[i + 1], tags[i]]; render(); }; });
-    body.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => { readRows(); tags.splice(Number(b.dataset.del), 1); render(); }; });
+      </div>`;
+    tagPanel.querySelectorAll('[data-up]').forEach(b => { b.onclick = () => { readTagRows(); const i = Number(b.dataset.up); [tags[i - 1], tags[i]] = [tags[i], tags[i - 1]]; renderTagPanel(); }; });
+    tagPanel.querySelectorAll('[data-down]').forEach(b => { b.onclick = () => { readTagRows(); const i = Number(b.dataset.down); [tags[i + 1], tags[i]] = [tags[i], tags[i + 1]]; renderTagPanel(); }; });
+    tagPanel.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => { readTagRows(); tags.splice(Number(b.dataset.del), 1); renderTagPanel(); }; });
     document.getElementById('addTagBtn').onclick = () => {
-      readRows();
+      readTagRows();
       tags.push({ id: 'tag-' + Date.now(), label: '', kind: 'topic', title: '', desc: '', match: { keywords: [], tags: [], virtualizations: [], cpuModels: [], diskTypes: [], minPrice: null, maxPrice: null } });
-      render();
+      renderTagPanel();
     };
-    document.getElementById('saveTagBtn').onclick = async () => {
-      readRows();
+  };
+  renderNavPanel();
+  renderTagPanel();
+  document.getElementById('saveNavAllBtn').onclick = async () => {
+    readNavRows(); readTagRows();
+    try {
+      const merged = mergeNavTags(mergeNavTags(full, items, (x) => x.kind !== 'topic'), tags, 'topic');
+      await api('/api/admin/nav-tags', { method: 'PUT', body: JSON.stringify({ items: merged }) });
+      state.navTags = null;
+      await loadNavTags();
+      renderNav();
+      document.getElementById('navAllMsg').innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
+    } catch (err) {
+      document.getElementById('navAllMsg').innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
+    }
+  };
+}
+
+// 标签库：产品标签的统一词库，放在系统设置里，与横幅、导航同一处管理。
+// 产品编辑时只能从库里勾选（多选），不能手写自由文本。改名、删除由
+// 后端同步更新已引用该标签的产品与专题，不留脏数据。
+async function renderSettingsTagLibrary(sb) {
+  const [lib, prodList, navList] = await Promise.all([
+    api('/api/admin/tags'), api('/api/admin/products'), api('/api/admin/nav-tags'),
+  ]);
+  let tags = lib.tags || [];
+  const products = prodList.items || [];
+  const topics = (navList.items || []).filter(t => t.kind === 'topic');
+  const countUsage = (name) => ({
+    products: products.filter(p => (p.tags || []).includes(name)).length,
+    topics: topics.filter(t => ((t.match || {}).tags || []).includes(name)).length,
+  });
+  const orphans = [...new Set(products.flatMap(p => p.tags || []))].filter(t => !tags.includes(t));
+  const usageText = (name) => {
+    const u = countUsage(name);
+    return t('tagUsage').replace('{p}', u.products).replace('{t}', u.topics);
+  };
+  const render = () => {
+    sb.innerHTML = `<div class="panel">
+      <h3>${esc(t('tagLibrary'))}</h3>
+      <form id="addTagForm" style="display:flex;gap:8px;flex-wrap:wrap">
+        <input name="name" required placeholder="${esc(t('tagAdd'))}" style="flex:2">
+        <button class="btn primary" type="submit">${esc(t('add'))}</button>
+        <span id="tagMsg"></span>
+      </form>
+      <div style="margin-top:16px">${tags.length ? tags.map((name, i) => `<div class="panel" data-row="${i}" style="margin-bottom:12px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+            <div style="flex:1;min-width:140px"><label>${esc(t('tags'))}</label><input data-f="name" value="${esc(name)}"></div>
+            <div style="min-width:180px"><span class="muted">${esc(usageText(name))}</span></div>
+            <div style="display:flex;gap:4px">
+              <button class="btn small primary" data-save="${i}">${esc(t('save'))}</button>
+              <button class="btn small danger" data-del="${i}">${esc(t('delete'))}</button>
+            </div>
+          </div>
+        </div>`).join('') : `<p class="muted">${esc(t('noResults'))}</p>`}</div>
+      ${orphans.length ? `<h3 style="margin-top:20px">${esc(t('tagOrphans'))}</h3>
+      <p class="muted">${esc(t('tagOrphansHint'))}</p>
+      <div>${orphans.map((name, i) => `<span class="tag" style="margin:0 6px 6px 0">${esc(name)} <button class="btn small" data-adopt="${i}">${esc(t('tagAdopt'))}</button></span>`).join('')}</div>` : ''}
+    </div>`;
+    const reload = async () => { await renderSettingsTagLibrary(sb); };
+    const msg = (html) => { const el = document.getElementById('tagMsg'); if (el) el.innerHTML = html; };
+    document.getElementById('addTagForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const name = new FormData(e.target).get('name');
       try {
-        const merged = mergeNavTags(full, tags, 'topic');
-        await api('/api/admin/nav-tags', { method: 'PUT', body: JSON.stringify({ items: merged }) });
-        state.navTags = null;
-        await loadNavTags();
-        renderNav();
-        document.getElementById('tagMsg').innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
+        await api('/api/admin/tags', { method: 'POST', body: JSON.stringify({ name }) });
+        await reload();
       } catch (err) {
-        document.getElementById('tagMsg').innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
+        msg(`<span class="error">${esc(err.code || err.message)}</span>`);
       }
     };
+    sb.querySelectorAll('[data-save]').forEach(b => {
+      b.onclick = async () => {
+        const row = sb.querySelector(`[data-row="${b.dataset.save}"]`);
+        const name = row.querySelector('[data-f="name"]').value.trim();
+        const old = tags[Number(b.dataset.save)];
+        if (!name || name === old) return;
+        try {
+          const r = await api('/api/admin/tags', { method: 'PUT', body: JSON.stringify({ old, name }) });
+          await reload();
+          msg(`<span class="success">${esc(t('tagSyncDone').replace('{p}', r.products_updated).replace('{t}', r.topics_updated))}</span>`);
+        } catch (err) {
+          msg(`<span class="error">${esc(err.code || err.message)}</span>`);
+        }
+      };
+    });
+    sb.querySelectorAll('[data-del]').forEach(b => {
+      b.onclick = async () => {
+        const name = tags[Number(b.dataset.del)];
+        if (!confirm(usageText(name) + '\n' + t('tagDeleteConfirm'))) return;
+        try {
+          await api('/api/admin/tags?name=' + encodeURIComponent(name), { method: 'DELETE' });
+          await reload();
+        } catch (err) {
+          msg(`<span class="error">${esc(err.code || err.message)}</span>`);
+        }
+      };
+    });
+    sb.querySelectorAll('[data-adopt]').forEach(b => {
+      b.onclick = async () => {
+        try {
+          await api('/api/admin/tags', { method: 'POST', body: JSON.stringify({ name: orphans[Number(b.dataset.adopt)] }) });
+          await reload();
+        } catch (err) {
+          msg(`<span class="error">${esc(err.code || err.message)}</span>`);
+        }
+      };
+    });
   };
   render();
 }
 
 async function renderAdminProviders(body) {
-  const d = await api('/api/admin/providers');
+  const [d, prodList] = await Promise.all([api('/api/admin/providers'), api('/api/admin/products')]);
+  const counts = {};
+  (prodList.items || []).forEach(p => { counts[p.provider_id] = (counts[p.provider_id] || 0) + 1; });
   body.innerHTML = `<div class="panel">
     <h3>${esc(t('adminProviders'))}</h3>
     <div class="table-scroll"><table class="admin"><thead><tr>
       <th>${esc(t('name'))}</th><th>${esc(t('website'))}</th><th>${esc(t('company'))}</th><th>${esc(t('founded'))}</th>
-      <th>${esc(t('rating'))}</th><th>${esc(t('premium'))}</th><th>${esc(t('tgContact'))}</th><th>${esc(t('regionLabel'))}</th><th>${esc(t('defaultProvider'))}</th><th>${esc(t('actions'))}</th>
+      <th>${esc(t('rating'))}</th><th>${esc(t('premium'))}</th><th>${esc(t('tgContact'))}</th><th>${esc(t('regionLabel'))}</th><th>${esc(t('defaultProvider'))}</th><th>${esc(t('products'))}</th><th>${esc(t('actions'))}</th>
     </tr></thead><tbody>
     ${d.items.map(pr => `<tr data-id="${pr.id}">
       <td><input value="${esc(pr.name)}" data-f="name"></td>
@@ -1817,6 +1898,7 @@ async function renderAdminProviders(body) {
         <option value="overseas" ${pr.region === 'overseas' ? 'selected' : ''}>${esc(t('overseas'))}</option>
       </select></td>
       <td><input type="checkbox" data-f="is_default" ${pr.is_default ? 'checked' : ''}></td>
+      <td style="white-space:nowrap"><button class="btn small" data-products="${pr.id}">${esc(t('products'))} (${counts[pr.id] || 0})</button></td>
       <td style="white-space:nowrap">
         <button class="btn small primary" data-save="${pr.id}">${esc(t('save'))}</button>
         <button class="btn small danger" data-del="${pr.id}">${esc(t('delete'))}</button>
@@ -1831,6 +1913,9 @@ async function renderAdminProviders(body) {
     </form>
     <div id="provMsg"></div>
   </div>`;
+  body.querySelectorAll('[data-products]').forEach(b => {
+    b.onclick = () => { location.hash = '#/admin?tab=providers&provider=' + b.dataset.products; };
+  });
   body.querySelectorAll('[data-save]').forEach(b => {
     b.onclick = async () => {
       const tr = body.querySelector(`tr[data-id="${b.dataset.save}"]`);
@@ -1858,18 +1943,29 @@ async function renderAdminProviders(body) {
   };
 }
 
-async function renderAdminProducts(body) {
-  const [d, provs] = await Promise.all([api('/api/admin/products'), api('/api/admin/providers')]);
-  const provOptions = provs.items.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+// 产品管理是商家管理下的子菜单：一个商家就是一个分组，产品只在所属
+// 商家的分组下管理。后端接口、数据库、API 字段一律不动，这里只按
+// provider_id 在前端过滤；新增/保存时 provider_id 固定为当前分组商家。
+async function renderAdminProviderProducts(body, providerId) {
+  const [provs, d, lib] = await Promise.all([api('/api/admin/providers'), api('/api/admin/products'), api('/api/admin/tags')]);
+  const library = lib.tags || [];
+  const pr = (provs.items || []).find(p => p.id === providerId);
+  if (!pr) {
+    body.innerHTML = `<div class="error">${esc(t('notFound'))}</div><p><a class="btn" href="#/admin?tab=providers">\u2190 ${esc(t('backToList'))}</a></p>`;
+    return;
+  }
+  const items = (d.items || []).filter(p => p.provider_id === providerId);
+  const inStock = items.filter(p => p.stock === 'in').length;
   body.innerHTML = `<div class="panel">
-    <h3>${esc(t('adminProducts'))} (${d.items.length})</h3>
+    <p class="admin-crumb"><a href="#/admin?tab=providers">${esc(t('adminProviders'))}</a> / <b>${esc(pr.name)}</b> \u00b7 ${esc(t('products'))}</p>
+    <h3>${esc(pr.name)} \u2014 ${esc(t('providerProducts'))} (${items.length})</h3>
+    <p class="muted">${esc(pr.website || '')} \u00b7 ${esc(t('inStock'))}: ${inStock}</p>
     <div class="table-scroll"><table class="admin"><thead><tr>
-      <th>${esc(t('products'))}</th><th>${esc(t('providers'))}</th><th>${esc(t('cpu'))}</th><th>${esc(t('ram'))}</th>
-      <th>${esc(t('storage'))}</th><th>${esc(t('traffic'))}</th><th>${esc(t('price'))}</th><th>${esc(t('stock'))}</th><th>${esc(t('actions'))}</th>
+      <th>${esc(t('products'))}</th><th>${esc(t('cpu'))}</th><th>${esc(t('ram'))}</th>
+      <th>${esc(t('storage'))}</th><th>${esc(t('traffic'))}</th><th>${esc(t('price'))}</th><th>${esc(t('stock'))}</th><th>${esc(t('tags'))}</th><th>${esc(t('actions'))}</th>
     </tr></thead><tbody>
-    ${d.items.map(p => `<tr data-id="${p.id}">
+    ${items.length ? items.map(p => `<tr data-id="${p.id}">
       <td><input value="${esc(p.name)}" data-f="name" style="width:150px"></td>
-      <td><select data-f="provider_id">${provs.items.map(pr => `<option value="${pr.id}" ${pr.id === p.provider_id ? 'selected' : ''}>${esc(pr.name)}</option>`).join('')}</select></td>
       <td><input type="number" value="${p.cpu ?? ''}" data-f="cpu" style="width:55px"></td>
       <td><input type="number" value="${p.ram_mb ?? ''}" data-f="ram_mb" style="width:65px"></td>
       <td><input type="number" step="0.1" value="${p.storage_gb ?? ''}" data-f="storage_gb" style="width:65px"></td>
@@ -1880,14 +1976,19 @@ async function renderAdminProducts(body) {
         <option value="out" ${p.stock === 'out' ? 'selected' : ''}>${esc(t('outOfStock'))}</option>
         <option value="unknown" ${p.stock === 'unknown' ? 'selected' : ''}>${esc(t('unknownStock'))}</option>
       </select></td>
+      <td style="white-space:nowrap"><button class="btn small" data-tags="${p.id}">${esc(t('tags'))} (${(p.tags || []).length})</button></td>
       <td style="white-space:nowrap">
         <button class="btn small primary" data-save="${p.id}">${esc(t('save'))}</button>
         <button class="btn small danger" data-del="${p.id}">${esc(t('delete'))}</button>
-      </td></tr>`).join('')}
+      </td></tr>
+      <tr class="tag-picker" data-picker="${p.id}" hidden><td colspan="9">
+        ${library.length ? `<div style="display:flex;gap:10px;flex-wrap:wrap">${library.map(tag => `<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-tag="${esc(tag)}" style="width:auto" ${(p.tags || []).includes(tag) ? 'checked' : ''}> ${esc(tag)}</label>`).join('')}</div>
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn small primary" data-tags-save="${p.id}">${esc(t('save'))}</button></div>`
+        : `<p class="muted">${esc(t('tagLibraryEmpty'))}</p>`}
+      </td></tr>`).join('') : `<tr><td colspan="9">${esc(t('noResults'))}</td></tr>`}
     </tbody></table></div>
     <h3 style="margin-top:20px">${esc(t('addProduct'))}</h3>
     <form id="addProductForm" style="display:flex;gap:8px;flex-wrap:wrap">
-      <select name="provider_id">${provOptions}</select>
       <input name="name" required placeholder="${esc(t('products'))} *" style="flex:2">
       <input name="cpu" type="number" placeholder="CPU" style="width:70px">
       <input name="ram_mb" type="number" placeholder="RAM MB" style="width:90px">
@@ -1896,13 +1997,14 @@ async function renderAdminProducts(body) {
     </form>
     <div id="prodMsg"></div>
     <p style="margin-top:14px"><button class="btn" id="stockCheckBtn">${esc(t('stockCheckNow'))}</button> <span id="stockCheckMsg"></span></p>
+    <p style="margin-top:14px"><a class="btn" href="#/admin?tab=providers">\u2190 ${esc(t('backToList'))}</a></p>
   </div>`;
   body.querySelectorAll('[data-save]').forEach(b => {
     b.onclick = async () => {
       const tr = body.querySelector(`tr[data-id="${b.dataset.save}"]`);
       const get = (f) => tr.querySelector(`[data-f="${f}"]`).value;
       await api('/api/admin/products/' + b.dataset.save, { method: 'PUT', body: JSON.stringify({
-        name: get('name'), provider_id: Number(get('provider_id')),
+        name: get('name'), provider_id: providerId,
         cpu: get('cpu') ? Number(get('cpu')) : null, ram_mb: get('ram_mb') ? Number(get('ram_mb')) : null,
         storage_gb: get('storage_gb') ? Number(get('storage_gb')) : null,
         traffic_gb: get('traffic_gb') ? Number(get('traffic_gb')) : null,
@@ -1918,11 +2020,28 @@ async function renderAdminProducts(body) {
       route(true);
     };
   });
+  body.querySelectorAll('[data-tags]').forEach(b => {
+    b.onclick = () => {
+      const row = body.querySelector(`tr[data-picker="${b.dataset.tags}"]`);
+      if (row) row.hidden = !row.hidden;
+    };
+  });
+  body.querySelectorAll('[data-tags-save]').forEach(b => {
+    b.onclick = async () => {
+      const row = body.querySelector(`tr[data-picker="${b.dataset.tagsSave}"]`);
+      const tags = Array.from(row.querySelectorAll('[data-tag]:checked')).map(el => el.dataset.tag);
+      await api('/api/admin/products/' + b.dataset.tagsSave, { method: 'PUT', body: JSON.stringify({ tags }) });
+      const btn = body.querySelector(`[data-tags="${b.dataset.tagsSave}"]`);
+      if (btn) btn.textContent = `${t('tags')} (${tags.length})`;
+      if (row) row.hidden = true;
+      document.getElementById('prodMsg').innerHTML = `<div class="success">${esc(t('saved'))}</div>`;
+    };
+  });
   document.getElementById('addProductForm').onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
     await api('/api/admin/products', { method: 'POST', body: JSON.stringify({
-      provider_id: Number(fd.get('provider_id')), name: fd.get('name'),
+      provider_id: providerId, name: fd.get('name'),
       cpu: fd.get('cpu') ? Number(fd.get('cpu')) : null, ram_mb: fd.get('ram_mb') ? Number(fd.get('ram_mb')) : null,
       price_month: fd.get('price_month') ? Number(fd.get('price_month')) : null,
     }) });
@@ -1931,17 +2050,17 @@ async function renderAdminProducts(body) {
   document.getElementById('stockCheckBtn').onclick = async () => {
     const r = await api('/api/admin/stock-check', { method: 'POST' });
     document.getElementById('stockCheckMsg').textContent =
-      `${esc(t('stock'))}: ${r.checked} · ${esc(t('saved'))}: ${r.changed} · 🔔 ${r.notified}`;
+      `${esc(t('stock'))}: ${r.checked} \u00b7 ${esc(t('saved'))}: ${r.changed} \u00b7 \uD83D\uDD14 ${r.notified}`;
     route(true);
   };
 }
 
-async function renderAdminSettings(body) {
+async function renderAdminSettings(body, initialSub) {
   const d = await api('/api/admin/settings');
   const s = d.settings || {};
   const val = (k) => esc(s[k] == null ? '' : String(s[k]));
   const secretVal = (k) => (s[k] === '********' ? '********' : '');
-  let sub = 'site';
+  let sub = ['site', 'notify', 'login', 'backup', 'account', 'navigation', 'tags', 'cards'].includes(initialSub) ? initialSub : 'site';
   const fmtMB = (b) => ((Number(b) || 0) / 1048576).toFixed(2) + ' MB';
   const fmtUptime = (sec) => {
     const t = Number(sec) || 0;
@@ -1959,7 +2078,7 @@ async function renderAdminSettings(body) {
     }
   };
   const render = () => {
-    const subs = [['site', 'siteSettings'], ['notify', 'notifySettings'], ['login', 'loginSettings'], ['backup', 'backupRestore'], ['account', 'accountSecurity']];
+    const subs = [['site', 'siteSettings'], ['navigation', 'navSettings'], ['tags', 'tagLibrary'], ['cards', 'cardDisplay'], ['notify', 'notifySettings'], ['login', 'loginSettings'], ['backup', 'backupRestore'], ['account', 'accountSecurity']];
     body.innerHTML = `<div class="admin-tabs sub-tabs">${subs.map(([k, label]) =>
       `<button data-sub="${k}" class="${sub === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</div>
       <div id="settingsBody"></div>`;
@@ -1994,6 +2113,108 @@ async function renderAdminSettings(body) {
         }, document.getElementById('siteMsg'));
         await loadConfig();
         applySiteBrand();
+      };
+      // 横幅设置：已从独立管理页挪到这里，与站点设置统一管理。
+      // 每条横幅 = 图片地址 + 可选标题 + 可选链接；可新增、可删除、
+      // 可上移/下移；保存后首页轮播按列表顺序展示。空列表时回退到
+      // 旧版 banner_slides 的内置 5 张图。
+      sb.insertAdjacentHTML('beforeend', `<div class="panel" id="bannerPanel"></div>`);
+      const bannerPanel = document.getElementById('bannerPanel');
+      let bannerItems = Array.isArray(s.banner_items) && s.banner_items.length
+        ? s.banner_items.filter(it => it && it.image).map(it => ({ image: String(it.image), title: String(it.title || ''), link: String(it.link || '') }))
+        : (Array.isArray(s.banner_slides) && s.banner_slides.length ? s.banner_slides.map(Number) : [1, 2, 3, 4, 5])
+          .map(n => ({ image: '/banner/banner' + n + '.jpg', title: '', link: '' }));
+      let bannerEnabled = s.banner_enabled == null ? true : !!s.banner_enabled;
+      let bannerAutoplay = s.banner_autoplay == null ? true : !!s.banner_autoplay;
+      let bannerInterval = s.banner_interval_seconds == null ? 5 : Math.max(2, Math.min(60, Number(s.banner_interval_seconds) || 5));
+      const readBannerRows = () => {
+        bannerEnabled = !!document.getElementById('bannerEnabledCk').checked;
+        bannerAutoplay = !!document.getElementById('bannerAutoplayCk').checked;
+        bannerInterval = Math.max(2, Math.min(60, Number(document.getElementById('bannerIntervalIn').value) || 5));
+        bannerPanel.querySelectorAll('[data-row]').forEach((rowEl) => {
+          const i = Number(rowEl.dataset.row);
+          const get = (f) => rowEl.querySelector(`[data-f="${f}"]`);
+          if (get('image')) bannerItems[i].image = get('image').value.trim();
+          if (get('title')) bannerItems[i].title = get('title').value.trim();
+          if (get('link')) bannerItems[i].link = get('link').value.trim();
+        });
+      };
+      const renderBanner = () => {
+        bannerPanel.innerHTML = `<h3>${esc(t('bannerSettings'))}</h3>
+        <label style="display:flex;gap:8px;align-items:center"><input id="bannerEnabledCk" type="checkbox" style="width:auto" ${bannerEnabled ? 'checked' : ''}> ${esc(t('enableBanner'))}</label>
+        <label style="display:flex;gap:8px;align-items:center"><input id="bannerAutoplayCk" type="checkbox" style="width:auto" ${bannerAutoplay ? 'checked' : ''}> ${esc(t('autoplay'))}</label>
+        <label>${esc(t('carouselInterval'))}</label>
+        <input id="bannerIntervalIn" type="number" min="2" max="60" value="${bannerInterval}">
+        <p class="muted">${esc(t('bannerEmptyHint'))}</p>
+        <div id="bannerRows">${bannerItems.map((it, i) => `<div class="panel" data-row="${i}" style="margin-bottom:12px">
+          <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
+            <img src="${esc(it.image)}" alt="" style="width:160px;height:70px;object-fit:cover;border-radius:8px" onerror="this.style.display='none'">
+            <div style="flex:1;min-width:200px">
+              <label>${esc(t('bannerImage'))}</label><input data-f="image" value="${esc(it.image)}" placeholder="/banner/banner1.jpg">
+              <label>${esc(t('bannerTitle'))}</label><input data-f="title" value="${esc(it.title)}">
+              <label>${esc(t('bannerLink'))}</label><input data-f="link" value="${esc(it.link)}" placeholder="https://">
+            </div>
+            <div style="display:flex;gap:4px;flex-direction:column">
+              <button class="btn small" data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑ ${esc(t('moveUp'))}</button>
+              <button class="btn small" data-down="${i}" ${i === bannerItems.length - 1 ? 'disabled' : ''}>↓ ${esc(t('moveDown'))}</button>
+              <button class="btn small danger" data-del="${i}">${esc(t('delete'))}</button>
+            </div>
+          </div>
+        </div>`).join('')}</div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+          <button class="btn" id="addBannerBtn">${esc(t('add'))} ${esc(t('slide'))}</button>
+          <button class="btn primary" id="saveBannerBtn">${esc(t('save'))}</button>
+          <span id="bannerMsg"></span>
+        </div>`;
+        bannerPanel.querySelectorAll('[data-up]').forEach(b => { b.onclick = () => { readBannerRows(); const i = Number(b.dataset.up); [bannerItems[i - 1], bannerItems[i]] = [bannerItems[i], bannerItems[i - 1]]; renderBanner(); }; });
+        bannerPanel.querySelectorAll('[data-down]').forEach(b => { b.onclick = () => { readBannerRows(); const i = Number(b.dataset.down); [bannerItems[i + 1], bannerItems[i]] = [bannerItems[i], bannerItems[i + 1]]; renderBanner(); }; });
+        bannerPanel.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => { if (!confirm(t('confirmDelete'))) return; readBannerRows(); bannerItems.splice(Number(b.dataset.del), 1); renderBanner(); }; });
+        document.getElementById('addBannerBtn').onclick = () => {
+          readBannerRows();
+          const used = new Set(bannerItems.map(it => it.image));
+          const free = [1, 2, 3, 4, 5].find(n => !used.has('/banner/banner' + n + '.jpg')) || 1;
+          bannerItems.push({ image: '/banner/banner' + free + '.jpg', title: '', link: '' });
+          renderBanner();
+        };
+        document.getElementById('saveBannerBtn').onclick = async () => {
+          readBannerRows();
+          const items = bannerItems.filter(it => it.image);
+          await saveSettings({
+            banner_enabled: bannerEnabled, banner_autoplay: bannerAutoplay,
+            banner_interval_seconds: bannerInterval, banner_items: items,
+          }, document.getElementById('bannerMsg'));
+          s.banner_items = items; s.banner_enabled = bannerEnabled;
+          s.banner_autoplay = bannerAutoplay; s.banner_interval_seconds = bannerInterval;
+          await loadConfig();
+        };
+      };
+      renderBanner();
+    } else if (sub === 'navigation') {
+      renderSettingsNavigation(sb).catch((e) => { sb.innerHTML = `<div class="error">${esc(e.code || e.message)}</div>`; });
+    } else if (sub === 'tags') {
+      renderSettingsTagLibrary(sb).catch((e) => { sb.innerHTML = `<div class="error">${esc(e.code || e.message)}</div>`; });
+    } else if (sub === 'cards') {
+      // 卡片显示：产品卡片上显示哪些字段，复选框列表，默认全选。
+      // 存设置键 card_fields（启用字段数组），前台 cardHtml / specRowsHtml
+      // 按 /api/config 的 cardFields 实时显示/隐藏；列表视图（表格）不受影响。
+      const allFields = [
+        ['cpu', 'cpuLbl'], ['ram', 'ramLbl'], ['storage', 'storageLbl'],
+        ['port_speed', 'portLbl'], ['traffic', 'trafficLbl'], ['price', 'price'], ['stock', 'stock'],
+      ];
+      const enabled = Array.isArray(s.card_fields) ? s.card_fields : allFields.map(([f]) => f);
+      sb.innerHTML = `<div class="panel"><form id="cardFieldsForm">
+        <h3>${esc(t('cardDisplay'))}</h3>
+        ${allFields.map(([f, label]) => `<label style="display:flex;gap:8px;align-items:center"><input name="field_${f}" type="checkbox" style="width:auto" ${enabled.includes(f) ? 'checked' : ''}> ${esc(t(label))}</label>`).join('')}
+        <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
+        <span id="cardMsg"></span>
+      </form></div>`;
+      document.getElementById('cardFieldsForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const fields = allFields.map(([f]) => f).filter(f => fd.get('field_' + f) === 'on');
+        await saveSettings({ card_fields: fields }, document.getElementById('cardMsg'));
+        s.card_fields = fields;
+        await loadConfig();
       };
     } else if (sub === 'notify') {
       sb.innerHTML = `<div class="panel"><form id="notifyForm">
