@@ -69,6 +69,31 @@ nav.main a:hover, nav.main a.active { background: var(--chip); text-decoration: 
 .suggest .stype { color: var(--muted); font-size: 12px; margin-inline-end: 6px; }
 .header-controls { display: flex; gap: 8px; align-items: center; margin-inline-start: auto; flex: none; }
 .header-controls select { width: auto; padding: 6px 8px; }
+/* header account menu: logged-in users see their account name; the
+   dropdown holds the account functions. Click (not hover) toggles it,
+   so it works on touch screens too; an outside click or Escape closes
+   it. inset-inline-end keeps the menu under the button in RTL too. */
+.account-menu { position: relative; }
+.account-btn { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; }
+.account-btn .account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-btn .caret { font-size: 11px; transition: transform .15s ease; flex: none; }
+.account-menu.open .account-btn .caret { transform: rotate(180deg); }
+.account-dropdown { display: none; position: absolute; top: calc(100% + 6px); inset-inline-end: 0; min-width: 190px; max-width: calc(100vw - 32px); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); padding: 6px; z-index: 70; }
+.account-menu.open .account-dropdown { display: block; }
+.account-dropdown a, .account-dropdown button { display: block; width: 100%; text-align: start; padding: 8px 12px; border: 0; border-radius: 6px; background: none; color: var(--text); font-weight: 600; font-size: 14px; }
+.account-dropdown a:hover, .account-dropdown button:hover { background: var(--chip); text-decoration: none; }
+.account-dropdown .menu-sep { border-top: 1px solid var(--border); margin: 6px 4px; }
+.account-dropdown #logoutBtn { color: var(--red); }
+/* account page sections linked from the header menu: keep clear of the
+   sticky header when scrolled into view. */
+#acct-profile, #acct-subscriptions, #acct-notifications, #acct-password, #acct-bindings { scroll-margin-top: 70px; }
+/* account page: bind/unbind rows (email code + provider proof). */
+.bind-panel label { display: block; margin: 0 0 6px; font-weight: 600; }
+.bind-code-row { display: flex; gap: 8px; align-items: center; }
+.bind-code-row input { max-width: 180px; flex: none; }
+.bind-code-row .btn { flex: none; }
+.bind-msg { margin-top: 8px; }
+.bind-hint { margin: 10px 0; }
 /* search bar below the banner (was in the header): full content width,
    the input keeps its suggestion dropdown anchored to .search-wrap. */
 .search-bar { max-width: 1240px; margin: 0 auto; padding: 16px 16px 0; }
@@ -114,7 +139,12 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 60px; }
 .hero-wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 16px; }
 .hero-wrap .hero { margin-bottom: 0; }
 .nav-bar { background: var(--surface); border-bottom: 1px solid var(--border); }
-.nav-bar nav.main { max-width: 1240px; margin: 0 auto; padding: 8px 16px; }
+/* nav row: tags on the left, account area on the right, same row. The
+   logged-in account name (with its dropdown) lives here, not in the
+   header; the logged-out login button stays in the header. */
+.nav-bar-inner { max-width: 1240px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; gap: 12px; }
+.nav-bar nav.main { flex: 1 1 auto; min-width: 0; }
+#navAuthLinks { flex: none; margin-inline-start: auto; display: flex; align-items: center; }
 .stats { display: flex; gap: 16px; margin: 20px 0; flex-wrap: wrap; }
 .stat { flex: 1; min-width: 140px; background: var(--glass); backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 14px 18px; box-shadow: var(--shadow); }
 .stat b { font-size: 28px; display: block; color: var(--primary); font-family: var(--font-display); }
@@ -280,6 +310,11 @@ footer.site { border-top: 1px solid var(--border); background: var(--surface); p
      controls wrap below it instead of squeezing the site name away. */
   .header-inner { gap: 8px; flex-wrap: wrap; }
   .header-controls { flex-wrap: wrap; }
+  /* Narrow screens may wrap the nav row: tags first, the account menu
+     drops to its own line, still right-aligned. */
+  .nav-bar-inner { flex-wrap: wrap; }
+  /* long account names (often an email) must not push the header out */
+  .account-btn { max-width: 150px; }
   .hero h1 { font-size: 21px; }
   .hero.carousel { height: 210px; }
   .hero-overlay { padding: 20px 44px; }

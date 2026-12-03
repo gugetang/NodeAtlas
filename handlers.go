@@ -154,20 +154,21 @@ func verifyGoogleToken(credential string) (*googleTokenInfo, error) {
 
 func handleConfig(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
-		"googleClientId":       nilOrEmpty(envOrSetting("GOOGLE_CLIENT_ID", "google_client_id", "")),
-		"turnstileSiteKey":     nilOrEmpty(envOrSetting("TURNSTILE_SITE_KEY", "turnstile_site_key", "")),
-		"turnstileConfigured":  envOrSetting("TURNSTILE_SECRET_KEY", "turnstile_secret_key", "") != "",
-		"fx":                   fxRates(),
-		"stockIntervalSeconds": stockCheckIntervalSeconds(),
-		"publicUrl":            strings.TrimSuffix(getEnv("PUBLIC_URL", ""), "/"),
-		"bannerEnabled":        bannerEnabled(),
-		"bannerAutoplay":       bannerAutoplay(),
-		"bannerIntervalSeconds": bannerIntervalSeconds(),
-		"bannerSlides":         bannerSlides(),
-		"bannerItems":          bannerItems(),
-		"cardFields":           cardFields(),
-		"siteName":             envOrSetting("SITE_NAME", "site_name", "ServerNavigation"),
-		"siteLogo":             envOrSetting("SITE_LOGO", "site_logo", "/logo.png"),
+		"googleClientId":         nilOrEmpty(envOrSetting("GOOGLE_CLIENT_ID", "google_client_id", "")),
+		"telegramLoginAvailable": tgToken() != "",
+		"turnstileSiteKey":       nilOrEmpty(envOrSetting("TURNSTILE_SITE_KEY", "turnstile_site_key", "")),
+		"turnstileConfigured":    envOrSetting("TURNSTILE_SECRET_KEY", "turnstile_secret_key", "") != "",
+		"fx":                     fxRates(),
+		"stockIntervalSeconds":   stockCheckIntervalSeconds(),
+		"publicUrl":              strings.TrimSuffix(getEnv("PUBLIC_URL", ""), "/"),
+		"bannerEnabled":          bannerEnabled(),
+		"bannerAutoplay":         bannerAutoplay(),
+		"bannerIntervalSeconds":  bannerIntervalSeconds(),
+		"bannerSlides":           bannerSlides(),
+		"bannerItems":            bannerItems(),
+		"cardFields":             cardFields(),
+		"siteName":               envOrSetting("SITE_NAME", "site_name", "ServerNavigation"),
+		"siteLogo":               envOrSetting("SITE_LOGO", "site_logo", "/logo.png"),
 	})
 }
 
@@ -1046,9 +1047,16 @@ func handleGoogleAuth(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "missing_credential")
 		return
 	}
-	data, err := verifyGoogleToken(credential)
+	data, err := verifyGoogleTokenFunc(credential)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	// An explicitly unbound Google identity cannot log in again until it
+	// is re-bound. (Never-bound identities have no unbound_logins row, so
+	// their login behaviour is unchanged.)
+	if isLoginUnbound("google", data.Sub) {
+		writeErr(w, http.StatusForbidden, "google_not_bound")
 		return
 	}
 	email := strings.ToLower(data.Email)
