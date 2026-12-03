@@ -21,7 +21,7 @@ const I18N = {
     perMonth:'/月', perYear:'/年', original:'原价', locations:'机房', testIp:'测试 IP', views:'浏览', clicks:'点击', sourcePage:'来源页',
     email:'邮箱', password:'密码', name:'昵称', telegram:'Telegram 用户名', loginTitle:'登录', registerTitle:'注册账号',
     googleLogin:'使用 Google 账号登录', turnstileNotConfigured:'管理员尚未配置人机验证，暂时无法注册', turnstileFailed:'人机验证未通过',
-    invalidCredentials:'邮箱或密码不正确', passwordTooShort:'密码至少 8 位', emailTaken:'该邮箱已被注册', invalidEmail:'邮箱格式不正确', verifyEmailTitle:'验证邮箱', verificationCode:'验证码', verifyCode:'验证', resendCode:'重新发送验证码', codeSent:'验证码已发送到 {email}，15 分钟内有效', codeExpired:'验证码已过期，请重新发送', invalidCode:'验证码不正确', emailNotConfigured:'邮箱发送未配置，请联系管理员', emailSendFailed:'验证码发送失败，请稍后再试', alreadyVerified:'该邮箱已验证', emailNotVerified:'邮箱尚未验证，请先验证',
+    invalidCredentials:'用户名/邮箱或密码不正确', passwordTooShort:'密码至少 8 位', emailTaken:'该邮箱已被注册', invalidEmail:'邮箱格式不正确', verifyEmailTitle:'验证邮箱', verificationCode:'验证码', verifyCode:'验证', resendCode:'重新发送验证码', codeSent:'验证码已发送到 {email}，15 分钟内有效', codeExpired:'验证码已过期，请重新发送', invalidCode:'验证码不正确', emailNotConfigured:'邮箱发送未配置，请联系管理员', emailSendFailed:'验证码发送失败，请稍后再试', alreadyVerified:'该邮箱已验证', emailNotVerified:'邮箱尚未验证，请先验证',
     needsContact:'请先在账号页填写 Telegram 用户名或确认邮箱', accountSaved:'已保存', mySubscriptions:'我的订阅', notifications:'通知记录',
     noSubscriptions:'还没有订阅任何商品', contactHint:'订阅后，补货通知会发到这里的联系方式。',
     scrape:'抓取商家', scrapeUrl:'商家网站地址', scrapeStart:'开始抓取', scrapePreview:'抓取预览', applyScrape:'确认入库', productsFound:'个商品',
@@ -60,7 +60,7 @@ const I18N = {
     quickLinks:'快速链接', about:'关于', footerDesc:'ServerNavigation 收录各家 VPS 商家的套餐与实时库存，帮你快速找到合适又便宜的服务器。',
     contactBody:'如果你是商家，想上架产品或纠正信息，欢迎联系站长；普通访客反馈问题也可以通过以下方式联系我们。',
     coopBody:'我们欢迎 VPS 商家合作：产品收录、促销推广、库存监控对接。合作请先联系站长，说明商家名称、官网和合作方式。',
-    copyrightBody:'本站收录的商家名称、Logo 与产品信息版权归各商家所有；本站内容仅供选购参考，价格与库存以商家官网为准。发现侵权内容请联系站长处理。' , bindMethods:'绑定登录方式', bindGoogle:'绑定谷歌', bindTelegram:'绑定 TG', bindAction:'绑定', unbind:'解绑', bound:'已绑定', notBound:'未绑定', sendBindCode:'发送验证码', bindCodeSent:'绑定验证码已发送到 {email}，5 分钟内有效', needBindCode:'请先发送并填写邮箱验证码', confirmBind:'确认绑定', confirmUnbind:'确认解绑', bindSuccess:'绑定成功', unbindSuccess:'解绑成功', alreadyBound:'该登录方式已绑定', alreadyBoundOther:'该账号已绑定其他本站账号', notBoundError:'该登录方式尚未绑定', codeLocked:'验证码错误次数过多，请重新发送验证码', tgBindHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“确认绑定”', tgLoginHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“我已发送，登录”', tgNotConfigured:'管理员尚未配置 Telegram Bot，暂时无法绑定 TG', telegramProofNotFound:'未收到您发送给机器人的验证码，请先在 Telegram 里发送再确认', telegramProofInvalid:'Telegram 验证码不正确或已过期', telegramProofExpired:'Telegram 验证码已过期，请重新获取', googleNotBound:'该谷歌账号已解绑，请重新绑定后再登录', telegramNotBound:'该 TG 账号未绑定本站账号，无法登录', bindHistory:'绑定记录', telegramLogin:'使用 Telegram 登录', tgSentLogin:'我已发送，登录', getTgCode:'获取 TG 验证码', success:'成功' },
+    copyrightBody:'本站收录的商家名称、Logo 与产品信息版权归各商家所有；本站内容仅供选购参考，价格与库存以商家官网为准。发现侵权内容请联系站长处理。' , bindMethods:'绑定登录方式', bindGoogle:'绑定谷歌', bindTelegram:'绑定 TG', bindAction:'绑定', unbind:'解绑', bound:'已绑定', notBound:'未绑定', sendBindCode:'发送验证码', bindCodeSent:'绑定验证码已发送到 {email}，5 分钟内有效', needBindCode:'请先发送并填写邮箱验证码', confirmBind:'确认绑定', confirmUnbind:'确认解绑', bindSuccess:'绑定成功', unbindSuccess:'解绑成功', alreadyBound:'该登录方式已绑定', alreadyBoundOther:'该账号已绑定其他本站账号', notBoundError:'该登录方式尚未绑定', codeLocked:'验证码错误次数过多，请重新发送验证码', tgBindHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“确认绑定”', tgLoginHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“我已发送，登录”', tgNotConfigured:'管理员尚未配置 Telegram Bot，暂时无法绑定 TG', telegramProofNotFound:'未收到您发送给机器人的验证码，请先在 Telegram 里发送再确认', telegramProofInvalid:'Telegram 验证码不正确或已过期', telegramProofExpired:'Telegram 验证码已过期，请重新获取', googleNotBound:'该谷歌账号已解绑，请重新绑定后再登录', telegramNotBound:'该 TG 账号未绑定本站账号，无法登录', bindHistory:'绑定记录', telegramLogin:'使用 Telegram 登录', tgSentLogin:'我已发送，登录', getTgCode:'获取 TG 验证码', loginId:'用户名或邮箱', username:'用户名', usernameReadonly:'用户名不可修改', changeEmail:'修改邮箱', newEmail:'新邮箱', sendCode:'发送验证码', codeTooFrequent:'验证码发送太频繁，请稍后再试', changeCodeSent:'验证码已发送到 {email}，5 分钟内有效', needChangeCode:'请先发送并填写验证码', usernameTaken:'该用户名已被占用', emailChanged:'邮箱已修改', loginId:'ユーザー名またはメール', username:'ユーザー名', usernameReadonly:'ユーザー名は変更できません', changeEmail:'メールを変更', newEmail:'新しいメール', sendCode:'コードを送信', codeTooFrequent:'コードの送信が頻繁すぎます。しばらくしてからお試しください', changeCodeSent:'認証コードを {email} に送信しました。5 分間有効です', needChangeCode:'先にコードを送信して入力してください', usernameTaken:'このユーザー名は既に使用されています', emailChanged:'メールを変更しました', success:'成功' },
   en: { home:'Home', products:'Products', providers:'Providers', ranking:'Ranking', admin:'Admin', account:'Account', login:'Log in', register:'Sign up', logout:'Log out',
     heroTitle:'Cheap VPS Deals & Real-Time Stock Monitor', heroSub:'Real-time monitoring of VPS providers inventory — never miss a restock.',
     inStock:'Products In Stock', totalProviders:'Total Providers', totalProducts:'Total Products',
@@ -74,7 +74,7 @@ const I18N = {
     perMonth:'/mo', perYear:'/yr', original:'Original', locations:'Locations', testIp:'Test IP', views:'views', clicks:'clicks', sourcePage:'Source page',
     email:'Email', password:'Password', name:'Name', telegram:'Telegram username', loginTitle:'Log in', registerTitle:'Create account',
     googleLogin:'Continue with Google', turnstileNotConfigured:'The admin has not configured human verification, registration is unavailable for now', turnstileFailed:'Human verification failed',
-    invalidCredentials:'Wrong email or password', passwordTooShort:'Password must be at least 8 characters', emailTaken:'This email is already registered', invalidEmail:'Invalid email format', verifyEmailTitle:'Verify Email', verificationCode:'Verification Code', verifyCode:'Verify', resendCode:'Resend Code', codeSent:'Verification code sent to {email}, valid for 15 minutes', codeExpired:'Code expired, please resend', invalidCode:'Invalid verification code', emailNotConfigured:'Email sending is not configured, please contact the admin', emailSendFailed:'Failed to send the code, please try again later', alreadyVerified:'This email is already verified', emailNotVerified:'Email not verified yet, please verify first',
+    invalidCredentials:'Wrong username/email or password', passwordTooShort:'Password must be at least 8 characters', emailTaken:'This email is already registered', invalidEmail:'Invalid email format', verifyEmailTitle:'Verify Email', verificationCode:'Verification Code', verifyCode:'Verify', resendCode:'Resend Code', codeSent:'Verification code sent to {email}, valid for 15 minutes', codeExpired:'Code expired, please resend', invalidCode:'Invalid verification code', emailNotConfigured:'Email sending is not configured, please contact the admin', emailSendFailed:'Failed to send the code, please try again later', alreadyVerified:'This email is already verified', emailNotVerified:'Email not verified yet, please verify first',
     needsContact:'Please add your Telegram username or confirm your email on the Account page first', accountSaved:'Saved', mySubscriptions:'My Subscriptions', notifications:'Notification Log',
     noSubscriptions:'No subscriptions yet', contactHint:'Restock alerts will be sent to the contact info here.',
     scrape:'Scrape Provider', scrapeUrl:'Provider website URL', scrapeStart:'Start scraping', scrapePreview:'Scrape preview', applyScrape:'Save to catalog', productsFound:'products',
@@ -113,7 +113,7 @@ const I18N = {
     quickLinks:'Quick Links', about:'About', footerDesc:'ServerNavigation lists VPS deals and live stock from providers around the world, helping you find the right server at the right price.',
     contactBody:'Providers who want to list products or correct information are welcome to contact the site owner; visitors can also use the contacts below to report issues.',
     coopBody:'We welcome partnerships with VPS providers: product listings, promo features and stock-monitoring integration. Please contact the site owner with your provider name, website and how you would like to work together.',
-    copyrightBody:'Provider names, logos and product information belong to their respective owners. Content on this site is for reference only; prices and stock are authoritative on the provider website. Contact the site owner to report any infringement.' , bindMethods:'Link login methods', bindGoogle:'Link Google', bindTelegram:'Link Telegram', bindAction:'Link', unbind:'Unlink', bound:'Linked', notBound:'Not linked', sendBindCode:'Send code', bindCodeSent:'Binding code sent to {email}, valid for 5 minutes', needBindCode:'Send the email code first and enter it above', confirmBind:'Confirm link', confirmUnbind:'Confirm unlink', bindSuccess:'Linked', unbindSuccess:'Unlinked', alreadyBound:'This login method is already linked', alreadyBoundOther:'This account is already linked to another account here', notBoundError:'This login method is not linked yet', codeLocked:'Too many wrong codes, please request a new code', tgBindHint:'Send the code {code} to the bot {bot} in Telegram, then click “Confirm link”', tgLoginHint:'Send the code {code} to the bot {bot} in Telegram, then click “I sent it, log in”', tgNotConfigured:'The admin has not configured the Telegram bot, linking is unavailable', telegramProofNotFound:'The bot has not received your code yet. Send it in Telegram first, then confirm', telegramProofInvalid:'Telegram code is invalid or expired', telegramProofExpired:'Telegram code expired, please request a new one', googleNotBound:'This Google account was unlinked. Link it again to log in', telegramNotBound:'This Telegram account is not linked to any account here', bindHistory:'Link history', telegramLogin:'Log in with Telegram', tgSentLogin:'I sent it, log in', getTgCode:'Get Telegram code', success:'Done' },
+    copyrightBody:'Provider names, logos and product information belong to their respective owners. Content on this site is for reference only; prices and stock are authoritative on the provider website. Contact the site owner to report any infringement.' , bindMethods:'Link login methods', bindGoogle:'Link Google', bindTelegram:'Link Telegram', bindAction:'Link', unbind:'Unlink', bound:'Linked', notBound:'Not linked', sendBindCode:'Send code', bindCodeSent:'Binding code sent to {email}, valid for 5 minutes', needBindCode:'Send the email code first and enter it above', confirmBind:'Confirm link', confirmUnbind:'Confirm unlink', bindSuccess:'Linked', unbindSuccess:'Unlinked', alreadyBound:'This login method is already linked', alreadyBoundOther:'This account is already linked to another account here', notBoundError:'This login method is not linked yet', codeLocked:'Too many wrong codes, please request a new code', tgBindHint:'Send the code {code} to the bot {bot} in Telegram, then click “Confirm link”', tgLoginHint:'Send the code {code} to the bot {bot} in Telegram, then click “I sent it, log in”', tgNotConfigured:'The admin has not configured the Telegram bot, linking is unavailable', telegramProofNotFound:'The bot has not received your code yet. Send it in Telegram first, then confirm', telegramProofInvalid:'Telegram code is invalid or expired', telegramProofExpired:'Telegram code expired, please request a new one', googleNotBound:'This Google account was unlinked. Link it again to log in', telegramNotBound:'This Telegram account is not linked to any account here', bindHistory:'Link history', telegramLogin:'Log in with Telegram', tgSentLogin:'I sent it, log in', getTgCode:'Get Telegram code', loginId:'Username or email', username:'Username', usernameReadonly:'Username cannot be changed', changeEmail:'Change email', newEmail:'New email', sendCode:'Send code', codeTooFrequent:'Code sent too frequently, please try again later', changeCodeSent:'Verification code sent to {email}, valid for 5 minutes', needChangeCode:'Please send and enter the verification code first', usernameTaken:'This username is already taken', emailChanged:'Email changed', success:'Done' },
   ja: { home:'ホーム', products:'商品', providers:'プロバイダ', ranking:'ランキング', admin:'管理', account:'アカウント', login:'ログイン', register:'登録', logout:'ログアウト',
     heroTitle:'格安 VPS セールと在庫リアルタイム監視', heroSub:'各社 VPS の在庫をリアルタイムで監視し、再入荷を逃しません。',
     inStock:'在庫あり商品', totalProviders:'プロバイダ数', totalProducts:'商品総数',
@@ -127,7 +127,7 @@ const I18N = {
     perMonth:'/月', perYear:'/年', original:'元の価格', locations:'ロケーション', testIp:'テスト IP', views:'閲覧', clicks:'クリック', sourcePage:'ソースページ',
     email:'メール', password:'パスワード', name:'名前', telegram:'Telegram ユーザー名', loginTitle:'ログイン', registerTitle:'アカウント作成',
     googleLogin:'Google でログイン', turnstileNotConfigured:'管理者が人間認証を設定していないため、登録は現在できません', turnstileFailed:'人間認証に失敗しました',
-    invalidCredentials:'メールまたはパスワードが正しくありません', passwordTooShort:'パスワードは 8 文字以上', emailTaken:'このメールは既に登録されています', invalidEmail:'メールの形式が正しくありません', verifyEmailTitle:'メール認証', verificationCode:'認証コード', verifyCode:'認証する', resendCode:'コードを再送', codeSent:'認証コードを {email} に送信しました。15 分以内にご利用ください', codeExpired:'コードの有効期限が切れました。再送してください', invalidCode:'認証コードが正しくありません', emailNotConfigured:'メール送信が設定されていません。管理者にご連絡ください', emailSendFailed:'コードの送信に失敗しました。しばらくしてからお試しください', alreadyVerified:'このメールは既に認証済みです', emailNotVerified:'メールがまだ認証されていません。先に認証してください',
+    invalidCredentials:'ユーザー名/メールまたはパスワードが正しくありません', passwordTooShort:'パスワードは 8 文字以上', emailTaken:'このメールは既に登録されています', invalidEmail:'メールの形式が正しくありません', verifyEmailTitle:'メール認証', verificationCode:'認証コード', verifyCode:'認証する', resendCode:'コードを再送', codeSent:'認証コードを {email} に送信しました。15 分以内にご利用ください', codeExpired:'コードの有効期限が切れました。再送してください', invalidCode:'認証コードが正しくありません', emailNotConfigured:'メール送信が設定されていません。管理者にご連絡ください', emailSendFailed:'コードの送信に失敗しました。しばらくしてからお試しください', alreadyVerified:'このメールは既に認証済みです', emailNotVerified:'メールがまだ認証されていません。先に認証してください',
     needsContact:'先にアカウント画面で Telegram ユーザー名またはメールを確認してください', accountSaved:'保存しました', mySubscriptions:'購読中の商品', notifications:'通知履歴',
     noSubscriptions:'購読中の商品はありません', contactHint:'再入荷通知はこちらの連絡先に届きます。',
     scrape:'プロバイダ取得', scrapeUrl:'プロバイダのサイト URL', scrapeStart:'取得開始', scrapePreview:'取得プレビュー', applyScrape:'カタログに保存', productsFound:'件の商品',
@@ -180,7 +180,7 @@ const I18N = {
     perMonth:'/월', perYear:'/년', original:'원가', locations:'지역', testIp:'테스트 IP', views:'조회', clicks:'클릭', sourcePage:'원본 페이지',
     email:'이메일', password:'비밀번호', name:'이름', telegram:'Telegram 사용자 이름', loginTitle:'로그인', registerTitle:'계정 만들기',
     googleLogin:'Google로 로그인', turnstileNotConfigured:'관리자가 본인 인증을 설정하지 않아 현재 가입할 수 없습니다', turnstileFailed:'본인 인증에 실패했습니다',
-    invalidCredentials:'이메일 또는 비밀번호가 올바르지 않습니다', passwordTooShort:'비밀번호는 8자 이상이어야 합니다', emailTaken:'이미 등록된 이메일입니다', invalidEmail:'이메일 형식이 올바르지 않습니다', verifyEmailTitle:'이메일 인증', verificationCode:'인증 코드', verifyCode:'인증하기', resendCode:'코드 다시 보내기', codeSent:'인증 코드를 {email}로 보냈습니다. 15분 이내에 사용해 주세요', codeExpired:'코드가 만료되었습니다. 다시 보내 주세요', invalidCode:'인증 코드가 올바르지 않습니다', emailNotConfigured:'이메일 발송이 설정되지 않았습니다. 관리자에게 문의해 주세요', emailSendFailed:'코드 전송에 실패했습니다. 잠시 후 다시 시도해 주세요', alreadyVerified:'이 이메일은 이미 인증되었습니다', emailNotVerified:'이메일이 아직 인증되지 않았습니다. 먼저 인증해 주세요',
+    invalidCredentials:'사용자 이름/이메일 또는 비밀번호가 올바르지 않습니다', passwordTooShort:'비밀번호는 8자 이상이어야 합니다', emailTaken:'이미 등록된 이메일입니다', invalidEmail:'이메일 형식이 올바르지 않습니다', verifyEmailTitle:'이메일 인증', verificationCode:'인증 코드', verifyCode:'인증하기', resendCode:'코드 다시 보내기', codeSent:'인증 코드를 {email}로 보냈습니다. 15분 이내에 사용해 주세요', codeExpired:'코드가 만료되었습니다. 다시 보내 주세요', invalidCode:'인증 코드가 올바르지 않습니다', emailNotConfigured:'이메일 발송이 설정되지 않았습니다. 관리자에게 문의해 주세요', emailSendFailed:'코드 전송에 실패했습니다. 잠시 후 다시 시도해 주세요', alreadyVerified:'이 이메일은 이미 인증되었습니다', emailNotVerified:'이메일이 아직 인증되지 않았습니다. 먼저 인증해 주세요',
     needsContact:'먼저 계정 페이지에서 Telegram 사용자 이름 또는 이메일을 확인해 주세요', accountSaved:'저장했습니다', mySubscriptions:'내 구독', notifications:'알림 기록',
     noSubscriptions:'구독 중인 상품이 없습니다', contactHint:'재입고 알림은 이곳의 연락처로 발송됩니다.',
     scrape:'업체 가져오기', scrapeUrl:'업체 웹사이트 주소', scrapeStart:'가져오기 시작', scrapePreview:'가져오기 미리보기', applyScrape:'카탈로그에 저장', productsFound:'개 상품',
@@ -219,7 +219,7 @@ const I18N = {
     quickLinks:'빠른 링크', about:'소개', footerDesc:'ServerNavigation는 전 세계 VPS 업체의 특가와 실시간 재고를 모아 알맞고 저렴한 서버를 빠르게 찾을 수 있게 합니다.',
     contactBody:'상품 등록이나 정보 수정을 원하는 업체는 사이트 운영자에게 연락해 주세요. 방문자의 문제 신고도 아래 연락처로 받습니다.',
     coopBody:'VPS 업체와의 협력을 환영합니다. 상품 등록, 프로모션 소개, 재고 모니터링 연동 등. 협력 시 업체명, 웹사이트, 협력 방식을 알려 주세요.',
-    copyrightBody:'게재된 업체명, 로고, 상품 정보의 저작권은 각 업체에 있습니다. 본 사이트 내용은 참고용이며 가격과 재고는 업체 웹사이트가 기준입니다. 권리 침해를 발견하면 운영자에게 연락해 주세요.' , bindMethods:'로그인 방법 연결', bindGoogle:'Google 연결', bindTelegram:'Telegram 연결', bindAction:'연결', unbind:'연결 해제', bound:'연결됨', notBound:'연결 안 됨', sendBindCode:'코드 보내기', bindCodeSent:'연결 코드를 {email}로 보냈습니다. 5분간 유효합니다', needBindCode:'먼저 이메일 인증 코드를 보내고 입력하세요', confirmBind:'연결 확인', confirmUnbind:'연결 해제 확인', bindSuccess:'연결되었습니다', unbindSuccess:'연결이 해제되었습니다', alreadyBound:'이 로그인 방법은 이미 연결되어 있습니다', alreadyBoundOther:'이 계정은 이미 다른 계정에 연결되어 있습니다', notBoundError:'이 로그인 방법은 아직 연결되어 있지 않습니다', codeLocked:'인증 코드 오류가 너무 많습니다. 새 코드를 요청하세요', tgBindHint:'Telegram에서 봇 {bot}에게 코드 {code}를 보내고 “연결 확인”을 누르세요', tgLoginHint:'Telegram에서 봇 {bot}에게 코드 {code}를 보내고 “보냈습니다. 로그인”을 누르세요', tgNotConfigured:'관리자가 Telegram 봇을 설정하지 않아 연결할 수 없습니다', telegramProofNotFound:'봇이 코드를 아직 받지 못했습니다. Telegram에서 먼저 보내고 확인하세요', telegramProofInvalid:'Telegram 코드가 유효하지 않거나 만료되었습니다', telegramProofExpired:'Telegram 코드가 만료되었습니다. 다시 요청하세요', googleNotBound:'이 Google 계정은 연결이 해제되었습니다. 다시 연결한 후 로그인하세요', telegramNotBound:'이 Telegram 계정은 연결되어 있지 않습니다', bindHistory:'연결 기록', telegramLogin:'Telegram으로 로그인', tgSentLogin:'보냈습니다. 로그인', getTgCode:'Telegram 코드 받기', success:'성공' },
+    copyrightBody:'게재된 업체명, 로고, 상품 정보의 저작권은 각 업체에 있습니다. 본 사이트 내용은 참고용이며 가격과 재고는 업체 웹사이트가 기준입니다. 권리 침해를 발견하면 운영자에게 연락해 주세요.' , bindMethods:'로그인 방법 연결', bindGoogle:'Google 연결', bindTelegram:'Telegram 연결', bindAction:'연결', unbind:'연결 해제', bound:'연결됨', notBound:'연결 안 됨', sendBindCode:'코드 보내기', bindCodeSent:'연결 코드를 {email}로 보냈습니다. 5분간 유효합니다', needBindCode:'먼저 이메일 인증 코드를 보내고 입력하세요', confirmBind:'연결 확인', confirmUnbind:'연결 해제 확인', bindSuccess:'연결되었습니다', unbindSuccess:'연결이 해제되었습니다', alreadyBound:'이 로그인 방법은 이미 연결되어 있습니다', alreadyBoundOther:'이 계정은 이미 다른 계정에 연결되어 있습니다', notBoundError:'이 로그인 방법은 아직 연결되어 있지 않습니다', codeLocked:'인증 코드 오류가 너무 많습니다. 새 코드를 요청하세요', tgBindHint:'Telegram에서 봇 {bot}에게 코드 {code}를 보내고 “연결 확인”을 누르세요', tgLoginHint:'Telegram에서 봇 {bot}에게 코드 {code}를 보내고 “보냈습니다. 로그인”을 누르세요', tgNotConfigured:'관리자가 Telegram 봇을 설정하지 않아 연결할 수 없습니다', telegramProofNotFound:'봇이 코드를 아직 받지 못했습니다. Telegram에서 먼저 보내고 확인하세요', telegramProofInvalid:'Telegram 코드가 유효하지 않거나 만료되었습니다', telegramProofExpired:'Telegram 코드가 만료되었습니다. 다시 요청하세요', googleNotBound:'이 Google 계정은 연결이 해제되었습니다. 다시 연결한 후 로그인하세요', telegramNotBound:'이 Telegram 계정은 연결되어 있지 않습니다', bindHistory:'연결 기록', telegramLogin:'Telegram으로 로그인', tgSentLogin:'보냈습니다. 로그인', getTgCode:'Telegram 코드 받기', loginId:'사용자 이름 또는 이메일', username:'사용자 이름', usernameReadonly:'사용자 이름은 변경할 수 없습니다', changeEmail:'이메일 변경', newEmail:'새 이메일', sendCode:'코드 보내기', codeTooFrequent:'코드를 너무 자주 보냈습니다. 잠시 후 다시 시도해 주세요', changeCodeSent:'인증 코드를 {email}로 보냈습니다. 5분간 유효합니다', needChangeCode:'먼저 코드를 보내고 입력해 주세요', usernameTaken:'이미 사용 중인 사용자 이름입니다', emailChanged:'이메일이 변경되었습니다', success:'성공' },
   ru: { home:'Главная', products:'Товары', providers:'Провайдеры', ranking:'Рейтинг', admin:'Админ', account:'Аккаунт', login:'Войти', register:'Регистрация', logout:'Выйти',
     heroTitle:'Дешёвые VPS и мониторинг наличия в реальном времени', heroSub:'Отслеживаем наличие VPS у провайдеров в реальном времени — не пропустите пополнение.',
     inStock:'Товаров в наличии', totalProviders:'Всего провайдеров', totalProducts:'Всего товаров',
@@ -233,7 +233,7 @@ const I18N = {
     perMonth:'/мес', perYear:'/год', original:'Исходная цена', locations:'Локации', testIp:'Тестовый IP', views:'просмотров', clicks:'кликов', sourcePage:'Страница источника',
     email:'Email', password:'Пароль', name:'Имя', telegram:'Имя в Telegram', loginTitle:'Вход', registerTitle:'Создать аккаунт',
     googleLogin:'Войти через Google', turnstileNotConfigured:'Администратор не настроил проверку, регистрация временно недоступна', turnstileFailed:'Проверка не пройдена',
-    invalidCredentials:'Неверный email или пароль', passwordTooShort:'Пароль — минимум 8 символов', emailTaken:'Этот email уже зарегистрирован', invalidEmail:'Неверный формат email', verifyEmailTitle:'Подтверждение email', verificationCode:'Код подтверждения', verifyCode:'Подтвердить', resendCode:'Отправить код повторно', codeSent:'Код подтверждения отправлен на {email}, действует 15 минут', codeExpired:'Срок действия кода истёк, отправьте новый', invalidCode:'Неверный код подтверждения', emailNotConfigured:'Отправка email не настроена, обратитесь к администратору', emailSendFailed:'Не удалось отправить код, попробуйте позже', alreadyVerified:'Этот email уже подтверждён', emailNotVerified:'Email ещё не подтверждён, сначала подтвердите его',
+    invalidCredentials:'Неверное имя пользователя/email или пароль', passwordTooShort:'Пароль — минимум 8 символов', emailTaken:'Этот email уже зарегистрирован', invalidEmail:'Неверный формат email', verifyEmailTitle:'Подтверждение email', verificationCode:'Код подтверждения', verifyCode:'Подтвердить', resendCode:'Отправить код повторно', codeSent:'Код подтверждения отправлен на {email}, действует 15 минут', codeExpired:'Срок действия кода истёк, отправьте новый', invalidCode:'Неверный код подтверждения', emailNotConfigured:'Отправка email не настроена, обратитесь к администратору', emailSendFailed:'Не удалось отправить код, попробуйте позже', alreadyVerified:'Этот email уже подтверждён', emailNotVerified:'Email ещё не подтверждён, сначала подтвердите его',
     needsContact:'Сначала укажите имя в Telegram или подтвердите email на странице аккаунта', accountSaved:'Сохранено', mySubscriptions:'Мои подписки', notifications:'Журнал уведомлений',
     noSubscriptions:'Подписок пока нет', contactHint:'Уведомления о пополнении будут приходить на указанные здесь контакты.',
     scrape:'Собрать провайдера', scrapeUrl:'Адрес сайта провайдера', scrapeStart:'Начать сбор', scrapePreview:'Предпросмотр', applyScrape:'Сохранить в каталог', productsFound:'товаров',
@@ -272,7 +272,7 @@ const I18N = {
     quickLinks:'Быстрые ссылки', about:'О нас', footerDesc:'ServerNavigation собирает предложения VPS и наличие у провайдеров со всего мира, помогая быстро найти подходящий сервер по хорошей цене.',
     contactBody:'Провайдеры, желающие разместить товары или исправить информацию, могут связаться с владельцем сайта; посетители также могут сообщать о проблемах по контактам ниже.',
     coopBody:'Мы открыты для сотрудничества с VPS-провайдерами: размещение товаров, продвижение акций, интеграция мониторинга наличия. Напишите владельцу сайта, указав название провайдера, сайт и формат сотрудничества.',
-    copyrightBody:'Названия провайдеров, логотипы и информация о товарах принадлежат их владельцам. Материалы сайта — справочные; цены и наличие уточняйте на сайте провайдера. О нарушениях сообщайте владельцу сайта.' , bindMethods:'Привязка способов входа', bindGoogle:'Привязать Google', bindTelegram:'Привязать Telegram', bindAction:'Привязка', unbind:'Отвязать', bound:'Привязано', notBound:'Не привязано', sendBindCode:'Отправить код', bindCodeSent:'Код привязки отправлен на {email}, действует 5 минут', needBindCode:'Сначала отправьте код из email и введите его выше', confirmBind:'Подтвердить привязку', confirmUnbind:'Подтвердить отвязку', bindSuccess:'Привязано', unbindSuccess:'Отвязано', alreadyBound:'Этот способ входа уже привязан', alreadyBoundOther:'Этот аккаунт уже привязан к другому аккаунту', notBoundError:'Этот способ входа ещё не привязан', codeLocked:'Слишком много неверных кодов, запросите новый код', tgBindHint:'Отправьте код {code} боту {bot} в Telegram, затем нажмите «Подтвердить привязку»', tgLoginHint:'Отправьте код {code} боту {bot} в Telegram, затем нажмите «Я отправил, войти»', tgNotConfigured:'Администратор не настроил Telegram-бота, привязка недоступна', telegramProofNotFound:'Бот ещё не получил ваш код. Сначала отправьте его в Telegram, затем подтвердите', telegramProofInvalid:'Код Telegram недействителен или истёк', telegramProofExpired:'Срок действия кода Telegram истёк, запросите новый', googleNotBound:'Этот Google-аккаунт был отвязан. Привяжите его снова, чтобы войти', telegramNotBound:'Этот Telegram-аккаунт не привязан ни к одному аккаунту', bindHistory:'История привязок', telegramLogin:'Войти через Telegram', tgSentLogin:'Я отправил, войти', getTgCode:'Получить код Telegram', success:'Готово' },
+    copyrightBody:'Названия провайдеров, логотипы и информация о товарах принадлежат их владельцам. Материалы сайта — справочные; цены и наличие уточняйте на сайте провайдера. О нарушениях сообщайте владельцу сайта.' , bindMethods:'Привязка способов входа', bindGoogle:'Привязать Google', bindTelegram:'Привязать Telegram', bindAction:'Привязка', unbind:'Отвязать', bound:'Привязано', notBound:'Не привязано', sendBindCode:'Отправить код', bindCodeSent:'Код привязки отправлен на {email}, действует 5 минут', needBindCode:'Сначала отправьте код из email и введите его выше', confirmBind:'Подтвердить привязку', confirmUnbind:'Подтвердить отвязку', bindSuccess:'Привязано', unbindSuccess:'Отвязано', alreadyBound:'Этот способ входа уже привязан', alreadyBoundOther:'Этот аккаунт уже привязан к другому аккаунту', notBoundError:'Этот способ входа ещё не привязан', codeLocked:'Слишком много неверных кодов, запросите новый код', tgBindHint:'Отправьте код {code} боту {bot} в Telegram, затем нажмите «Подтвердить привязку»', tgLoginHint:'Отправьте код {code} боту {bot} в Telegram, затем нажмите «Я отправил, войти»', tgNotConfigured:'Администратор не настроил Telegram-бота, привязка недоступна', telegramProofNotFound:'Бот ещё не получил ваш код. Сначала отправьте его в Telegram, затем подтвердите', telegramProofInvalid:'Код Telegram недействителен или истёк', telegramProofExpired:'Срок действия кода Telegram истёк, запросите новый', googleNotBound:'Этот Google-аккаунт был отвязан. Привяжите его снова, чтобы войти', telegramNotBound:'Этот Telegram-аккаунт не привязан ни к одному аккаунту', bindHistory:'История привязок', telegramLogin:'Войти через Telegram', tgSentLogin:'Я отправил, войти', getTgCode:'Получить код Telegram', loginId:'Имя пользователя или email', username:'Имя пользователя', usernameReadonly:'Имя пользователя изменить нельзя', changeEmail:'Сменить email', newEmail:'Новый email', sendCode:'Отправить код', codeTooFrequent:'Код отправляется слишком часто, попробуйте позже', changeCodeSent:'Код подтверждения отправлен на {email}, действует 5 минут', needChangeCode:'Сначала отправьте код и введите его', usernameTaken:'Это имя пользователя уже занято', emailChanged:'Email изменён', success:'Готово' },
   fa: { home:'خانه', products:'محصولات', providers:'ارائه‌دهندگان', ranking:'رتبه‌بندی', admin:'مدیریت', account:'حساب', login:'ورود', register:'ثبت‌نام', logout:'خروج',
     heroTitle:'معاملات ارزان VPS و پایش لحظه‌ای موجودی', heroSub:'موجودی VPS ارائه‌دهندگان را در لحظه پایش کنید و شارژ مجدد را از دست ندهید.',
     inStock:'محصولات موجود', totalProviders:'تعداد ارائه‌دهندگان', totalProducts:'تعداد محصولات',
@@ -286,7 +286,7 @@ const I18N = {
     perMonth:'/ماه', perYear:'/سال', original:'قیمت اصلی', locations:'مکان‌ها', testIp:'IP تست', views:'بازدید', clicks:'کلیک', sourcePage:'صفحه منبع',
     email:'ایمیل', password:'گذرواژه', name:'نام', telegram:'نام کاربری تلگرام', loginTitle:'ورود', registerTitle:'ایجاد حساب',
     googleLogin:'ادامه با Google', turnstileNotConfigured:'مدیر هنوز احراز هویت انسانی را پیکربندی نکرده است، ثبت‌نام فعلاً در دسترس نیست', turnstileFailed:'احراز هویت انسانی ناموفق بود',
-    invalidCredentials:'ایمیل یا گذرواژه نادرست است', passwordTooShort:'گذرواژه باید حداقل ۸ کاراکتر باشد', emailTaken:'این ایمیل قبلاً ثبت شده است', invalidEmail:'قالب ایمیل نادرست است', verifyEmailTitle:'تأیید ایمیل', verificationCode:'کد تأیید', verifyCode:'تأیید', resendCode:'ارسال دوباره کد', codeSent:'کد تأیید به {email} ارسال شد؛ ۱۵ دقیقه معتبر است', codeExpired:'کد منقضی شده است، لطفاً دوباره ارسال کنید', invalidCode:'کد تأیید نادرست است', emailNotConfigured:'ارسال ایمیل پیکربندی نشده است، با مدیر تماس بگیرید', emailSendFailed:'ارسال کد ناموفق بود، لطفاً بعداً تلاش کنید', alreadyVerified:'این ایمیل قبلاً تأیید شده است', emailNotVerified:'ایمیل هنوز تأیید نشده است، ابتدا آن را تأیید کنید',
+    invalidCredentials:'نام کاربری/ایمیل یا گذرواژه نادرست است', passwordTooShort:'گذرواژه باید حداقل ۸ کاراکتر باشد', emailTaken:'این ایمیل قبلاً ثبت شده است', invalidEmail:'قالب ایمیل نادرست است', verifyEmailTitle:'تأیید ایمیل', verificationCode:'کد تأیید', verifyCode:'تأیید', resendCode:'ارسال دوباره کد', codeSent:'کد تأیید به {email} ارسال شد؛ ۱۵ دقیقه معتبر است', codeExpired:'کد منقضی شده است، لطفاً دوباره ارسال کنید', invalidCode:'کد تأیید نادرست است', emailNotConfigured:'ارسال ایمیل پیکربندی نشده است، با مدیر تماس بگیرید', emailSendFailed:'ارسال کد ناموفق بود، لطفاً بعداً تلاش کنید', alreadyVerified:'این ایمیل قبلاً تأیید شده است', emailNotVerified:'ایمیل هنوز تأیید نشده است، ابتدا آن را تأیید کنید',
     needsContact:'لطفاً ابتدا نام کاربری تلگرام یا ایمیل خود را در صفحه حساب وارد کنید', accountSaved:'ذخیره شد', mySubscriptions:'اشتراک‌های من', notifications:'سوابق اعلان',
     noSubscriptions:'هنوز اشتراکی ندارید', contactHint:'هشدارهای شارژ مجدد به اطلاعات تماس اینجا ارسال می‌شود.',
     scrape:'دریافت ارائه‌دهنده', scrapeUrl:'آدرس وب‌سایت ارائه‌دهنده', scrapeStart:'شروع دریافت', scrapePreview:'پیش‌نمایش دریافت', applyScrape:'ذخیره در کاتالوگ', productsFound:'محصول',
@@ -325,7 +325,7 @@ const I18N = {
     quickLinks:'پیوندهای سریع', about:'درباره', footerDesc:'ServerNavigation معاملات VPS و موجودی لحظه‌ای ارائه‌دهندگان سراسر جهان را گرد می‌آورد تا سریع سرور مناسب و ارزان را پیدا کنید.',
     contactBody:'ارائه‌دهندگانی که می‌خواهند محصول ثبت کنند یا اطلاعات را اصلاح کنند، می‌توانند با صاحب سایت تماس بگیرند؛ بازدیدکنندگان نیز می‌توانند مشکلات را از طریق زیر گزارش دهند.',
     coopBody:'ما از همکاری با ارائه‌دهندگان VPS استقبال می‌کنیم: ثبت محصول، معرفی تخفیف‌ها و اتصال پایش موجودی. برای همکاری نام ارائه‌دهنده، وب‌سایت و نوع همکاری را به صاحب سایت اطلاع دهید.',
-    copyrightBody:'نام‌ها، لوگوها و اطلاعات محصولات متعلق به صاحبان آن‌هاست. محتوای این سایت صرفاً برای مرجع است؛ قیمت و موجودی نهایی در وب‌سایت ارائه‌دهنده معتبر است. برای گزارش تخلف با صاحب سایت تماس بگیرید.' , bindMethods:'اتصال روش‌های ورود', bindGoogle:'اتصال Google', bindTelegram:'اتصال تلگرام', bindAction:'اتصال', unbind:'لغو اتصال', bound:'متصل شده', notBound:'متصل نشده', sendBindCode:'ارسال کد', bindCodeSent:'کد اتصال به {email} ارسال شد؛ ۵ دقیقه معتبر است', needBindCode:'ابتدا کد ایمیل را ارسال و وارد کنید', confirmBind:'تأیید اتصال', confirmUnbind:'تأیید لغو اتصال', bindSuccess:'متصل شد', unbindSuccess:'اتصال لغو شد', alreadyBound:'این روش ورود قبلاً متصل شده است', alreadyBoundOther:'این حساب قبلاً به حساب دیگری متصل شده است', notBoundError:'این روش ورود هنوز متصل نشده است', codeLocked:'دفعات خطا زیاد است، لطفاً کد جدیدی درخواست کنید', tgBindHint:'کد {code} را در تلگرام به ربات {bot} ارسال کنید، سپس «تأیید اتصال» را بزنید', tgLoginHint:'کد {code} را در تلگرام به ربات {bot} ارسال کنید، سپس «ارسال کردم، ورود» را بزنید', tgNotConfigured:'مدیر هنوز ربات تلگرام را پیکربندی نکرده است', telegramProofNotFound:'ربات هنوز کد شما را دریافت نکرده است. ابتدا آن را در تلگرام ارسال کنید', telegramProofInvalid:'کد تلگرام نامعتبر است یا منقضی شده است', telegramProofExpired:'کد تلگرام منقضی شده است، لطفاً دوباره درخواست کنید', googleNotBound:'این حساب Google لغو اتصال شده است. دوباره متصل کنید', telegramNotBound:'این حساب تلگرام به هیچ حسابی متصل نیست', bindHistory:'سابقه اتصال', telegramLogin:'ورود با تلگرام', tgSentLogin:'ارسال کردم، ورود', getTgCode:'دریافت کد تلگرام', success:'موفق' },
+    copyrightBody:'نام‌ها، لوگوها و اطلاعات محصولات متعلق به صاحبان آن‌هاست. محتوای این سایت صرفاً برای مرجع است؛ قیمت و موجودی نهایی در وب‌سایت ارائه‌دهنده معتبر است. برای گزارش تخلف با صاحب سایت تماس بگیرید.' , bindMethods:'اتصال روش‌های ورود', bindGoogle:'اتصال Google', bindTelegram:'اتصال تلگرام', bindAction:'اتصال', unbind:'لغو اتصال', bound:'متصل شده', notBound:'متصل نشده', sendBindCode:'ارسال کد', bindCodeSent:'کد اتصال به {email} ارسال شد؛ ۵ دقیقه معتبر است', needBindCode:'ابتدا کد ایمیل را ارسال و وارد کنید', confirmBind:'تأیید اتصال', confirmUnbind:'تأیید لغو اتصال', bindSuccess:'متصل شد', unbindSuccess:'اتصال لغو شد', alreadyBound:'این روش ورود قبلاً متصل شده است', alreadyBoundOther:'این حساب قبلاً به حساب دیگری متصل شده است', notBoundError:'این روش ورود هنوز متصل نشده است', codeLocked:'دفعات خطا زیاد است، لطفاً کد جدیدی درخواست کنید', tgBindHint:'کد {code} را در تلگرام به ربات {bot} ارسال کنید، سپس «تأیید اتصال» را بزنید', tgLoginHint:'کد {code} را در تلگرام به ربات {bot} ارسال کنید، سپس «ارسال کردم، ورود» را بزنید', tgNotConfigured:'مدیر هنوز ربات تلگرام را پیکربندی نکرده است', telegramProofNotFound:'ربات هنوز کد شما را دریافت نکرده است. ابتدا آن را در تلگرام ارسال کنید', telegramProofInvalid:'کد تلگرام نامعتبر است یا منقضی شده است', telegramProofExpired:'کد تلگرام منقضی شده است، لطفاً دوباره درخواست کنید', googleNotBound:'این حساب Google لغو اتصال شده است. دوباره متصل کنید', telegramNotBound:'این حساب تلگرام به هیچ حسابی متصل نیست', bindHistory:'سابقه اتصال', telegramLogin:'ورود با تلگرام', tgSentLogin:'ارسال کردم، ورود', getTgCode:'دریافت کد تلگرام', loginId:'نام کاربری یا ایمیل', username:'نام کاربری', usernameReadonly:'نام کاربری قابل تغییر نیست', changeEmail:'تغییر ایمیل', newEmail:'ایمیل جدید', sendCode:'ارسال کد', codeTooFrequent:'کد خیلی زود ارسال شد، لطفاً بعداً تلاش کنید', changeCodeSent:'کد تأیید به {email} ارسال شد؛ ۵ دقیقه معتبر است', needChangeCode:'ابتدا کد را ارسال و وارد کنید', usernameTaken:'این نام کاربری قبلاً گرفته شده است', emailChanged:'ایمیل تغییر کرد', success:'موفق' },
 };
 
 function resolveLang() {
@@ -1631,6 +1631,7 @@ function errorText(code) {
     telegram_not_configured: 'tgNotConfigured', telegram_proof_invalid: 'telegramProofInvalid',
     telegram_proof_not_found: 'telegramProofNotFound', telegram_proof_expired: 'telegramProofExpired',
     google_not_bound: 'googleNotBound', telegram_not_bound: 'telegramNotBound',
+    username_readonly: 'usernameReadonly', name_taken: 'usernameTaken', code_too_frequent: 'codeTooFrequent',
     turnstile_failed: 'turnstileFailed', turnstile_not_configured: 'turnstileNotConfigured',
     needs_contact: 'needsContact', login_required: 'loginRequired', admin_required: 'adminRequired',
     google_not_configured: 'google', invalid_google_token: 'google',
@@ -1647,8 +1648,9 @@ async function renderAuthPage(view, mode) {
     <div id="authMsg"></div>
     ${!isLogin && turnstileOff ? `<div class="notice">${esc(t('turnstileNotConfigured'))}</div>` : ''}
     <form id="authForm">
-      ${isLogin ? '' : `<label>${esc(t('name'))}</label><input name="name" type="text" autocomplete="name">`}
-      <label>${esc(t('email'))} *</label><input name="email" type="email" required autocomplete="email">
+      ${isLogin ? '' : `<label>${esc(t('username'))}</label><input name="name" type="text" autocomplete="username">`}
+      ${isLogin ? `<label>${esc(t('loginId'))} *</label><input name="login" type="text" required autocomplete="username">`
+        : `<label>${esc(t('email'))} *</label><input name="email" type="email" required autocomplete="email">`}
       <label>${esc(t('password'))} *</label><input name="password" type="password" required minlength="8" autocomplete="${isLogin ? 'current-password' : 'new-password'}">
       ${cfg.turnstileSiteKey ? `<div id="turnstileBox" style="margin:14px 0"></div>` : ''}
       <button class="btn primary" type="submit" style="width:100%;margin-top:8px" ${!isLogin && turnstileOff ? 'disabled' : ''}>
@@ -1738,11 +1740,9 @@ async function renderAuthPage(view, mode) {
     e.preventDefault();
     const msg = document.getElementById('authMsg');
     const fd = new FormData(e.target);
-    const body = {
-      email: fd.get('email'), password: fd.get('password'),
-      turnstileToken: turnstileToken(),
-    };
-    if (!isLogin) body.name = fd.get('name');
+    const body = { password: fd.get('password'), turnstileToken: turnstileToken() };
+    if (isLogin) body.login = fd.get('login');
+    else { body.email = fd.get('email'); body.name = fd.get('name'); }
     try {
       const d = await api(isLogin ? '/api/auth/login' : '/api/auth/register', { method: 'POST', body: JSON.stringify(body) });
       if (d.needsVerification) { showVerifyStep(d.email); return; }
@@ -1750,7 +1750,9 @@ async function renderAuthPage(view, mode) {
       location.hash = '#/';
       route();
     } catch (err) {
-      if (err.code === 'email_not_verified') { showVerifyStep(body.email); return; }
+      // The server returns the account email with email_not_verified so
+      // the verify step works even when the user logged in by username.
+      if (err.code === 'email_not_verified') { showVerifyStep((err.data && err.data.email) || body.login || body.email); return; }
       msg.innerHTML = `<div class="error">${esc(errorText(err.code || err.message))}</div>`;
       resetTurnstile();
     }
@@ -1770,10 +1772,16 @@ async function renderAccount(view, query) {
   view.innerHTML = `<h1>${esc(t('myAccount'))}</h1>
   <div class="form" id="acct-profile" style="margin:0 0 20px;max-width:640px">
     <div id="acctMsg"></div>
-    ${state.user.is_admin ? '' : `<p><b>${esc(state.user.email)}</b></p>`}
     <form id="acctForm">
-      ${state.user.is_admin ? `<label>${esc(t('email'))}</label><input name="email" type="email" value="${esc(state.user.email)}">` : ''}
-      <label>${esc(t('name'))}</label><input name="name" value="${esc(state.user.name || '')}">
+      <label>${esc(t('username'))}</label><input name="name" value="${esc(state.user.name || '')}" readonly disabled>
+      <p class="muted">${esc(t('usernameReadonly'))}</p>
+      <label>${esc(t('email'))}</label><input name="current_email" type="email" value="${esc(state.user.email)}" readonly disabled>
+      <label>${esc(t('newEmail'))}</label><input name="email" type="email" placeholder="${esc(state.user.email)}">
+      <div class="bind-code-row">
+        <input name="email_code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="${esc(t('verificationCode'))}">
+        <button class="btn" type="button" id="sendEmailCodeBtn">${esc(t('sendCode'))}</button>
+      </div>
+      <div id="emailCodeMsg"></div>
       <label>${esc(t('telegram'))} ${esc(t('optional'))}</label><input name="telegram_username" value="${esc(state.user.telegram_username || '')}" placeholder="@username">
       <p class="muted">${esc(t('contactHint'))}</p>
       <button class="btn primary" type="submit">${esc(t('saveAccount'))}</button>
@@ -1793,6 +1801,12 @@ async function renderAccount(view, query) {
       <input name="new_password" type="password" autocomplete="new-password">
       <label>${esc(t('confirmPassword'))}</label>
       <input name="confirm_password" type="password" autocomplete="new-password">
+      <label>${esc(t('verificationCode'))}</label>
+      <div class="bind-code-row">
+        <input name="code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="${esc(t('verificationCode'))}">
+        <button class="btn" type="button" id="sendPwCodeBtn">${esc(t('sendCode'))}</button>
+      </div>
+      <div id="pwCodeMsg"></div>
       <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
       <span id="pwMsg"></span>
     </form>
@@ -1800,22 +1814,54 @@ async function renderAccount(view, query) {
   <h2 id="acct-bindings" style="margin-top:28px">${esc(t('bindMethods'))}</h2>
   <div id="bindBox"><p class="muted">${esc(t('loading'))}</p></div>`;
   bindProductButtons(view);
+  // Send the email-change code to the new address (5 min, one use).
+  document.getElementById('sendEmailCodeBtn').onclick = async () => {
+    const msg = document.getElementById('emailCodeMsg');
+    const newEmail = String(document.querySelector('#acctForm input[name="email"]').value || '').trim();
+    if (!newEmail) { msg.innerHTML = `<div class="error">${esc(t('invalidEmail'))}</div>`; return; }
+    try {
+      await api('/api/account/email/code', { method: 'POST', body: JSON.stringify({ email: newEmail }) });
+      msg.innerHTML = `<div class="success">${esc(t('changeCodeSent').replace('{email}', newEmail))}</div>`;
+    } catch (err) {
+      msg.innerHTML = `<div class="error">${esc(errorText(err.code || err.message))}</div>`;
+    }
+  };
   document.getElementById('acctForm').onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    const body = { name: fd.get('name'), telegram_username: fd.get('telegram_username') };
-    if (fd.has('email')) body.email = fd.get('email');
+    const msgEl = document.getElementById('acctMsg');
+    // The username is read-only and never sent. A new email is only
+    // sent together with the code emailed to that new address.
+    const body = { telegram_username: fd.get('telegram_username') };
+    const newEmail = String(fd.get('email') || '').trim();
+    let emailChanged = false;
+    if (newEmail && newEmail.toLowerCase() !== state.user.email.toLowerCase()) {
+      const code = String(fd.get('email_code') || '').trim();
+      if (!code) { msgEl.innerHTML = `<div class="error">${esc(t('needChangeCode'))}</div>`; return; }
+      body.email = newEmail; body.email_code = code; emailChanged = true;
+    }
     try {
       const d = await api('/api/account', { method: 'PUT', body: JSON.stringify(body) });
       state.user = d.user;
-      document.getElementById('acctMsg').innerHTML = `<div class="success">${esc(t('accountSaved'))}</div>`;
+      document.getElementById('acctMsg').innerHTML = `<div class="success">${esc(t(emailChanged ? 'emailChanged' : 'accountSaved'))}</div>`;
       renderAuthLinks();
     } catch (err) {
-      document.getElementById('acctMsg').innerHTML = `<div class="error">${esc(err.code || err.message)}</div>`;
+      document.getElementById('acctMsg').innerHTML = `<div class="error">${esc(errorText(err.code || err.message))}</div>`;
     }
   };
   // Change password (same validation + endpoint as the admin settings
   // "account security" form; any logged-in user may change their own).
+  // A code emailed to the current address is required on top of the
+  // current password.
+  document.getElementById('sendPwCodeBtn').onclick = async () => {
+    const msg = document.getElementById('pwCodeMsg');
+    try {
+      await api('/api/account/password/code', { method: 'POST', body: JSON.stringify({}) });
+      msg.innerHTML = `<div class="success">${esc(t('changeCodeSent').replace('{email}', state.user.email))}</div>`;
+    } catch (err) {
+      msg.innerHTML = `<div class="error">${esc(errorText(err.code || err.message))}</div>`;
+    }
+  };
   document.getElementById('passwordForm').onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -1823,15 +1869,17 @@ async function renderAccount(view, query) {
     const current = String(fd.get('current_password') || '');
     const next = String(fd.get('new_password') || '');
     const confirm = String(fd.get('confirm_password') || '');
+    const code = String(fd.get('code') || '').trim();
     if (next.length < 8) { msg.innerHTML = `<span class="error">${esc(t('passwordTooShort'))}</span>`; return; }
     if (next !== confirm) { msg.innerHTML = `<span class="error">${esc(t('passwordMismatch'))}</span>`; return; }
+    if (!code) { msg.innerHTML = `<span class="error">${esc(t('needChangeCode'))}</span>`; return; }
     try {
-      await api('/api/account/password', { method: 'POST', body: JSON.stringify({ current_password: current, new_password: next, confirm_password: confirm }) });
+      await api('/api/account/password', { method: 'POST', body: JSON.stringify({ current_password: current, new_password: next, confirm_password: confirm, code }) });
       e.target.reset();
       msg.innerHTML = `<span class="success">${esc(t('passwordChanged'))}</span>`;
     } catch (err) {
       const key = err.code === 'invalid_credentials' ? 'wrongCurrentPassword' : err.code === 'password_too_short' ? 'passwordTooShort' : err.code === 'password_mismatch' ? 'passwordMismatch' : null;
-      msg.innerHTML = `<span class="error">${esc(key ? t(key) : (err.message || 'error'))}</span>`;
+      msg.innerHTML = `<span class="error">${esc(key ? t(key) : errorText(err.code || err.message))}</span>`;
     }
   };
   // Header account menu deep-links: #/account?section=subscriptions (etc.)
@@ -2818,9 +2866,24 @@ async function renderAdminSettings(body, initialSub) {
         <input name="new_password" type="password" autocomplete="new-password">
         <label>${esc(t('confirmPassword'))}</label>
         <input name="confirm_password" type="password" autocomplete="new-password">
+        <label>${esc(t('verificationCode'))}</label>
+        <div class="bind-code-row">
+          <input name="code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="${esc(t('verificationCode'))}">
+          <button class="btn" type="button" id="sendAdminPwCodeBtn">${esc(t('sendCode'))}</button>
+        </div>
+        <div id="adminPwCodeMsg"></div>
         <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
         <span id="pwMsg"></span>
       </form></div>`;
+      document.getElementById('sendAdminPwCodeBtn').onclick = async () => {
+        const msg = document.getElementById('adminPwCodeMsg');
+        try {
+          await api('/api/account/password/code', { method: 'POST', body: JSON.stringify({}) });
+          msg.innerHTML = `<div class="success">${esc(t('changeCodeSent').replace('{email}', state.user.email))}</div>`;
+        } catch (err) {
+          msg.innerHTML = `<div class="error">${esc(errorText(err.code || err.message))}</div>`;
+        }
+      };
       document.getElementById('passwordForm').onsubmit = async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
@@ -2828,15 +2891,17 @@ async function renderAdminSettings(body, initialSub) {
         const current = String(fd.get('current_password') || '');
         const next = String(fd.get('new_password') || '');
         const confirm = String(fd.get('confirm_password') || '');
+        const code = String(fd.get('code') || '').trim();
         if (next.length < 8) { msg.innerHTML = `<span class="error">${esc(t('passwordTooShort'))}</span>`; return; }
         if (next !== confirm) { msg.innerHTML = `<span class="error">${esc(t('passwordMismatch'))}</span>`; return; }
+        if (!code) { msg.innerHTML = `<span class="error">${esc(t('needChangeCode'))}</span>`; return; }
         try {
-          await api('/api/admin/password', { method: 'POST', body: JSON.stringify({ current_password: current, new_password: next, confirm_password: confirm }) });
+          await api('/api/admin/password', { method: 'POST', body: JSON.stringify({ current_password: current, new_password: next, confirm_password: confirm, code }) });
           e.target.reset();
           msg.innerHTML = `<span class="success">${esc(t('passwordChanged'))}</span>`;
         } catch (err) {
           const key = err.code === 'invalid_credentials' ? 'wrongCurrentPassword' : err.code === 'password_too_short' ? 'passwordTooShort' : err.code === 'password_mismatch' ? 'passwordMismatch' : null;
-          msg.innerHTML = `<span class="error">${esc(key ? t(key) : (err.message || 'error'))}</span>`;
+          msg.innerHTML = `<span class="error">${esc(key ? t(key) : errorText(err.code || err.message))}</span>`;
         }
       };
     }
