@@ -1004,17 +1004,20 @@ func handleAdminScrapeApply(w http.ResponseWriter, r *http.Request) {
 				!strPtrEq(cur.Virtualization, p.Virtualization) || !strPtrEq(cur.CPUModel, p.CPUModel) ||
 				!strPtrEq(cur.Arch, p.Arch) || !strPtrEq(cur.DiskType, p.DiskType) ||
 				!strPtrEq(cur.PortSpeed, p.PortSpeed) || !strPtrEq(cur.BuyURL, p.BuyURL) ||
-				!strPtrEq(cur.SourceURL, &p.SourceURL)
+				!strPtrEq(cur.SourceURL, &p.SourceURL) ||
+				!strPtrEq(cur.Source, nullStr(p.Source)) || !strPtrEq(cur.SnapshotDate, nullStr(p.SnapshotDate))
 			_, _ = db.Exec(`UPDATE products SET cpu=?, ram_mb=?, storage_gb=?, traffic_gb=?,
 				traffic_unlimited=?, ipv4=?, ipv6=?, locations=?, price_month=?, price_year=?,
 				currency=?, stock=?, virtualization=?, cpu_model=?, arch=?, disk_type=?, port_speed=?,
-				buy_url=?, source_url=?, tags=?, delisted=?, updated_at = datetime('now') WHERE id=?`,
+				buy_url=?, source_url=?, tags=?, delisted=?, source=?, snapshot_date=?,
+				updated_at = datetime('now') WHERE id=?`,
 				nullInt64(p.CPU), nullInt64(p.RAMMB), nullFloat64(p.StorageGB),
 				nullFloat64(p.TrafficGB), p.TrafficUnlimited, p.IPv4, p.IPv6, toJSONStr(p.Locations),
 				nullFloat64(p.PriceMonth), nullFloat64(p.PriceYear),
 				p.Currency, p.Stock, nullStrPtr(p.Virtualization), nullStrPtr(p.CPUModel),
 				nullStrPtr(p.Arch), nullStrPtr(p.DiskType), nullStrPtr(p.PortSpeed),
-				nullStrPtr(p.BuyURL), p.SourceURL, toJSONStr(p.Tags), boolInt(p.Delisted), dupID)
+				nullStrPtr(p.BuyURL), p.SourceURL, toJSONStr(p.Tags), boolInt(p.Delisted),
+				nullStr(p.Source), nullStr(p.SnapshotDate), dupID)
 			if changed {
 				updated++
 			} else {
@@ -1026,13 +1029,14 @@ func handleAdminScrapeApply(w http.ResponseWriter, r *http.Request) {
 		slug := slugify(p.Name) + "-" + strconv.FormatInt(time.Now().UnixMilli(), 10) + "-" + strconv.Itoa(inserted)
 		res, err := db.Exec(`INSERT INTO products(provider_id, name, slug, cpu, ram_mb, storage_gb,
 			traffic_gb, traffic_unlimited, ipv4, ipv6, locations, price_month, price_year, currency,
-			stock, delisted, virtualization, cpu_model, arch, disk_type, port_speed, buy_url, source_url, tags)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			stock, delisted, virtualization, cpu_model, arch, disk_type, port_speed, buy_url, source_url, tags,
+			source, snapshot_date)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			providerID, p.Name, slug, nullInt64(p.CPU), nullInt64(p.RAMMB), nullFloat64(p.StorageGB),
 			nullFloat64(p.TrafficGB), p.TrafficUnlimited, p.IPv4, p.IPv6, toJSONStr(p.Locations),
 			nullFloat64(p.PriceMonth), nullFloat64(p.PriceYear), p.Currency, p.Stock, boolInt(p.Delisted),
 			nullStrPtr(p.Virtualization), nullStrPtr(p.CPUModel), nullStrPtr(p.Arch), nullStrPtr(p.DiskType), nullStrPtr(p.PortSpeed),
-			nullStrPtr(p.BuyURL), p.SourceURL, toJSONStr(p.Tags))
+			nullStrPtr(p.BuyURL), p.SourceURL, toJSONStr(p.Tags), nullStr(p.Source), nullStr(p.SnapshotDate))
 		if err != nil {
 			skipped++
 			continue

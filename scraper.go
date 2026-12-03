@@ -39,15 +39,19 @@ var knownCities = []string{"Los Angeles", "New York", "San Jose", "Seattle", "Ch
 var outWordsRe = regexp.MustCompile(`(?i)out of stock|sold out|缺货|已售罄|no longer available|unavailable`)
 
 var (
-	priceMoRe1  = regexp.MustCompile(`(?i)\$ ?([\d,]+(?:\.\d{1,2})?)\s*/\s*(mo|month)`)
-	priceMoRe2  = regexp.MustCompile(`(?i)([\d,]+(?:\.\d{1,2})?)\s*(USD|EUR|CNY|GBP)\s*/\s*(mo|month)`)
-	priceYrRe   = regexp.MustCompile(`(?i)\$ ?([\d,]+(?:\.\d{1,2})?)\s*/\s*(yr|year)`)
-	priceYr2Re  = regexp.MustCompile(`(?i)\$ ?([\d,]+(?:\.\d{1,2})?)\s*/\s*(yr|year)`)
-	cpuRe       = regexp.MustCompile(`(?i)(\d+)\s*(?:vCPU|vCores?|CPU|Cores?)\b`)
-	ramRe       = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(GB|MB)\s*(?:RAM|Memory|DDR\d?)`)
-	storageRe   = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:RAID-?\d*\s*)?(?:SSD|NVMe|HDD|Disk|Storage)`)
-	trafficRe1  = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:Monthly\s*)?(?:Traffic|Bandwidth|Transfer)`)
-	trafficRe2  = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*@`)
+	priceMoRe1 = regexp.MustCompile(`(?i)\$ ?([\d,]+(?:\.\d{1,2})?)\s*/\s*(mo|month)`)
+	priceMoRe2 = regexp.MustCompile(`(?i)([\d,]+(?:\.\d{1,2})?)\s*(USD|EUR|CNY|GBP)\s*/\s*(mo|month)`)
+	priceYrRe  = regexp.MustCompile(`(?i)\$ ?([\d,]+(?:\.\d{1,2})?)\s*/\s*(yr|year|annually|annual)`)
+	priceYr2Re = regexp.MustCompile(`(?i)\$ ?([\d,]+(?:\.\d{1,2})?)\s*/\s*(yr|year|annually|annual)`)
+	cpuRe      = regexp.MustCompile(`(?i)(\d+)\s*(?:vCPU|Virtual Cores?|vCores?|CPU|Cores?)\b`)
+	ramRe      = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(GB|MB)\s*(?:RAM|Memory|DDR\d?)`)
+	storageRe  = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:RAID-?\d*\s*)?(?:SSD|NVMe|HDD|Disk|Storage)`)
+	trafficRe1 = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:Monthly\s*)?(?:Traffic|Bandwidth|Transfer)`)
+	trafficRe2 = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*@`)
+	// trafficRe3: "1000GB Max" — a bare cap with no Traffic/Bandwidth
+	// word (DMIT pricing cards). Only used when the two patterns above
+	// did not match, so a storage figure is never mistaken for traffic.
+	trafficRe3  = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*Max\b`)
 	unlimitedRe = regexp.MustCompile(`(?i)unlimited\s*(traffic|bandwidth|transfer)`)
 	ipv4Re      = regexp.MustCompile(`(?i)(\d+)\s*IPv4`)
 	ipv4FreeRe  = regexp.MustCompile(`(?i)(\d+)\s*Free IP`)
@@ -97,6 +101,11 @@ type ScrapedProduct struct {
 	// Source is "live" for the provider site, "archive" for a
 	// web.archive.org snapshot of an older page.
 	Source string `json:"source"`
+	// SnapshotDate is the web.archive.org capture date ("2006-01-02")
+	// for archive-sourced plans; empty for live plans. It is what
+	// tells the admin (and the storefront) that the price is a
+	// snapshot-time price, not a current one.
+	SnapshotDate string `json:"snapshot_date"`
 	// Delisted marks a plan that no longer appears on the live site
 	// (historical snapshot, or a plan that vanished from a full scrape).
 	Delisted bool `json:"delisted"`
@@ -198,6 +207,9 @@ func parseBlock(s *goquery.Selection, base string) *ScrapedProduct {
 	if trafficM == nil {
 		trafficM = trafficRe2.FindStringSubmatch(text)
 	}
+	if trafficM == nil {
+		trafficM = trafficRe3.FindStringSubmatch(text)
+	}
 	// A block is a plan when it has a price and at least one spec signal.
 	// VPS/dedicated blocks carry CPU/RAM; hosting/colocation blocks do
 	// not — they carry storage ("30 GB SSD") or transfer ("10TB Monthly
@@ -207,7 +219,7 @@ func parseBlock(s *goquery.Selection, base string) *ScrapedProduct {
 	}
 
 	name := ""
-	if h := s.Find("h1,h2,h3,h4,.plan-name,.plan-title,.package-name,.title,.name").First(); h.Length() > 0 {
+	if h := s.Find("h1,h2,h3,h4,.plan-name,.plan-title,.package-name,.product-name,.plan-card-name,.title,.name").First(); h.Length() > 0 {
 		// Titles may contain newlines/tabs ("Single Server\n\tColocation").
 		name = wsRe.ReplaceAllString(strings.TrimSpace(h.Text()), " ")
 	}
@@ -251,6 +263,49 @@ func parseBlock(s *goquery.Selection, base string) *ScrapedProduct {
 	arch := parseArch(text)
 	diskM := diskRe.FindStringSubmatch(text)
 	portM := portRe.FindStringSubmatch(text)
+
+	// Icon-labelled spec items (e.g. DMIT pricing cards: one .plan-spec
+	// div per spec with a FontAwesome icon). The block text alone does
+	// not label bare figures ("2GB", "1000GB"), so fill only the fields
+	// the text regexes above could not find — never overwrite them.
+	if cpuM == nil || ramM == nil || storageM == nil || trafficM == nil || portM == nil {
+		numUnit := regexp.MustCompile(`(\d+(?:\.\d+)?)\s*(GB|MB|TB)`)
+		s.Find(".plan-spec").Each(func(_ int, sp *goquery.Selection) {
+			icon, _ := sp.Find("i").First().Attr("class")
+			val := strings.TrimSpace(sp.Text())
+			if val == "" {
+				return
+			}
+			switch {
+			case strings.Contains(icon, "fa-memory"):
+				if ramM == nil {
+					if m := numUnit.FindStringSubmatch(val); m != nil {
+						ramM = m
+					}
+				}
+			case strings.Contains(icon, "fa-microchip"), strings.Contains(icon, "fa-cpu"):
+				if cpuM == nil {
+					if m := regexp.MustCompile(`(\d+)`).FindStringSubmatch(val); m != nil {
+						cpuM = m
+					}
+				}
+			case strings.Contains(icon, "fa-hdd"), strings.Contains(icon, "fa-database"), strings.Contains(icon, "fa-hard-drive"):
+				if storageM == nil {
+					storageM = storageRe.FindStringSubmatch(val)
+				}
+			case strings.Contains(icon, "fa-exchange-alt"), strings.Contains(icon, "fa-arrows-alt-h"):
+				if trafficM == nil {
+					if m := numUnit.FindStringSubmatch(val); m != nil {
+						trafficM = m
+					}
+				}
+			case strings.Contains(icon, "fa-bolt"), strings.Contains(icon, "fa-gauge"), strings.Contains(icon, "fa-tachometer-alt"):
+				if portM == nil {
+					portM = portRe.FindStringSubmatch(val)
+				}
+			}
+		})
+	}
 
 	locations := []string{}
 	for _, c := range knownCities {
@@ -348,6 +403,13 @@ func storageUnit(m []string) string {
 	return m[2]
 }
 
+// archiveBase / archiveAvailabilityBase are variables (not constants)
+// so tests can point them at a local test server. In production they
+// are web.archive.org (CDX index + snapshots) and archive.org
+// (availability API).
+var archiveBase = "https://web.archive.org"
+var archiveAvailabilityBase = "https://archive.org"
+
 func fetchHTML(urlStr string, timeout time.Duration) (string, string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
@@ -382,6 +444,8 @@ var productLinkKeywords = []string{
 	"vps", "dedicated", "bare-metal", "baremetal", "cloud-server", "cloudserver",
 	"server", "hosting", "plan", "pricing", "price", "configure", "deploy",
 	"ryzen", "epyc", "xeon", "kvm", "storage-vps", "storage",
+	// DMIT-style product pages: /pages/cloud-instance, /pages/baremetal-instance.
+	"instance", "cloud",
 }
 
 var nonProductLinkKeywords = []string{
@@ -468,9 +532,17 @@ func extractProductLinks(doc *goquery.Document, base string) []string {
 }
 
 // categoryLabel turns a product-line URL path into a display label
-// ("kvm-vps" -> "KVM VPS"). Unknown slugs are title-cased generically.
+// ("kvm-vps" -> "KVM VPS"). Only the last path segment is used, so a
+// nested page such as /pages/pricing labels as "Pricing", not
+// "Pages/pricing". Unknown slugs are title-cased generically.
 func categoryLabel(path string) string {
 	slug := strings.Trim(path, "/")
+	if slug == "" {
+		return ""
+	}
+	if i := strings.LastIndex(slug, "/"); i >= 0 {
+		slug = slug[i+1:]
+	}
 	if slug == "" {
 		return ""
 	}
@@ -516,6 +588,11 @@ func categoryPrefix(label, name string) string {
 	if label == "" {
 		return ""
 	}
+	// A dotted product code ("LAX.AN5.Pro.STARTER") is already fully
+	// qualified: prefixing a line label onto it only adds noise.
+	if strings.Count(name, ".") >= 2 {
+		return ""
+	}
 	short := label
 	if strings.Contains(strings.ToLower(name), "vps") {
 		short = strings.TrimSuffix(label, " VPS")
@@ -536,6 +613,51 @@ func categoryPrefix(label, name string) string {
 	return short
 }
 
+// groupLabel reads a plan group's data attributes from the closest
+// ancestor that carries any of them (DMIT pricing groups:
+// <div class="plan-group" data-loc="lax" data-hw="an5"
+// data-net="premium">). Plans that share a name across groups (e.g.
+// "MINI" at three locations) stay distinct once the group is part of
+// the name. Pages without grouped cards return "".
+func groupLabel(el *goquery.Selection) string {
+	label := ""
+	el.Parents().EachWithBreak(func(_ int, anc *goquery.Selection) bool {
+		loc, hasLoc := anc.Attr("data-loc")
+		net, hasNet := anc.Attr("data-net")
+		hw, hasHw := anc.Attr("data-hw")
+		if !hasLoc && !hasNet && !hasHw {
+			return true
+		}
+		parts := []string{}
+		for _, v := range []string{loc, net, hw} {
+			if v == "" {
+				continue
+			}
+			parts = append(parts, groupToken(v))
+		}
+		label = strings.Join(parts, " ")
+		return false
+	})
+	return label
+}
+
+// groupToken formats one data-attribute value for display: short codes
+// upper-case ("lax" -> "LAX", "as3" -> "AS3"), "tier1" -> "Tier 1",
+// anything else title-cased ("hong-kong" -> "Hong Kong").
+func groupToken(v string) string {
+	if m := regexp.MustCompile(`^tier(\d+)$`).FindStringSubmatch(strings.ToLower(v)); m != nil {
+		return "Tier " + m[1]
+	}
+	if len(v) <= 5 && regexp.MustCompile(`^[a-z0-9]+$`).MatchString(strings.ToLower(v)) {
+		return strings.ToUpper(v)
+	}
+	parts := strings.FieldsFunc(v, func(r rune) bool { return r == '-' || r == '_' })
+	for i, p := range parts {
+		parts[i] = strings.ToUpper(p[:1]) + p[1:]
+	}
+	return strings.Join(parts, " ")
+}
+
 // scrapeDedupKey identifies a plan across live and archive crawls:
 // category + name + prices. Two configs sharing a name at different
 // prices are different products; the same plan at an old price is a
@@ -554,7 +676,7 @@ func scrapePageProducts(doc *goquery.Document, base string, seen map[string]bool
 		".pricing-table .plan, .pricing .plan, .pricing-card, .plan-card",
 		`[class*="pricing"] [class*="plan"], [class*="package"], [class*="product-card"]`,
 		"table.pricing tr, table.plans tr, table.plan-list tr, table[class*=\"plan\"] tr, .server-list tr",
-		".plan, .package, .pricing-item",
+		".plan, .package, .pricing-item, .product-item",
 		// RackNerd hosting/colocation plans are plain .box cards
 		// (".box.shared", ".box.colo") with a .title and a price.
 		".box",
@@ -565,16 +687,23 @@ func scrapePageProducts(doc *goquery.Document, base string, seen map[string]bool
 			if p == nil {
 				return
 			}
-			if pre := categoryPrefix(category, p.Name); pre != "" {
+			// A plan group (data-loc / data-net / data-hw on an
+			// ancestor) is the plan's line when present; otherwise
+			// the page's own line is used.
+			cat := category
+			if g := groupLabel(el); g != "" {
+				cat = g
+			}
+			if pre := categoryPrefix(cat, p.Name); pre != "" {
 				p.Name = pre + " " + p.Name
 			}
-			key := scrapeDedupKey(category, p)
+			key := scrapeDedupKey(cat, p)
 			if seen[key] {
 				return
 			}
 			seen[key] = true
 			p.SourceURL = base
-			p.Category = category
+			p.Category = cat
 			p.Source = "live"
 			products = append(products, *p)
 		})
@@ -619,6 +748,17 @@ func applyPageFallbacks(doc *goquery.Document, products []ScrapedProduct) {
 func scrapeProvider(rawURL string) (*scrapeResult, error) {
 	html, base, err := fetchHTML(rawURL, 20*time.Second)
 	if err != nil {
+		// Cloudflare-blocked storefront (HTTP 403 even with a desktop
+		// Chrome UA — TLS fingerprint, not the UA): fall back to the
+		// newest web.archive.org snapshots of the same pages. The
+		// fallback is generic — any provider whose live site blocks
+		// automated fetching gets archive data instead of a bare 403.
+		if strings.Contains(err.Error(), "HTTP 403") {
+			if arch, aerr := scrapeProviderArchive(rawURL); aerr == nil && len(arch.Products) > 0 {
+				return arch, nil
+			}
+			return nil, fmt.Errorf("对方网站拦截了自动抓取（Cloudflare，HTTP 403），归档快照也无可用数据：%s。请手动录入商品，或稍后再试。", rawURL)
+		}
 		return nil, err
 	}
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
@@ -889,6 +1029,169 @@ func fetchSitemapURLs(base string) []string {
 	return out
 }
 
+// ---- archive fallback (Cloudflare-blocked storefronts) ----
+
+// fetchArchiveLatest returns the newest web.archive.org snapshot of a
+// page (raw "id_" HTML) plus its capture date ("2006-01-02"). Any
+// failure (no captures, timeout, non-200) is an error; the caller
+// decides whether to fall back further. web.archive.org throttles
+// bursts and fails transiently, so both requests retry (availability
+// twice, snapshot three times with 2s/5s backoff) before giving up.
+func fetchArchiveLatest(pageURL string, deadline time.Time) (string, string, error) {
+	if time.Now().After(deadline) {
+		return "", "", fmt.Errorf("archive deadline exceeded")
+	}
+	avail := fmt.Sprintf("%s/wayback/available?url=%s", archiveAvailabilityBase, url.QueryEscape(pageURL))
+	var body string
+	var err error
+	for attempt := 0; attempt < 2; attempt++ {
+		body, _, err = fetchHTML(avail, 15*time.Second)
+		if err == nil {
+			break
+		}
+		time.Sleep(2 * time.Second)
+	}
+	if err != nil {
+		return "", "", err
+	}
+	var av struct {
+		ArchivedSnapshots struct {
+			Closest struct {
+				Available bool   `json:"available"`
+				URL       string `json:"url"`
+				Timestamp string `json:"timestamp"`
+			} `json:"closest"`
+		} `json:"archived_snapshots"`
+	}
+	if err := json.Unmarshal([]byte(body), &av); err != nil {
+		return "", "", err
+	}
+	c := av.ArchivedSnapshots.Closest
+	if !c.Available || c.URL == "" || len(c.Timestamp) < 8 {
+		return "", "", fmt.Errorf("no archive snapshot for %s", pageURL)
+	}
+	// Raw snapshot HTML ("id_" variant): no Wayback toolbar rewrite.
+	snapURL := c.URL
+	if i := strings.Index(snapURL, "/web/"); i >= 0 {
+		rest := snapURL[i+len("/web/"):]
+		if j := strings.Index(rest, "/"); j > 0 {
+			snapURL = snapURL[:i] + "/web/" + rest[:j] + "id_" + rest[j:]
+		}
+	}
+	html := ""
+	for attempt := 0; attempt < 3; attempt++ {
+		html, _, err = fetchHTML(snapURL, 20*time.Second)
+		if err == nil {
+			break
+		}
+		if attempt < 2 {
+			time.Sleep(time.Duration(2+3*attempt) * time.Second)
+		}
+	}
+	if err != nil {
+		return "", "", err
+	}
+	date := c.Timestamp[:4] + "-" + c.Timestamp[4:6] + "-" + c.Timestamp[6:8]
+	return html, date, nil
+}
+
+// scrapeArchiveDoc parses one archived page the same way the live crawl
+// parses a page, then marks every plan as archive data: source
+// "archive" with its capture date, delisted (it is snapshot-time data,
+// not a verified live offer), and stock "unknown" — an old snapshot
+// cannot prove a plan is still in stock.
+func scrapeArchiveDoc(doc *goquery.Document, pageURL, category, snapDate string, seen map[string]bool) []ScrapedProduct {
+	out := scrapePageProducts(doc, pageURL, seen, category)
+	applyPageFallbacks(doc, out)
+	for i := range out {
+		out[i].Source = "archive"
+		out[i].SnapshotDate = snapDate
+		out[i].Delisted = true
+		out[i].Stock = "unknown"
+	}
+	return out
+}
+
+// scrapeProviderArchive replays the live crawl against the newest
+// web.archive.org snapshots: the entry page, then the product pages its
+// own links point to. It is the fallback when the live site answers
+// 403 (Cloudflare). Snapshot fetches are slow, so the whole phase is
+// bounded by one deadline and capped at 20 pages.
+func scrapeProviderArchive(entryURL string) (*scrapeResult, error) {
+	deadline := time.Now().Add(120 * time.Second)
+	entryHTML, snapDate, err := fetchArchiveLatest(entryURL, deadline)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(entryHTML))
+	if err != nil {
+		return nil, err
+	}
+	title := ""
+	if v, ok := doc.Find(`meta[property="og:site_name"]`).First().Attr("content"); ok {
+		title = strings.TrimSpace(v)
+	}
+	if title == "" {
+		title = strings.TrimSpace(doc.Find("title").First().Text())
+	}
+	name := ""
+	if title != "" {
+		parts := regexp.MustCompile(`[-|–—]`).Split(title, -1)
+		name = strings.TrimSpace(parts[0])
+	}
+	if name == "" {
+		if u, err := url.Parse(entryURL); err == nil {
+			name = strings.TrimPrefix(u.Hostname(), "www.")
+		}
+	}
+	var logo *string
+	if v, ok := doc.Find(`meta[property="og:image"]`).First().Attr("content"); ok && v != "" {
+		logo = absURL(entryURL, v)
+	}
+	description := ""
+	if v, ok := doc.Find(`meta[name="description"]`).First().Attr("content"); ok {
+		description = strings.TrimSpace(v)
+	}
+	entryParsed, _ := url.Parse(entryURL)
+	full := entryParsed != nil && strings.Trim(entryParsed.Path, "/") == ""
+	category := ""
+	if entryParsed != nil {
+		category = categoryLabel(entryParsed.Path)
+	}
+	seen := map[string]bool{}
+	products := scrapeArchiveDoc(doc, entryURL, category, snapDate, seen)
+	const maxArchivePages = 20
+	const maxProducts = 500
+	tried := 0
+	for _, link := range extractProductLinks(doc, entryURL) {
+		if tried >= maxArchivePages || len(products) >= maxProducts || time.Now().After(deadline) {
+			break
+		}
+		tried++
+		subHTML, subDate, err := fetchArchiveLatest(link, deadline)
+		if err != nil {
+			continue
+		}
+		subDoc, err := goquery.NewDocumentFromReader(strings.NewReader(subHTML))
+		if err != nil {
+			continue
+		}
+		subCat := ""
+		if u, err := url.Parse(link); err == nil {
+			subCat = categoryLabel(u.Path)
+		}
+		products = append(products, scrapeArchiveDoc(subDoc, link, subCat, subDate, seen)...)
+	}
+	note := fmt.Sprintf("官网直连被 Cloudflare 拦截（HTTP 403），以下为 web.archive.org 快照数据（首页快照 %s），价格为快照时价格、库存未知，入库前请核对。", snapDate)
+	return &scrapeResult{
+		Provider:  scrapedProvider{Name: name, Website: entryURL, LogoURL: logo, Description: description},
+		Products:  products,
+		FetchedAt: time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
+		Note:      note,
+		Full:      full,
+	}, nil
+}
+
 // ---- archived snapshots (history / delisted plans) ----
 
 // fetchArchiveSnapshots pulls up to two old captures of a product-line page
@@ -907,8 +1210,8 @@ func fetchArchiveSnapshots(pageURL, category string, deadline time.Time) []Scrap
 		return nil
 	}
 	hostPath := u.Hostname() + u.Path
-	cdx := fmt.Sprintf("https://web.archive.org/cdx/search/cdx?url=%s&output=json&fl=timestamp,original,statuscode&filter=statuscode:200&collapse=digest&from=2020&to=2025&limit=2",
-		url.QueryEscape(hostPath))
+	cdx := fmt.Sprintf("%s/cdx/search/cdx?url=%s&output=json&fl=timestamp,original,statuscode&filter=statuscode:200&collapse=digest&from=2020&to=2025&limit=2",
+		archiveBase, url.QueryEscape(hostPath))
 	body, _, err := fetchHTML(cdx, 15*time.Second)
 	if err != nil {
 		return nil
@@ -941,9 +1244,14 @@ func fetchArchiveSnapshots(pageURL, category string, deadline time.Time) []Scrap
 			continue
 		}
 		// Parse against the live page URL so source/buy links stay usable.
+		snapDate := ""
+		if len(r[0]) >= 8 {
+			snapDate = r[0][:4] + "-" + r[0][4:6] + "-" + r[0][6:8]
+		}
 		for _, p := range scrapePageProducts(snapDoc, pageURL, seen, category) {
 			p.Delisted = true
 			p.Source = "archive"
+			p.SnapshotDate = snapDate
 			out = append(out, p)
 		}
 	}

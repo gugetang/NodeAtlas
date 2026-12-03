@@ -397,3 +397,371 @@ func TestStockCycleSkipsDelisted(t *testing.T) {
 		t.Errorf("stock recheck query returned %d delisted rows, want 0", n)
 	}
 }
+
+// ---- DMIT (dmit.io) ----
+// Fixtures are web.archive.org snapshots (pricing 2026-11-17, cloud
+// instance 2026-04-29, homepage 2025-09-12); the live site answers 403
+// to automated fetching (Cloudflare TLS fingerprint), so the archive is
+// the scrape source. No test hits the real dmit.io.
+
+// The pricing page is 91 plan cards in data-loc/data-net/data-hw
+// groups; names repeat across groups and must stay distinct.
+func TestScrapeDMITPricingPage(t *testing.T) {
+	doc := loadFixtureDoc(t, "dmit-pricing.html")
+	products := scrapePageProducts(doc, "https://www.dmit.io/pages/pricing", map[string]bool{}, "Pricing")
+	if len(products) != 91 {
+		t.Fatalf("expected 91 plans on pricing snapshot, got %d", len(products))
+	}
+	byName := map[string]ScrapedProduct{}
+	for _, p := range products {
+		byName[p.Name] = p
+		if strings.Contains(p.Name, "vCore") || strings.Contains(p.Name, "GB SSD") {
+			t.Errorf("plan name looks like raw spec text: %q", p.Name)
+		}
+		if p.PriceMonth == nil && p.PriceYear == nil {
+			t.Errorf("plan %q has no price", p.Name)
+		}
+	}
+	mini, ok := byName["LAX Premium AN5 MINI"]
+	if !ok {
+		t.Fatalf("missing LAX Premium AN5 MINI (got %d names)", len(byName))
+	}
+	if got := intVal(t, mini.CPU); got != 4 {
+		t.Errorf("MINI cpu = %v, want 4", got)
+	}
+	if got := intVal(t, mini.RAMMB); got != 4096 {
+		t.Errorf("MINI ram_mb = %v, want 4096", got)
+	}
+	if got := floatVal(t, mini.StorageGB); got != 80 {
+		t.Errorf("MINI storage_gb = %v, want 80", got)
+	}
+	if got := floatVal(t, mini.TrafficGB); got != 5000 {
+		t.Errorf("MINI traffic_gb = %v, want 5000", got)
+	}
+	if got := floatVal(t, mini.PriceMonth); got != 79.90 {
+		t.Errorf("MINI price_month = %v, want 79.90", got)
+	}
+	wee, ok := byName["LAX Tier 1 AS3 WEE"]
+	if !ok {
+		t.Fatalf("missing LAX Tier 1 AS3 WEE")
+	}
+	if wee.PriceMonth != nil {
+		t.Errorf("WEE price_month = %v, want nil (annual-only)", *wee.PriceMonth)
+	}
+	if got := floatVal(t, wee.PriceYear); got != 36.90 {
+		t.Errorf("WEE price_year = %v, want 36.90", got)
+	}
+	outs, annuals := 0, 0
+	for _, p := range products {
+		if p.Stock == "out" {
+			outs++
+		}
+		if p.PriceYear != nil {
+			annuals++
+		}
+	}
+	if outs != 10 {
+		t.Errorf("out-of-stock plans = %d, want 10", outs)
+	}
+	if annuals != 3 {
+		t.Errorf("annual plans = %d, want 3", annuals)
+	}
+}
+
+// The cloud-instance page is WHMCS .product-item rows whose names are
+// dotted codes (LAX.AN5.Pro.STARTER) — self-identifying, no prefix.
+func TestScrapeDMITCloudInstancePage(t *testing.T) {
+	doc := loadFixtureDoc(t, "dmit-cloud-instance.html")
+	products := scrapePageProducts(doc, "https://www.dmit.io/pages/cloud-instance", map[string]bool{}, "Cloud Instance")
+	if len(products) != 27 {
+		t.Fatalf("expected 27 plans on cloud-instance snapshot, got %d", len(products))
+	}
+	byName := map[string]ScrapedProduct{}
+	for _, p := range products {
+		byName[p.Name] = p
+	}
+	starter, ok := byName["LAX.AN5.Pro.STARTER"]
+	if !ok {
+		t.Fatalf("missing LAX.AN5.Pro.STARTER")
+	}
+	if got := intVal(t, starter.CPU); got != 2 {
+		t.Errorf("STARTER cpu = %v, want 2", got)
+	}
+	if got := intVal(t, starter.RAMMB); got != 2048 {
+		t.Errorf("STARTER ram_mb = %v, want 2048", got)
+	}
+	if got := floatVal(t, starter.StorageGB); got != 80 {
+		t.Errorf("STARTER storage_gb = %v, want 80", got)
+	}
+	if got := floatVal(t, starter.TrafficGB); got != 3000 {
+		t.Errorf("STARTER traffic_gb = %v, want 3000", got)
+	}
+	if got := floatVal(t, starter.PriceMonth); got != 38.90 {
+		t.Errorf("STARTER price_month = %v, want 38.90", got)
+	}
+	if starter.PortSpeed == nil || *starter.PortSpeed != "10Gbps" {
+		t.Errorf("STARTER port = %v, want 10Gbps", starter.PortSpeed)
+	}
+	if starter.IPv4 != 1 || starter.IPv6 != 1 {
+		t.Errorf("STARTER ipv4/ipv6 = %v/%v, want 1/1", starter.IPv4, starter.IPv6)
+	}
+}
+
+func intVal(t *testing.T, v *int64) int64 {
+	t.Helper()
+	if v == nil {
+		t.Fatal("expected an int value, got nil")
+	}
+	return *v
+}
+
+// Nested pages label by their last segment only.
+func TestCategoryLabelNestedPath(t *testing.T) {
+	if got := categoryLabel("/pages/pricing"); got != "Pricing" {
+		t.Errorf("categoryLabel(/pages/pricing) = %q, want Pricing", got)
+	}
+	if got := categoryLabel("/pages/cloud-instance"); got != "Cloud Instance" {
+		t.Errorf("categoryLabel(/pages/cloud-instance) = %q, want Cloud Instance", got)
+	}
+}
+
+// Plan groups carry location/series/network in data attributes.
+func TestGroupLabel(t *testing.T) {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(
+		`<div class="plan-group" data-loc="lax" data-hw="an5" data-net="premium"><div class="plan-card"><div class="plan-card-name">MINI</div></div></div>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	card := doc.Find(".plan-card").First()
+	if got := groupLabel(card); got != "LAX Premium AN5" {
+		t.Errorf("groupLabel = %q, want LAX Premium AN5", got)
+	}
+	doc2, _ := goquery.NewDocumentFromReader(strings.NewReader(
+		`<div class="plan-group" data-loc="hkg" data-hw="as3" data-net="tier1"><div class="plan-card"></div></div>`))
+	if got := groupLabel(doc2.Find(".plan-card").First()); got != "HKG Tier 1 AS3" {
+		t.Errorf("groupLabel = %q, want HKG Tier 1 AS3", got)
+	}
+}
+
+// parseBlock on a minimal card: "2 Virtual Cores", "$x/Annually",
+// "1000GB Max" traffic.
+func parseBlockCard(t *testing.T, html string) *ScrapedProduct {
+	t.Helper()
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := parseBlock(doc.Find(".plan-card").First(), "https://example.com/pricing")
+	if p == nil {
+		t.Fatal("parseBlock returned nil")
+	}
+	return p
+}
+
+func TestParseVirtualCores(t *testing.T) {
+	p := parseBlockCard(t, `<div class="plan-card"><div class="plan-card-name">X</div>
+		<div>2 Virtual Cores</div> <div>2GB RAM</div> <div>$10.00/mo</div></div>`)
+	if got := intVal(t, p.CPU); got != 2 {
+		t.Errorf("cpu = %v, want 2", got)
+	}
+}
+
+func TestParseAnnualPrice(t *testing.T) {
+	p := parseBlockCard(t, `<div class="plan-card"><div class="plan-card-name">WEE</div>
+		<div>1 vCore</div><div>$36.90<span>/Annually</span></div></div>`)
+	if p.PriceMonth != nil {
+		t.Errorf("price_month = %v, want nil", *p.PriceMonth)
+	}
+	if got := floatVal(t, p.PriceYear); got != 36.90 {
+		t.Errorf("price_year = %v, want 36.90", got)
+	}
+}
+
+func TestParseTrafficMax(t *testing.T) {
+	p := parseBlockCard(t, `<div class="plan-card"><div class="plan-card-name">X</div>
+		<div>1 vCore</div><div>1000GB Max</div><div>$10.00/mo</div></div>`)
+	if got := floatVal(t, p.TrafficGB); got != 1000 {
+		t.Errorf("traffic_gb = %v, want 1000", got)
+	}
+	if p.StorageGB != nil {
+		t.Errorf("storage_gb = %v, want nil (bare cap is traffic, not disk)", *p.StorageGB)
+	}
+}
+
+// Archive fallback end to end, fully offline: the live entry answers
+// 403 and both archive endpoints are served by the test server.
+func TestScrapeDMITArchiveFallback(t *testing.T) {
+	fixtures := map[string]struct {
+		file string
+		ts   string
+	}{
+		"pricing":        {"dmit-pricing.html", "20261117042350"},
+		"cloud-instance": {"dmit-cloud-instance.html", "20260429065328"},
+		"home":           {"dmit-home.html", "20260128115745"},
+	}
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
+		if r.URL.Path == "/wayback/available" {
+			reqURL := r.URL.Query().Get("url")
+			key := "home"
+			if strings.Contains(reqURL, "cloud-instance") {
+				key = "cloud-instance"
+			} else if strings.Contains(reqURL, "pricing") {
+				key = "pricing"
+			}
+			fx := fixtures[key]
+			closest := srv.URL + "/web/" + fx.ts + reqURL[strings.Index(reqURL, "://")+3:]
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(map[string]any{"archived_snapshots": map[string]any{"closest": map[string]any{
+				"status": "200", "available": true, "url": closest, "timestamp": fx.ts,
+			}}})
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/web/") {
+			key := "home"
+			if strings.Contains(r.URL.Path, "cloud-instance") {
+				key = "cloud-instance"
+			} else if strings.Contains(r.URL.Path, "pricing") {
+				key = "pricing"
+			}
+			b, err := os.ReadFile("testdata/" + fixtures[key].file)
+			if err != nil {
+				t.Errorf("read fixture: %v", err)
+				http.NotFound(w, r)
+				return
+			}
+			w.Write(b)
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+
+	oldBase, oldAvail := archiveBase, archiveAvailabilityBase
+	archiveBase, archiveAvailabilityBase = srv.URL, srv.URL
+	defer func() { archiveBase, archiveAvailabilityBase = oldBase, oldAvail }()
+
+	res, err := scrapeProvider(srv.URL + "/")
+	if err != nil {
+		t.Fatalf("scrapeProvider with 403 entry: %v", err)
+	}
+	if len(res.Products) != 118 {
+		t.Fatalf("expected 118 archive products (91 pricing + 27 cloud-instance), got %d", len(res.Products))
+	}
+	if !strings.Contains(res.Note, "Cloudflare") || !strings.Contains(res.Note, "快照") {
+		t.Errorf("note should explain the Cloudflare block and the snapshot source, got %q", res.Note)
+	}
+	byName := map[string]ScrapedProduct{}
+	for _, p := range res.Products {
+		byName[p.Name] = p
+		if p.Source != "archive" || p.SnapshotDate == "" || !p.Delisted || p.Stock != "unknown" {
+			t.Errorf("plan %q not marked as archive data: source=%q date=%q delisted=%v stock=%q",
+				p.Name, p.Source, p.SnapshotDate, p.Delisted, p.Stock)
+			break
+		}
+	}
+	if mini, ok := byName["LAX Premium AN5 MINI"]; !ok || mini.SnapshotDate != "2026-11-17" {
+		t.Errorf("MINI snapshot_date = %v, want 2026-11-17", mini.SnapshotDate)
+	}
+	if st, ok := byName["LAX.AN5.Pro.STARTER"]; !ok || st.SnapshotDate != "2026-04-29" {
+		t.Errorf("STARTER snapshot_date = %v, want 2026-04-29", st.SnapshotDate)
+	}
+}
+
+// Live 403 + no archive snapshots: the error must say Cloudflare, not
+// a bare HTTP 403.
+func TestScrapeDMITArchiveFallbackEmpty(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/wayback/available" {
+			w.Header().Set("Content-Type", "application/json")
+			w.Write([]byte(`{"archived_snapshots":{}}`))
+			return
+		}
+		http.Error(w, "Forbidden", http.StatusForbidden)
+	}))
+	defer srv.Close()
+	oldBase, oldAvail := archiveBase, archiveAvailabilityBase
+	archiveBase, archiveAvailabilityBase = srv.URL, srv.URL
+	defer func() { archiveBase, archiveAvailabilityBase = oldBase, oldAvail }()
+
+	_, err := scrapeProvider(srv.URL + "/")
+	if err == nil {
+		t.Fatal("expected an error, got nil")
+	}
+	if !strings.Contains(err.Error(), "Cloudflare") || !strings.Contains(err.Error(), "403") {
+		t.Errorf("error = %q, want it to mention Cloudflare and 403", err.Error())
+	}
+}
+
+// Archive rows persist source + snapshot_date, and re-applying the same
+// archive data is a skip (not an update); re-scraping the same plan live
+// clears the snapshot date.
+func TestApplyArchiveSourcePersisted(t *testing.T) {
+	openTestDB(t)
+	token := createTagsAdmin(t)
+	call := func(body string) map[string]any {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodPost, "/api/admin/scrape/apply", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token)
+		rec := httptest.NewRecorder()
+		handleAdminScrapeApply(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("apply status %d: %s", rec.Code, rec.Body.String())
+		}
+		var out map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+			t.Fatalf("bad json: %v", err)
+		}
+		return out
+	}
+	_, err := db.Exec(`INSERT INTO providers(id, name, slug, website, verified) VALUES (1, 'DMIT', 'dmit', 'https://www.dmit.io/', 1)`)
+	if err != nil {
+		t.Fatalf("seed provider: %v", err)
+	}
+	arch := `{"provider":{"name":"DMIT","website":"https://www.dmit.io/"},"full":false,"products":[
+		{"name":"LAX Premium AN5 MINI","price_month":79.90,"currency":"USD","stock":"unknown","source":"archive","snapshot_date":"2026-11-17","delisted":true,"source_url":"https://www.dmit.io/pages/pricing"}
+	]}`
+	out := call(arch)
+	if out["inserted"] != float64(1) {
+		t.Fatalf("first archive apply: %v, want inserted 1", out)
+	}
+	var srcVal, snapVal *string
+	var del int
+	if err := db.QueryRow(`SELECT source, snapshot_date, delisted FROM products WHERE name = 'LAX Premium AN5 MINI'`).Scan(&srcVal, &snapVal, &del); err != nil {
+		t.Fatalf("read row: %v", err)
+	}
+	if srcVal == nil || *srcVal != "archive" {
+		t.Errorf("source = %v, want archive", srcVal)
+	}
+	if snapVal == nil || *snapVal != "2026-11-17" {
+		t.Errorf("snapshot_date = %v, want 2026-11-17", snapVal)
+	}
+	if del != 1 {
+		t.Errorf("delisted = %d, want 1 (archive data)", del)
+	}
+	out = call(arch)
+	if out["skipped"] != float64(1) || out["updated"] != float64(0) {
+		t.Fatalf("re-apply same archive data: %v, want skipped 1 updated 0", out)
+	}
+	live := `{"provider":{"name":"DMIT","website":"https://www.dmit.io/"},"full":false,"products":[
+		{"name":"LAX Premium AN5 MINI","price_month":79.90,"currency":"USD","stock":"in","source":"live","source_url":"https://www.dmit.io/pages/pricing"}
+	]}`
+	out = call(live)
+	if out["updated"] != float64(1) {
+		t.Fatalf("live re-scrape: %v, want updated 1", out)
+	}
+	if err := db.QueryRow(`SELECT source, snapshot_date FROM products WHERE name = 'LAX Premium AN5 MINI'`).Scan(&srcVal, &snapVal); err != nil {
+		t.Fatalf("read row after live: %v", err)
+	}
+	if srcVal == nil || *srcVal != "live" {
+		t.Errorf("source after live = %v, want live", srcVal)
+	}
+	if snapVal != nil {
+		t.Errorf("snapshot_date after live = %v, want NULL", *snapVal)
+	}
+}

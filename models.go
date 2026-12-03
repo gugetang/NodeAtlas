@@ -124,20 +124,24 @@ type productJSON struct {
 	OriginalPeriod   *string  `json:"original_period"`
 	Stock            *string  `json:"stock"`
 	Delisted         bool     `json:"delisted"`
-	Virtualization   *string  `json:"virtualization"`
-	CPUModel         *string  `json:"cpu_model"`
-	Arch             *string  `json:"arch"`
-	DiskType         *string  `json:"disk_type"`
-	PortSpeed        *string  `json:"port_speed"`
-	TestIP           *string  `json:"test_ip"`
-	BuyURL           *string  `json:"buy_url"`
-	SourceURL        *string  `json:"source_url"`
-	Tags             []string `json:"tags"`
-	Featured         bool     `json:"featured"`
-	HotScore         *int64   `json:"hot_score"`
-	Views            int64    `json:"views"`
-	CreatedAt        string   `json:"created_at"`
-	UpdatedAt        string   `json:"updated_at"`
+	// Source is "live" or "archive"; SnapshotDate is the archive
+	// capture date ("2006-01-02") for archive rows, empty otherwise.
+	Source         *string  `json:"source,omitempty"`
+	SnapshotDate   *string  `json:"snapshot_date,omitempty"`
+	Virtualization *string  `json:"virtualization"`
+	CPUModel       *string  `json:"cpu_model"`
+	Arch           *string  `json:"arch"`
+	DiskType       *string  `json:"disk_type"`
+	PortSpeed      *string  `json:"port_speed"`
+	TestIP         *string  `json:"test_ip"`
+	BuyURL         *string  `json:"buy_url"`
+	SourceURL      *string  `json:"source_url"`
+	Tags           []string `json:"tags"`
+	Featured       bool     `json:"featured"`
+	HotScore       *int64   `json:"hot_score"`
+	Views          int64    `json:"views"`
+	CreatedAt      string   `json:"created_at"`
+	UpdatedAt      string   `json:"updated_at"`
 
 	// joined provider fields (only when the query selected them)
 	ProviderName     *string `json:"provider_name,omitempty"`
@@ -171,7 +175,7 @@ const productCols = `p.id, p.provider_id, p.name, p.slug, p.cpu, p.ram_mb, p.sto
 	p.price_year, p.currency, p.original_price, p.original_currency, p.original_period,
 	p.stock, p.virtualization, p.cpu_model, p.arch, p.disk_type, p.port_speed, p.test_ip,
 	p.buy_url, p.source_url, p.tags, p.featured, p.hot_score, p.views, p.created_at, p.updated_at,
-	p.delisted`
+	p.delisted, p.source, p.snapshot_date`
 
 func scanProductRow(row *sql.Rows) (*productJSON, error) {
 	p := &productJSON{}
@@ -185,7 +189,7 @@ func scanProductRow(row *sql.Rows) (*productJSON, error) {
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
 		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
-		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del)
+		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate)
 	if err != nil {
 		return nil, err
 	}
@@ -209,7 +213,7 @@ func scanProductRowJoined(row *sql.Rows, extra int) (*productJSON, error) {
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
 		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
-		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del}
+		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate}
 	switch extra {
 	case 1: // provider_name only (admin products list)
 		vals = append(vals, &p.ProviderName)

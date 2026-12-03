@@ -16,7 +16,7 @@ const I18N = {
     virt:'虚拟化架构', cpuModel:'CPU 型号', disk:'硬盘类型', port:'端口速度', inStockOnly:'仅看有货', clearAll:'清空筛选', results:'个结果',
     sortBy:'排序', priceAsc:'价格从低到高', priceDesc:'价格从高到低', hot:'热度', newest:'最新上架', region:'按地区',
     cardView:'卡片', listView:'列表', searchPh:'搜索产品、商家、机房…', noResults:'没有找到符合条件的产品', noResultsHint:'试试换个关键词或清空筛选。',
-    buy:'购买', outOfStock:'无货', delisted:'已下架', buyOutOfStock:'缺货', unknownStock:'库存未知', subscribe:'订阅', subscribed:'已订阅',
+    buy:'购买', outOfStock:'无货', delisted:'已下架', archiveSnapshot:'归档快照 {d}', buyOutOfStock:'缺货', unknownStock:'库存未知', subscribe:'订阅', subscribed:'已订阅',
     details:'详情', compare:'对比', compareAdd:'加入对比', compareRemove:'移除', clearCompare:'清空', compareTitle:'产品对比', compareEmpty:'还没有选择商品，勾选 2–4 个商品进行对比。',
     perMonth:'/月', perYear:'/年', original:'原价', locations:'机房', testIp:'测试 IP', views:'浏览', clicks:'点击', sourcePage:'来源页',
     email:'邮箱', password:'密码', name:'昵称', telegram:'Telegram 用户名', loginTitle:'登录', registerTitle:'注册账号',
@@ -69,7 +69,7 @@ const I18N = {
     virt:'Virtualization', cpuModel:'CPU Model', disk:'Disk Type', port:'Port Speed', inStockOnly:'In-stock only', clearAll:'Clear all', results:'results',
     sortBy:'Sort', priceAsc:'Price: low to high', priceDesc:'Price: high to low', hot:'Popularity', newest:'Newest', region:'By region',
     cardView:'Cards', listView:'List', searchPh:'Search products, providers, locations…', noResults:'No products match your filters', noResultsHint:'Try another keyword or clear the filters.',
-    buy:'Buy', outOfStock:'Out of Stock', delisted:'Delisted', buyOutOfStock:'Out of Stock', unknownStock:'Stock unknown', subscribe:'Subscribe', subscribed:'Subscribed',
+    buy:'Buy', outOfStock:'Out of Stock', delisted:'Delisted', archiveSnapshot:'Archive snapshot {d}', buyOutOfStock:'Out of Stock', unknownStock:'Stock unknown', subscribe:'Subscribe', subscribed:'Subscribed',
     details:'Details', compare:'Compare', compareAdd:'Add to compare', compareRemove:'Remove', clearCompare:'Clear', compareTitle:'Product Comparison', compareEmpty:'No products selected yet. Pick 2–4 products to compare.',
     perMonth:'/mo', perYear:'/yr', original:'Original', locations:'Locations', testIp:'Test IP', views:'views', clicks:'clicks', sourcePage:'Source page',
     email:'Email', password:'Password', name:'Name', telegram:'Telegram username', loginTitle:'Log in', registerTitle:'Create account',
@@ -122,7 +122,7 @@ const I18N = {
     virt:'仮想化', cpuModel:'CPU モデル', disk:'ディスク種別', port:'ポート速度', inStockOnly:'在庫ありのみ', clearAll:'クリア', results:'件',
     sortBy:'並び替え', priceAsc:'価格：安い順', priceDesc:'価格：高い順', hot:'人気順', newest:'新着順', region:'地域順',
     cardView:'カード', listView:'リスト', searchPh:'商品・プロバイダ・地域を検索…', noResults:'条件に合う商品がありません', noResultsHint:'キーワードを変えるか、絞り込みをクリアしてください。',
-    buy:'購入', outOfStock:'在庫なし', delisted:'販売終了', buyOutOfStock:'在庫なし', unknownStock:'在庫不明', subscribe:'通知登録', subscribed:'登録済み',
+    buy:'購入', outOfStock:'在庫なし', delisted:'販売終了', archiveSnapshot:'アーカイブ {d}', buyOutOfStock:'在庫なし', unknownStock:'在庫不明', subscribe:'通知登録', subscribed:'登録済み',
     details:'詳細', compare:'比較', compareAdd:'比較に追加', compareRemove:'削除', clearCompare:'クリア', compareTitle:'商品比較', compareEmpty:'まだ選択されていません。2〜4件選んで比較してください。',
     perMonth:'/月', perYear:'/年', original:'元の価格', locations:'ロケーション', testIp:'テスト IP', views:'閲覧', clicks:'クリック', sourcePage:'ソースページ',
     email:'メール', password:'パスワード', name:'名前', telegram:'Telegram ユーザー名', loginTitle:'ログイン', registerTitle:'アカウント作成',
@@ -175,7 +175,7 @@ const I18N = {
     virt:'가상화', cpuModel:'CPU 모델', disk:'디스크 종류', port:'포트 속도', inStockOnly:'재고만 보기', clearAll:'초기화', results:'개 결과',
     sortBy:'정렬', priceAsc:'가격 낮은 순', priceDesc:'가격 높은 순', hot:'인기순', newest:'최신순', region:'지역순',
     cardView:'카드', listView:'목록', searchPh:'상품, 업체, 지역 검색…', noResults:'조건에 맞는 상품이 없습니다', noResultsHint:'키워드를 바꾸거나 필터를 초기화해 보세요.',
-    buy:'구매', outOfStock:'품절', delisted:'판매 종료', buyOutOfStock:'품절', unknownStock:'재고 알 수 없음', subscribe:'알림 구독', subscribed:'구독 중',
+    buy:'구매', outOfStock:'품절', delisted:'판매 종료', archiveSnapshot:'아카이브 스냅샷 {d}', buyOutOfStock:'품절', unknownStock:'재고 알 수 없음', subscribe:'알림 구독', subscribed:'구독 중',
     details:'상세', compare:'비교', compareAdd:'비교에 추가', compareRemove:'제거', clearCompare:'지우기', compareTitle:'상품 비교', compareEmpty:'선택된 상품이 없습니다. 2~4개를 선택해 비교하세요.',
     perMonth:'/월', perYear:'/년', original:'원가', locations:'지역', testIp:'테스트 IP', views:'조회', clicks:'클릭', sourcePage:'원본 페이지',
     email:'이메일', password:'비밀번호', name:'이름', telegram:'Telegram 사용자 이름', loginTitle:'로그인', registerTitle:'계정 만들기',
@@ -228,7 +228,7 @@ const I18N = {
     virt:'Виртуализация', cpuModel:'Модель CPU', disk:'Тип диска', port:'Скорость порта', inStockOnly:'Только в наличии', clearAll:'Сбросить', results:'результатов',
     sortBy:'Сортировка', priceAsc:'Цена: по возрастанию', priceDesc:'Цена: по убыванию', hot:'По популярности', newest:'Сначала новые', region:'По региону',
     cardView:'Карточки', listView:'Список', searchPh:'Поиск товаров, провайдеров, локаций…', noResults:'По вашим фильтрам ничего не найдено', noResultsHint:'Попробуйте другой запрос или сбросьте фильтры.',
-    buy:'Купить', outOfStock:'Нет в наличии', delisted:'Снято с продажи', buyOutOfStock:'Нет в наличии', unknownStock:'Наличие неизвестно', subscribe:'Подписаться', subscribed:'Подписка оформлена',
+    buy:'Купить', outOfStock:'Нет в наличии', delisted:'Снято с продажи', archiveSnapshot:'Архивный снимок {d}', buyOutOfStock:'Нет в наличии', unknownStock:'Наличие неизвестно', subscribe:'Подписаться', subscribed:'Подписка оформлена',
     details:'Подробнее', compare:'Сравнить', compareAdd:'В сравнение', compareRemove:'Убрать', clearCompare:'Очистить', compareTitle:'Сравнение товаров', compareEmpty:'Ничего не выбрано. Отметьте 2–4 товара для сравнения.',
     perMonth:'/мес', perYear:'/год', original:'Исходная цена', locations:'Локации', testIp:'Тестовый IP', views:'просмотров', clicks:'кликов', sourcePage:'Страница источника',
     email:'Email', password:'Пароль', name:'Имя', telegram:'Имя в Telegram', loginTitle:'Вход', registerTitle:'Создать аккаунт',
@@ -281,7 +281,7 @@ const I18N = {
     virt:'مجازی‌سازی', cpuModel:'مدل CPU', disk:'نوع دیسک', port:'سرعت پورت', inStockOnly:'فقط موجودها', clearAll:'پاک کردن همه', results:'نتیجه',
     sortBy:'مرتب‌سازی', priceAsc:'قیمت: کم به زیاد', priceDesc:'قیمت: زیاد به کم', hot:'محبوبیت', newest:'جدیدترین', region:'بر اساس منطقه',
     cardView:'کارتی', listView:'فهرستی', searchPh:'جستجوی محصول، ارائه‌دهنده، مکان…', noResults:'محصولی مطابق فیلترها یافت نشد', noResultsHint:'کلیدواژه دیگری را امتحان کنید یا فیلترها را پاک کنید.',
-    buy:'خرید', outOfStock:'ناموجود', delisted:'از فروش خارج شده', buyOutOfStock:'ناموجود', unknownStock:'موجودی نامشخص', subscribe:'اشتراک', subscribed:'مشترک شدید',
+    buy:'خرید', outOfStock:'ناموجود', delisted:'از فروش خارج شده', archiveSnapshot:'آرشیو {d}', buyOutOfStock:'ناموجود', unknownStock:'موجودی نامشخص', subscribe:'اشتراک', subscribed:'مشترک شدید',
     details:'جزئیات', compare:'مقایسه', compareAdd:'افزودن به مقایسه', compareRemove:'حذف', clearCompare:'پاک کردن', compareTitle:'مقایسه محصولات', compareEmpty:'هنوز چیزی انتخاب نشده است. ۲ تا ۴ محصول را برای مقایسه انتخاب کنید.',
     perMonth:'/ماه', perYear:'/سال', original:'قیمت اصلی', locations:'مکان‌ها', testIp:'IP تست', views:'بازدید', clicks:'کلیک', sourcePage:'صفحه منبع',
     email:'ایمیل', password:'گذرواژه', name:'نام', telegram:'نام کاربری تلگرام', loginTitle:'ورود', registerTitle:'ایجاد حساب',
@@ -863,10 +863,14 @@ function initSearchBox() {
 
 // ---------------- shared product rendering ----------------
 function stockBadge(p) {
-  if (p.delisted) return `<span class="badge delisted">${esc(t('delisted'))}</span>`;
-  if (p.stock === 'in') return `<span class="badge in">${esc(t('inStock'))}</span>`;
-  if (p.stock === 'out') return `<span class="badge out">${esc(t('outOfStock'))}</span>`;
-  return `<span class="badge unknown">${esc(t('unknownStock'))}</span>`;
+  // Archive-sourced plans always carry their capture date, so a
+  // snapshot-time price is never mistaken for a current one.
+  const arch = (p.source === 'archive' && p.snapshot_date)
+    ? ` <span class="badge archive">${esc(t('archiveSnapshot').replace('{d}', p.snapshot_date))}</span>` : '';
+  if (p.delisted) return `<span class="badge delisted">${esc(t('delisted'))}</span>${arch}`;
+  if (p.stock === 'in') return `<span class="badge in">${esc(t('inStock'))}</span>${arch}`;
+  if (p.stock === 'out') return `<span class="badge out">${esc(t('outOfStock'))}</span>${arch}`;
+  return `<span class="badge unknown">${esc(t('unknownStock'))}</span>${arch}`;
 }
 function providerLogoHtml(p, size) {
   if (p.provider_logo) {
@@ -2177,7 +2181,7 @@ async function renderAdminScrape(body) {
         <td>${esc(p.name)}</td><td>${p.cpu ?? '—'}</td><td>${fmtRam(p.ram_mb)}</td><td>${fmtGB(p.storage_gb)}</td>
         <td>${p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)}</td>
         <td>${p.price_month != null ? '$' + p.price_month + t('perMonth') : ''} ${p.price_year != null ? '$' + p.price_year + t('perYear') : ''}</td>
-        <td>${esc(p.stock)}</td><td>${esc((p.locations || []).join(', '))}</td>
+        <td>${esc(p.stock)}${p.source === 'archive' && p.snapshot_date ? ' · ' + esc(t('archiveSnapshot').replace('{d}', p.snapshot_date)) : ''}</td><td>${esc((p.locations || []).join(', '))}</td>
       </tr>`).join('')}</tbody></table></div>
       <p class="muted">${esc(d.note || '')}</p>
       <button class="btn primary" id="applyScrape">${esc(t('applyScrape'))}</button>

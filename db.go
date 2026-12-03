@@ -55,6 +55,11 @@ CREATE TABLE IF NOT EXISTS products (
   original_period TEXT,
   stock TEXT DEFAULT 'unknown' CHECK (stock IN ('in','out','unknown')),
   delisted INTEGER DEFAULT 0,
+  -- source is "live" or "archive" (web.archive.org snapshot); snapshot_date
+  -- is the capture date for archive rows, so a snapshot-time price is
+  -- never mistaken for a current one.
+  source TEXT,
+  snapshot_date TEXT,
   virtualization TEXT,
   cpu_model TEXT,
   arch TEXT,
@@ -242,6 +247,11 @@ func openDB(dbPath string) error {
 		// ('in','out','unknown') that cannot hold a fourth value, and
 		// the stock recheck must never flip a delisted plan back to "in".
 		{"products", "delisted", "INTEGER DEFAULT 0"},
+		// Source + snapshot date for archive-sourced plans (DMIT: the
+		// live site is Cloudflare-blocked, so products come from
+		// web.archive.org snapshots and must carry their capture date).
+		{"products", "source", "TEXT"},
+		{"products", "snapshot_date", "TEXT"},
 		{"users", "email_verified", "INTEGER DEFAULT 0"},
 		// Login-method bindings: tg_bound marks an explicit TG *login*
 		// binding (tg_chat_id alone is not one — notifications resolve and

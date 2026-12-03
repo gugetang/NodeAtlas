@@ -1,0 +1,1546 @@
+    <!-- Styling -->
+<link href="/templates/dmit_theme_2020/css/all.min.css?v=2025091210" rel="stylesheet">
+<link href="/templates/dmit_theme_2020/dmit/assets/css/dashboard.css?v=2025091210" rel="stylesheet">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fortawesome/fontawesome-free@5.13.0/css/all.min.css">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/lightslider@1.1.6/dist/css/lightslider.min.css">
+<!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
+<!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
+<!--[if lt IE 9]>
+  <script src="https://oss.maxcdn.com/libs/html5shiv/3.7.0/html5shiv.js"></script>
+  <script src="https://oss.maxcdn.com/libs/respond.js/1.4.2/respond.min.js"></script>
+<![endif]-->
+
+<script type="text/javascript">
+    var csrfToken = '96766f6687ee321b2d0a999205b02fa0f3307f87',
+        markdownGuide = 'Markdown Guide',
+        locale = 'en',
+        saved = 'saved',
+        saving = 'autosaving',
+        whmcsBaseUrl = "",
+        requiredText = 'Required',
+        recaptchaSiteKey = "6LcMkD8UAAAAAKnnCXZ-S184EuY9ACtW3W0USfqv";
+</script>
+<script src="/templates/dmit_theme_2020/js/scripts.min.js?v=295b14"></script>
+
+
+
+<!DOCTYPE html>
+<html>
+
+<head>
+	<meta charset="utf-8" />
+	<meta name="description" content="High Performance VM in DMIT.IO Cloud Infrastructure Services" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+	<meta name="keywords" content="cloud computing, cloud services, cloud solutions, cloud servers" />
+	<meta name="msapplication-tap-highlight" content="no" />
+	<meta http-equiv="x-dns-prefetch-control" content="on">
+	<title>DMIT - High Performance VM in DMIT.IO Cloud Infrastructure Services</title>
+	<link rel="stylesheet"
+		href="/templates/dmit_theme_2020/dmit/homepage/assets/css/main.css?v=2025091210">
+	<link rel="stylesheet"
+		href="/templates/dmit_theme_2020/dmit/homepage/assets/css/pages/index.css?v=2025091210">
+
+<!-- Dynamic Template Compatibility -->
+<!-- Please update your theme to include or have a comment on the following to negate dynamic inclusion -->
+<link rel="stylesheet" type="text/css" href="/assets/css/fontawesome-all.min.css" />
+
+</head>
+
+<body id="index-page" class="">
+
+	
+	  <div class="homepage-header">
+    <div class="container">
+      <div class="homepage-navbar">
+        <div class="small-nav">
+          <div class="nav-ann">
+            <div class="ann-item">
+              <div class="ann-title">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 11c0-3.771 0-5.657 1.172-6.828C4.343 3 6.229 3 10 3h4c3.771 0 5.657 0 6.828 1.172C22 5.343 22 7.229 22 11v2c0 3.771 0 5.657-1.172 6.828C19.657 21 17.771 21 14 21h-4c-3.771 0-5.657 0-6.828-1.172C2 18.657 2 16.771 2 13v-2Zm0 1h20"/><path stroke-linecap="round" d="M13.5 16.5H18m-4.5-9H18m-12 10v-2m0-7v-2m3 11v-2m0-7v-2"/></g></svg>
+                High-Performance Computing Infrastructure
+              </div>
+            </div>
+          </div>
+          <div class="nav-options">
+            <a href="https://docs.dmit.io" target="_blank" class="nav-item">
+              Help & Docs
+            </a>
+            <div class="nav-item" onclick="window.location.href='/clientarea.php'">
+              Sign In
+            </div>
+            <div class="nav-item language">
+              <div class="dropdown">
+                <a data-toggle="dropdown" aria-expanded="true"><i class="fas fa-language"></i> English</a>
+                <div class="dropdown-menu dropdown-menu-arrow dropdown-menu-right">
+                  <a href="?language=chinese" class="dropdown-item">
+                      中文
+                  </a>
+                  <div class="dropdown-divider"></div>
+                  <a href="?language=english" class="dropdown-item">
+                      English
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="large-nav">
+          <div class="nav-top">
+            <div class="nav-logo" onclick="window.location.href='/index.php'">
+              <img src="/templates/dmit_theme_2020/dmit/assets/images/dmit_logo_with_text.svg">
+            </div>
+            <div class="nav-options">
+              <div class="nav-item">
+                <div class="dropdown">
+                  <a data-toggle="dropdown" aria-expanded="true">Products <i class="fas fa-chevron-down"></i></a>
+                  <div class="dropdown-menu dropdown-menu-left">
+                    <a href="/pages/cloud-instance" class="nav-menu-item">
+                      <img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/products/vm.svg">
+                      <div class="nav-menu-item-title">
+                        <div class="menu-item-title">
+                          Cloud Instance
+                        </div>
+                        <div class="menu-item-text">
+                          Powerful Cloud Instance.
+                        </div>
+                      </div>
+                  </a>
+                  <div class="dropdown-divider"></div>
+                  <a href="/pages/baremetal-instance" class="nav-menu-item">
+                    <img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/products/server.svg">
+                    <div class="nav-menu-item-title">
+                      <div class="menu-item-title">
+                        BareMetal Instance
+                      </div>
+                      <div class="menu-item-text">
+                        Dedicated Hardware Resources, keep your data in your hardware.
+                      </div>
+                    </div>
+                  </a>
+                  </div>
+                </div>
+              </div>
+              <div class="nav-item" onclick="window.location.href='/pages/pricing'">
+                Pricing
+              </div>
+              <div class="nav-item" onclick="window.location.href='/pages/tos'">
+                Term of Service
+              </div>
+            </div>
+            <div class="nav-btns">
+              <a href="/register.php" class="btn btn-signup">Sign Up</a>
+              <div class="dropdown">
+                <a data-toggle="dropdown" aria-expanded="true" class="btn btn-menu"><i class="fas fa-bars"></i></a>
+                <div class="dropdown-menu dropdown-menu-right">
+                  <div class="dropdown-item">
+                      Products
+                      <a href="/pages/cloud-instance" class="dropdown-item-text">
+                        <i class="fas fa-genderless"></i>Cloud Instance
+                      </a>
+                      <a href="/pages/baremetal-instance" class="dropdown-item-text">
+                        <i class="fas fa-genderless"></i>BareMetal Instance
+                      </a>
+                  </div>
+                  <div class="dropdown-divider"></div>
+                  <a href="/pages/pricing" class="dropdown-item">
+                      Pricing
+                  </a>
+                  <div class="dropdown-divider"></div>
+                  <a href="/pages/tos" class="dropdown-item">
+                      Term of Service
+                  </a>
+                  <div class="dropdown-divider"></div>
+                  <div class="dropdown-item btns">
+                    <button onclick="window.location.href='/register.php'" class="btn btn-success">Sign Up</button>
+                    <button onclick="window.location.href='/clientarea.php'" class="btn btn-info">Sign In</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+</div>
+<div class="page-body">
+	<div class="banner">
+		<div class="banner-bg">
+			<div class="container">
+				<div class="banner-text">
+					<div class="banner-title">
+						Powerful Cloud Instance
+					</div>
+					<div class="banner-smalltitle">
+						We have powerful, easy to use, and affordable cloud solutions around the world. The use of the Internet has never been so simple. Go launch now!
+					</div>
+				</div>
+				<div class="banner-signup">
+					<div class="signup-title">
+						Create New Account
+					</div>
+					<form method="post" role="form" action="/register.php" name="orderfrm" id="frmCheckout">
+<input type="hidden" name="token" value="96766f6687ee321b2d0a999205b02fa0f3307f87" />
+						<input type="hidden" name="register" value="true" />
+						<input type="text" name="companyname" id="inputCompanyName" class="hidden"
+							placeholder="Company Name (Optional)" value="">
+						<input type="text" name="address1" id="inputAddress1" class="hidden"
+							placeholder="Street Address" value="">
+						<input type="text" name="address2" id="inputAddress2" class="hidden"
+							placeholder="Street Address 2" value="">
+						<input type="text" name="city" id="inputCity" class="hidden" placeholder="City"
+							value="">
+						<input type="text" name="state" id="state" class="hidden" placeholder="State"
+							value="">
+						<input type="text" name="postcode" id="inputPostcode" class="hidden"
+							placeholder="Postcode" value="">
+						<input type="text" name="country" id="inputCountry" class="hidden" value="US"></input>
+						<input type="tel" name="phonenumber" id="inputPhone" class="hidden"
+							placeholder="Phone Number" value="">
+						<input type="password" name="password2" id="inputNewPassword2" class="hidden" name="example-text-input"
+							placeholder="Confirm Password">
+						<input type="checkbox" name="marketingoptin" value="1"  class="hidden"
+							data-size="small" data-on-text="Yes" data-off-text="No">
+						<div class="form-group">
+							<div class="row">
+								<div class="col-12 col-sm-6">
+									<input type="text" autocomplete="off" name="firstname" id="inputFirstName"
+										class="form-control half-width" placeholder="First Name"
+										value="">
+								</div>
+								<div class="col-12 col-sm-6">
+									<input type="text" autocomplete="off" name="lastname" id="inputLastName" class="form-control"
+										placeholder="Last Name" value="">
+								</div>
+							</div>
+						</div>
+						<div class="form-group">
+							<input type="email" name="email" id="inputEmail" class="form-control" placeholder="Email Address"
+								autocomplete="off">
+						</div>
+						<div class="form-group">
+							<input type="password" name="password" id="inputNewPassword1" class="form-control"
+								name="example-text-input" autocomplete="new-password" placeholder="Create a password">
+						</div>
+
+						<div class="g-recaptcha" data-sitekey="6LcMkD8UAAAAAKnnCXZ-S184EuY9ACtW3W0USfqv"></div>
+
+						<button id="registbtn" type="submit" disabled
+							class="btn btn-block btn-primary">Create Your Account</button>
+						<div class="read-tos">
+							<label class="custom-switch">
+								<input id="accept-tos" type="checkbox" name="accepttos" class="custom-switch-input">
+								<span class="custom-switch-description">I have read and agree to the <a href="/pages/tos"
+										target="_blank">Terms of Service</a></span>
+								<span class="custom-switch-indicator"></span>
+							</label>
+						</div>
+					</form>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="partner">
+		<div class="container">
+			<ul id="partner">
+				<li class="partner-logo"><img
+						src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/equinix.svg"></li>
+				<li class="partner-logo"><img
+						src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/digital-realty.svg"></li>
+				<li class="partner-logo"><img
+						src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/coresite.svg"></li>
+				<li class="partner-logo"><img
+						src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/juniper.svg"></li>
+				<li class="partner-logo"><img
+						src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/arista.svg"></li>
+				<li class="partner-logo"><img
+						src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/hpe.svg"></li>
+				<li class="partner-logo"><img
+						src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/dell_emc.svg"></li>
+			</ul>
+		</div>
+	</div>
+	<div class="products">
+		<div class="container">
+			<div class="products-tag">
+				Product
+			</div>
+			<div class="products-title">
+				Explore our services
+			</div>
+			<div class="product-list">
+				<div class="row">
+					<div class="col-12 col-sm-12 col-md-4">
+						<div class="product-box" onclick="window.location.href='/pages/cloud-instance'">
+							<img class="product-img"
+								src="/templates/dmit_theme_2020/dmit/homepage/assets/images/products/vm.svg">
+							<div class="product-title">
+								Cloud Instance
+							</div>
+							<div class="product-desc">
+								Powerd by AMD EPYC with Intel Datacenter SSD; Flexible configuration to meet your needs. Go Launch Now! 
+							</div>
+							<div class="learn-more">
+								Learn More <i class="fas fa-angle-right"></i>
+							</div>
+						</div>
+					</div>
+					<div class="col-12 col-sm-12 col-md-4">
+						<div class="product-box" onclick="window.location.href='/cart.php'">
+							<img class="product-img"
+								src="/templates/dmit_theme_2020/dmit/homepage/assets/images/products/dvm.svg">
+							<div class="product-title">
+								Dedicated Cloud
+							</div>
+							<div class="product-desc">
+								Powerd by AMD EPYC with Intel Datacenter SSD; Unmetered Transfer and dedicated hardware. Say bye to congestion
+							</div>
+							<div class="learn-more">
+								Learn More <i class="fas fa-angle-right"></i>
+							</div>
+						</div>
+					</div>
+					<div class="col-12 col-sm-12 col-md-4">
+						<div class="product-box" onclick="window.location.href='/pages/baremetal-instance'">
+							<img class="product-img"
+								src="/templates/dmit_theme_2020/dmit/homepage/assets/images/products/server.svg">
+							<div class="product-title">
+								BareMetal Instance
+							</div>
+							<div class="product-desc">
+								Powerd by Intel or AMD with Intel Datacenter SSD; IPMI access and instance delivery; Also, All 10Gbps Uplink!
+							</div>
+							<div class="learn-more">
+								Learn More <i class="fas fa-angle-right"></i>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="datacenter">
+		<div class="container">
+			<div class="dc-tag">
+				Locations
+			</div>
+			<div class="dc-title">
+				Full Intel Datacenter SSD, KVM-based platform
+			</div>
+			<div class="dc-desc">
+				Multi-provider, optimized international and local routing, multi-level redundancy to ensure reliability.
+			</div>
+			<div class="dc-list">
+				<div class="dc-box">
+					<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/datacenter/los_angeles.svg">
+					<div class="dc-name">
+						Los Angeles
+					</div>
+					<div class="dc-country">
+						California, USA
+					</div>
+				</div>
+				<div class="dc-box">
+					<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/datacenter/san_jose.svg">
+					<div class="dc-name">
+						San Jose
+					</div>
+					<div class="dc-country">
+						California, USA
+					</div>
+				</div>
+				<div class="dc-box">
+					<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/datacenter/hong_kong.svg">
+					<div class="dc-name">
+						Hong Kong
+					</div>
+					<div class="dc-country">
+						Hong Kong, China
+					</div>
+				</div>
+				<div class="dc-box">
+					<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/datacenter/tokyo2.svg">
+					<div class="dc-name">
+						Tokyo
+					</div>
+					<div class="dc-country">
+						Tokyo, Japan
+					</div>
+				</div>
+			</div>
+			<div class="dc-partner">
+				<div class="dc-partner-icon-area">
+					<div class="dc-partner-icon-list">
+						<div class="dc-partner-icon">
+							<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/hkix.svg">
+						</div>
+						<div class="dc-partner-icon">
+							<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/cogent.svg">
+						</div>
+						<div class="dc-partner-icon">
+							<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/ntt.svg">
+						</div>
+						<div class="dc-partner-icon">
+							<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/retn.svg">
+						</div>
+					</div>
+					<div class="dc-partner-icon-list">
+						<div class="dc-partner-icon">
+							<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/zayo.svg">
+						</div>
+						<div class="dc-partner-icon">
+							<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/zenlayer.svg">
+						</div>
+						<div class="dc-partner-icon">
+							<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/china-telecom.svg">
+						</div>
+						<div class="dc-partner-icon">
+							<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/softbank.svg">
+						</div>
+					</div>
+					<div class="dc-partner-icon-list">
+						<div class="dc-partner-icon">
+							<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/equinix-w.svg">
+						</div>
+						<div class="dc-partner-icon">
+							<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/partner/arelion.svg">
+						</div>
+					</div>
+				</div>
+				<div class="dc-partner-box">
+					<div class="dc-partner-title">
+						Transit Provider
+					</div>
+					<div class="dc-partner-text">
+						AS4809 CN2 Connected<sup>*</sup>;<br />DDoS protection;<br />DMIT works with<br />the fabulous Transit Providers.
+					</div>
+					<div class="dc-partner-tips">
+						<sup>*</sup>The CN2(AS4809, GIA) connection is only included in Premium Network Profile
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="deploy">
+		<img class="deploy-shape" src="/templates/dmit_theme_2020/dmit/homepage/assets/images/deploy/shape1.png">
+		<div class="container">
+			<div class="deploy-tag">
+				Deploy
+			</div>
+			<div class="deploy-title">
+				Deploy instance in just a few minutes.
+			</div>
+			<div class="deploy-step-group">
+				<div class="deploy-step">
+					<img class="to-right" src="/templates/dmit_theme_2020/dmit/homepage/assets/images/deploy/to_right.png">
+					<img class="deploy-img"
+						src="/templates/dmit_theme_2020/dmit/homepage/assets/images/deploy/deploy_1.svg">
+					<div class="deploy-step-title">
+						Select a product type
+					</div>
+					<div class="deploy-step-text">
+						Choose your favorite products and specifications, and then place an order.
+					</div>
+				</div>
+				<div class="deploy-step">
+					<img class="to-right" src="/templates/dmit_theme_2020/dmit/homepage/assets/images/deploy/to_right.png">
+					<img class="deploy-img"
+						src="/templates/dmit_theme_2020/dmit/homepage/assets/images/deploy/deploy_2.svg">
+					<div class="deploy-step-title">
+						Deploy in minutes
+					</div>
+					<div class="deploy-step-text">
+						One-click system installation, no cumbersome setup, deployment completed in a few minutes.
+					</div>
+				</div>
+				<div class="deploy-step">
+					<img class="deploy-img"
+						src="/templates/dmit_theme_2020/dmit/homepage/assets/images/deploy/deploy_3.svg">
+					<div class="deploy-step-title">
+						Connect and use it
+					</div>
+					<div class="deploy-step-text">
+						Use secure SSH Key authorization to log in to your instance and enjoy your work.
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="features">
+		<div class="container">
+			<div class="features-title-box">
+				<div class="features-title-box-text">
+					<div class="features-title">
+						<div>Performance,</div>More Than Powerful.
+					</div>
+					<div class="features-title-text">
+						High-quality network, strong performance, professional technical and customer service teams, DDoS protection and a variety of authorized protection certification ensure the safe operation of your cloud instances.
+					</div>
+				</div>
+				<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/features/instance.svg">
+			</div>
+			<div class="features-gruop">
+				<div class="features-box">
+					<div class="features-icon">
+						<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/features/cpu.svg">
+					</div>
+					<div class="features-smalltitle">
+						Powerful Performance
+					</div>
+					<div class="features-text">
+						We are using the Intel Datacenter SSD and high-performance AMD EPYC Processors; Ceph is deployed in all our data centers, ready to protect your data.
+					</div>
+				</div>
+				<div class="features-box">
+					<div class="features-icon">
+						<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/features/shield.svg">
+					</div>
+					<div class="features-smalltitle">
+						Anti-DDoS Protection
+					</div>
+					<div class="features-text">
+						We have our own DDoS Mitigation Cluster in all our datacenter; it provides instantly detour to filter the abnormal traffic. We have enough bandwidth to provides you with all-around protection.
+					</div>
+				</div>
+				<div class="features-box">
+					<div class="features-icon">
+						<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/features/safety.svg">
+					</div>
+					<div class="features-smalltitle">
+						Cyber Security Protection
+					</div>
+					<div class="features-text">
+						All of our VM services have a front firewall which allows you to customize the ACL rules to protect you from common attacks. Log in with Cloud-init and private keys to provide you with a secure operating environment.
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="dashboard">
+		<div class="container">
+			<div class="dashboard-text">
+				<div class="dashboard-title">
+					Easy-to-use control panel
+				</div>
+				<div class="dashboard-smalltitle">
+					With our self-designed control panel, you can immediately start deploying a new Cloud instance in just a few steps.
+				</div>
+				<div class="dashboard-features">
+					<div class="features-item">
+						<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/dashboard/panel.svg">
+						Simple and intuitive
+					</div>
+					<div class="features-item">
+						<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/dashboard/safe.svg">
+						Two-step verification
+					</div>
+					<div class="features-item">
+						<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/dashboard/home.svg">
+						Easy management
+					</div>
+				</div>
+			</div>
+			<div class="dashboard-img">
+				<div class="window-top">
+					<div class="window-dot danger"></div>
+					<div class="window-dot warning"></div>
+					<div class="window-dot success"></div>
+					<div class="searchbar"></div>
+					<i class="fas fa-bars"></i>
+				</div>
+				<img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/dashboard/cart.png">
+			</div>
+		</div>
+	</div>
+
+	</div>
+<div class="footer">
+    <div class="f-register">
+        <div class="container">
+            <div class="f-register-text">
+                Register now for a high-performance DMIT cloud services.
+            </div>
+            <div class="f-register-btn">
+                <button onclick="window.location.href='/register.php'" class="btn btn-register">
+                    Create your Account
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="f-copyright">
+        <div class="container">
+            <div class="f-copyright-menu">
+                <div class="f-copyright-menu-group">
+                    <div class="f-copyright-title">
+                        Products
+                    </div>
+                    <div class="f-copyright-text">
+                        <a href="/pages/cloud-instance">
+                        Cloud Instance
+                        </a>
+                    </div>
+                    <div class="f-copyright-text">
+                        <a href="/pages/baremetal-instance">
+                        BareMetal Instance
+                        </a>
+                    </div>
+                </div>
+                <div class="f-copyright-menu-group hidden">
+                    <div class="f-copyright-title">
+                        Datacenter
+                    </div>
+                    <div class="f-copyright-text">
+                        <a href="">
+                            Hong Kong
+                        </a>
+                    </div>
+                    <div class="f-copyright-text">
+                        <a href="">
+                            Los Angeles
+                        </a>
+                    </div>
+                </div>
+                <div class="f-copyright-menu-group">
+                    <div class="f-copyright-title">
+                        Terms
+                    </div>
+                    <div class="f-copyright-text">
+                        <a href="/pages/tos">
+                        Term of Service
+                        </a>
+                    </div>
+                    <div class="f-copyright-text">
+                        <a href="/pages/aup">
+                        Acceptable Use Policy
+                        </a>
+                    </div>
+                    <div class="f-copyright-text">
+                        <a href="/pages/privacy">
+                        Privacy Policy
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="f-copyright-bottom">
+                <div class="f-copyright-text">
+                    <div class="copyright-text">
+                        © 2025 DMIT, Inc. All rights reserved.
+                    </div>
+                    <div class="copyright-trademark">
+                        DMIT Cloud Services ™ and DMIT ™ are registered trademarks of DMIT lnc.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="/templates/dmit_theme_2020/dmit/homepage/assets/js/main.js"></script>
+<script src='https://recaptcha.net/recaptcha/api.js'></script>	<div id="sign-tos">
+		<div class="sign-tos">
+			<div class="sign-tos-title">Term of Service</div>
+			<div class="sign-tos-text">
+				Please read it completely to the end.
+			</div>
+			<div class="sign-tos-body">
+				<div class="sign-tos-body-text">
+					<div class="last-update">Last update: June. 9, 2024</div>
+<div class="section-row">
+    <div class="">
+        <p>The use of services provided by DMIT Incorporation (hereafter referred to as "DMIT") is subject to the
+            following Terms and Conditions.
+        </p>
+        <br>
+        <b>Party Definitions and Introductory Terms</b> - The operative parties referred to in this Agreement are
+        defined as follows:
+        <ol class="standard-ol">
+            <br>
+            <li>DMIT is the publisher and operator of www.dmit.io (the "Site") whereby DMIT makes certain web hosting
+                services (the "Services") available. For purposes of this Agreement, when "Site" or "Services" are
+                referenced, such reference includes all hardware, software, and network resources necessary to provide
+                said Site and/or Service.
+            </li>
+            <br>
+            <li>When first-person pronouns are used in this Agreement, (Us, We, Our, Ours, etc.) these provisions are
+                referring to DMIT. Additionally, when the terms "the Site" or "Site" are used, these terms refer to any
+                site published by Us, unless a site is specifically exempt from this policy.
+                You, the Client - As Our Client and the user of the Site or Services, this Agreement will refer to You
+                through any second-person pronouns, such as "Your," "Yours," etc.
+            </li>
+        </ol>
+        <p>PLEASE READ THE FOLLOWING HOSTING SERVICES TERMS AND CONDITIONS. BY SUBSCRIBING TO DMIT SERVICES, YOU AGREE
+            TO BE BOUND BY ALL THE TERMS AND CONDITIONS OF THIS AGREEMENT (the "AGREEMENT"). IF YOU AGREE WITH THE TERMS
+            AND CONDITIONS OF THIS AGREEMENT, CLICK "I ACCEPT," (OR SIMILAR SYNTAX) OR CHECK THE APPROPRIATE BOX
+            MANIFESTING YOUR INTENT TO BE BOUND BY THESE TERMS AND CONDITIONS AND CONTINUE WITH THE ACCOUNT SET-UP
+            PROCESS. YOU SHOULD PRINT-OUT OR OTHERWISE SAVE A COPY OF THIS AGREEMENT FOR FUTURE REFERENCE.DMIT AGREES TO
+            PROVIDE SERVICES TO YOU ONLY IF YOU AGREE TO BE BOUND BY ALL OF THE TERMS AND CONDITIONS CONTAINED HEREIN.
+            YOUR ELECTRONIC ACCEPTANCE OF THIS AGREEMENT IS PERMITTED BY THE ELECTRONIC SIGNATURES IN GLOBAL AND
+            NATIONAL COMMERCE ACT (E-SIGN ACT) AND SIMILAR FEDERAL AND STATE LAWS. ANY USE OF DMIT SERVICES SHALL
+            CONSTITUTE AN ACT OF ACCEPTANCE OF THE CURRENT HOSTING SERVICES TERMS AND CONDITIONS.
+        </p>
+        <br>
+        <p><b><u>Incorporations by reference.</u></b></p>
+        <br>
+        <p>Although this Agreement represents the primary terms and conditions of service for DMIT Services, additional
+            guidelines and rules are hereby incorporated by reference. You can browse all the legal documents at the
+            following page:
+        </p>
+        <br>
+        <p>Terms Of Service: <a href="https://www.dmit.io/pages/tos" target="_blank">https://www.dmit.io/pages/tos</a>
+        </p>
+        <p>Acceptable Use Policy: <a href="https://www.dmit.io/pages/aup"
+                target="_blank">https://www.dmit.io/pages/aup</a></p>
+        <p>Privacy Policy: <a href="https://www.dmit.io/pages/privacy"
+                target="_blank">https://www.dmit.io/pages/privacy</a></p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>1. REVISIONS TO USER AGREEMENT</h2>
+        <p>
+            This agreement contains the complete terms and conditions applicable to your use of dmit services ( as
+            defined below ). Dmit may amend the terms of this agreement at any time, including fees ( see below for
+            definitions ).
+        </p>
+        <p>
+            <b>1.1</b>&nbsp;We can amend this agreement from time to time. We reserve the right to do so. you agree that
+            we have this kind of unilateral right. You agree that all modifications or changes to this agreement will
+            take effect immediately after publication and will be enforceable. The updated or edited version replaces
+            any previous version immediately after its release and the previous version has no continuing legal effect
+            unless the revised version specifically mentions the previous version and retains the previous version or
+            part thereof in effect. If any amendment to this agreement is deemed invalid or invalid by any court, both
+            parties intend to regard the previous valid version of this agreement as the maximum extent of validity and
+            enforceability.
+        </p>
+        <p>
+            <b>1.2</b>&nbsp;We agree that if we change anything in this agreement, we will change the " last revision
+            date" at the top of this agreement. You agree to revisit this page regularly and use the " refresh" button
+            on your browser when visiting. You agree to record the date of the last revision of the agreement. If the "
+            last modified" date remains the same as when you last reviewed this agreement, then you can assume that
+            nothing in this agreement has changed since you last read this agreement. If the " last modified" date has
+            changed, then you can confirm that some contents of the agreement have changed.
+        </p>
+        <p>
+            <b>1.3</b>&nbsp;If you wish to terminate this agreement due to any changes we have made, you must terminate
+            this agreement in writing through the cancellation form within thirty (30) days after the above " last
+            amendment" date. Your continued use of the service after the effective date of any such notification
+            constitutes your acceptance of such changes.
+        </p>
+        <p>
+            <b>1.4</b>&nbsp;Waiver - if you fail to review this agreement regularly to determine if there are any
+            changes to the terms, you will assume full responsibility for such omissions and you agree that such failure
+            does not constitute a positive waiver of the revised terms. We are not responsible for your neglect of your
+            legitimate rights.
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>2. DURATION OF AGREEMENT AND CANCELLATION POLICY</h2>
+        <p>
+            <b>2.1</b>&nbsp;The initial period should start after confirming your order or starting to provide services
+            to you and receiving legal funds. The term will be chosen by you and will be indicated when ordering our
+            service. Unless dmit defaults, this agreement shall not be terminated by you during the initial term ( and
+            any renewal thereof ). After the initial period, this agreement will automatically continue for a continuous
+            period equal to the initial period unless either party terminates or cancels in accordance with the
+            provisions of this agreement.
+        </p>
+        <p>
+            <b>2.2</b>&nbsp;Dmit may also terminate this agreement at any time at its discretion for any reason or no
+            reason. ( " termination without cause" ). In this case, dmit will give you a written notice seven (7) days
+            before the service interruption.
+        </p>
+        <p>
+            <b>2.3</b>&nbsp;If dmit cancels this agreement in accordance with any of the terms outlined in this
+            agreement, dmit shall not refund to you any fees paid or prepaid prior to the cancellation except for
+            termination without cause under clause 2.2. you are obligated to pay all fees accumulated prior to the
+            cancellation taking effect. If dmit terminates the agreement for some reason, all prepaid custody fees will
+            be confiscated and will not be refunded. The termination of this agreement does not relieve you of your
+            obligation to pay dmit any accrued or payable expenses. Io before the effective date of termination of this
+            agreement.
+        </p>
+        <p>
+            <b>2.4</b>&nbsp;In addition to DMIT right to terminate this Agreement provided elsewhere in this Agreement,
+            DMIT may terminate this Agreement effective immediately if, based on DMIT sole judgment, it determines that
+            You or any of Your end-users: (a) have breached the Acceptable Use Policy ("AUP") as described in <a
+                href="https://www.dmit.io/pages/aup">AUP page</a>, and incorporated herein, (b) have infringed or
+            violated any intellectual property right or privacy or publicity right of a third party, (c) have not
+            complied with any applicable law, statute or regulation, or (d) have uploaded, published or disseminated any
+            images, text, graphics, code or video which DMIT considers illegal or high risk, in its discretion. (e)
+            violated the service agreement of the relevant data center and telecommunications carrier. Nothing contained
+            in this Agreement is intended to, or shall, impose any duty or obligation upon DMIT to monitor or review
+            Your Content or the content of Your end-users at any time. You remain solely responsible for Your Content,
+            and any liability generated therefrom.
+        </p>
+        <p>
+            <b>2.5</b> If either party cancels or terminates this agreement for any reason, you shall be solely
+            responsible for making all necessary arrangements to ensure the security of the replacement host and to
+            transfer all electronic data, graphics, images, video or text to the new service provider. After the
+            termination of this agreement, according to its nature, the clauses expected to remain valid after the
+            termination shall remain valid and shall remain in full force and effect in accordance with its clauses.
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>3. ACCOUNT MANAGEMENT</h2>
+        <p>
+            <b>3.1</b> When registering for the service, you will select login (email) and password. You can only use
+            services or modify data and content through such user id and password. You are fully responsible for
+            maintaining the confidentiality of your user id and password, as well as any and all activities carried out
+            using these credentials. You agree to immediately notify us of any unauthorized use of your account or any
+            other security violation you know.
+        </p>
+        <p>
+            <b>3.2</b> You must provide us with a frequently checked main email address. All notices and correspondence
+            between us will be sent to the email address you provided, so you need to keep this address up to date or
+            notify us when your address changes. If any of your contacts and / or billing information changes, you
+            should inform us so that we can update your account. You also have the responsibility to ensure our field,
+            pay attention to it. DMIT.IO is not included in any spam blocking list used by you or your mail provider.
+        </p>
+        <p>
+            <b>3.3</b> According to section 2 of this agreement, providing any kind of false or inaccurate contact
+            information may result in the termination of your account.
+        </p>
+        <p>
+            <b>3.4</b> You are responsible for all activities under your account. Therefore, we strongly recommend that
+            you protect file, directory, and script permissions to the most stringent settings. You agree that you have
+            the technical ability to operate the website correctly and that you are responsible for any operations
+            performed under your account, including but not limited to damage to your website, dmit website and / or
+            equipment, and any other websites.
+        </p>
+        <p>
+            <b>3.5</b> As a customer, you should use your own real information to register. We have the right to check
+            your information or request any evidence. Filling in false information will result in the termination of
+            your account and will not be refunded.
+        </p>
+        <p>
+            <b>3.6</b> Due to OFAC restrictions, we do not accept orders from the following countries:<br>Cuba, Iran,
+            Lebanon, Libya, Myanmar (Burma), North Korea, Somalia, Sudan, Syria
+        </p>
+        <p>
+            <b>3.7</b> Most of our services are unmanaged services, we can only guarantee the support ticket reply with
+            72 hours. unmanagement customers should pay attention to the situation when requesting support tickets to
+            ensure that our resources are used reasonably, otherwise we have right to close your support account, but we
+            don't want to do that. (a) Sending a large number of identical support orders in a round robin manner; (b)
+            Use offensive language; (c) Send SPAM and advertisement.
+        </p>
+        <p>
+            <b>3.8</b> DMIT system will try to identify the natural person/legal person during the account registration.
+            These accounts will share the same limitations, such as refund, IP replacement, promotions policy, and
+            affiliate
+            program if we are sure that your account is registered by the same natural person/legal person who already
+            has had
+            an account or accounts in DMIT.
+        </p>
+        <p>
+            <b>3.9</b> DMIT does not allow any type of account transfer. DMIT reserves the right to terminate accounts
+            immediately and not to issue refunds.
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>4. INTELLECTUAL PROPERTY RIGHTS</h2>
+        <p>
+            <b>4.1</b> Between you and DMIT, DMIT acknowledges that it does not claim ownership of the content (
+            including but not limited to text, software, music, sound, audiovisual works, movies, photos, animations,
+            videos and graphics ) you provide for your use on the website. You hereby grant DMIT a non-exclusive,
+            global, royalty-free license for your own benefit and enable DMIT to fulfill its obligations under this
+            agreement by copying, producing derivative works, displaying, executing, using, broadcasting, and
+            transmitting your content on the internet.
+        </p>
+        <p>
+            <b>4.2</b> DMIT may ( but is not obligated to ) provide you with certain materials related to the
+            performance of the service, including but not limited to computer software ( object code or source code form
+            ), data, documents or information developed or provided by dmit or its suppliers under this agreement,
+            domain names, email addresses and other network addresses assigned to you, as well as other proprietary
+            technologies, methods, equipment and processes ( " host materials" ) used by dmit to provide the service for
+            you. In accordance with the terms and conditions of this agreement, dmit hereby grants you limited,
+            revocable, non-transferable and non-exclusive license to use only host materials related to the service.
+            This license will be terminated when this agreement is terminated. Between you and dmit, you acknowledge and
+            agree that dmit has all rights, titles and interests, or otherwise obtained all licenses applicable to the
+            host materials, as well as all copyrights, trade secrets, patents, trademarks and other intellectual
+            property rights therein. After the termination of this agreement, any use of host materials has not been
+            permitted and is strictly prohibited. You agree that you cannot upload, transmit, copy, distribute or use
+            any host data obtained through the service in any way without dmit's express written permission.
+        </p>
+        <p>
+            <b>4.3</b> This agreement does not constitute a license to use dmit trademarks, service marks or any other
+            trademarks. Without dmit's prior written consent, it is strictly prohibited to use any trade name, service
+            mark or any other trademark of dmit.
+        </p>
+        <p>
+            <b>4.4</b> If we need the help of a lawyer or other person to collect any liquidated damages or any other
+            amount of money from you, or if we need the help of a lawyer to seek injunctive relief against you, or if we
+            need to submit ICANN complaints to you in order to transfer the offending URL from you to us, then you also
+            agree that you will reimburse us for all expenses incurred to collect these liquidated damages or seek your
+            injunctive relief, or to submit and prosecute ICANN complaints.
+        </p>
+        <p>
+            <b>4.5</b> You know, even nominal damages may cost a lot of legal fees, travel expenses, legal fees and
+            other expenses that may dwarf the liquidated damages. You agree that you will pay all these expenses.
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>5. DMCA Notice and Takedown Policy</h2>
+        <p>
+            <b>5.1</b> Introduction <br> <b>DMIT.IO ("DMIT") implements the following DMCA Notice and Takedown Policy.
+                DMIT respects the intellectual property rights of third parties, and expects others to do the same. As
+                part of our effort to recognize the copyrights of third parties, DMIT complies with the U.S. Digital
+                Millennium Copyright Act ("DMCA") and is therefore protected by the limitations on liability recognized
+                by 17 U.S.C. § 512; commonly known as the "safe harbor" provisions of the DMCA. DMIT's infringement
+                notification procedure, counter-notification procedure, and takedown policies, are set forth below.</b>
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>6. Notice of Claimed Infringement</h2>
+        <p>
+            <b>6.1 Abuse Warning</b> <br>The DMCA permits copyright owners, or their authorized agents, to submit
+            notifications to service providers, such as DMIT, requesting that infringing material hosted on DMIT's
+            servers be disabled or removed. Importantly, the DMCA imposes significant penalties – including court costs
+            and attorneys fees – on those who abuse the infringement notification procedure, by misrepresenting either
+            that material is infringing, or was removed by mistake. See; 17 U.S.C. § 512(f). DMIT will pursue those who
+            abuse its DMCA notice or counter-notification procedure, and will cooperate with law enforcement in any
+            investigation of such abuse. Please make sure that you meet all the qualifications before submitting a DMCA
+            notice to our Designated Agent identified below.
+        </p>
+        <p>
+            <b>6.2</b> Notification Contents and Procedure <br> If you believe that your work has been copied,
+            reproduced, altered or published in a way that constitutes copyright infringement under federal law, or your
+            copyrights have been otherwise violated, please submit a DMCA notice to DMIT's Designated Copyright Agent,
+            containing the following:
+        </p>
+        <ol>
+            <li>
+                an electronic or physical signature of the person authorized to act on behalf of the owner of the
+                copyright or other intellectual property interest;
+            </li>
+            <li>
+                a description of the copyrighted work or other intellectual property that you claim has been infringed;
+            </li>
+            <li>
+                a description of where the material that you claim is infringing is located on DMIT's servers
+                (preferably including specific URL's associated with the material);
+            </li>
+            <li>
+                your full name, address, telephone number, and email address;
+            </li>
+            <li>
+                a statement by you that you have a good faith belief that the disputed use is not authorized by the
+                copyright owner, its agent(s), or the law; and
+            </li>
+            <li>
+                a statement by you, made under penalty of perjury, that the above information in your Notice is accurate
+                and that you are the copyright or intellectual property owner or authorized to act on the copyright or
+                intellectual property owner's behalf.
+            </li>
+        </ol>
+        <p>Claimants may send their Notice of Claimed Infringement to: </p>
+        <p>
+            Abuse Agent
+            <br>
+            <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="ed8c8f989e88ad8f8497c3a9a0a4b9c3a4a2">[email&#160;protected]</a>
+            <br>
+            <br>
+            <b>Please do not send other queries or information to the agents we specify. </b>
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>7. Takedown Policies and Procedures</h2>
+        <p>
+            DMIT implements the following Takedown Policies and Procedures. Upon receipt of any notification of claimed
+            copyright infringement, DMIT will act expeditiously to notify its customer of the alleged infringement, and
+            take steps to disable or remove the subject material. DMCA Notices are generally processed within two (2)
+            business days from receipt, absent extenuating circumstances. DMIT reserves the right at any time to disable
+            access to, or remove any material or expressive work accessible on or from its servers or services, that is
+            claimed to be infringing via a valid DMCA Notice, or based on facts or circumstances from which infringing
+            activity is apparent. It is the firm policy of DMIT to terminate the account of repeat copyright infringers,
+            when appropriate, and DMIT will act expeditiously to remove access to all material that infringes on
+            another's copyright, according to the procedure set forth in 17 U.S.C. §512 of the DMCA. The procedure for
+            notifying DMIT of claimed copyright infringement is set forth in Section 7.2, hereof. If the DMCA notice
+            does not comply with §512 of the DMCA, but does substantially comply with the (3) three requirements for
+            identifying infringing works according to §512 of the DMCA, DMIT shall attempt to contact or take other
+            reasonable steps to reach the complaining party to assist that party comply with sending a compliant DMCA
+            Notice. As noted above, when DMIT's Designated Agent receives a valid notice, DMIT will act expeditiously to
+            remove and/or disable access to the infringing material and shall notify the affected customer or
+            subscriber. Then, the affected customer or subscriber may submit a counter-notification to the Designated
+            Agent, using the counter-notification procedures set forth below. DMIT reserves the right to modify, alter
+            or add to this policy, and all affected persons should regularly check back to this page to stay current on
+            any modifications.
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>8. Counter-Notification Procedures</h2>
+        <p>
+            If the Recipient of a Notice of Claimed Infringement ("Notice") believes that the Notice is erroneous or
+            false, and/or that allegedly infringing material has been wrongly removed/disabled in accordance with the
+            procedures outlined above in Section III above, the Recipient is permitted to submit a counter-notification
+            pursuant to 17 U.S.C. § 512(g)(2) &amp; (3). A counter-notification is the proper method for the Recipient
+            to dispute the improper removal or disabling of material pursuant to a Notice. The information that a
+            Recipient provides in a counter-notification must be accurate and truthful, and the Recipient will be liable
+            for any misrepresentations contained in the counter-notification pursuant to 17 U.S.C. § 512(f).
+        </p>
+        <p>
+            <b>8.1 </b>To initiate a counter-notification, the Recipient must submit to DMIT's Designated Copyright
+            Agent the following information: <br>
+        </p>
+        <ol>
+            <li>
+                a specific description of the material that was removed or disabled pursuant to the Notice.
+            </li>
+            <li>
+                a description of where the material was located within DMIT or the Content before such material was
+                removed and/or disabled (preferably including specific URL's associated with the material.)
+            </li>
+            <li>
+                a statement reflecting the Recipient's belief that the removal or disabling of the material was done so
+                erroneously. For convenience, the following language may be utilized:
+                <br>
+                "<i>I swear, under penalty of perjury, that I have a good faith belief that the referenced material was
+                    removed or disabled by the service provider as a result of mistake or misidentification of the
+                    material to be removed or disabled.</i>"
+            </li>
+            <li>
+                a statement that the Recipient consents to the jurisdiction of the Federal District Court in and for the
+                judicial district where the Recipient is located, or if the Recipient is outside of the United States,
+                for any judicial district in which the service provider may be found, and that the Recipient will accept
+                service of process from the person who provided the Notice, or that person's agent.
+            </li>
+            <li>
+                the Recipient's physical address, telephone number, and email address.
+            </li>
+        </ol>
+        <br>
+        <p>
+            Counter Notifications can be sent to:
+        </p>
+        <p>
+            Abuse Agent
+            <br>
+            <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="05646770766045676c7f2b41484c512b4c4a">[email&#160;protected]</a>
+            <br>
+            <br>
+            <b>Please do not send other queries or information to the agents we specify. </b>
+        </p>
+        <p>
+            After receiving a DMCA-compliant counter-notification, Our Designated Copyright Agent will forward the
+            counter-notification to the original claimant who first provided the Notice identifying the allegedly
+            infringing material.
+        </p>
+        <p>
+            Within ten to fourteen (10-14) days from DMIT's receipt of a valid counter-notification, DMIT will replace
+            or cease disabling access to the disputed material unless DMIT's Designated Agent receives notification that
+            the original claimant has filed an action seeking a court order to restrain the Recipient from engaging in
+            infringing activity relating to the material on DMIT's system or network.
+        </p>
+        <p></p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>9. Service Provider Customers of DMIT</h2>
+        <p>
+            Some of DMIT's customers are, themselves, "Service Providers" within the meaning of 17 U.S.C. § 512(k)(1).
+            Accordingly, DMIT requests that any DMCA Notices relating to alleged infringement by third party users,
+            customers or subscribers of DMIT's Service Provider Customers be submitted directly to the DMCA Agent
+            designated by such customer.
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>10. Modifications</h2>
+        <p>
+            DMIT reserves the right to modify, alter or add to the DMCA policy set forth in Sections 6-10 above, and all
+            users should regularly check back regularly to stay current on any such changes.
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>11. ZERO TOLERANCE SPAM POLICY</h2>
+        <p>
+            <b>11.1 </b> You agree to comply with DMIT's Anti-Spam Policy which may be found at
+            https://www.dmit.io/legal/antispam/ and which is hereby incorporated by reference as an indispensable part
+            of this Agreement. Use of DMIT's services for any illegal spam activities is strictly prohibited.
+        </p>
+        <p>
+            <b>11.2 </b> Dmit reserves the right to modify the anti-spam policy at any time by publishing the modified
+            policy on its website. You agree to monitor dmit homepage to view any changes to anti-spam policies. You
+            continue to use these services after the effective date of any changes to the anti-spam policy, which
+            indicates that you intend to be bound by these changes.
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>12. BACKUP &amp; DATA LOSS</h2>
+        <p>
+            <b>12.1 </b> You agree that Your use of DMIT's Services is at Your own risk, and that DMIT is not liable for
+            any data loss in connection with its Services. You are solely responsible for creating backups of Your
+            Content. If, during Our own routine maintenance, We do create a backup of Your Content which You later
+            request Us to restore to Your account, We cannot guarantee that we will be able to do so, or that Your
+            Content will be unharmed as a result of the initial data loss or the subsequent restore procedure. To that
+            end, We highly recommend that You establish Your own routine backup procedure and that You periodically test
+            restoring files from Your backup media to ensure that You are making viable backups.
+        </p>
+        <p>
+            <b>12.2 </b> Should you wish for DMIT to provide you with routine backup service, in addition to the
+            Services provided under this Agreement please contact us.
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>13. RESOURCE USAGE &amp; SECURITY</h2>
+        <p>
+            <b>13.1 </b> DMIT does not impose hard set limits on each account's system resources. We do not actively
+            disable accounts until they greatly exceed an acceptable level of usage. There are numerous activities that
+            could cause such problems; these include: CGI scripts, FTP, PHP, HTTP, etc. DMIT will advise You of a
+            temporary block placed on any account found to be consuming an inordinate amount of system resources, to the
+            point of degrading overall system performance.
+        </p>
+        <p>
+            <b>13.2 </b> Except where expressly permitted by law, You may not translate, reverse-engineer, decompile,
+            disassemble, or make derivative works from the Site and/or Materials. You hereby agree not to use any
+            automatic device or manual process to monitor or reproduce the Site or Materials, and will not use any
+            device, software, computer code, or virus to interfere or attempt to disrupt or damage Our Services and Site
+            or any communications on it. If You do not adhere to this provision of this Agreement, in addition to
+            monetary damages and other remedies available to DMIT, You hereby agree to pay liquidated damages of
+            $5000.00 plus any and all fees associated with recovery of these damages, including attorneys' fees and
+            costs.
+        </p>
+        <p>
+            <b>13.3 </b> <u>SECURITY </u> Any violation of the security to the Site and/or Services is prohibited and
+            may result in criminal and civil liability. Unauthorized Access of the servers used to provide the Site,
+            Services, and/or Materials (the "Servers") is strictly prohibited and is a violation of this Agreement and
+            the AUP Agreement. You agree not to engage in such activity or to attempt to breach the Servers for the
+            purpose of altering or manipulating the hardware and software, compromising the Servers, or for any other
+            unauthorized use commonly known as "hacking." In addition, You are prohibited from the following:
+        </p>
+        <ol>
+            <li>
+                Any form of unauthorized access to or use of data, systems or networks, including the Site and/or
+                Services;
+            </li>
+            <li>
+                Unauthorized monitoring of data or traffic on any network or system without express authorization of the
+                owner of the system or network;
+            </li>
+            <li>
+                Unauthorized interference with service to any user, host or network;
+            </li>
+            <li>
+                Introducing a malicious program into the network or server (e.g. viruses and worms), including the Site
+                and/or Services;
+            </li>
+            <li>
+                Circumventing user authentication or security of any host, network or account;
+            </li>
+            <li>
+                Using an account with another provider to promote Your site with Us in an abusive manner.
+            </li>
+            <li>
+                Utilizing Our Services for the purpose of compromising the security or tampering with system resources
+                or accounts on computers at Our site or any other site.
+            </li>
+        </ol>
+        <p></p>
+        <p>
+            In the event You are involved in any violation of system security, We reserve the right to release
+            information about You to system administrators at other sites in order to assist in resolving security
+            incidents, and We shall also cooperate with any law enforcement agency investigating a criminal violation of
+            system or network security. Additionally, any violation of these security provisions may, at Our sole
+            discretion, be grounds for Termination for Cause of Your account per Section 2 of this Agreement.
+        </p>
+        <p>
+            <b>13.4 </b> <u>BANDWIDTH USAGE </u>Your monthly bandwidth allowance is determined by the specific package
+            for which You sign up. If Your account exceeds Your monthly allowance, You can choose to reset, suspend, or
+            speed limited. <br>
+            Please note: we still have the right to adjust the price without notice.
+        </p>
+        <p>
+            <b>13.5 </b> <u>FAIR USE POLICY </u> We provide specific Services to our Clients and define normal, fair,
+            and reasonable use in terms of our DMIT Virtual Private Servers as use that is consistent throughout any
+            given billing period. We expect regular usage patterns from individual component machines and the client
+            solution as a whole. Should we at our sole discretion determine a Client is not using this Service as
+            defined under this Fair Use Policy, we may take actions to mitigate negative impact to Service delivery
+            systems including but not limited to the following:
+        </p>
+        <ol>
+            <li>
+                Rate-limit the data the Client may send and/or receive from the individual machine to the entire
+                solution level
+            </li>
+            <li>
+                Adjust pricing to a standard bandwidth rate (market-dependent)
+            </li>
+            <li>
+                Suspend or terminate Service to any or all Client machines
+            </li>
+        </ol>
+        <p></p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>14. UPTIME GUARANTEE</h2>
+        <p>
+            <b>14.1 </b> DMIT will offer You a Service Level Agreement ("SLA") guaranteeing certain availability of Our
+            Services. If applicable, the terms of any such SLA were separately negotiated between You and Us, and such
+            SLA, if any, is hereby incorporated by reference as an indispensable part of this Agreement.
+        </p>
+        <p>
+            <b>14.2 </b> To be eligible for any credits to Your account, You must follow the specific procedures set
+            forth in the SLA for notifying Us of Your desire for credits. You understand and agree that the failure to
+            follow the procedure in the SLA within three (3) days of the triggering event will result in Your waiver of
+            any right to receive credits.
+        </p>
+        <p>
+            <b>14.3 </b> At present, dmit is only able to provide 99% SLA. if the SLA is lower than 99%, you can get
+            compensation for half month period. If the SLA lower than 95%, you can get compensation full month period.
+            If the SLA lower than 90%, you can get compensation 2 month period.
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>15. PRICE CHANGE</h2>
+        <p>
+            The amount You pay for hosting will never increase during a specific term or time period for which you have
+            signed up for Our Services. We reserve the right to change prices listed on DMIT.IO at any time, without
+            notice, and the right to modify the amount of resources given to plans at any time. Additionally, if we
+            terminate this agreement without cause pursuant to paragraph 2.2 of the Agreement, You understand that if We
+            agree to provide Services to You in the future, the amount You paid under any prior term or time period is
+            not determinative of the amount You pay should We provide Services to You again. It is Your responsibility
+            to check Our website for plan or price changes should You wish to take advantage of plan or price changes
+            which may have occurred. DMIT does not automatically update Your plan. All upgrades or downgrades will be
+            performed at Your request and may include modification fees or require reinitiating service with Us.
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>16. NO WARRANTIES</h2>
+        <p>
+            YOU EXPRESSLY AGREE THAT YOUR USE OF THE SERVICES IS AT YOUR SOLE AND EXCLUSIVE RISK. THE SERVICES ARE
+            PROVIDED ON AN "AS IS, WITH ALL FAULTS" AND "AS AVAILABLE" BASIS. DMIT EXPRESSLY DISCLAIMS ALL WARRANTIES OF
+            ANY KIND, WHETHER EXPRESS OR IMPLIED, INCLUDING, BUT NOT LIMITED TO THE IMPLIED WARRANTIES OF
+            MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. OTHER THAN AS SET FORTH IN
+            PARAGRAPH 11, DMIT MAKES NO WARRANTY THAT THE SERVICES WILL MEET YOUR REQUIREMENTS, OR THAT THE SERVICES
+            WILL BE UNINTERRUPTED, TIMELY, SECURE, OR ERROR FREE; NOR DOES DMIT MAKE ANY WARRANTY AS TO THE RESULTS THAT
+            MAY BE OBTAINED FROM THE USE OF THE SERVICES OR AS TO THE ACCURACY OR RELIABILITY OF ANY INFORMATION
+            OBTAINED THROUGH THE SERVICES OR THAT DEFECTS IN ANY SOFTWARE, HARDWARE OR THE SERVICES WILL BE CORRECTED.
+            ANY STATEMENTS MADE REGARDING SUCH MATTERS IN PROMOTIONAL MATERIALS SHALL BE CONSIDERED ADVERTISING
+            REFERENCES, AND NOT WARRANTIES. YOU UNDERSTAND AND AGREE THAT ANY USE YOU MAKE OF ANY MATERIAL AND/OR DATA
+            DOWNLOADED OR OTHERWISE OBTAINED THROUGH THE USE OF THE SERVICES IS AT YOUR OWN DISCRETION AND RISK, AND
+            THAT YOU WILL BE SOLELY RESPONSIBLE FOR ANY DAMAGE TO YOUR COMPUTER SYSTEM OR LOSS OF DATA THAT RESULTS FROM
+            THE DOWNLOAD OF SUCH MATERIAL AND/OR DATA.
+        </p>
+        <p>
+            DMIT MAY MAKE THIRD-PARTY GOODS, SERVICES AND/OR SOFTWARE AVAILABLE TO YOU THAT ARE NOT PART OF THE SERVICES
+            ("THIRD-PARTY SERVICES"). DMIT HAS NO CONTROL OVER THE CONTENT OF THIRD-PARTY SERVICES. USE OF ANY
+            THIRD-PARTY SERVICES WILL BE AT YOUR OWN AND SOLE RISK AND SUBJECT TO THE TERMS AND CONDITIONS OF A SEPARATE
+            AGREEMENT BETWEEN YOU AND THE THIRD-PARTY.
+        </p>
+        <p>
+            DMIT MAKES NO WARRANTY REGARDING ANY GOODS OR SERVICES PURCHASED OR OBTAINED THROUGH THE SERVICES OR ANY
+            TRANSACTIONS ENTERED INTO THROUGH THE SERVICES.
+        </p>
+        <p>
+            NO ADVICE OR INFORMATION, WHETHER ORAL OR WRITTEN, OBTAINED BY YOU FROM DMIT OR THROUGH THE SERVICES SHALL
+            CREATE ANY WARRANTY, WHETHER BY IMPLICATION, ESTOPPEL OR OTHERWISE, INCLUDING BUT NOT LIMITED TO ANY
+            MARKETING OR PROMOTIONAL MATERIALS DESCRIBING THE SERVICES ON DMIT'S WEBSITE.
+        </p>
+        <p>
+            UNLESS OTHERWISE AGREED TO IN WRITING, DMIT DOES NOT MAKE A BACK-UP OF YOUR SITE(S) AS PART OF THE SERVICES.
+            ACCORDINGLY, WE ENCOURAGE YOU TO MAKE A BACK-UP OF YOUR SITE(S) ON A REGULAR BASIS.
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>17. LIMITATION ON LIABILITY</h2>
+        <p>
+            YOU ARE SOLELY RESPONSIBLE FOR THE PROPER OPERATION OF YOUR WEB-SITE AND/OR CONDUCT OF YOUR BUSINESS AND ALL
+            OTHER MATTERS UNDER YOUR CONTROL. IN NO EVENT SHALL DMIT BE LIABLE TO YOU FOR ANY DAMAGES ARISING FROM OR
+            RELATED TO YOUR OPERATION OF YOUR WEB-SITE AND/OR BUSINESS OR FAILURE TO OPERATE YOUR WEB-SITE AND/OR
+            BUSINESS.
+        </p>
+        <p>
+            THIS SECTION APPLIES TO ALL CLAIMS BY YOU OR YOUR END USERS IRRESPECTIVE OF THE CAUSE OF ACTION UNDERLYING
+            THE CLAIM, INCLUDING, BUT NOT LIMITED TO, BREACH OF CONTRACT, TORT, INCLUDING BUT NOT LIMITED TO NEGLIGENCE,
+            STRICT LIABILITY, FRAUD, AND/OR MISREPRESENTATION.
+        </p>
+        <p>
+            REGARDLESS OF THE TYPE OF CLAIM OR THE NATURE OF THE CAUSE OF ACTION, YOU AGREE THAT IN NO EVENT WILL DMIT,
+            OUR AFFILIATES, CONTRACTORS, SERVICE PROVIDERS, EMPLOYEES, AGENTS, OR LICENSORS, OR ANY OTHER PARTY INVOLVED
+            IN CREATING, PRODUCING OR DELIVERING THE SERVICES, TECHNOLOGY, OR CONTENT AVAILABLE ON THE SERVICES
+            ("AFFILIATES"), BE LIABLE TO YOU IN ANY MANNER WHATSOEVER: (A) FOR ANY DECISION MADE OR ACTION OR NON-ACTION
+            TAKEN BY YOU IN RELIANCE UPON THE INFORMATION PROVIDED THROUGH THE SERVICES; (B) FOR LOSS OR INACCURACY OF
+            DATA OR, COST OF PROCUREMENT OF SUBSTITUTE GOODS, SERVICES OR TECHNOLOGY; (C) FOR ANY INDIRECT, SPECIAL,
+            INCIDENTAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, INCLUDING BUT NOT LIMITED TO LOSS OF REVENUES, LOSS OF
+            PROFITS OR LOSS OF REPUTATION, FOR BUSINESS INTERRUPTION OR SIMILAR ACTION, EVEN IF DMIT HAS BEEN ADVISED OF
+            THE POSSIBILITY OF SUCH DAMAGES.
+        </p>
+        <p>
+            THE TOTAL AGGREGATE AND MAXIMUM LIABILITY OF DMIT AND THE AFFILIATES, ARISING FROM OR OTHERWISE RELATING TO
+            THIS AGREEMENT (REGARDLESS OF THE FORM OF ACTION OR CLAIM) IS LIMITED TO ANY AMOUNTS YOU HAVE PAID TO DMIT
+            DURING THE SIX (6) MONTHS PRIOR TO THE ACCRUAL OF THE CAUSE OR CAUSES OF ACTION.
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>18. Payment</h2>
+        <p>
+            <b>18.1 </b>Payment for Services is due in advance of the time period for which such payment covers.
+            Services are billed on an automatic and recurring basis unless and until you follow DMIT's cancellation
+            procedure set forth in this Agreement.
+        </p>
+        <p>
+            <b>18.2 </b>Unless separately negotiated by You and Us, and confirmed by separate written agreement, the
+            initial and recurring Fees for the Services selected by You shall be as provided in the initial on-line
+            order form. All set-up fees and special programming fees are non-refundable. Fees for Services are payable
+            in advance. Failure to make payment of Fees for Services when due may result in the suspension or
+            termination of Services.
+        </p>
+        <p>
+            <b>18.3 </b>At the time of registration, You must select a payment method. DMIT reserves the right to
+            contract with a third party to process all payments. Such third party may impose additional terms and
+            conditions governing payment processing. If You do not pay all Fees when due, Your account will be deemed
+            past due. For any past due Fees, DMIT will charge You interest at one and three percent (3%) or the highest
+            rate allowed by applicable law, whichever is lower, per month of the unpaid amount, until paid.
+        </p>
+        <p>
+            <b>18.4 </b>You agree to pay any and all taxes, including personal property, value added, or sales taxes,
+            resulting from Your use of the Services. DMIT is not responsible for any bank fees incurred by You due to
+            Your use of check cards, automatic payment services, insufficient funds, and any and all other fees your
+            financial institution may impose due to Your use of the Services. If DMIT should receive less than full
+            payment of the Fees due to taxes, bank charges, transfer fees, or the like, DMIT will invoice You for the
+            difference between payment received and the Fees due.
+        </p>
+        <p>
+            <b>18.5 </b>You also agree to pay all attorney and collection fees arising from DMIT's efforts to collect
+            any past due Fees. If you cancel any Service prior to the expiration of the pre-paid Fees, You understand
+            and agree that DMIT will not issue You any refund whatsoever, including but not limited to any remaining
+            pre-paid Fees, set up Fees, and/or special programming Fees.
+        </p>
+        <p>
+            <b>18.6 </b>We will release discount codes from time to time. Discount codes only apply to new customers. At
+            the same time, please note that we will issue discount codes to existing customers because of business
+            compensation. if we find that you use a specific user discount code, we will suspend the service and refuse
+            to refund. you can request to open the service after you have paid the full order.
+        </p>
+        <p>
+            <b>18.7 </b>If you unilaterally initiate a dispute from the payment company under the premise of violating
+            TOS, we will reserve the right to shut down your account.
+        </p>
+        <p>
+            <b>18.8 </b>If we receive the "unauthorized transaction" returned from the payment method, we will hand over
+            some of your personal data (including name, IPs, payment information and server information) for
+            verification by the payment gateway company.
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>19. Refund Policy</h2>
+        <p>
+            <b>19.1 </b> Full refund (Deduct the transaction fee, which is charged by the payment gateway):
+        <ol>
+            <b>19.1.1 </b> Full refunds are available in compliance with the rules below as well as 19.3.
+            <ol>
+                <li>
+                    The service is purchased for no more than 3 days;
+                </li>
+                <li>
+                    You are using no more than 30GB transfer on the VM;
+                </li>
+            </ol>
+        </ol>
+        </p>
+        <p>
+            <b>19.2 </b> Partial refund (Deduct the transaction fee, which is charged by the payment gateway):
+        <ol>
+            <b>19.2.1 </b> Partial refunds are available in compliance with the rules below as well as 19.3.
+            <ol>
+                <li>
+                    The service is purchased for no more than 30 days;
+                </li>
+                <li>
+                    The refund amount will be calculated based on the actual amount paid. If the value calculated from
+                    the used transfer of the service is higher, then the refund will be calculated on the amount of
+                    remaining transfer, otherwise it will be calculated on the remaining service time;
+                </li>
+            </ol>
+        </ol>
+        </p>
+        <p>
+            <b>19.3 </b> Non-refundable cases:
+        <ol>
+            <b>19.3.1 </b> We will not refund to the payment gateway under the following circumstances
+            <ol>
+                <li>
+                    Have had 3 refunds on the same series of products; (For each natural person, according to clause
+                    3.8)
+                </li>
+                <li>
+                    Targed by (D)DoS;
+                </li>
+                <li>
+                    The network is not good enough;
+                </li>
+                <li>
+                    IP geographic location reason;
+                </li>
+                <li>
+                    Any loss caused by any type of abuse;
+                </li>
+                <li>
+                    If you unilaterally initiate a dispute from the payment company under the premise of violating TOS;
+                </li>
+                <li>
+                    IP addresses are not available in some region but the transfer used has exceeded 3GB;
+                    <br />
+                    <b style="color: red;">Please contact with our sales department once your IP is not globally
+                        accessible at the first time. (The
+                        same day you bought).</b>
+                </li>
+            </ol>
+        </ol>
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>20. IP Replacement Policy</h2>
+        <p>
+            <b>20.1 </b> For Premium & Eyeball network profile:
+        <ol>
+            <li>
+                <b>With <code class="text-primary">IP Care+</code> Service:</b> IP Replacement is available every
+                <b>7</b> days.
+            </li>
+            <li>
+                <b>Without <code class="text-primary">IP Care+</code> Service & Monthly Billing Cycle:</b> IP
+                Replacement is available every <b>15</b> days.
+            </li>
+            <li>
+                <b>Without <code class="text-primary">IP Care+</code> Service & Non-Monthly Billing Cycle:</b> IP
+                Replacement is available every <b>15</b> days.
+            </li>
+            <li>
+                <b>All other cases:</b> You can ask for immediately replacement at anytime by <b>5.00</b> USD.
+            </li>
+        </ol>
+        <b>20.2 </b> For Premium Secure network profile:
+        <ol>
+            <li>
+                <b>Without <code class="text-primary">IP Care+</code> Service:</b> IP Replacement costs <b>15.00 USD</b>
+                each time, <b>30</b> days between each replacement.
+            </li>
+        </ol>
+        </p>
+        <p>
+            <b>20.3 </b> For Tier 1(Standard) network profile:
+        <ol>
+            <li>
+                <b>Without <code class="text-primary">IP Guarantee+</code> Addon:</b> DMIT do not give guarantee the IP
+                is globally accessible for the new order, especially for China, Russia, and all country has national
+                network censorship.
+            </li>
+            <li>
+                <b>With <code class="text-primary">IP Guarantee+</code> Addon:</b> Guaranteed first connection in
+                sensitive areas.
+            </li>
+            <li>
+                <b>All other cases:</b> IP Replacement costs <b>5.00 USD</b> each time, <b>7</b> days between each
+                replacement.
+            </li>
+        </ol>
+        <b>20.4 </b> Exceptions:
+        <ol>
+            <b>20.4.1 </b> <b style="color: red;">For Premium & Eyeball network profiles will ensure that the first
+                connection is reachable in all countries.</b>
+            <ol>
+                <li>
+                    <b style="color: red;">Void if there is a force majeure disruption of the Internet in a country.
+                        (Included but not limited to political activity, war, disaster..) </b>
+                </li>
+            </ol>
+            <b>20.4.2 </b> <b style="color: red;">DMIT will charge a replacement fee if ICMP is reachable, or if only
+                some ports are not reachable in some countries.</b>
+            <br>
+            <b>20.4.3 </b> <b style="color: red;">DMIT will charge a replacement fee for new orders placed within 7
+                days.</b>
+            <br>
+            <b>20.4.4 </b> <b style="color: red;">DMIT will charge a replacement fee for services with less than 7
+                days of service remaining.</b>
+            <br>
+            <b>20.4.5 </b> <b style="color: red;">With <code class="text-danger">IP Care+</code> Service: You can ask
+                for immediately replacement at anytime by 5.00 USD.</b>
+        </ol>
+        </p>
+    </div>
+</div>
+<div class="section-row">
+    <div class="">
+        <h2>21. The Action of Abuse Taken Down Request</h2>
+        <p>
+            <b>21.1 </b> DMIT uses Timed-Based Null-Route Action for the offending IP address.
+        </p>
+        <p>
+            <b>21.2 </b> Child-porn Notifications- 1 Mo.
+        </p>
+        <p>
+            <b>21.3 </b> Phishing Attack - 1 Day.
+        </p>
+        <p>
+            <b>21.4 </b> DMCA/Copyright - 3 Business Day
+        </p>
+        <p>
+            <b>21.5 </b> Malware content - 1 Day
+        </p>
+        <p>
+            <b>21.6 </b> Botnet controllers - 1 Mo.
+        </p>
+        <p>
+            <b>21.7 </b> Unsolicited commercial email - 3 Days
+        </p>
+        <p>
+            <b>21.8 </b> Others - TBD
+        </p>
+    </div>
+</div>				</div>
+			</div>
+			<div class="sign-tos-close">
+				<button read_end lockbtn disabled class="btn btn-primary">Close</button>
+			</div>
+		</div>
+	</div>
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script defer src="https://static.cloudflareinsights.com/beacon.min.js/vcd15cbe7772f49c399c6a5babf22c1241717689176015" integrity="sha512-ZpsOmlRQV6y907TI0dKBHq9Md29nnaEIPlkf84rnaERnq6zvWvPUqr2ft8M1aS28oN72PdrCzSjY4U6VaAw1EQ==" data-cf-beacon='{"rayId":"97deb80ca88c12b9","version":"2025.8.0","serverTiming":{"name":{"cfExtPri":true,"cfEdge":true,"cfOrigin":true,"cfL4":true,"cfSpeedBrain":true,"cfCacheStatus":true}},"token":"7a18cb59ba554738b88fb263588c557f","b":1}' crossorigin="anonymous"></script>
+</body>
+
+</html>
+
+
+
+
+
+</body>
+
+<script src="/templates/dmit_theme_2020/dmit/assets/js/search.js?v=2025091210"></script>
+<script src="/templates/dmit_theme_2020/dmit/assets/js/main.js?v=2025091210"></script>
+<script src="https://fastly.jsdelivr.net/npm/lightslider@1.1.6/dist/js/lightslider.min.js"></script>
+<script src="https://fastly.jsdelivr.net/npm/clipboard@2.0.6/dist/clipboard.min.js"></script>
+<script src="/templates/dmit_theme_2020/dmit/assets/js/layer/layer.js?v=2025091210"></script>
+
+</html>

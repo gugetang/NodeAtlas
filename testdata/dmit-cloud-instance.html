@@ -1,0 +1,1881 @@
+  
+    <!-- Styling -->
+<link href="/templates/dmit_theme_2020/css/all.min.css?v=2026042906" rel="stylesheet">
+<link href="/templates/dmit_theme_2020/dmit/assets/css/dashboard.css?v=2026042906"
+  rel="stylesheet">
+  <link href="/templates/dmit_theme_2020/dmit/assets/css/main.css?v=2026042906"
+    rel="stylesheet">
+  <link href="/templates/dmit_theme_2020/dmit/assets/css/bs3.css?v=2026042906"
+    rel="stylesheet">
+  <link href="/templates/dmit_theme_2020/dmit/assets/css/custom.css?v=2026042906"
+    rel="stylesheet">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fortawesome/fontawesome-free@5.13.0/css/all.min.css">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/lightslider@1.1.6/dist/css/lightslider.min.css">
+<!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
+<!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
+<!--[if lt IE 9]>
+  <script src="https://oss.maxcdn.com/libs/html5shiv/3.7.0/html5shiv.js"></script>
+  <script src="https://oss.maxcdn.com/libs/respond.js/1.4.2/respond.min.js"></script>
+<![endif]-->
+
+<script type="text/javascript">
+  var csrfToken = 'bc0b3d73904907523e559f00da5706af0b429fb4',
+  markdownGuide = 'Markdown Guide',
+  locale = 'en',
+  saved = 'saved',
+  saving = 'autosaving',
+  whmcsBaseUrl = "",
+  requiredText = 'Required',
+  recaptchaSiteKey = "";
+</script>
+<script src="/templates/dmit_theme_2020/js/scripts.min.js?v=295b14"></script>
+
+
+
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="description" content="High Performance VM in DMIT.IO Cloud Infrastructure Services" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="keywords" content="cloud computing, cloud services, cloud solutions, cloud servers" />
+    <meta name="msapplication-tap-highlight" content="no" />
+    <meta http-equiv="x-dns-prefetch-control" content="on">
+    <title>Cloud Instance - DMIT</title>
+    <link rel="stylesheet"
+        href="/templates/dmit_theme_2020/dmit/homepage/assets/css/main.css?v=2026042906">
+    <link rel="stylesheet"
+        href="/templates/dmit_theme_2020/dmit/homepage/assets/css/pages/vm.css?v=2026042906">
+
+<!-- Dynamic Template Compatibility -->
+<!-- Please update your theme to include or have a comment on the following to negate dynamic inclusion -->
+<link rel="stylesheet" type="text/css" href="/assets/css/fontawesome-all.min.css" />
+
+</head>
+
+<body id="vm-page">
+
+    <div class="homepage-header">
+  <div class="container">
+    <div class="homepage-navbar">
+      <div class="small-nav">
+        <div class="nav-ann">
+          <div class="ann-item">
+            <div class="ann-title">
+              <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24">
+                <g fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path
+                    d="M2 11c0-3.771 0-5.657 1.172-6.828C4.343 3 6.229 3 10 3h4c3.771 0 5.657 0 6.828 1.172C22 5.343 22 7.229 22 11v2c0 3.771 0 5.657-1.172 6.828C19.657 21 17.771 21 14 21h-4c-3.771 0-5.657 0-6.828-1.172C2 18.657 2 16.771 2 13v-2Zm0 1h20" />
+                  <path stroke-linecap="round" d="M13.5 16.5H18m-4.5-9H18m-12 10v-2m0-7v-2m3 11v-2m0-7v-2" />
+                </g>
+              </svg>
+              High-Performance Computing Infrastructure
+            </div>
+          </div>
+        </div>
+        <div class="nav-options">
+          <a href="https://docs.dmit.io" target="_blank" class="nav-item">
+            Help & Docs
+          </a>
+          <div class="nav-item" onclick="window.location.href='/clientarea.php'">
+            Sign In
+          </div>
+          <div class="nav-item language">
+            <div class="dropdown">
+              <a data-toggle="dropdown" aria-expanded="true"><i class="fas fa-language"></i>
+                English</a>
+              <div class="dropdown-menu dropdown-menu-arrow dropdown-menu-right">
+                <a href="?language=chinese" class="dropdown-item">
+                  中文
+                </a>
+                <div class="dropdown-divider"></div>
+                <a href="?language=english" class="dropdown-item">
+                  English
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="large-nav">
+        <div class="nav-top">
+          <div class="nav-logo" onclick="window.location.href='/index.php'">
+            <img src="/templates/dmit_theme_2020/dmit/assets/images/dmit_logo_with_text.svg">
+          </div>
+          <div class="nav-options">
+            <div class="nav-item">
+              <div class="dropdown">
+                <a data-toggle="dropdown" aria-expanded="true">Products <i
+                    class="fas fa-chevron-down"></i></a>
+                <div class="dropdown-menu dropdown-menu-left">
+                  <a href="/pages/cloud-instance" class="nav-menu-item">
+                    <img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/products/vm.svg">
+                    <div class="nav-menu-item-title">
+                      <div class="menu-item-title">
+                        Cloud Instance
+                      </div>
+                      <div class="menu-item-text">
+                        Powerful Cloud Instance.
+                      </div>
+                    </div>
+                  </a>
+                  <div class="dropdown-divider"></div>
+                  <a href="/pages/baremetal-instance" class="nav-menu-item">
+                    <img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/products/server.svg">
+                    <div class="nav-menu-item-title">
+                      <div class="menu-item-title">
+                        BareMetal Instance
+                      </div>
+                      <div class="menu-item-text">
+                        Dedicated Hardware Resources, keep your data in your hardware.
+                      </div>
+                    </div>
+                  </a>
+                </div>
+              </div>
+            </div>
+            <div class="nav-item" onclick="window.location.href='/pages/pricing'">
+              Pricing
+            </div>
+            <div class="nav-item" onclick="window.location.href='/pages/tos'">
+              Term of Service
+            </div>
+          </div>
+          <div class="nav-btns">
+            <a href="/register.php" class="btn btn-signup">Sign Up</a>
+            <div class="dropdown">
+              <a data-toggle="dropdown" aria-expanded="true" class="btn btn-menu"><i class="fas fa-bars"></i></a>
+              <div class="dropdown-menu dropdown-menu-right">
+                <div class="dropdown-item">
+                  Products
+                  <a href="/pages/cloud-instance" class="dropdown-item-text">
+                    <i class="fas fa-genderless"></i>Cloud Instance
+                  </a>
+                  <a href="/pages/baremetal-instance" class="dropdown-item-text">
+                    <i class="fas fa-genderless"></i>BareMetal Instance
+                  </a>
+                </div>
+                <div class="dropdown-divider"></div>
+                <a href="/pages/pricing" class="dropdown-item">
+                  Pricing
+                </a>
+                <div class="dropdown-divider"></div>
+                <a href="/pages/tos" class="dropdown-item">
+                  Term of Service
+                </a>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item btns">
+                  <button onclick="window.location.href='/register.php'"
+                    class="btn btn-success">Sign Up</button>
+                  <button onclick="window.location.href='/clientarea.php'"
+                    class="btn btn-info">Sign In</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="page-body">
+    <div class="banner">
+        <div class="banner-bg">
+            <div class="container">
+                <div class="banner-text">
+                    <div class="banner-title">
+                        <img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/products/vm-icon.svg">
+                        <div class="banner-title-text">CLOUD INSTANCE</div>
+                    </div>
+                    <div class="banner-bigtext">
+                        Easy, fast, and flexible Instance
+                    </div>
+                    <div class="banner-smalltext">
+                        Powered by the High-performance AMD EPYC (2nd GEN or new), DDR4 RAM with the Ceph cluster via Intel Datacenter SSD.
+                    </div>
+                </div>
+                <img class="banner-img"
+                    src="/templates/dmit_theme_2020/dmit/homepage/assets/images/products/instances.svg">
+            </div>
+        </div>
+    </div>
+    <div class="pricing">
+        <div class="container">
+            <div class="most-product-title">The most popular plan</div>
+            <div class="most-product-text">There are different plans for various needs. The following are some of our most popular plans for customers.</div>
+            <div class="dc-title-area">
+                <div class="dc-title">
+                    Los Angeles
+                </div>
+                <div id="lax_dc_title" class="dc-network">
+                    <div id="lax-p" class="dc-network-item active">Premium Network</div>
+                    <div id="lax-e" class="dc-network-item">Eyeball Network</div>
+                    <div id="lax-t" class="dc-network-item">Tier 1 Network</div>
+                </div>
+            </div>
+            <ul id="lax_dc_network">
+                <li>
+                    <div class="network_desc">
+                        <i class="fas fa-info-circle"></i> This profile includes Tier 1 + all Premium Transit providers, such as DMIT's backbone, and China Telecom CN2 GIA.
+                    </div>
+                    <div class="product-area">
+                        <div class="product-group">
+                            <div class="product-item-title">
+                                <div class="item-title setup-fee">
+                                    <div class="largetext">Premium</div>Network
+                                </div>
+                                <div class="item-text">
+                                    CPU
+                                </div>
+                                <div class="item-text">
+                                    RAM
+                                </div>
+                                <div class="item-text">
+                                    Storage
+                                </div>
+                                <div class="item-text">
+                                    Bandwidth
+                                </div>
+                                <div class="item-text">
+                                    IP Address
+                                </div>
+                                <div class="item-text">
+                                    DDoS Protection
+                                </div>
+                                <div class="item-text">
+                                    Port
+                                </div>
+                            </div>
+                            <div class="product-item first-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        LAX.AN5.Pro.STARTER
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            38.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            2 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            80GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            3000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6 /64
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=56'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        LAX.AN5.Pro.MINI
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            76.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            4 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            80GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            5000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6 /64
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=58'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        LAX.AN5.Pro.MICRO
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            99.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            4 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            160GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            7000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6 /64
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=81'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <div class="network_desc">
+                        <i class="fas fa-info-circle"></i> This profile includes Tier 1 + Reasonable Effort For China Routing via CMIN2 or similar Chinese ISPs.
+                    </div>
+                    <div class="product-area">
+                        <div class="product-group">
+                            <div class="product-item-title">
+                                <div class="item-title setup-fee">
+                                    <div class="largetext">Eyeball</div>Network
+                                </div>
+                                <div class="item-text">
+                                    CPU
+                                </div>
+                                <div class="item-text">
+                                    RAM
+                                </div>
+                                <div class="item-text">
+                                    Storage
+                                </div>
+                                <div class="item-text">
+                                    Bandwidth
+                                </div>
+                                <div class="item-text">
+                                    IP Address
+                                </div>
+                                <div class="item-text">
+                                    DDoS Protection
+                                </div>
+                                <div class="item-text">
+                                    Port
+                                </div>
+                            </div>
+                            <div class="product-item first-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        LAX.AN5.EB.STARTER
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            38.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            2 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            80GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            5000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6 /64
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=191'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        LAX.AN5.EB.MINI
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            76.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            4 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            80GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6 /64
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=192'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        LAX.AN5.EB.MICRO
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            99.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            4 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            160GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            14000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6 /64
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=193'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <div class="network_desc">
+                        <i class="fas fa-info-circle"></i> Optimize Internet Routing, Latency for Asia-America, Intra-America. w/o China Optimization.
+                    </div>
+                    <div class="product-area">
+                        <div class="product-group">
+                            <div class="product-item-title">
+                                <div class="item-title setup-fee">
+                                    <div class="largetext">Tier 1</div>Network
+                                </div>
+                                <div class="item-text">
+                                    CPU
+                                </div>
+                                <div class="item-text">
+                                    RAM
+                                </div>
+                                <div class="item-text">
+                                    Storage
+                                </div>
+                                <div class="item-text">
+                                    Bandwidth
+                                </div>
+                                <div class="item-text">
+                                    IP Address
+                                </div>
+                                <div class="item-text">
+                                    DDoS Protection
+                                </div>
+                                <div class="item-text">
+                                    Port
+                                </div>
+                            </div>
+                            <div class="product-item first-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        LAX.AN5.T1.V2C2G
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            14.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            2 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            40GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            5000GB Max<sup> (IN, OUT)</sup>
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=169'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        LAX.AN5.T1.V2C4G
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            23.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            2 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            80GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10000GB Max<sup> (IN, OUT)</sup>
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=170'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        LAX.AN5.T1.V4C4G
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            36.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            4 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            120GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            20000GB Max<sup> (IN, OUT)</sup>
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=171'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+            <div class="dc-title-area">
+                <div class="dc-title">
+                    Hong Kong
+                </div>
+                <div id="hk_dc_title" class="dc-network">
+                    <div id="hk-p" class="dc-network-item active">Premium Network</div>
+                    <div id="hk-e" class="dc-network-item">Eyeball Network</div>
+                    <div id="hk-t" class="dc-network-item">Tier 1 Network</div>
+                </div>
+            </div>
+            <ul id="hk_dc_network">
+                <li>
+                    <div class="network_desc">
+                        <i class="fas fa-info-circle"></i> This profile includes Tier 1 + all Premium Transit providers, such as DMIT's backbone, and China Telecom CN2 GIA.
+                    </div>
+                    <div class="product-area">
+                        <div class="product-group">
+                            <div class="product-item-title">
+                                <div class="item-title setup-fee">
+                                    <div class="largetext">Premium</div>Network
+                                </div>
+                                <div class="item-text">
+                                    CPU
+                                </div>
+                                <div class="item-text">
+                                    RAM
+                                </div>
+                                <div class="item-text">
+                                    Storage
+                                </div>
+                                <div class="item-text">
+                                    Bandwidth
+                                </div>
+                                <div class="item-text">
+                                    IP Address
+                                </div>
+                                <div class="item-text">
+                                    DDoS Protection
+                                </div>
+                                <div class="item-text">
+                                    Port
+                                </div>
+                            </div>
+                            <div class="product-item first-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        HKG.AS3.Pro.STARTER
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            79.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            1 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            40GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=124'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        HKG.AS3.Pro.MINI
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            119.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            2 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            60GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1500GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=125'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        HKG.AS3.Pro.MICRO
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            159.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            4 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            80GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=126'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <div class="network_desc">
+                        <i class="fas fa-info-circle"></i> This profile includes Tier 1 + Reasonable Effort For China Routing via CMI or similar Chinese ISPs.
+                    </div>
+                    <div class="product-area">
+                        <div class="product-group">
+                            <div class="product-item-title">
+                                <div class="item-title setup-fee">
+                                    <div class="largetext">Eyeball</div>Network
+                                </div>
+                                <div class="item-text">
+                                    CPU
+                                </div>
+                                <div class="item-text">
+                                    RAM
+                                </div>
+                                <div class="item-text">
+                                    Storage
+                                </div>
+                                <div class="item-text">
+                                    Bandwidth
+                                </div>
+                                <div class="item-text">
+                                    IP Address
+                                </div>
+                                <div class="item-text">
+                                    DDoS Protection
+                                </div>
+                                <div class="item-text">
+                                    Port
+                                </div>
+                            </div>
+                            <div class="product-item first-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        HKG.AS3.EB.STARTERv2
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            59.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            1 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            40GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2Gbps (no guarantee)
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=211'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        HKG.AS3.EB.MINIv2
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            89.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            2 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            60GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            3000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2Gbps (no guarantee)
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=212'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        HKG.AS3.EB.MICROv2
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            129.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            4 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            80GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4Gbps (no guarantee)
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=213'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <div class="network_desc">
+                        <i class="fas fa-info-circle"></i> Optimize Internet Routing, Latency for Europe-Asia, Intra-Asia. w/o China Optimization
+                    </div>
+                    <div class="product-area">
+                        <div class="product-group">
+                            <div class="product-item-title">
+                                <div class="item-title setup-fee">
+                                    <div class="largetext">Tier 1</div>Network
+                                </div>
+                                <div class="item-text">
+                                    CPU
+                                </div>
+                                <div class="item-text">
+                                    RAM
+                                </div>
+                                <div class="item-text">
+                                    Storage
+                                </div>
+                                <div class="item-text">
+                                    Bandwidth
+                                </div>
+                                <div class="item-text">
+                                    IP Address
+                                </div>
+                                <div class="item-text">
+                                    DDoS Protection
+                                </div>
+                                <div class="item-text">
+                                    Port
+                                </div>
+                            </div>
+                            <div class="product-item first-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        HKG.AS3.T1.STARTER
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            12.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            1 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            40GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4000GB Max<sup> (IN, OUT)</sup>
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=199'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        HKG.AS3.T1.MINI
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            21.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            2 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            60GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            8000GB Max<sup> (IN, OUT)</sup>
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=200'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        HKG.AS3.T1.MICRO
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            32.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            4 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            80GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            16000GB Max<sup> (IN, OUT)</sup>
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=201'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+            <div class="dc-title-area">
+                <div class="dc-title">
+                    Tokyo
+                </div>
+                <div id="tyo_dc_title" class="dc-network">
+                    <div id="tyo-p" class="dc-network-item active">Premium Network</div>
+                    <div id="tyo-e" class="dc-network-item">Eyeball Network</div>
+                    <div id="tyo-t" class="dc-network-item">Tier 1 Network</div>
+                </div>
+            </div>
+            <ul id="tyo_dc_network">
+                <li>
+                    <div class="network_desc">
+                        <i class="fas fa-info-circle"></i> This profile includes Tier 1 + all Premium Transit providers, such as DMIT's backbone, and China Telecom CN2 GIA.
+                    </div>
+                    <div class="product-area">
+                        <div class="product-group">
+                            <div class="product-item-title">
+                                <div class="item-title setup-fee">
+                                    <div class="largetext">Premium</div>Network
+                                </div>
+                                <div class="item-text">
+                                    CPU
+                                </div>
+                                <div class="item-text">
+                                    RAM
+                                </div>
+                                <div class="item-text">
+                                    Storage
+                                </div>
+                                <div class="item-text">
+                                    Bandwidth
+                                </div>
+                                <div class="item-text">
+                                    IP Address
+                                </div>
+                                <div class="item-text">
+                                    DDoS Protection
+                                </div>
+                                <div class="item-text">
+                                    Port
+                                </div>
+                            </div>
+                            <div class="product-item first-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        TYO.AS3.Pro.STARTER
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            39.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            1 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            40GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=139'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        TYO.AS3.Pro.MINI
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            79.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            2 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            60GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=140'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        TYO.AS3.Pro.MICRO
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            159.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            4 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            80GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=141'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <div class="network_desc">
+                        <i class="fas fa-info-circle"></i> This profile includes Tier 1 + Reasonable Effort For China Routing via CMI or similar Chinese ISPs.
+                    </div>
+                    <div class="product-area">
+                        <div class="product-group">
+                            <div class="product-item-title">
+                                <div class="item-title setup-fee">
+                                    <div class="largetext">Eyeball</div>Network
+                                </div>
+                                <div class="item-text">
+                                    CPU
+                                </div>
+                                <div class="item-text">
+                                    RAM
+                                </div>
+                                <div class="item-text">
+                                    Storage
+                                </div>
+                                <div class="item-text">
+                                    Bandwidth
+                                </div>
+                                <div class="item-text">
+                                    IP Address
+                                </div>
+                                <div class="item-text">
+                                    DDoS Protection
+                                </div>
+                                <div class="item-text">
+                                    Port
+                                </div>
+                            </div>
+                            <div class="product-item first-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        TYO.AS3.EB.STARTER
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            55.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            1 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            40GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2Gbps (no guarantee)
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=222'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        TYO.AS3.EB.MINI
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            85.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            2 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            60GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            3000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2Gbps (no guarantee)
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=223'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        TYO.AS3.EB.MICRO
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            119.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            4 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            80GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4000GB Traffic (BIDI)
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4Gbps (no guarantee)
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=224'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <div class="network_desc">
+                        <i class="fas fa-info-circle"></i> Optimize Internet Routing, Latency for Europe-Asia, Intra-Asia. w/o China Optimization
+                    </div>
+                    <div class="product-area">
+                        <div class="product-group">
+                            <div class="product-item-title">
+                                <div class="item-title setup-fee">
+                                    <div class="largetext">Tier 1</div>Network
+                                </div>
+                                <div class="item-text">
+                                    CPU
+                                </div>
+                                <div class="item-text">
+                                    RAM
+                                </div>
+                                <div class="item-text">
+                                    Storage
+                                </div>
+                                <div class="item-text">
+                                    Bandwidth
+                                </div>
+                                <div class="item-text">
+                                    IP Address
+                                </div>
+                                <div class="item-text">
+                                    DDoS Protection
+                                </div>
+                                <div class="item-text">
+                                    Port
+                                </div>
+                            </div>
+                            <div class="product-item first-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        TYO.AS3.T1.STARTER
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            12.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            1 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            40GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4000GB Max<sup> (IN, OUT)</sup>
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=132'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        TYO.AS3.T1.MINI
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            21.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            2 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            2GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            60GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            8000GB Max<sup> (IN, OUT)</sup>
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=133'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="product-item">
+                                <div class="product-box">
+                                    <div class="product-name">
+                                        TYO.AS3.T1.MICRO
+                                    </div>
+                                    <div class="product-pricing">
+                                        Starting at <br /><span class="num">$
+                                            32.90</span>/mo
+                                        <div class="product-free-setup">
+                                            Free Setup
+                                        </div>
+                                    </div>
+                                    <div class="product-desc">
+                                        <div class="product-desc-item">
+                                            4 Virtual Cores
+                                        </div>
+                                        <div class="product-desc-item">
+                                            4GB DDR4
+                                        </div>
+                                        <div class="product-desc-item">
+                                            80GB SSD
+                                        </div>
+                                        <div class="product-desc-item">
+                                            16000GB Max<sup> (IN, OUT)</sup>
+                                        </div>
+                                        <div class="product-desc-item">
+                                            1 IPv4 & 1 IPv6
+                                        </div>
+                                        <div class="product-desc-item">
+                                            Basic Protection
+                                        </div>
+                                        <div class="product-desc-item">
+                                            10Gbps
+                                        </div>
+                                    </div>
+                                    <div class="buy-btn">
+                                        <button onclick="window.location.href='/cart.php?a=add&pid=134'"
+                                            class="btn btn-primary btn-block">Launch Now</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+            <div class="view_more">
+                Can't find a plan suitable for you? <a href="/pages/pricing">View specification sheet </a>
+            </div>
+        </div>
+    </div>
+    <div class="features">
+        <div class="container">
+            <div class="features-bigtitle">
+                Deploying a Cloud Instance takes only a <br />minutes
+            </div>
+            <div class="features-desc">
+                No matter what your service is, our high-performance automated balancing cluster can help you deploy your service at any time.
+            </div>
+            <div class="cut-line"></div>
+            <div class="features-group">
+                <div class="features-item">
+                    <div class="features-icon">
+                        <img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/products/box.svg">
+                    </div>
+                    <div class="features-title">
+                        You could choose to install almost any Linux system via our platform. 
+                    </div>
+                    <div class="features-text">
+                        One-touch installation of the required system requires no complicated installation process.
+                    </div>
+                </div>
+                <div class="features-item">
+                    <div class="features-icon">
+                        <img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/products/monitor.svg">
+                    </div>
+                    <div class="features-title">
+                        Multi-angle monitoring of network and CPU usage.
+                    </div>
+                    <div class="features-text">
+                        There is a chart to give you the observation of resource consumption of your cloud instance.
+                    </div>
+                </div>
+                <div class="features-item">
+                    <div class="features-icon">
+                        <img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/products/link.svg">
+                    </div>
+                    <div class="features-title">
+                        Auto-rebalance deployment instance
+                    </div>
+                    <div class="features-text">
+                        DMIT has lots of nodes in our locations, and your cloud instances will be distributed and auto balanced to different nodes to ensure there is no congestion of resources.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="system">
+        <div class="container">
+            <div class="system-left">
+                <div class="system-title">
+                    One-touch installation system
+                </div>
+                <div class="system-desc">
+                    We support all Linux systems, one-click installation for most of them, eliminating complex settings. ISO images, backups, and snapshots are also available.
+                </div>
+                <div class="system-add">
+                    <div class="add-item">
+                        <img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/system/iso.svg">
+                        <div class="add-item-title">
+                            ISO mount
+                        </div>
+                        <div class="add-item-text">
+                            We also provide ISO for some unusual operating systems, which you can mount it as CDROM and install.
+                        </div>
+                    </div>
+                    <div class="add-item">
+                        <img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/system/backup.svg">
+                        <div class="add-item-title">
+                            Online Backup
+                        </div>
+                        <div class="add-item-text">
+                            Never make data unique. You can back up your data online, starting at 0.45 USD/GB per month.
+                        </div>
+                    </div>
+                    <div class="add-item">
+                        <img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/system/snapshot.svg">
+                        <div class="add-item-title">
+                            Snapshot
+                        </div>
+                        <div class="add-item-text">
+                            Snapshot of the instance you are running and ready to reload at any time.
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="system-right">
+                <div class="system-group">
+                    <div class="system-item">
+                        <img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/system/ubuntu.svg">
+                        <div class="system-name">Ubuntu</div>
+                    </div>
+                    <div class="system-item">
+                        <img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/system/centos.svg">
+                        <div class="system-name">CentOS</div>
+                    </div>
+                </div>
+                <div class="system-group">
+                    <div class="system-item">
+                        <img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/system/debian.svg">
+                        <div class="system-name">Debian</div>
+                    </div>
+                    <div class="system-item">
+                        <img src="/templates/dmit_theme_2020/dmit/homepage/assets/images/system/cloudlinux.svg">
+                        <div class="system-name">CloudLinux</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+<div class="footer">
+    <div class="f-register">
+        <div class="container">
+            <div class="f-register-text">
+                Register now for a high-performance DMIT cloud services.
+            </div>
+            <div class="f-register-btn">
+                <button onclick="window.location.href='/register.php'" class="btn btn-register">
+                    Create your Account
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="f-copyright">
+        <div class="container">
+            <div class="f-copyright-menu">
+                <div class="f-copyright-menu-group">
+                    <div class="f-copyright-title">
+                        Products
+                    </div>
+                    <div class="f-copyright-text">
+                        <a href="/pages/cloud-instance">
+                        Cloud Instance
+                        </a>
+                    </div>
+                    <div class="f-copyright-text">
+                        <a href="/pages/baremetal-instance">
+                        BareMetal Instance
+                        </a>
+                    </div>
+                </div>
+                <div class="f-copyright-menu-group hidden">
+                    <div class="f-copyright-title">
+                        Datacenter
+                    </div>
+                    <div class="f-copyright-text">
+                        <a href="">
+                            Hong Kong
+                        </a>
+                    </div>
+                    <div class="f-copyright-text">
+                        <a href="">
+                            Los Angeles
+                        </a>
+                    </div>
+                </div>
+                <div class="f-copyright-menu-group">
+                    <div class="f-copyright-title">
+                        Terms
+                    </div>
+                    <div class="f-copyright-text">
+                        <a href="/pages/tos">
+                        Term of Service
+                        </a>
+                    </div>
+                    <div class="f-copyright-text">
+                        <a href="/pages/aup">
+                        Acceptable Use Policy
+                        </a>
+                    </div>
+                    <div class="f-copyright-text">
+                        <a href="/pages/privacy">
+                        Privacy Policy
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="f-copyright-bottom">
+                <div class="f-copyright-text">
+                    <div class="copyright-text">
+                        © 2026 DMIT, Inc. All rights reserved.
+                    </div>
+                    <div class="copyright-trademark">
+                        DMIT Cloud Services ™ and DMIT ™ are registered trademarks of DMIT lnc.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="/templates/dmit_theme_2020/dmit/homepage/assets/js/main.js"></script>
+<script src='https://recaptcha.net/recaptcha/api.js'></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"7a18cb59ba554738b88fb263588c557f","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+
+</html>
+
+
+
+
+
+</body>
+
+<script src="/templates/dmit_theme_2020/dmit/assets/js/search.js?v=2026042906">
+</script>
+<script src="/templates/dmit_theme_2020/dmit/assets/js/main.js?v=2026042906"></script>
+<script src="https://fastly.jsdelivr.net/npm/lightslider@1.1.6/dist/js/lightslider.min.js"></script>
+<script src="https://fastly.jsdelivr.net/npm/clipboard@2.0.6/dist/clipboard.min.js"></script>
+<script src="/templates/dmit_theme_2020/dmit/assets/js/layer/layer.js?v=2026042906">
+</script>
+
+</html>
