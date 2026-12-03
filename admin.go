@@ -289,6 +289,9 @@ func handleAdminNavTagsPut(w http.ResponseWriter, r *http.Request) {
 	}
 	clean := cleanNavTags(body.Items)
 	setSetting("nav_tags", clean)
+	// An explicit admin save captures the admin's intent (including any
+	// placeholder they deleted), so later restarts must not re-add them.
+	setSetting("nav_default_tags_seeded", "1")
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "items": clean})
 }
 

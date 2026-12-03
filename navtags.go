@@ -55,7 +55,7 @@ func defaultNavTags() []navTag {
 	unlock.Keywords = []string{"Netflix", "Disney", "解锁", "Unlock", "流媒体"}
 	routes := emptyMatch()
 	routes.Keywords = []string{"CN2", "BGP", "9929", "CMIN2", "Premium CN"}
-	return []navTag{
+	base := []navTag{
 		{ID: "home", LabelKey: strPtr("home"), Kind: "home"},
 		mk("budget", "navBudget", "navBudget", "navBudgetDesc", budget),
 		mk("premium", "navPremium", "navPremium", "navPremiumDesc", premium),
@@ -68,6 +68,70 @@ func defaultNavTags() []navTag {
 		{ID: "alerts", LabelKey: strPtr("myAlerts"), Kind: "subscriptions"},
 		{ID: "admin", LabelKey: strPtr("admin"), Kind: "admin"},
 	}
+	return append(base, defaultPlaceholderNavTags()...)
+}
+
+// defaultPlaceholderNavTags are 5 placeholder topic tags shipped as
+// defaults. The names are placeholders ("标签 1".."标签 5" — only the first
+// two were given as examples, the rest follow the same pattern); the admin
+// can rename, delete or reorder them in Settings -> Navigation like any
+// custom topic tag. They carry an empty match (no filter), so a placeholder
+// topic page lists all products until the admin sets match rules.
+func defaultPlaceholderNavTags() []navTag {
+	tags := make([]navTag, 0, 5)
+	for i := 1; i <= 5; i++ {
+		label := "标签 " + strconv.Itoa(i)
+		tags = append(tags, navTag{
+			ID:    "default-tag-" + strconv.Itoa(i),
+			Label: strPtr(label),
+			Kind:  "topic",
+			Match: emptyMatch(),
+		})
+	}
+	return tags
+}
+
+// ensureDefaultNavTags appends the 5 placeholder tags to a stored nav_tags
+// list that predates them (e.g. upgraded from an older version), exactly
+// once. Fresh installs need no migration: defaultNavTags() already includes
+// them while no list is stored. The "nav_default_tags_seeded" flag records
+// that the one-time migration ran, so a placeholder the admin later deletes
+// is not resurrected by the next restart; an explicit admin save of the nav
+// list sets the same flag.
+func ensureDefaultNavTags() {
+	if v, ok := getSettingRaw("nav_default_tags_seeded"); ok && v == "1" {
+		return
+	}
+	raw, ok := getSettingRaw("nav_tags")
+	if !ok || strings.TrimSpace(raw) == "" {
+		setSetting("nav_default_tags_seeded", "1")
+		return
+	}
+	var tags []navTag
+	if err := json.Unmarshal([]byte(raw), &tags); err != nil {
+		setSetting("nav_default_tags_seeded", "1")
+		return
+	}
+	haveID := map[string]bool{}
+	haveLabel := map[string]bool{}
+	for _, t := range tags {
+		haveID[t.ID] = true
+		if t.Label != nil {
+			haveLabel[*t.Label] = true
+		}
+	}
+	changed := false
+	for _, ph := range defaultPlaceholderNavTags() {
+		if haveID[ph.ID] || haveLabel[*ph.Label] {
+			continue
+		}
+		tags = append(tags, ph)
+		changed = true
+	}
+	if changed {
+		setSetting("nav_tags", tags)
+	}
+	setSetting("nav_default_tags_seeded", "1")
 }
 
 // getNavTags returns the stored tags, or the default set when none are saved.

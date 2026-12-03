@@ -15,10 +15,6 @@
 <header class="site">
   <div class="header-inner">
     <a class="logo" href="#/" id="siteBrand"><img id="siteLogoImg" src="/logo.png" alt=""><span id="siteNameText">ServerNavigation</span></a>
-    <div class="search-wrap">
-      <input id="searchInput" type="search" autocomplete="off" placeholder="Search products, providers, locations…">
-      <div class="suggest" id="suggestBox" style="display:none"></div>
-    </div>
     <div class="header-controls">
       <select id="currencySel" title="Currency">
         <option value="USD">USD $</option>
@@ -49,9 +45,16 @@
     <div class="carousel-dots" id="heroDots"></div>
   </section>
 </div>
+<div class="search-bar">
+  <div class="search-wrap">
+    <input id="searchInput" type="search" autocomplete="off" placeholder="Search products, providers, locations…">
+    <div class="suggest" id="suggestBox" style="display:none"></div>
+  </div>
+</div>
 <div class="nav-bar"><nav class="main" id="mainNav"></nav></div>
 <main id="view"></main>
 <div id="compareTray"></div>
+<div id="providerPop" hidden></div>
 <footer class="site">
   <div class="footer-inner" id="footerInner"></div>
   <div class="footer-bottom" id="footerBottom"></div>

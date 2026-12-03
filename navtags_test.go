@@ -1,0 +1,143 @@
+package main
+
+import (
+	"encoding/json"
+	"path/filepath"
+	"testing"
+)
+
+func openTestDB(t *testing.T) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "test.db")
+	if err := openDB(path); err != nil {
+		t.Fatalf("openDB: %v", err)
+	}
+	t.Cleanup(func() { db.Close() })
+}
+
+func placeholderLabels(tags []navTag) []string {
+	var out []string
+	for _, t := range tags {
+		if t.Label != nil {
+			out = append(out, *t.Label)
+		}
+	}
+	return out
+}
+
+func countPlaceholders(tags []navTag) int {
+	n := 0
+	for _, t := range tags {
+		if len(t.ID) > 12 && t.ID[:12] == "default-tag-" {
+			n++
+		}
+	}
+	return n
+}
+
+// Fresh install: no stored nav_tags, defaults already include the 5
+// placeholders, and the one-time migration is a no-op (flag set, nothing
+// written to nav_tags).
+func TestDefaultNavTagsIncludePlaceholders(t *testing.T) {
+	openTestDB(t)
+	tags := getNavTags()
+	if got := countPlaceholders(tags); got != 5 {
+		t.Fatalf("defaults have %d placeholders, want 5", got)
+	}
+	want := []string{"标签 1", "标签 2", "标签 3", "标签 4", "标签 5"}
+	got := placeholderLabels(tags)
+	if len(got) != 5 {
+		t.Fatalf("placeholder labels = %v, want %v", got, want)
+	}
+	for i, w := range want {
+		if got[i] != w {
+			t.Fatalf("placeholder %d label = %q, want %q", i, got[i], w)
+		}
+	}
+	ensureDefaultNavTags()
+	if v, ok := getSettingRaw("nav_tags"); ok && v != "" {
+		t.Fatalf("fresh install wrote nav_tags = %q, want nothing stored", v)
+	}
+	if got := countPlaceholders(getNavTags()); got != 5 {
+		t.Fatalf("after ensure: %d placeholders, want 5", got)
+	}
+}
+
+// Stored list predating the placeholders: one ensure appends all 5, a
+// second ensure (and a restart) adds no duplicates.
+func TestEnsureDefaultNavTagsAppendsOnce(t *testing.T) {
+	openTestDB(t)
+	stored := []navTag{
+		{ID: "home", LabelKey: strPtr("home"), Kind: "home"},
+		{ID: "custom", Label: strPtr("自定义"), Kind: "topic", Match: emptyMatch()},
+	}
+	setSetting("nav_tags", stored)
+	ensureDefaultNavTags()
+	tags := getNavTags()
+	if got := countPlaceholders(tags); got != 5 {
+		t.Fatalf("after 1st ensure: %d placeholders, want 5", got)
+	}
+	if len(tags) != 7 {
+		t.Fatalf("after 1st ensure: %d tags total, want 7", len(tags))
+	}
+	// Simulate a restart: a fresh process would call ensure again.
+	ensureDefaultNavTags()
+	tags = getNavTags()
+	if got := countPlaceholders(tags); got != 5 {
+		t.Fatalf("after 2nd ensure: %d placeholders, want 5", got)
+	}
+	if len(tags) != 7 {
+		t.Fatalf("after 2nd ensure: %d tags total, want 7", len(tags))
+	}
+}
+
+// Same name, different id: not rebuilt.
+func TestEnsureDefaultNavTagsSkipsSameName(t *testing.T) {
+	openTestDB(t)
+	stored := []navTag{
+		{ID: "home", LabelKey: strPtr("home"), Kind: "home"},
+		{ID: "my-tag-1", Label: strPtr("标签 1"), Kind: "topic", Match: emptyMatch()},
+	}
+	setSetting("nav_tags", stored)
+	ensureDefaultNavTags()
+	tags := getNavTags()
+	if got := countPlaceholders(tags); got != 4 {
+		t.Fatalf("placeholders = %d, want 4 (标签 1 already exists by name)", got)
+	}
+	n := 0
+	for _, tg := range tags {
+		if tg.Label != nil && *tg.Label == "标签 1" {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Fatalf("tags named 标签 1 = %d, want 1", n)
+	}
+}
+
+// A placeholder the admin deleted stays deleted across restarts.
+func TestEnsureDefaultNavTagsDeleteSticks(t *testing.T) {
+	openTestDB(t)
+	setSetting("nav_tags", defaultNavTags())
+	ensureDefaultNavTags()
+	// Admin deletes 标签 3 via PUT (which also sets the seeded flag).
+	var tags []navTag
+	raw, _ := getSettingRaw("nav_tags")
+	if err := json.Unmarshal([]byte(raw), &tags); err != nil {
+		t.Fatalf("unmarshal stored nav_tags: %v", err)
+	}
+	kept := tags[:0]
+	for _, tg := range tags {
+		if tg.ID != "default-tag-3" {
+			kept = append(kept, tg)
+		}
+	}
+	setSetting("nav_tags", kept)
+	setSetting("nav_default_tags_seeded", "1")
+	ensureDefaultNavTags()
+	for _, tg := range getNavTags() {
+		if tg.ID == "default-tag-3" {
+			t.Fatal("deleted placeholder default-tag-3 was resurrected")
+		}
+	}
+}

@@ -111,6 +111,9 @@ func main() {
 	} else {
 		log.Printf("[seed] seeded %d providers, %d products", providers, products)
 	}
+	// One-time: append the 5 placeholder nav tags to a stored nav list
+	// that predates them (fresh installs already get them as defaults).
+	ensureDefaultNavTags()
 	bootstrapAdmin()
 	go stockLoop()
 	log.Printf("[stock] recheck every %ds (min 60s)", stockCheckIntervalSeconds())
