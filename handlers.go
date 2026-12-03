@@ -950,6 +950,18 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "password_too_short")
 		return
 	}
+	// Usernames double as a login credential, so they must be unique too
+	// (the name is also shown in the header account menu and cannot be
+	// changed later). An empty name falls back to the email prefix below.
+	// Uniqueness is checked before Turnstile so a taken name fails fast
+	// without spending a verification.
+	if name != "" {
+		var nameTaken int
+		if err := db.QueryRow(`SELECT id FROM users WHERE name = ?`, name).Scan(&nameTaken); err == nil {
+			writeErr(w, http.StatusBadRequest, "name_taken")
+			return
+		}
+	}
 	vt := verifyTurnstile(turnstileToken, clientIP(r))
 	if !vt.configured {
 		writeErr(w, http.StatusForbidden, "turnstile_not_configured")
@@ -1015,7 +1027,14 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 
 func handleLogin(w http.ResponseWriter, r *http.Request) {
 	b := decodeBody(r)
-	email := strings.ToLower(bodyStr(b, "email"))
+	// The login id is a username or an email address. Look the username
+	// up first, then fall back to the email; a username and an email can
+	// never collide for the same account because registration keeps both
+	// unique. "email" is kept as a fallback for older clients.
+	login := strings.TrimSpace(bodyStr(b, "login"))
+	if login == "" {
+		login = strings.TrimSpace(bodyStr(b, "email"))
+	}
 	password := bodyStr(b, "password")
 	turnstileToken := bodyStr(b, "turnstileToken")
 	vt := verifyTurnstile(turnstileToken, clientIP(r))
@@ -1023,8 +1042,13 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusForbidden, "turnstile_failed")
 		return
 	}
-	user, err := getUserByEmail(email)
+	user, err := getUserByName(login)
+	if err != nil {
+		user, err = getUserByEmail(strings.ToLower(login))
+	}
 	if err != nil || user.PasswordHash == nil {
+		// One error for every failure (unknown id, wrong password, no
+		// password login): never reveal which part was wrong.
 		writeErr(w, http.StatusUnauthorized, "invalid_credentials")
 		return
 	}
@@ -1033,8 +1057,12 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Unverified accounts cannot log in until they confirm the email code.
+	// The email is returned so the client can open the verification step
+	// even when the user logged in with a username.
 	if user.EmailVerified == 0 {
-		writeErr(w, http.StatusForbidden, "email_not_verified")
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_ = json.NewEncoder(w).Encode(map[string]any{"error": "email_not_verified", "email": user.Email})
 		return
 	}
 	issueAuth(w, user)
@@ -1080,9 +1108,19 @@ func handleGoogleAuth(w http.ResponseWriter, r *http.Request) {
 		var total int64
 		_ = db.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&total)
 		isFirst := total == 0
-		displayName := data.Name
-		if displayName == "" {
-			displayName = strings.Split(email, "@")[0]
+		// Usernames must stay unique (they are a login credential):
+		// suffix the Google display name while it is taken.
+		base := data.Name
+		if base == "" {
+			base = strings.Split(email, "@")[0]
+		}
+		displayName := base
+		for i := 2; ; i++ {
+			var nameTaken int
+			if err := db.QueryRow(`SELECT id FROM users WHERE name = ?`, displayName).Scan(&nameTaken); err != nil {
+				break
+			}
+			displayName = fmt.Sprintf("%s%d", base, i)
 		}
 		// Google-verified email: no separate code check needed.
 		res, err := db.Exec(`INSERT INTO users(email, password_hash, name, google_id, is_admin, email_verified)
@@ -1128,11 +1166,24 @@ func handleAccountUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b := decodeBody(r)
-	// An admin may change their own email without a verification code: the
-	// admin is the site owner, and the new address is trusted immediately
-	// (marked verified so the admin can keep logging in).
+	// The username is a login credential and cannot be changed. Any
+	// request that tries to set a different name is rejected outright;
+	// sending the current name back (or omitting it) is a no-op.
+	if bodyHas(b, "name") && !bodyIsNull(b, "name") {
+		current := ""
+		if u.Name != nil {
+			current = *u.Name
+		}
+		if strings.TrimSpace(bodyStr(b, "name")) != current {
+			writeErr(w, http.StatusBadRequest, "username_readonly")
+			return
+		}
+	}
+	// Changing the email needs a verification code sent to the *new*
+	// address (any user, admins included — the old admin bypass is gone).
+	// The new address is trusted immediately once the code checks out.
 	newEmail := ""
-	if u.IsAdmin != 0 && bodyHas(b, "email") && !bodyIsNull(b, "email") {
+	if bodyHas(b, "email") && !bodyIsNull(b, "email") {
 		if v := strings.ToLower(strings.TrimSpace(bodyStr(b, "email"))); v != "" && v != u.Email {
 			if !emailRe.MatchString(v) {
 				writeErr(w, http.StatusBadRequest, "invalid_email")
@@ -1143,12 +1194,11 @@ func handleAccountUpdate(w http.ResponseWriter, r *http.Request) {
 				writeErr(w, http.StatusBadRequest, "email_taken")
 				return
 			}
+			if accountCodeError(w, verifyAccountChangeCode(u.ID, accountChangeEmail, v, bodyStr(b, "email_code"))) {
+				return
+			}
 			newEmail = v
 		}
-	}
-	name := u.Name
-	if bodyHas(b, "name") && !bodyIsNull(b, "name") {
-		name = strPtr(truncateRunes(bodyStr(b, "name"), 80))
 	}
 	tg := u.TelegramUsername
 	if bodyHas(b, "telegram_username") {
@@ -1163,15 +1213,11 @@ func handleAccountUpdate(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	var nameVal any = nil
-	if name != nil {
-		nameVal = *name
-	}
 	if newEmail != "" {
-		_, _ = db.Exec(`UPDATE users SET name = ?, telegram_username = ?, email = ?, email_verified = 1 WHERE id = ?`,
-			nameVal, nullStrVal(tg), newEmail, u.ID)
+		_, _ = db.Exec(`UPDATE users SET telegram_username = ?, email = ?, email_verified = 1 WHERE id = ?`,
+			nullStrVal(tg), newEmail, u.ID)
 	} else {
-		_, _ = db.Exec(`UPDATE users SET name = ?, telegram_username = ? WHERE id = ?`, nameVal, nullStrVal(tg), u.ID)
+		_, _ = db.Exec(`UPDATE users SET telegram_username = ? WHERE id = ?`, nullStrVal(tg), u.ID)
 	}
 	user, err := getUserByID(u.ID)
 	if err != nil {
