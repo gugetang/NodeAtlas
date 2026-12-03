@@ -371,6 +371,87 @@ func bannerSlides() []int {
 	return out
 }
 
+// bannerItem is one homepage carousel banner: an image URL plus an
+// optional title (tooltip/aria-label) and an optional click-through link.
+type bannerItem struct {
+	Image string `json:"image"`
+	Title string `json:"title"`
+	Link  string `json:"link"`
+}
+
+// bannerItems returns the configured banner list (settings key
+// "banner_items"), or nil when none is configured — callers fall back to
+// the legacy banner_slides numbers.
+func bannerItems() []bannerItem {
+	v := getSetting("banner_items", nil)
+	if v == nil {
+		return nil
+	}
+	arr, ok := v.([]any)
+	if !ok {
+		return nil
+	}
+	strVal := func(m map[string]any, k string) string {
+		if s, ok := m[k].(string); ok {
+			return strings.TrimSpace(s)
+		}
+		return ""
+	}
+	var out []bannerItem
+	for _, e := range arr {
+		m, ok := e.(map[string]any)
+		if !ok {
+			continue
+		}
+		it := bannerItem{Image: strVal(m, "image"), Title: strVal(m, "title"), Link: strVal(m, "link")}
+		if it.Image == "" {
+			continue
+		}
+		out = append(out, it)
+	}
+	return out
+}
+
+// cardFieldKeys are the product-card fields the admin can toggle in
+// settings, in display order. They map 1:1 to product fields; the
+// settings key "card_fields" stores the enabled subset.
+var cardFieldKeys = []string{"cpu", "ram", "storage", "port_speed", "traffic", "price", "stock"}
+
+// cardFields returns the enabled product-card fields. Unset means all
+// fields (existing display unchanged); an explicitly saved empty list
+// means none.
+func cardFields() []string {
+	v := getSetting("card_fields", nil)
+	if v == nil {
+		return append([]string{}, cardFieldKeys...)
+	}
+	arr, ok := v.([]any)
+	if !ok {
+		return append([]string{}, cardFieldKeys...)
+	}
+	if len(arr) == 0 {
+		return []string{}
+	}
+	allowed := map[string]bool{}
+	for _, k := range cardFieldKeys {
+		allowed[k] = true
+	}
+	out := []string{}
+	seen := map[string]bool{}
+	for _, e := range arr {
+		s, ok := e.(string)
+		if !ok || !allowed[s] || seen[s] {
+			continue
+		}
+		seen[s] = true
+		out = append(out, s)
+	}
+	if len(out) == 0 {
+		return append([]string{}, cardFieldKeys...)
+	}
+	return out
+}
+
 // fxRates returns the currency rates relative to 1 USD.
 func fxRates() map[string]any {
 	get := func(env string, def float64) float64 {

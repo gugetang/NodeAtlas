@@ -263,3 +263,7 @@ footer.site { border-top: 1px solid var(--border); background: var(--surface); p
   .footer-inner { grid-template-columns: 1fr; }
 }
 [dir="rtl"] .header-controls { margin-inline-start: 0; margin-inline-end: auto; }
+
+/* merchant-grouped products: breadcrumb above a provider product group */
+.admin-crumb { margin: 0 0 10px; font-size: 13.5px; color: var(--muted, #6b7280); }
+.admin-crumb a { font-weight: 600; }
