@@ -60,7 +60,7 @@ const I18N = {
     quickLinks:'快速链接', about:'关于', footerDesc:'ServerNavigation 收录各家 VPS 商家的套餐与实时库存，帮你快速找到合适又便宜的服务器。',
     contactBody:'如果你是商家，想上架产品或纠正信息，欢迎联系站长；普通访客反馈问题也可以通过以下方式联系我们。',
     coopBody:'我们欢迎 VPS 商家合作：产品收录、促销推广、库存监控对接。合作请先联系站长，说明商家名称、官网和合作方式。',
-    copyrightBody:'本站收录的商家名称、Logo 与产品信息版权归各商家所有；本站内容仅供选购参考，价格与库存以商家官网为准。发现侵权内容请联系站长处理。' },
+    copyrightBody:'本站收录的商家名称、Logo 与产品信息版权归各商家所有；本站内容仅供选购参考，价格与库存以商家官网为准。发现侵权内容请联系站长处理。' , bindMethods:'绑定登录方式', bindGoogle:'绑定谷歌', bindTelegram:'绑定 TG', bindAction:'绑定', unbind:'解绑', bound:'已绑定', notBound:'未绑定', sendBindCode:'发送验证码', bindCodeSent:'绑定验证码已发送到 {email}，5 分钟内有效', needBindCode:'请先发送并填写邮箱验证码', confirmBind:'确认绑定', confirmUnbind:'确认解绑', bindSuccess:'绑定成功', unbindSuccess:'解绑成功', alreadyBound:'该登录方式已绑定', alreadyBoundOther:'该账号已绑定其他本站账号', notBoundError:'该登录方式尚未绑定', codeLocked:'验证码错误次数过多，请重新发送验证码', tgBindHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“确认绑定”', tgLoginHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“我已发送，登录”', tgNotConfigured:'管理员尚未配置 Telegram Bot，暂时无法绑定 TG', telegramProofNotFound:'未收到您发送给机器人的验证码，请先在 Telegram 里发送再确认', telegramProofInvalid:'Telegram 验证码不正确或已过期', telegramProofExpired:'Telegram 验证码已过期，请重新获取', googleNotBound:'该谷歌账号已解绑，请重新绑定后再登录', telegramNotBound:'该 TG 账号未绑定本站账号，无法登录', bindHistory:'绑定记录', telegramLogin:'使用 Telegram 登录', tgSentLogin:'我已发送，登录', getTgCode:'获取 TG 验证码', success:'成功' },
   en: { home:'Home', products:'Products', providers:'Providers', ranking:'Ranking', admin:'Admin', account:'Account', login:'Log in', register:'Sign up', logout:'Log out',
     heroTitle:'Cheap VPS Deals & Real-Time Stock Monitor', heroSub:'Real-time monitoring of VPS providers inventory — never miss a restock.',
     inStock:'Products In Stock', totalProviders:'Total Providers', totalProducts:'Total Products',
@@ -113,7 +113,7 @@ const I18N = {
     quickLinks:'Quick Links', about:'About', footerDesc:'ServerNavigation lists VPS deals and live stock from providers around the world, helping you find the right server at the right price.',
     contactBody:'Providers who want to list products or correct information are welcome to contact the site owner; visitors can also use the contacts below to report issues.',
     coopBody:'We welcome partnerships with VPS providers: product listings, promo features and stock-monitoring integration. Please contact the site owner with your provider name, website and how you would like to work together.',
-    copyrightBody:'Provider names, logos and product information belong to their respective owners. Content on this site is for reference only; prices and stock are authoritative on the provider website. Contact the site owner to report any infringement.' },
+    copyrightBody:'Provider names, logos and product information belong to their respective owners. Content on this site is for reference only; prices and stock are authoritative on the provider website. Contact the site owner to report any infringement.' , bindMethods:'Link login methods', bindGoogle:'Link Google', bindTelegram:'Link Telegram', bindAction:'Link', unbind:'Unlink', bound:'Linked', notBound:'Not linked', sendBindCode:'Send code', bindCodeSent:'Binding code sent to {email}, valid for 5 minutes', needBindCode:'Send the email code first and enter it above', confirmBind:'Confirm link', confirmUnbind:'Confirm unlink', bindSuccess:'Linked', unbindSuccess:'Unlinked', alreadyBound:'This login method is already linked', alreadyBoundOther:'This account is already linked to another account here', notBoundError:'This login method is not linked yet', codeLocked:'Too many wrong codes, please request a new code', tgBindHint:'Send the code {code} to the bot {bot} in Telegram, then click “Confirm link”', tgLoginHint:'Send the code {code} to the bot {bot} in Telegram, then click “I sent it, log in”', tgNotConfigured:'The admin has not configured the Telegram bot, linking is unavailable', telegramProofNotFound:'The bot has not received your code yet. Send it in Telegram first, then confirm', telegramProofInvalid:'Telegram code is invalid or expired', telegramProofExpired:'Telegram code expired, please request a new one', googleNotBound:'This Google account was unlinked. Link it again to log in', telegramNotBound:'This Telegram account is not linked to any account here', bindHistory:'Link history', telegramLogin:'Log in with Telegram', tgSentLogin:'I sent it, log in', getTgCode:'Get Telegram code', success:'Done' },
   ja: { home:'ホーム', products:'商品', providers:'プロバイダ', ranking:'ランキング', admin:'管理', account:'アカウント', login:'ログイン', register:'登録', logout:'ログアウト',
     heroTitle:'格安 VPS セールと在庫リアルタイム監視', heroSub:'各社 VPS の在庫をリアルタイムで監視し、再入荷を逃しません。',
     inStock:'在庫あり商品', totalProviders:'プロバイダ数', totalProducts:'商品総数',
@@ -166,7 +166,7 @@ const I18N = {
     quickLinks:'クイックリンク', about:'概要', footerDesc:'ServerNavigation は各社 VPS のセールと在庫を集め、最適でお得なサーバー探しをお手伝いします。',
     contactBody:'商品の掲載や情報の訂正を希望する業者の方は、サイト運営者までご連絡ください。訪問者の方からの不具合報告もこちらで受け付けています。',
     coopBody:'VPS 業者との提携を歓迎します。商品掲載、セール紹介、在庫監視の連携など。提携の際は業者名、サイト、提携内容を添えて運営者へご連絡ください。',
-    copyrightBody:'掲載されている業者名・ロゴ・商品情報の著作権は各業者に帰属します。本サイトの内容は参考情報であり、価格と在庫は業者サイトが正式です。権利侵害を見つけた場合は運営者へご連絡ください。' },
+    copyrightBody:'掲載されている業者名・ロゴ・商品情報の著作権は各業者に帰属します。本サイトの内容は参考情報であり、価格と在庫は業者サイトが正式です。権利侵害を見つけた場合は運営者へご連絡ください。' , bindMethods:'ログイン方法の連携', bindGoogle:'Google を連携', bindTelegram:'Telegram を連携', bindAction:'連携', unbind:'連携解除', bound:'連携済み', notBound:'未連携', sendBindCode:'コードを送信', bindCodeSent:'連携用コードを {email} に送信しました。5 分間有効です', needBindCode:'先にメール認証コードを送信して入力してください', confirmBind:'連携を確認', confirmUnbind:'解除を確認', bindSuccess:'連携しました', unbindSuccess:'連携を解除しました', alreadyBound:'このログイン方法は連携済みです', alreadyBoundOther:'このアカウントは他のアカウントに連携済みです', notBoundError:'このログイン方法はまだ連携されていません', codeLocked:'認証コードの誤入力が多すぎます。新しいコードを送信してください', tgBindHint:'Telegram でボット {bot} にコード {code} を送信し、「連携を確認」を押してください', tgLoginHint:'Telegram でボット {bot} にコード {code} を送信し、「送信済み、ログイン」を押してください', tgNotConfigured:'管理者が Telegram Bot を設定していないため連携できません', telegramProofNotFound:'ボットがコードを受信していません。Telegram で送信してから確認してください', telegramProofInvalid:'Telegram コードが無効か期限切れです', telegramProofExpired:'Telegram コードの有効期限が切れました。再取得してください', googleNotBound:'この Google アカウントは連携解除済みです。再連携してからログインしてください', telegramNotBound:'この Telegram アカウントは連携されていません', bindHistory:'連携履歴', telegramLogin:'Telegram でログイン', tgSentLogin:'送信済み、ログイン', getTgCode:'Telegram コードを取得', success:'成功' },
   ko: { home:'홈', products:'상품', providers:'업체', ranking:'랭킹', admin:'관리', account:'계정', login:'로그인', register:'회원가입', logout:'로그아웃',
     heroTitle:'저렴한 VPS 특가와 실시간 재고 모니터링', heroSub:'각 VPS 업체의 재고를 실시간으로 모니터링하여 재입고를 놓치지 않습니다.',
     inStock:'재고 있는 상품', totalProviders:'업체 수', totalProducts:'전체 상품',
@@ -219,7 +219,7 @@ const I18N = {
     quickLinks:'빠른 링크', about:'소개', footerDesc:'ServerNavigation는 전 세계 VPS 업체의 특가와 실시간 재고를 모아 알맞고 저렴한 서버를 빠르게 찾을 수 있게 합니다.',
     contactBody:'상품 등록이나 정보 수정을 원하는 업체는 사이트 운영자에게 연락해 주세요. 방문자의 문제 신고도 아래 연락처로 받습니다.',
     coopBody:'VPS 업체와의 협력을 환영합니다. 상품 등록, 프로모션 소개, 재고 모니터링 연동 등. 협력 시 업체명, 웹사이트, 협력 방식을 알려 주세요.',
-    copyrightBody:'게재된 업체명, 로고, 상품 정보의 저작권은 각 업체에 있습니다. 본 사이트 내용은 참고용이며 가격과 재고는 업체 웹사이트가 기준입니다. 권리 침해를 발견하면 운영자에게 연락해 주세요.' },
+    copyrightBody:'게재된 업체명, 로고, 상품 정보의 저작권은 각 업체에 있습니다. 본 사이트 내용은 참고용이며 가격과 재고는 업체 웹사이트가 기준입니다. 권리 침해를 발견하면 운영자에게 연락해 주세요.' , bindMethods:'로그인 방법 연결', bindGoogle:'Google 연결', bindTelegram:'Telegram 연결', bindAction:'연결', unbind:'연결 해제', bound:'연결됨', notBound:'연결 안 됨', sendBindCode:'코드 보내기', bindCodeSent:'연결 코드를 {email}로 보냈습니다. 5분간 유효합니다', needBindCode:'먼저 이메일 인증 코드를 보내고 입력하세요', confirmBind:'연결 확인', confirmUnbind:'연결 해제 확인', bindSuccess:'연결되었습니다', unbindSuccess:'연결이 해제되었습니다', alreadyBound:'이 로그인 방법은 이미 연결되어 있습니다', alreadyBoundOther:'이 계정은 이미 다른 계정에 연결되어 있습니다', notBoundError:'이 로그인 방법은 아직 연결되어 있지 않습니다', codeLocked:'인증 코드 오류가 너무 많습니다. 새 코드를 요청하세요', tgBindHint:'Telegram에서 봇 {bot}에게 코드 {code}를 보내고 “연결 확인”을 누르세요', tgLoginHint:'Telegram에서 봇 {bot}에게 코드 {code}를 보내고 “보냈습니다. 로그인”을 누르세요', tgNotConfigured:'관리자가 Telegram 봇을 설정하지 않아 연결할 수 없습니다', telegramProofNotFound:'봇이 코드를 아직 받지 못했습니다. Telegram에서 먼저 보내고 확인하세요', telegramProofInvalid:'Telegram 코드가 유효하지 않거나 만료되었습니다', telegramProofExpired:'Telegram 코드가 만료되었습니다. 다시 요청하세요', googleNotBound:'이 Google 계정은 연결이 해제되었습니다. 다시 연결한 후 로그인하세요', telegramNotBound:'이 Telegram 계정은 연결되어 있지 않습니다', bindHistory:'연결 기록', telegramLogin:'Telegram으로 로그인', tgSentLogin:'보냈습니다. 로그인', getTgCode:'Telegram 코드 받기', success:'성공' },
   ru: { home:'Главная', products:'Товары', providers:'Провайдеры', ranking:'Рейтинг', admin:'Админ', account:'Аккаунт', login:'Войти', register:'Регистрация', logout:'Выйти',
     heroTitle:'Дешёвые VPS и мониторинг наличия в реальном времени', heroSub:'Отслеживаем наличие VPS у провайдеров в реальном времени — не пропустите пополнение.',
     inStock:'Товаров в наличии', totalProviders:'Всего провайдеров', totalProducts:'Всего товаров',
@@ -272,7 +272,7 @@ const I18N = {
     quickLinks:'Быстрые ссылки', about:'О нас', footerDesc:'ServerNavigation собирает предложения VPS и наличие у провайдеров со всего мира, помогая быстро найти подходящий сервер по хорошей цене.',
     contactBody:'Провайдеры, желающие разместить товары или исправить информацию, могут связаться с владельцем сайта; посетители также могут сообщать о проблемах по контактам ниже.',
     coopBody:'Мы открыты для сотрудничества с VPS-провайдерами: размещение товаров, продвижение акций, интеграция мониторинга наличия. Напишите владельцу сайта, указав название провайдера, сайт и формат сотрудничества.',
-    copyrightBody:'Названия провайдеров, логотипы и информация о товарах принадлежат их владельцам. Материалы сайта — справочные; цены и наличие уточняйте на сайте провайдера. О нарушениях сообщайте владельцу сайта.' },
+    copyrightBody:'Названия провайдеров, логотипы и информация о товарах принадлежат их владельцам. Материалы сайта — справочные; цены и наличие уточняйте на сайте провайдера. О нарушениях сообщайте владельцу сайта.' , bindMethods:'Привязка способов входа', bindGoogle:'Привязать Google', bindTelegram:'Привязать Telegram', bindAction:'Привязка', unbind:'Отвязать', bound:'Привязано', notBound:'Не привязано', sendBindCode:'Отправить код', bindCodeSent:'Код привязки отправлен на {email}, действует 5 минут', needBindCode:'Сначала отправьте код из email и введите его выше', confirmBind:'Подтвердить привязку', confirmUnbind:'Подтвердить отвязку', bindSuccess:'Привязано', unbindSuccess:'Отвязано', alreadyBound:'Этот способ входа уже привязан', alreadyBoundOther:'Этот аккаунт уже привязан к другому аккаунту', notBoundError:'Этот способ входа ещё не привязан', codeLocked:'Слишком много неверных кодов, запросите новый код', tgBindHint:'Отправьте код {code} боту {bot} в Telegram, затем нажмите «Подтвердить привязку»', tgLoginHint:'Отправьте код {code} боту {bot} в Telegram, затем нажмите «Я отправил, войти»', tgNotConfigured:'Администратор не настроил Telegram-бота, привязка недоступна', telegramProofNotFound:'Бот ещё не получил ваш код. Сначала отправьте его в Telegram, затем подтвердите', telegramProofInvalid:'Код Telegram недействителен или истёк', telegramProofExpired:'Срок действия кода Telegram истёк, запросите новый', googleNotBound:'Этот Google-аккаунт был отвязан. Привяжите его снова, чтобы войти', telegramNotBound:'Этот Telegram-аккаунт не привязан ни к одному аккаунту', bindHistory:'История привязок', telegramLogin:'Войти через Telegram', tgSentLogin:'Я отправил, войти', getTgCode:'Получить код Telegram', success:'Готово' },
   fa: { home:'خانه', products:'محصولات', providers:'ارائه‌دهندگان', ranking:'رتبه‌بندی', admin:'مدیریت', account:'حساب', login:'ورود', register:'ثبت‌نام', logout:'خروج',
     heroTitle:'معاملات ارزان VPS و پایش لحظه‌ای موجودی', heroSub:'موجودی VPS ارائه‌دهندگان را در لحظه پایش کنید و شارژ مجدد را از دست ندهید.',
     inStock:'محصولات موجود', totalProviders:'تعداد ارائه‌دهندگان', totalProducts:'تعداد محصولات',
@@ -325,7 +325,7 @@ const I18N = {
     quickLinks:'پیوندهای سریع', about:'درباره', footerDesc:'ServerNavigation معاملات VPS و موجودی لحظه‌ای ارائه‌دهندگان سراسر جهان را گرد می‌آورد تا سریع سرور مناسب و ارزان را پیدا کنید.',
     contactBody:'ارائه‌دهندگانی که می‌خواهند محصول ثبت کنند یا اطلاعات را اصلاح کنند، می‌توانند با صاحب سایت تماس بگیرند؛ بازدیدکنندگان نیز می‌توانند مشکلات را از طریق زیر گزارش دهند.',
     coopBody:'ما از همکاری با ارائه‌دهندگان VPS استقبال می‌کنیم: ثبت محصول، معرفی تخفیف‌ها و اتصال پایش موجودی. برای همکاری نام ارائه‌دهنده، وب‌سایت و نوع همکاری را به صاحب سایت اطلاع دهید.',
-    copyrightBody:'نام‌ها، لوگوها و اطلاعات محصولات متعلق به صاحبان آن‌هاست. محتوای این سایت صرفاً برای مرجع است؛ قیمت و موجودی نهایی در وب‌سایت ارائه‌دهنده معتبر است. برای گزارش تخلف با صاحب سایت تماس بگیرید.' },
+    copyrightBody:'نام‌ها، لوگوها و اطلاعات محصولات متعلق به صاحبان آن‌هاست. محتوای این سایت صرفاً برای مرجع است؛ قیمت و موجودی نهایی در وب‌سایت ارائه‌دهنده معتبر است. برای گزارش تخلف با صاحب سایت تماس بگیرید.' , bindMethods:'اتصال روش‌های ورود', bindGoogle:'اتصال Google', bindTelegram:'اتصال تلگرام', bindAction:'اتصال', unbind:'لغو اتصال', bound:'متصل شده', notBound:'متصل نشده', sendBindCode:'ارسال کد', bindCodeSent:'کد اتصال به {email} ارسال شد؛ ۵ دقیقه معتبر است', needBindCode:'ابتدا کد ایمیل را ارسال و وارد کنید', confirmBind:'تأیید اتصال', confirmUnbind:'تأیید لغو اتصال', bindSuccess:'متصل شد', unbindSuccess:'اتصال لغو شد', alreadyBound:'این روش ورود قبلاً متصل شده است', alreadyBoundOther:'این حساب قبلاً به حساب دیگری متصل شده است', notBoundError:'این روش ورود هنوز متصل نشده است', codeLocked:'دفعات خطا زیاد است، لطفاً کد جدیدی درخواست کنید', tgBindHint:'کد {code} را در تلگرام به ربات {bot} ارسال کنید، سپس «تأیید اتصال» را بزنید', tgLoginHint:'کد {code} را در تلگرام به ربات {bot} ارسال کنید، سپس «ارسال کردم، ورود» را بزنید', tgNotConfigured:'مدیر هنوز ربات تلگرام را پیکربندی نکرده است', telegramProofNotFound:'ربات هنوز کد شما را دریافت نکرده است. ابتدا آن را در تلگرام ارسال کنید', telegramProofInvalid:'کد تلگرام نامعتبر است یا منقضی شده است', telegramProofExpired:'کد تلگرام منقضی شده است، لطفاً دوباره درخواست کنید', googleNotBound:'این حساب Google لغو اتصال شده است. دوباره متصل کنید', telegramNotBound:'این حساب تلگرام به هیچ حسابی متصل نیست', bindHistory:'سابقه اتصال', telegramLogin:'ورود با تلگرام', tgSentLogin:'ارسال کردم، ورود', getTgCode:'دریافت کد تلگرام', success:'موفق' },
 };
 
 function resolveLang() {
@@ -487,15 +487,66 @@ async function logout() {
 }
 
 // ---------------- header / nav ----------------
+// Header account menu: logged-in users see their account name (name, or
+// email when no name is set) with a dropdown of account functions. Click
+// toggles (not hover) so it works on touch screens; an outside click or
+// Escape closes it. The document-level closers are bound once, because
+// renderAuthLinks() re-runs on every route/language change.
+let accountMenuDocBound = false;
+function closeAccountMenu() {
+  const menu = document.querySelector('.account-menu.open');
+  if (!menu) return;
+  menu.classList.remove('open');
+  const btn = menu.querySelector('.account-btn');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
 function renderAuthLinks() {
-  const el = document.getElementById('authLinks');
-  if (!el) return;
+  // Login area placement: logged-out users see 登录 / 注册 in the header,
+  // after the theme selector. Logged-in users see their account name (with
+  // its dropdown) on the nav-tags row, right-aligned — not in the header.
+  // Logout restores the header login button (logout() re-renders here).
+  const headerEl = document.getElementById('authLinks');
+  const navEl = document.getElementById('navAuthLinks');
+  if (!headerEl || !navEl) return;
   if (state.user) {
-    el.innerHTML = `<a class="btn small" href="#/account">${esc(state.user.name || state.user.email)}</a>
-      ${state.user.is_admin ? `<a class="btn small" href="#/admin">${esc(t('admin'))}</a>` : ''}
-      <button class="btn small" id="logoutBtn">${esc(t('logout'))}</button>`;
+    headerEl.innerHTML = '';
+    const el = navEl;
+    el.innerHTML = `<div class="account-menu">
+      <button class="btn small account-btn" id="accountBtn" type="button" aria-haspopup="true" aria-expanded="false">
+        <span class="account-name">${esc(state.user.name || state.user.email)}</span><span class="caret">▾</span>
+      </button>
+      <div class="account-dropdown" id="accountDropdown" role="menu">
+        <a href="#/account" role="menuitem">${esc(t('myAccount'))}</a>
+        <a href="#/account?section=subscriptions" role="menuitem">${esc(t('mySubscriptions'))}</a>
+        <a href="#/account?section=notifications" role="menuitem">${esc(t('notifications'))}</a>
+        <a href="#/account?section=bindings" role="menuitem">${esc(t('bindMethods'))}</a>
+        <a href="#/compare" role="menuitem">${esc(t('compare'))}</a>
+        <a href="#/account?section=password" role="menuitem">${esc(t('changePassword'))}</a>
+        ${state.user.is_admin ? `<a href="#/admin" role="menuitem">${esc(t('admin'))}</a>` : ''}
+        <div class="menu-sep"></div>
+        <button type="button" id="logoutBtn" role="menuitem">${esc(t('logout'))}</button>
+      </div>
+    </div>`;
+    const btn = document.getElementById('accountBtn');
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const menu = btn.closest('.account-menu');
+      const open = menu.classList.toggle('open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
     document.getElementById('logoutBtn').onclick = logout;
+    if (!accountMenuDocBound) {
+      accountMenuDocBound = true;
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.account-menu')) closeAccountMenu();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeAccountMenu();
+      });
+    }
   } else {
+    navEl.innerHTML = '';
+    const el = headerEl;
     el.innerHTML = `<a class="btn small" href="#/login">${esc(t('login'))}</a>
       <a class="btn small primary" href="#/register">${esc(t('register'))}</a>`;
   }
@@ -753,7 +804,7 @@ async function route(rerender) {
     else if (page === 'compare') { await renderComparePage(view); }
     else if (page === 'login') { await renderAuthPage(view, 'login'); }
     else if (page === 'register') { await renderAuthPage(view, 'register'); }
-    else if (page === 'account') { await renderAccount(view); }
+    else if (page === 'account') { await renderAccount(view, query); }
     else if (page === 'admin') { await renderAdmin(view, query.get('tab') || 'scrape', query); }
     else { view.innerHTML = `<h2>${esc(t('notFound'))}</h2><p><a href="#/">${esc(t('backHome'))}</a></p>`; }
   } catch (e) {
@@ -1547,7 +1598,7 @@ function loadGoogleScript() {
     document.head.appendChild(s);
   });
 }
-async function renderGoogleButton(containerId, clientId) {
+async function renderGoogleButton(containerId, clientId, onCredential) {
   const el = document.getElementById(containerId);
   if (!el || !clientId) return;
   await loadGoogleScript();
@@ -1556,6 +1607,7 @@ async function renderGoogleButton(containerId, clientId) {
     window.google.accounts.id.initialize({
       client_id: clientId,
       callback: async (resp) => {
+        if (onCredential) { onCredential(resp.credential); return; }
         try {
           const d = await api('/api/auth/google', { method: 'POST', body: JSON.stringify({ credential: resp.credential }) });
           setUser(d.user, d.token);
@@ -1572,8 +1624,13 @@ function errorText(code) {
   const map = {
     invalid_email: 'invalidEmail', password_too_short: 'passwordTooShort',
     email_taken: 'emailTaken', invalid_credentials: 'invalidCredentials',
-    invalid_code: 'invalidCode', code_expired: 'codeExpired', email_not_configured: 'emailNotConfigured',
+    invalid_code: 'invalidCode', code_expired: 'codeExpired', code_locked: 'codeLocked',
+    email_not_configured: 'emailNotConfigured',
     email_send_failed: 'emailSendFailed', already_verified: 'alreadyVerified', email_not_verified: 'emailNotVerified',
+    already_bound: 'alreadyBound', already_bound_other: 'alreadyBoundOther', not_bound: 'notBoundError',
+    telegram_not_configured: 'tgNotConfigured', telegram_proof_invalid: 'telegramProofInvalid',
+    telegram_proof_not_found: 'telegramProofNotFound', telegram_proof_expired: 'telegramProofExpired',
+    google_not_bound: 'googleNotBound', telegram_not_bound: 'telegramNotBound',
     turnstile_failed: 'turnstileFailed', turnstile_not_configured: 'turnstileNotConfigured',
     needs_contact: 'needsContact', login_required: 'loginRequired', admin_required: 'adminRequired',
     google_not_configured: 'google', invalid_google_token: 'google',
@@ -1598,11 +1655,49 @@ async function renderAuthPage(view, mode) {
         ${esc(isLogin ? t('loginTitle') : t('registerTitle'))}</button>
     </form>
     ${cfg.googleClientId ? `<div style="margin:16px 0;text-align:center"><div id="googleBtn"></div><p class="muted">${esc(t('googleLogin'))}</p></div>` : ''}
+    ${isLogin && cfg.telegramLoginAvailable ? `<div style="margin:16px 0;text-align:center">
+      <button class="btn" type="button" id="tgLoginBtn">${esc(t('telegramLogin'))}</button>
+      <div id="tgLoginBox" hidden style="margin-top:12px;text-align:left">
+        <p class="bind-hint muted"></p>
+        <button class="btn primary" type="button" id="tgLoginConfirm" style="width:100%">${esc(t('tgSentLogin'))}</button>
+      </div>
+      <div id="tgLoginMsg" style="margin-top:8px"></div>
+    </div>` : ''}
     <p style="margin-top:14px">${esc(isLogin ? t('registerFirst') : t('loginFirst'))}
       <a href="#/${isLogin ? 'register' : 'login'}">${esc(isLogin ? t('register') : t('login'))}</a></p>
   </div>`;
   if (cfg.turnstileSiteKey) await renderTurnstile('turnstileBox', cfg.turnstileSiteKey);
   if (cfg.googleClientId) await renderGoogleButton('googleBtn', cfg.googleClientId);
+  // Telegram login (Bot proof-code flow, same mechanism as TG binding).
+  if (isLogin && cfg.telegramLoginAvailable) {
+    let tgLoginCode = '';
+    document.getElementById('tgLoginBtn').onclick = async () => {
+      const box = document.getElementById('tgLoginBox');
+      const msg = document.getElementById('tgLoginMsg');
+      try {
+        const d = await api('/api/auth/telegram/start', { method: 'POST', body: JSON.stringify({}) });
+        tgLoginCode = d.login_code;
+        box.hidden = false;
+        box.querySelector('.bind-hint').textContent =
+          t('tgLoginHint').replace('{bot}', d.bot_username ? '@' + d.bot_username : 'Bot').replace('{code}', tgLoginCode);
+        msg.innerHTML = '';
+      } catch (e) {
+        msg.innerHTML = `<div class="error">${esc(errorText(e.code || e.message))}</div>`;
+      }
+    };
+    document.getElementById('tgLoginConfirm').onclick = async () => {
+      if (!tgLoginCode) return;
+      const msg = document.getElementById('tgLoginMsg');
+      try {
+        const d = await api('/api/auth/telegram/confirm', { method: 'POST', body: JSON.stringify({ login_code: tgLoginCode }) });
+        setUser(d.user, d.token);
+        location.hash = '#/';
+        route();
+      } catch (e) {
+        msg.innerHTML = `<div class="error">${esc(errorText(e.code || e.message))}</div>`;
+      }
+    };
+  }
   // Step 2: email verification code entry (shared by register + unverified login).
   function showVerifyStep(email) {
     const h1 = view.querySelector('h1');
@@ -1663,7 +1758,7 @@ async function renderAuthPage(view, mode) {
 }
 
 // ---------------- account ----------------
-async function renderAccount(view) {
+async function renderAccount(view, query) {
   if (!state.user) {
     view.innerHTML = `<div class="notice">${esc(t('loginRequired'))}</div><p><a class="btn primary" href="#/login">${esc(t('goLogin'))}</a></p>`;
     return;
@@ -1673,7 +1768,7 @@ async function renderAccount(view) {
     api('/api/notifications').catch(() => ({ items: [] })),
   ]);
   view.innerHTML = `<h1>${esc(t('myAccount'))}</h1>
-  <div class="form" style="margin:0 0 20px;max-width:640px">
+  <div class="form" id="acct-profile" style="margin:0 0 20px;max-width:640px">
     <div id="acctMsg"></div>
     ${state.user.is_admin ? '' : `<p><b>${esc(state.user.email)}</b></p>`}
     <form id="acctForm">
@@ -1684,11 +1779,26 @@ async function renderAccount(view) {
       <button class="btn primary" type="submit">${esc(t('saveAccount'))}</button>
     </form>
   </div>
-  <h2>${esc(t('mySubscriptions'))}</h2>
+  <h2 id="acct-subscriptions">${esc(t('mySubscriptions'))}</h2>
   ${subs.items.length ? `<div class="grid">${subs.items.map(cardHtml).join('')}</div>` : `<p class="muted">${esc(t('noSubscriptions'))}</p>`}
-  <h2 style="margin-top:28px">${esc(t('notifications'))}</h2>
+  <h2 id="acct-notifications" style="margin-top:28px">${esc(t('notifications'))}</h2>
   ${notes.items.length ? `<table class="list"><thead><tr><th>${esc(t('status'))}</th><th>${esc(t('products'))}</th><th>${esc(t('createdAt'))}</th></tr></thead>
-  <tbody>${notes.items.map(n => `<tr><td>${esc(t(n.status) || n.status)}</td><td>${esc(n.product_name)}</td><td>${esc((n.created_at || '').replace('T', ' ').slice(0, 19))}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">—</p>`}`;
+  <tbody>${notes.items.map(n => `<tr><td>${esc(t(n.status) || n.status)}</td><td>${esc(n.product_name)}</td><td>${esc((n.created_at || '').replace('T', ' ').slice(0, 19))}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">—</p>`}
+  <h2 id="acct-password" style="margin-top:28px">${esc(t('changePassword'))}</h2>
+  <div class="form" style="margin:0 0 20px;max-width:640px">
+    <form id="passwordForm">
+      <label>${esc(t('currentPassword'))}</label>
+      <input name="current_password" type="password" autocomplete="current-password">
+      <label>${esc(t('newPassword'))}</label>
+      <input name="new_password" type="password" autocomplete="new-password">
+      <label>${esc(t('confirmPassword'))}</label>
+      <input name="confirm_password" type="password" autocomplete="new-password">
+      <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
+      <span id="pwMsg"></span>
+    </form>
+  </div>
+  <h2 id="acct-bindings" style="margin-top:28px">${esc(t('bindMethods'))}</h2>
+  <div id="bindBox"><p class="muted">${esc(t('loading'))}</p></div>`;
   bindProductButtons(view);
   document.getElementById('acctForm').onsubmit = async (e) => {
     e.preventDefault();
@@ -1704,6 +1814,208 @@ async function renderAccount(view) {
       document.getElementById('acctMsg').innerHTML = `<div class="error">${esc(err.code || err.message)}</div>`;
     }
   };
+  // Change password (same validation + endpoint as the admin settings
+  // "account security" form; any logged-in user may change their own).
+  document.getElementById('passwordForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const msg = document.getElementById('pwMsg');
+    const current = String(fd.get('current_password') || '');
+    const next = String(fd.get('new_password') || '');
+    const confirm = String(fd.get('confirm_password') || '');
+    if (next.length < 8) { msg.innerHTML = `<span class="error">${esc(t('passwordTooShort'))}</span>`; return; }
+    if (next !== confirm) { msg.innerHTML = `<span class="error">${esc(t('passwordMismatch'))}</span>`; return; }
+    try {
+      await api('/api/account/password', { method: 'POST', body: JSON.stringify({ current_password: current, new_password: next, confirm_password: confirm }) });
+      e.target.reset();
+      msg.innerHTML = `<span class="success">${esc(t('passwordChanged'))}</span>`;
+    } catch (err) {
+      const key = err.code === 'invalid_credentials' ? 'wrongCurrentPassword' : err.code === 'password_too_short' ? 'passwordTooShort' : err.code === 'password_mismatch' ? 'passwordMismatch' : null;
+      msg.innerHTML = `<span class="error">${esc(key ? t(key) : (err.message || 'error'))}</span>`;
+    }
+  };
+  // Header account menu deep-links: #/account?section=subscriptions (etc.)
+  // scrolls to that section. Deferred so it runs after route()'s
+  // window.scrollTo(0, 0) at the end of the render.
+  const section = query ? query.get('section') : '';
+  if (section) {
+    const ids = { profile: 'acct-profile', subscriptions: 'acct-subscriptions', notifications: 'acct-notifications', password: 'acct-password', bindings: 'acct-bindings' };
+    const target = document.getElementById(ids[section] || '');
+    if (target) setTimeout(() => target.scrollIntoView({ block: 'start' }), 0);
+  }
+  renderBindings(document.getElementById('bindBox'));
+}
+
+// ---------------- account: link login methods ----------------
+// Google / Telegram binding. Both directions (bind and unbind) require a
+// 6-digit email code first (5 min TTL, single-use, 5 wrong attempts locks
+// that attempt). Google uses the existing GIS button; Telegram uses the
+// existing Bot API: the user sends a proof code to the bot.
+async function renderBindings(box) {
+  if (!box) return;
+  let st;
+  try {
+    st = await api('/api/account/bindings');
+  } catch (e) {
+    box.innerHTML = `<div class="error">${esc(errorText(e.code || e.message))}</div>`;
+    return;
+  }
+  const cfg = await loadConfig();
+  const providerName = (p) => p === 'google' ? 'Google' : 'Telegram';
+  const historyRows = (st.recent || []).map(ev =>
+    `<tr><td>${esc((ev.created_at || '').replace('T', ' ').slice(0, 19))}</td><td>${esc(providerName(ev.provider))}</td><td>${esc(ev.action === 'bind' ? t('bindAction') : t('unbind'))}</td><td>${esc(ev.result === 'ok' ? t('success') : errorText(ev.result))}</td></tr>`).join('');
+  box.innerHTML = `
+  <div class="panel bind-panel" style="max-width:640px">
+    <h3 style="margin-top:0">Google</h3>
+    <p>${st.google.bound
+      ? `<b>${esc(t('bound'))}</b> · ${esc(st.google.identifier || '')}`
+      : esc(t('notBound'))}</p>
+    ${st.google.bound ? `
+      <div class="bind-row" data-provider="google" data-action="unbind" hidden>
+        <label>${esc(t('verificationCode'))}</label>
+        <div class="bind-code-row">
+          <input name="code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="${esc(t('verificationCode'))}">
+          <button class="btn" type="button" data-send>${esc(t('sendBindCode'))}</button>
+        </div>
+        <div class="bind-msg"></div>
+        <button class="btn danger" type="button" data-confirm style="margin-top:10px">${esc(t('confirmUnbind'))}</button>
+      </div>
+      <button class="btn" type="button" data-toggle-unbind>${esc(t('unbind'))}</button>`
+    : `
+      <div class="bind-row" data-provider="google" data-action="bind">
+        <label>${esc(t('verificationCode'))}</label>
+        <div class="bind-code-row">
+          <input name="code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="${esc(t('verificationCode'))}">
+          <button class="btn" type="button" data-send>${esc(t('sendBindCode'))}</button>
+        </div>
+        <div class="bind-msg"></div>
+        ${cfg.googleClientId ? `<div style="margin-top:12px"><div id="bindGoogleBtn"></div><p class="muted">${esc(t('bindGoogle'))}</p></div>` : ''}
+      </div>`}
+  </div>
+  <div class="panel bind-panel" style="max-width:640px">
+    <h3 style="margin-top:0">Telegram</h3>
+    <p>${st.telegram.bound
+      ? `<b>${esc(t('bound'))}</b> · ${esc(st.telegram.identifier || '')}`
+      : esc(t('notBound'))}</p>
+    ${st.telegram.bound ? `
+      <div class="bind-row" data-provider="telegram" data-action="unbind" hidden>
+        <label>${esc(t('verificationCode'))}</label>
+        <div class="bind-code-row">
+          <input name="code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="${esc(t('verificationCode'))}">
+          <button class="btn" type="button" data-send>${esc(t('sendBindCode'))}</button>
+        </div>
+        <div class="bind-msg"></div>
+        <button class="btn danger" type="button" data-confirm style="margin-top:10px">${esc(t('confirmUnbind'))}</button>
+      </div>
+      <button class="btn" type="button" data-toggle-unbind>${esc(t('unbind'))}</button>`
+    : `
+      <div class="bind-row" data-provider="telegram" data-action="bind">
+        <label>${esc(t('verificationCode'))}</label>
+        <div class="bind-code-row">
+          <input name="code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="${esc(t('verificationCode'))}">
+          <button class="btn" type="button" data-send>${esc(t('sendBindCode'))}</button>
+        </div>
+        <div class="bind-msg"></div>
+        <button class="btn" type="button" data-tg-start style="margin-top:10px">${esc(t('getTgCode'))}</button>
+        <div class="tg-proof" hidden>
+          <p class="bind-hint"></p>
+          <button class="btn primary" type="button" data-tg-confirm>${esc(t('confirmBind'))}</button>
+        </div>
+      </div>`}
+  </div>
+  ${historyRows ? `<h3>${esc(t('bindHistory'))}</h3>
+  <table class="list"><thead><tr><th>${esc(t('createdAt'))}</th><th>${esc(t('account'))}</th><th>${esc(t('actions'))}</th><th>${esc(t('status'))}</th></tr></thead>
+  <tbody>${historyRows}</tbody></table>` : ''}`;
+  const showMsg = (row, html) => { row.querySelector('.bind-msg').innerHTML = html; };
+  const reload = () => renderBindings(box);
+  box.querySelectorAll('[data-toggle-unbind]').forEach(btn => {
+    btn.onclick = () => {
+      const row = btn.parentElement.querySelector('.bind-row');
+      row.hidden = false;
+      btn.hidden = true;
+    };
+  });
+  // Send the email code for a bind/unbind step.
+  box.querySelectorAll('[data-send]').forEach(btn => {
+    btn.onclick = async () => {
+      const row = btn.closest('.bind-row');
+      const { provider, action } = row.dataset;
+      btn.disabled = true;
+      try {
+        await api('/api/account/bind/code', { method: 'POST', body: JSON.stringify({ provider, action }) });
+        showMsg(row, `<div class="success">${esc(t('bindCodeSent').replace('{email}', st.email))}</div>`);
+      } catch (e) {
+        showMsg(row, `<div class="error">${esc(errorText(e.code || e.message))}</div>`);
+      } finally { btn.disabled = false; }
+    };
+  });
+  // Unbind confirmation (both providers share this path).
+  box.querySelectorAll('[data-confirm]').forEach(btn => {
+    btn.onclick = async () => {
+      const row = btn.closest('.bind-row');
+      const { provider } = row.dataset;
+      const code = row.querySelector('input[name="code"]').value.trim();
+      if (!code) { showMsg(row, `<div class="error">${esc(t('needBindCode'))}</div>`); return; }
+      btn.disabled = true;
+      try {
+        await api('/api/account/unbind/' + provider, { method: 'POST', body: JSON.stringify({ code }) });
+        showMsg(row, `<div class="success">${esc(t('unbindSuccess'))}</div>`);
+        setTimeout(reload, 600);
+      } catch (e) {
+        showMsg(row, `<div class="error">${esc(errorText(e.code || e.message))}</div>`);
+      } finally { btn.disabled = false; }
+    };
+  });
+  // Google bind: the GIS button supplies the credential; the email code
+  // entered above is checked first on the server.
+  const googleRow = box.querySelector('.bind-row[data-provider="google"][data-action="bind"]');
+  if (googleRow && cfg.googleClientId) {
+    await renderGoogleButton('bindGoogleBtn', cfg.googleClientId, async (credential) => {
+      const code = googleRow.querySelector('input[name="code"]').value.trim();
+      if (!code) { showMsg(googleRow, `<div class="error">${esc(t('needBindCode'))}</div>`); return; }
+      try {
+        await api('/api/account/bind/google', { method: 'POST', body: JSON.stringify({ credential, code }) });
+        showMsg(googleRow, `<div class="success">${esc(t('bindSuccess'))}</div>`);
+        setTimeout(reload, 600);
+      } catch (e) {
+        showMsg(googleRow, `<div class="error">${esc(errorText(e.code || e.message))}</div>`);
+      }
+    });
+  }
+  // Telegram bind: email code -> proof code from the bot -> confirm.
+  const tgRow = box.querySelector('.bind-row[data-provider="telegram"][data-action="bind"]');
+  if (tgRow) {
+    let tgCode = '';
+    tgRow.querySelector('[data-tg-start]').onclick = async () => {
+      const code = tgRow.querySelector('input[name="code"]').value.trim();
+      if (!code) { showMsg(tgRow, `<div class="error">${esc(t('needBindCode'))}</div>`); return; }
+      const btn = tgRow.querySelector('[data-tg-start]');
+      btn.disabled = true;
+      try {
+        const d = await api('/api/account/bind/telegram/start', { method: 'POST', body: JSON.stringify({ code }) });
+        tgCode = d.tg_code;
+        const proof = tgRow.querySelector('.tg-proof');
+        proof.hidden = false;
+        proof.querySelector('.bind-hint').textContent =
+          t('tgBindHint').replace('{bot}', d.bot_username ? '@' + d.bot_username : 'Bot').replace('{code}', tgCode);
+        showMsg(tgRow, '');
+      } catch (e) {
+        showMsg(tgRow, `<div class="error">${esc(errorText(e.code || e.message))}</div>`);
+      } finally { btn.disabled = false; }
+    };
+    tgRow.querySelector('[data-tg-confirm]').onclick = async () => {
+      if (!tgCode) return;
+      const btn = tgRow.querySelector('[data-tg-confirm]');
+      btn.disabled = true;
+      try {
+        await api('/api/account/bind/telegram/confirm', { method: 'POST', body: JSON.stringify({ tg_code: tgCode }) });
+        showMsg(tgRow, `<div class="success">${esc(t('bindSuccess'))}</div>`);
+        setTimeout(reload, 600);
+      } catch (e) {
+        showMsg(tgRow, `<div class="error">${esc(errorText(e.code || e.message))}</div>`);
+      } finally { btn.disabled = false; }
+    };
+  }
 }
 
 // ---------------- admin ----------------
