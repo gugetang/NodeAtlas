@@ -507,7 +507,7 @@ func handleAdminProviderDelete(w http.ResponseWriter, r *http.Request) {
 var productFields = []string{"provider_id", "name", "slug", "cpu", "ram_mb", "storage_gb", "traffic_gb",
 	"traffic_unlimited", "ipv4", "ipv6", "locations", "price_month", "price_year", "currency",
 	"original_price", "original_currency", "original_period", "stock", "virtualization",
-	"cpu_model", "arch", "disk_type", "port_speed", "test_ip", "buy_url", "source_url", "tags", "featured", "hot_score"}
+	"cpu_model", "arch", "disk_type", "port_speed", "test_ip", "buy_url", "source_url", "tags", "featured", "hot_score", "delisted"}
 
 // normalizedProduct holds one product's columns as driver values.
 type normalizedProduct map[string]any
@@ -537,7 +537,7 @@ func normalizeProductInput(b map[string]json.RawMessage, cur *productJSON) norma
 		switch f {
 		case "locations", "tags":
 			out[f] = normalizeStrSlice(v)
-		case "traffic_unlimited", "featured":
+		case "traffic_unlimited", "featured", "delisted":
 			out[f] = boolInt(toBool(v))
 		case "provider_id", "cpu", "ram_mb", "ipv4", "ipv6":
 			out[f] = toIntOrNil(v)
@@ -631,6 +631,8 @@ func curField(cur *productJSON, f string) any {
 		return cur.Featured
 	case "hot_score":
 		return nullInt64(cur.HotScore)
+	case "delisted":
+		return cur.Delisted
 	}
 	return nil
 }
@@ -906,6 +908,11 @@ func handleAdminScrapeApply(w http.ResponseWriter, r *http.Request) {
 			Description string  `json:"description"`
 		} `json:"provider"`
 		Products []ScrapedProduct `json:"products"`
+		// Full is set by scrapeProvider when the crawl started at the
+		// provider homepage and covered the whole site. Only then may
+		// products missing from this apply be marked delisted: applying
+		// one category page must not delist the other categories.
+		Full bool `json:"full"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeErr(w, http.StatusBadRequest, "provider_required")
@@ -957,29 +964,102 @@ func handleAdminScrapeApply(w http.ResponseWriter, r *http.Request) {
 		}
 		providerID, _ = res.LastInsertId()
 	}
-	inserted, skipped := 0, 0
+	inserted, updated, skipped, delisted := 0, 0, 0, 0
+	seenIDs := []int64{}
 	for _, p := range body.Products {
-		var dup int
-		err := db.QueryRow(`SELECT id FROM products WHERE provider_id = ? AND name = ?
-			AND (price_month IS ? OR price_year IS ?)`, providerID, p.Name,
-			nullFloat64(p.PriceMonth), nullFloat64(p.PriceYear)).Scan(&dup)
-		if err == nil {
+		if p.Name == "" || (p.PriceMonth == nil && p.PriceYear == nil) {
 			skipped++
 			continue
 		}
+		// Identity is provider + name + price. The name carries the
+		// category prefix, so the same plan on two lines stays two rows.
+		// The price must stay in the identity: the same plan at an old
+		// price is a different record (history), and two live configs
+		// can share a name at different prices (e.g. two "Dual Intel
+		// Xeon E5-2650 v2" servers at $199 and $245). A repriced plan
+		// therefore inserts a new row and the old-price row is marked
+		// delisted by the full-crawl pass below — never overwritten.
+		// NOTE: both prices use IS with AND, not OR: a yearly plan has
+		// price_month NULL, so an OR would match any same-name yearly
+		// plan regardless of price_year (NULL IS NULL is true).
+		var cur *productJSON
+		rows, qerr := db.Query(`SELECT `+productCols+` FROM products p WHERE provider_id = ? AND name = ?
+			AND price_month IS ? AND price_year IS ?`, providerID, p.Name,
+			nullFloat64(p.PriceMonth), nullFloat64(p.PriceYear))
+		if qerr == nil {
+			if rows.Next() {
+				cur, _ = scanProductRow(rows)
+			}
+			rows.Close()
+		}
+		if cur != nil {
+			dupID := cur.ID
+			// Refresh the row from the scrape; an unchanged row counts as
+			// skipped, a changed one as updated. Either way the plan is
+			// present on the live site, so a delisted mark is cleared.
+			changed := cur.stockVal() != p.Stock || cur.Delisted != p.Delisted ||
+				!floatPtrEq(cur.StorageGB, p.StorageGB) || !floatPtrEq(cur.TrafficGB, p.TrafficGB) ||
+				!floatPtrEq(cur.PriceMonth, p.PriceMonth) || !floatPtrEq(cur.PriceYear, p.PriceYear) ||
+				!intPtrEq(cur.CPU, p.CPU) || !intPtrEq(cur.RAMMB, p.RAMMB) ||
+				!strPtrEq(cur.Virtualization, p.Virtualization) || !strPtrEq(cur.CPUModel, p.CPUModel) ||
+				!strPtrEq(cur.Arch, p.Arch) || !strPtrEq(cur.DiskType, p.DiskType) ||
+				!strPtrEq(cur.PortSpeed, p.PortSpeed) || !strPtrEq(cur.BuyURL, p.BuyURL) ||
+				!strPtrEq(cur.SourceURL, &p.SourceURL)
+			_, _ = db.Exec(`UPDATE products SET cpu=?, ram_mb=?, storage_gb=?, traffic_gb=?,
+				traffic_unlimited=?, ipv4=?, ipv6=?, locations=?, price_month=?, price_year=?,
+				currency=?, stock=?, virtualization=?, cpu_model=?, arch=?, disk_type=?, port_speed=?,
+				buy_url=?, source_url=?, tags=?, delisted=?, updated_at = datetime('now') WHERE id=?`,
+				nullInt64(p.CPU), nullInt64(p.RAMMB), nullFloat64(p.StorageGB),
+				nullFloat64(p.TrafficGB), p.TrafficUnlimited, p.IPv4, p.IPv6, toJSONStr(p.Locations),
+				nullFloat64(p.PriceMonth), nullFloat64(p.PriceYear),
+				p.Currency, p.Stock, nullStrPtr(p.Virtualization), nullStrPtr(p.CPUModel),
+				nullStrPtr(p.Arch), nullStrPtr(p.DiskType), nullStrPtr(p.PortSpeed),
+				nullStrPtr(p.BuyURL), p.SourceURL, toJSONStr(p.Tags), boolInt(p.Delisted), dupID)
+			if changed {
+				updated++
+			} else {
+				skipped++
+			}
+			seenIDs = append(seenIDs, dupID)
+			continue
+		}
 		slug := slugify(p.Name) + "-" + strconv.FormatInt(time.Now().UnixMilli(), 10) + "-" + strconv.Itoa(inserted)
-		_, _ = db.Exec(`INSERT INTO products(provider_id, name, slug, cpu, ram_mb, storage_gb,
+		res, err := db.Exec(`INSERT INTO products(provider_id, name, slug, cpu, ram_mb, storage_gb,
 			traffic_gb, traffic_unlimited, ipv4, ipv6, locations, price_month, price_year, currency,
-			stock, virtualization, cpu_model, arch, disk_type, port_speed, buy_url, source_url, tags)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			stock, delisted, virtualization, cpu_model, arch, disk_type, port_speed, buy_url, source_url, tags)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			providerID, p.Name, slug, nullInt64(p.CPU), nullInt64(p.RAMMB), nullFloat64(p.StorageGB),
 			nullFloat64(p.TrafficGB), p.TrafficUnlimited, p.IPv4, p.IPv6, toJSONStr(p.Locations),
-			nullFloat64(p.PriceMonth), nullFloat64(p.PriceYear), p.Currency, p.Stock,
+			nullFloat64(p.PriceMonth), nullFloat64(p.PriceYear), p.Currency, p.Stock, boolInt(p.Delisted),
 			nullStrPtr(p.Virtualization), nullStrPtr(p.CPUModel), nullStrPtr(p.Arch), nullStrPtr(p.DiskType), nullStrPtr(p.PortSpeed),
 			nullStrPtr(p.BuyURL), p.SourceURL, toJSONStr(p.Tags))
+		if err != nil {
+			skipped++
+			continue
+		}
+		if id, err := res.LastInsertId(); err == nil {
+			seenIDs = append(seenIDs, id)
+		}
 		inserted++
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "provider_id": providerID, "inserted": inserted, "skipped": skipped})
+	// Full crawl only: plans of this provider that did not appear in this
+	// scrape are no longer sold — keep them, marked delisted, never delete.
+	if body.Full && len(seenIDs) > 0 {
+		placeholders := strings.TrimSuffix(strings.Repeat("?, ", len(seenIDs)), ", ")
+		args := []any{providerID}
+		for _, id := range seenIDs {
+			args = append(args, id)
+		}
+		res, err := db.Exec(`UPDATE products SET delisted = 1, updated_at = datetime('now')
+			WHERE provider_id = ? AND delisted = 0 AND id NOT IN (`+placeholders+`)`, args...)
+		if err == nil {
+			if n, err := res.RowsAffected(); err == nil {
+				delisted = int(n)
+			}
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "provider_id": providerID,
+		"inserted": inserted, "skipped": skipped, "updated": updated, "delisted": delisted})
 }
 
 func handleAdminScrapeJobs(w http.ResponseWriter, r *http.Request) {
@@ -1015,10 +1095,12 @@ func handleAdminScrapeJobs(w http.ResponseWriter, r *http.Request) {
 var probeCursor = 0
 
 // stockCycle runs one probe pass over the next batch (max 15) and notifies
-// subscribers when a product flips from out to in.
+// subscribers when a product flips from out to in. Delisted plans are
+// skipped: a plan that no longer sells must never be flipped back to "in"
+// by a page-level probe.
 func stockCycle() (checked, changed, notified int) {
 	rows, err := db.Query(`SELECT ` + productCols + ` FROM products p
-		WHERE source_url IS NOT NULL OR buy_url IS NOT NULL ORDER BY id`)
+		WHERE (source_url IS NOT NULL OR buy_url IS NOT NULL) AND COALESCE(p.delisted, 0) = 0 ORDER BY id`)
 	if err != nil {
 		return 0, 0, 0
 	}
@@ -1109,8 +1191,9 @@ func handleAdminStockCheck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// One immediate pass over the first 15 probables (same logic as the loop).
+	// Delisted plans are skipped, same as in stockCycle.
 	rows, err := db.Query(`SELECT ` + productCols + ` FROM products p
-		WHERE source_url IS NOT NULL OR buy_url IS NOT NULL ORDER BY id LIMIT 15`)
+		WHERE (source_url IS NOT NULL OR buy_url IS NOT NULL) AND COALESCE(p.delisted, 0) = 0 ORDER BY id LIMIT 15`)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return

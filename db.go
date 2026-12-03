@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS products (
   original_currency TEXT,
   original_period TEXT,
   stock TEXT DEFAULT 'unknown' CHECK (stock IN ('in','out','unknown')),
+  delisted INTEGER DEFAULT 0,
   virtualization TEXT,
   cpu_model TEXT,
   arch TEXT,
@@ -236,6 +237,11 @@ func openDB(dbPath string) error {
 		{"providers", "region", "TEXT"},
 		{"providers", "is_default", "INTEGER DEFAULT 0"},
 		{"products", "arch", "TEXT"},
+		// Delisted marks plans that no longer appear on the live site.
+		// It is a separate column because stock has a CHECK constraint
+		// ('in','out','unknown') that cannot hold a fourth value, and
+		// the stock recheck must never flip a delisted plan back to "in".
+		{"products", "delisted", "INTEGER DEFAULT 0"},
 		{"users", "email_verified", "INTEGER DEFAULT 0"},
 		// Login-method bindings: tg_bound marks an explicit TG *login*
 		// binding (tg_chat_id alone is not one — notifications resolve and
@@ -492,9 +498,10 @@ func bannerItems() []bannerItem {
 // settings, in display order. They map 1:1 to product fields; the
 // settings key "card_fields" stores the enabled subset. "ip" controls
 // both the IPv4 and IPv6 rows; "arch" is the CPU architecture
-// (x86_64 / ARM64); "cpu_model" is the CPU model string.
+// (x86_64 / ARM64); "cpu_model" is the CPU model string;
+// "virtualization" is the container type (KVM / LXC / OpenVZ ...).
 var cardFieldKeys = []string{"cpu", "ram", "storage", "port_speed", "traffic", "price", "stock",
-	"ip", "arch", "cpu_model"}
+	"ip", "arch", "cpu_model", "virtualization"}
 
 // cardFields returns the enabled product-card fields. Unset means all
 // fields (existing display unchanged); an explicitly saved empty list

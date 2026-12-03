@@ -187,7 +187,7 @@ func countQuery(q string, args ...any) int64 {
 
 func handleStats(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
-		"inStock":       countQuery(`SELECT COUNT(*) FROM products WHERE stock = 'in'`),
+		"inStock":       countQuery(`SELECT COUNT(*) FROM products WHERE stock = 'in' AND COALESCE(delisted, 0) = 0`),
 		"providers":     countQuery(`SELECT COUNT(*) FROM providers`),
 		"totalProducts": countQuery(`SELECT COUNT(*) FROM products`),
 	})
@@ -224,7 +224,7 @@ func subscribedIDs(user *userRow) map[int64]bool {
 
 func handleHome(w http.ResponseWriter, r *http.Request) {
 	stats := map[string]any{
-		"inStock":       countQuery(`SELECT COUNT(*) FROM products WHERE stock = 'in'`),
+		"inStock":       countQuery(`SELECT COUNT(*) FROM products WHERE stock = 'in' AND COALESCE(delisted, 0) = 0`),
 		"providers":     countQuery(`SELECT COUNT(*) FROM providers`),
 		"totalProducts": countQuery(`SELECT COUNT(*) FROM products`),
 	}
@@ -413,6 +413,7 @@ func buildProductQuery(r *http.Request) (string, []any) {
 	}
 	if s := get("inStockOnly"); s == "1" || s == "true" {
 		where = append(where, "p.stock = 'in'")
+		where = append(where, "COALESCE(p.delisted, 0) = 0")
 	}
 	if s := get("provider"); s != "" {
 		where = append(where, "pr.slug = ?")
@@ -720,7 +721,7 @@ func handleProviders(w http.ResponseWriter, r *http.Request) {
 func listProvidersWithCounts(where string, args []any) []map[string]any {
 	rows, err := db.Query(`SELECT pr.id, pr.name, pr.slug, pr.website, pr.logo_url, pr.description, pr.company, pr.founded, pr.rating, pr.premium, pr.verified, pr.created_at, pr.telegram, pr.region, pr.is_default,
 		(SELECT COUNT(*) FROM products p WHERE p.provider_id = pr.id) AS product_count,
-		(SELECT COUNT(*) FROM products p WHERE p.provider_id = pr.id AND p.stock = 'in') AS in_stock_count
+		(SELECT COUNT(*) FROM products p WHERE p.provider_id = pr.id AND p.stock = 'in' AND COALESCE(p.delisted, 0) = 0) AS in_stock_count
 		FROM providers pr `+where+` ORDER BY pr.premium DESC, product_count DESC, pr.name ASC`, args...)
 	if err != nil {
 		return []map[string]any{}
@@ -778,7 +779,7 @@ func handleProviderDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	inStock := 0
 	for _, pr := range products {
-		if pr.stockVal() == "in" {
+		if pr.stockVal() == "in" && !pr.Delisted {
 			inStock++
 		}
 	}

@@ -7,12 +7,12 @@ import (
 	"github.com/PuerkitoBio/goquery"
 )
 
-// Default card fields include the three new toggles (ip, arch, cpu_model)
-// alongside the original seven, all enabled.
+// Default card fields include the four new toggles (ip, arch, cpu_model,
+// virtualization) alongside the original seven, all enabled.
 func TestCardFieldsDefaultIncludesNewToggles(t *testing.T) {
 	openTestDB(t)
 	got := cardFields()
-	want := []string{"cpu", "ram", "storage", "port_speed", "traffic", "price", "stock", "ip", "arch", "cpu_model"}
+	want := []string{"cpu", "ram", "storage", "port_speed", "traffic", "price", "stock", "ip", "arch", "cpu_model", "virtualization"}
 	if len(got) != len(want) {
 		t.Fatalf("cardFields() = %v, want %v", got, want)
 	}
@@ -26,10 +26,10 @@ func TestCardFieldsDefaultIncludesNewToggles(t *testing.T) {
 // A saved subset is honoured and unknown keys are dropped.
 func TestCardFieldsSavedSubset(t *testing.T) {
 	openTestDB(t)
-	setSetting("card_fields", []string{"ip", "arch", "bogus-key"})
+	setSetting("card_fields", []string{"ip", "virtualization", "bogus-key"})
 	got := cardFields()
-	if len(got) != 2 || got[0] != "ip" || got[1] != "arch" {
-		t.Fatalf("cardFields() = %v, want [ip arch]", got)
+	if len(got) != 2 || got[0] != "ip" || got[1] != "virtualization" {
+		t.Fatalf("cardFields() = %v, want [ip virtualization]", got)
 	}
 }
 
@@ -86,6 +86,40 @@ func TestParseBlockArch(t *testing.T) {
 	}
 	if archOf(t, p) != "ARM64" {
 		t.Errorf("arch = %q, want ARM64", archOf(t, p))
+	}
+}
+
+func virtOf(t *testing.T, p *ScrapedProduct) string {
+	t.Helper()
+	if p == nil {
+		t.Fatal("parseBlock returned nil")
+	}
+	if p.Virtualization == nil {
+		return ""
+	}
+	return *p.Virtualization
+}
+
+// Spec text carrying a virtualization token (KVM / LXC / OpenVZ ...)
+// yields it as the container type; text with no such signal leaves it
+// blank (never guessed). This is the data source of the toggleable
+// "virtualization" card field.
+func TestParseBlockVirtualization(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+		want string
+	}{
+		{"kvm token", `KVM VPS`, "KVM"},
+		{"lxc token", `LXC container`, "LXC"},
+		{"openvz token", `OpenVZ VPS`, "OpenVZ"},
+		{"no virt signal", `AMD Ryzen 9 7950X`, ""},
+	}
+	for _, c := range cases {
+		p := parseBlockFromHTML(t, c.body)
+		if got := virtOf(t, p); got != c.want {
+			t.Errorf("%s: virtualization = %q, want %q", c.name, got, c.want)
+		}
 	}
 }
 

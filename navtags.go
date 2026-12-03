@@ -48,11 +48,14 @@ func defaultNavTags() []navTag {
 	// admin adds more by hand. Stored nav lists are left untouched — an
 	// admin who saved the old defaults can delete the topics they no
 	// longer want in Settings -> Navigation.
+	// No "alerts" (myAlerts) entry here: the alerts link lives in the
+	// account-name dropdown (renderAuthLinks), not the top nav, so the
+	// top bar doesn't duplicate it. Stored nav_tags lists that still
+	// contain a kind='subscriptions' item are filtered out in renderNav.
 	base := []navTag{
 		{ID: "home", LabelKey: strPtr("home"), Kind: "home"},
 		{ID: "providers", LabelKey: strPtr("providers"), Kind: "providers"},
 		{ID: "ranking", LabelKey: strPtr("ranking"), Kind: "ranking"},
-		{ID: "alerts", LabelKey: strPtr("myAlerts"), Kind: "subscriptions"},
 		{ID: "admin", LabelKey: strPtr("admin"), Kind: "admin"},
 	}
 	return append(base, defaultPlaceholderNavTags()...)

@@ -493,3 +493,47 @@ func TestAuthFormPasswordMinlength(t *testing.T) {
 		t.Fatalf("register form lost its minlength=8")
 	}
 }
+
+// Site stats lives inside system settings now: no standalone admin sidebar
+// tab, a stats sub-tab in settings, and the old #/admin?tab=stats route
+// redirects into settings.
+func TestSiteStatsInsideSettings(t *testing.T) {
+	src, err := os.ReadFile("public/app.js")
+	if err != nil {
+		t.Fatalf("read public/app.js: %v", err)
+	}
+	js := string(src)
+	// Admin sidebar must not carry a standalone stats tab any more: find
+	// the adminTabs list (the one next to adminScrape/adminProviders) and
+	// assert it has no stats entry.
+	lines := strings.Split(js, "\n")
+	sidebarFound := false
+	for _, ln := range lines {
+		if strings.Contains(ln, "adminScrape") && strings.Contains(ln, "adminProviders") {
+			sidebarFound = true
+			if strings.Contains(ln, "'stats'") {
+				t.Fatalf("admin sidebar still has a standalone stats tab: %s", strings.TrimSpace(ln))
+			}
+		}
+	}
+	if !sidebarFound {
+		t.Fatalf("admin sidebar tab list not found")
+	}
+	// Settings sub-tabs include stats (labelled with the existing siteStats key).
+	if !strings.Contains(js, `['stats', 'siteStats']`) {
+		t.Fatalf("settings sub-tabs do not include stats")
+	}
+	// Settings must accept stats as a sub page and render stats into it.
+	// (Tags/cards are top-level admin tabs now, so they are no longer in
+	// the settings sub-page whitelist.)
+	if !strings.Contains(js, `'navigation', 'stats'].includes(initialSub)`) {
+		t.Fatalf("settings does not accept 'stats' as a sub page")
+	}
+	if !strings.Contains(js, `} else if (sub === 'stats') {`) {
+		t.Fatalf("settings does not render the stats sub page")
+	}
+	// Old standalone stats route redirects into settings.
+	if !strings.Contains(js, `if (tab === 'stats') { location.hash = '#/admin?tab=settings&sub=stats'; return; }`) {
+		t.Fatalf("old #/admin?tab=stats route does not redirect into settings")
+	}
+}

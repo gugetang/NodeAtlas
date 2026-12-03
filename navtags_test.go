@@ -170,3 +170,17 @@ func TestDefaultNavTagsOnlyFiveTopics(t *testing.T) {
 		}
 	}
 }
+
+// The alerts link (我的提醒) lives in the account-name dropdown, not the
+// top nav: defaults must not contain a kind='subscriptions' tag.
+func TestDefaultNavTagsExcludeAlerts(t *testing.T) {
+	openTestDB(t)
+	for _, tg := range getNavTags() {
+		if tg.Kind == "subscriptions" {
+			t.Fatalf("default nav tags contain kind=subscriptions item %q, want none (alerts moved to the account menu)", tg.ID)
+		}
+	}
+	if findNavTag("alerts") != nil {
+		t.Fatal("default nav tag \"alerts\" still present, want it gone")
+	}
+}

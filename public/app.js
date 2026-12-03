@@ -16,23 +16,23 @@ const I18N = {
     virt:'虚拟化架构', cpuModel:'CPU 型号', disk:'硬盘类型', port:'端口速度', inStockOnly:'仅看有货', clearAll:'清空筛选', results:'个结果',
     sortBy:'排序', priceAsc:'价格从低到高', priceDesc:'价格从高到低', hot:'热度', newest:'最新上架', region:'按地区',
     cardView:'卡片', listView:'列表', searchPh:'搜索产品、商家、机房…', noResults:'没有找到符合条件的产品', noResultsHint:'试试换个关键词或清空筛选。',
-    buy:'购买', outOfStock:'无货', buyOutOfStock:'缺货', unknownStock:'库存未知', subscribe:'订阅', subscribed:'已订阅',
+    buy:'购买', outOfStock:'无货', delisted:'已下架', buyOutOfStock:'缺货', unknownStock:'库存未知', subscribe:'订阅', subscribed:'已订阅',
     details:'详情', compare:'对比', compareAdd:'加入对比', compareRemove:'移除', clearCompare:'清空', compareTitle:'产品对比', compareEmpty:'还没有选择商品，勾选 2–4 个商品进行对比。',
     perMonth:'/月', perYear:'/年', original:'原价', locations:'机房', testIp:'测试 IP', views:'浏览', clicks:'点击', sourcePage:'来源页',
     email:'邮箱', password:'密码', name:'昵称', telegram:'Telegram 用户名', loginTitle:'登录', registerTitle:'注册账号',
     googleLogin:'使用 Google 账号登录', turnstileNotConfigured:'管理员尚未配置人机验证，暂时无法注册', turnstileFailed:'人机验证未通过',
     invalidCredentials:'用户名/邮箱或密码不正确', passwordTooShort:'密码至少 8 位', emailTaken:'该邮箱已被注册', invalidEmail:'邮箱格式不正确', verifyEmailTitle:'验证邮箱', verificationCode:'验证码', verifyCode:'验证', resendCode:'重新发送验证码', codeSent:'验证码已发送到 {email}，15 分钟内有效', codeExpired:'验证码已过期，请重新发送', invalidCode:'验证码不正确', emailNotConfigured:'邮箱发送未配置，请联系管理员', emailSendFailed:'验证码发送失败，请稍后再试', alreadyVerified:'该邮箱已验证', emailNotVerified:'邮箱尚未验证，请先验证',
-    needsContact:'请先在账号页填写 Telegram 用户名或确认邮箱', accountSaved:'已保存', mySubscriptions:'我的订阅', notifications:'通知记录',
+    needsContact:'请先在账号页填写 Telegram 用户名或确认邮箱', accountSaved:'已保存', mySubscriptions:'我的订阅', subscriptionManage:'订阅管理', notifications:'通知记录',
     noSubscriptions:'还没有订阅任何商品', contactHint:'订阅后，补货通知会发到这里的联系方式。',
     scrape:'抓取商家', scrapeUrl:'商家网站地址', scrapeStart:'开始抓取', scrapePreview:'抓取预览', applyScrape:'确认入库', productsFound:'个商品',
     noProductsFound:'没有识别到商品，请检查网址或手动添加。', settings:'设置', stockInterval:'库存复查间隔（分钟，最小 1 分钟）', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', changePassword:'修改密码', currentPassword:'当前密码', newPassword:'新密码', confirmPassword:'确认新密码', passwordChanged:'密码已修改', passwordMismatch:'两次输入的新密码不一致', wrongCurrentPassword:'当前密码不正确', siteSettings:'站点设置', siteName:'站点名称', siteLogo:'站点 Logo', siteLogoHint:'Logo 图片地址，留空则不显示 Logo（默认 /logo.png）', bannerSettings:'横幅设置', navSettings:'导航设置', tagSettings:'标签设置', backupRestore:'备份与恢复', systemInfo:'系统信息', downloadBackup:'下载备份', restoreBackup:'恢复备份', restoreConfirm:'恢复将替换当前数据库并重启服务器，确定继续吗？', restoreDone:'备份已恢复，服务器正在重启', enableBanner:'启用横幅', autoplay:'自动播放', carouselInterval:'轮播间隔（秒）', slide:'轮播图', bannerImage:'图片地址', bannerTitle:'标题', bannerLink:'链接', bannerEmptyHint:'列表为空时显示默认的 5 张内置横幅；要隐藏横幅请关闭“启用横幅”。', tagLibrary:'标签库', tagAdd:'添加标签', tagOrphans:'未入库标签', tagOrphansHint:'这些标签正被产品使用，但不在标签库里；加入后即可在产品编辑时勾选。', tagAdopt:'加入标签库', tagDeleteConfirm:'删除后将自动从已使用它的产品和专题中去掉，确定删除吗？', tagUsage:'{p} 个产品，{t} 个专题正在使用', tagSyncDone:'已同步：{p} 个产品，{t} 个专题', tagLibraryEmpty:'标签库还是空的，请先在系统设置 → 标签库里添加标签。', tagType:'类型', tagTypeNav:'跟随导航', tagTypeCustom:'自定义', tagFollowNav:'跟随导航标签', tagSelectNav:'选择导航标签', tagNavBound:'已绑定导航', tagFollowsNavNote:'该标签跟随导航标签，改名请去导航设置', tagNavAlreadyBound:'该导航标签已有跟随标签', tagGroupNav:'跟随导航', tagGroupCustom:'自定义', cardDisplay:'卡片显示', seconds:'秒', accountSecurity:'账号安全', notifySettings:'通知设置', loginSettings:'登录设置', users:'用户', subscriptions:'订阅', dbSize:'数据库大小', uptime:'运行时间', selectBackupFile:'选择备份文件', restore:'恢复', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
+    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', changePassword:'修改密码', currentPassword:'当前密码', newPassword:'新密码', confirmPassword:'确认新密码', passwordChanged:'密码已修改', passwordMismatch:'两次输入的新密码不一致', wrongCurrentPassword:'当前密码不正确', siteSettings:'站点设置', siteName:'站点名称', siteLogo:'站点 Logo', siteLogoHint:'Logo 图片地址，留空则不显示 Logo（默认 /logo.png）', bannerSettings:'横幅设置', navSettings:'导航设置', tagSettings:'标签设置', backupRestore:'备份与恢复', systemInfo:'系统信息', downloadBackup:'下载备份', restoreBackup:'恢复备份', restoreConfirm:'恢复将替换当前数据库并重启服务器，确定继续吗？', restoreDone:'备份已恢复，服务器正在重启', enableBanner:'启用横幅', autoplay:'自动播放', carouselInterval:'轮播间隔（秒）', slide:'轮播图', bannerImage:'图片地址', bannerTitle:'标题', bannerLink:'链接', bannerEmptyHint:'列表为空时显示默认的 5 张内置横幅；要隐藏横幅请关闭“启用横幅”。', tagLibrary:'标签库', tagAdd:'添加标签', tagOrphans:'未入库标签', tagOrphansHint:'这些标签正被产品使用，但不在标签库里；加入后即可在产品编辑时勾选。', tagAdopt:'加入标签库', tagDeleteConfirm:'删除后将自动从已使用它的产品和专题中去掉，确定删除吗？', tagUsage:'{p} 个产品，{t} 个专题正在使用', tagSyncDone:'已同步：{p} 个产品，{t} 个专题', tagLibraryEmpty:'标签库还是空的，请先在后台菜单的标签库里添加标签。', tagType:'类型', tagTypeNav:'跟随导航', tagTypeCustom:'自定义', tagFollowNav:'跟随导航标签', tagSelectNav:'选择导航标签', tagNavBound:'已绑定导航', tagFollowsNavNote:'该标签跟随导航标签，改名请去导航设置', tagNavAlreadyBound:'该导航标签已有跟随标签', tagGroupNav:'跟随导航', tagGroupCustom:'自定义', cardDisplay:'卡片显示', seconds:'秒', accountSecurity:'账号安全', notifySettings:'通知设置', loginSettings:'登录设置', users:'用户', subscriptions:'订阅', dbSize:'数据库大小', uptime:'运行时间', selectBackupFile:'选择备份文件', restore:'恢复', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
     confirmDelete:'确定删除吗？', stockCheckNow:'立即检查库存', scrapeJobs:'抓取记录', website:'网站', logo:'Logo', description:'简介', company:'公司',
     founded:'成立年份', rating:'评分', premium:'推荐', verified:'已验证', stock:'库存', actions:'操作', back:'返回', loading:'加载中…',
     prev:'上一页', next:'下一页', page:'第', of:'页，共', loginRequired:'请先登录', adminRequired:'需要管理员权限', goLogin:'去登录',
     productDetail:'产品详情', providerProducts:'该商家产品', inStockCount:'在售', foundedYear:'成立于', companyLbl:'公司', ratingLbl:'评分',
     ramLbl:'内存', storageLbl:'硬盘', trafficLbl:'流量', unlimited:'不限量', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', ipLbl:'IP', archLbl:'架构', portLbl:'端口', diskLbl:'硬盘类型',
-    virtLbl:'虚拟化', cpuModelLbl:'CPU 型号', cpuLbl:'CPU', priceLbl:'价格', updatedAt:'库存检查时间', buyNow:'立即购买',
+    virtLbl:'虚拟化', containerTypeLbl:'容器类型', cpuModelLbl:'CPU 型号', cpuLbl:'CPU', priceLbl:'价格', updatedAt:'库存检查时间', buyNow:'立即购买',
     home_desc:'便宜 VPS 优惠与实时库存监控', footer:'数据来自各商家官网与公开列表，价格以商家页面为准。',
     registerFirst:'还没有账号？', loginFirst:'已有账号？', logoutOk:'已退出', welcome:'你好', myAccount:'我的账号', saveAccount:'保存账号',
     adminProviders:'商家管理', adminProducts:'产品管理', adminSettings:'系统设置', adminScrape:'抓取商家', adminJobs:'抓取记录', siteStats:'站点统计', userManagement:'用户管理', totalVisits:'总访问量', uniqueVisitors:'独立访客', todayVisits:'今日访问', retentionNote:'访问记录保留 30 天，过期自动清理', byCountry:'按地区', byDay:'按日期', recentVisits:'最近访问', clearStats:'清空统计', clearStatsConfirm:'确定要清空全部访问统计吗？', cleanExpired:'清理过期数据', cleanExpiredConfirm:'确定清理 30 天前的访问记录、过期会话和旧抓取记录吗？', cleaned:'已清理', noVisits:'暂无访问记录', noUsers:'暂无用户', view:'查看', backToList:'返回列表', deleteUser:'删除用户', deleteUserConfirm:'确定删除该用户吗？其订阅也会一并删除。', userDeleted:'用户已删除', noNotifications:'暂无通知', registeredAt:'注册时间', subCount:'订阅数', isAdmin:'管理员', yes:'是', no:'否', channel:'渠道', message:'消息',
@@ -69,23 +69,23 @@ const I18N = {
     virt:'Virtualization', cpuModel:'CPU Model', disk:'Disk Type', port:'Port Speed', inStockOnly:'In-stock only', clearAll:'Clear all', results:'results',
     sortBy:'Sort', priceAsc:'Price: low to high', priceDesc:'Price: high to low', hot:'Popularity', newest:'Newest', region:'By region',
     cardView:'Cards', listView:'List', searchPh:'Search products, providers, locations…', noResults:'No products match your filters', noResultsHint:'Try another keyword or clear the filters.',
-    buy:'Buy', outOfStock:'Out of Stock', buyOutOfStock:'Out of Stock', unknownStock:'Stock unknown', subscribe:'Subscribe', subscribed:'Subscribed',
+    buy:'Buy', outOfStock:'Out of Stock', delisted:'Delisted', buyOutOfStock:'Out of Stock', unknownStock:'Stock unknown', subscribe:'Subscribe', subscribed:'Subscribed',
     details:'Details', compare:'Compare', compareAdd:'Add to compare', compareRemove:'Remove', clearCompare:'Clear', compareTitle:'Product Comparison', compareEmpty:'No products selected yet. Pick 2–4 products to compare.',
     perMonth:'/mo', perYear:'/yr', original:'Original', locations:'Locations', testIp:'Test IP', views:'views', clicks:'clicks', sourcePage:'Source page',
     email:'Email', password:'Password', name:'Name', telegram:'Telegram username', loginTitle:'Log in', registerTitle:'Create account',
     googleLogin:'Continue with Google', turnstileNotConfigured:'The admin has not configured human verification, registration is unavailable for now', turnstileFailed:'Human verification failed',
     invalidCredentials:'Wrong username/email or password', passwordTooShort:'Password must be at least 8 characters', emailTaken:'This email is already registered', invalidEmail:'Invalid email format', verifyEmailTitle:'Verify Email', verificationCode:'Verification Code', verifyCode:'Verify', resendCode:'Resend Code', codeSent:'Verification code sent to {email}, valid for 15 minutes', codeExpired:'Code expired, please resend', invalidCode:'Invalid verification code', emailNotConfigured:'Email sending is not configured, please contact the admin', emailSendFailed:'Failed to send the code, please try again later', alreadyVerified:'This email is already verified', emailNotVerified:'Email not verified yet, please verify first',
-    needsContact:'Please add your Telegram username or confirm your email on the Account page first', accountSaved:'Saved', mySubscriptions:'My Subscriptions', notifications:'Notification Log',
+    needsContact:'Please add your Telegram username or confirm your email on the Account page first', accountSaved:'Saved', mySubscriptions:'My Subscriptions', subscriptionManage:'Manage Subscriptions', notifications:'Notification Log',
     noSubscriptions:'No subscriptions yet', contactHint:'Restock alerts will be sent to the contact info here.',
     scrape:'Scrape Provider', scrapeUrl:'Provider website URL', scrapeStart:'Start scraping', scrapePreview:'Scrape preview', applyScrape:'Save to catalog', productsFound:'products',
     noProductsFound:'No products recognized. Check the URL or add products manually.', settings:'Settings', stockInterval:'Stock recheck interval (minutes, min 1)', tgToken:'Telegram Bot Token',
-    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', changePassword:'Change Password', currentPassword:'Current Password', newPassword:'New Password', confirmPassword:'Confirm New Password', passwordChanged:'Password changed', passwordMismatch:'New passwords do not match', wrongCurrentPassword:'Current password is incorrect', siteSettings:'Site Settings', siteName:'Site Name', siteLogo:'Site Logo', siteLogoHint:'Logo image URL — leave empty to hide the logo (default /logo.png)', bannerSettings:'Banner Settings', navSettings:'Navigation Settings', tagSettings:'Tag Settings', backupRestore:'Backup & Restore', systemInfo:'System Info', downloadBackup:'Download Backup', restoreBackup:'Restore Backup', restoreConfirm:'Restoring will replace the current database and restart the server. Continue?', restoreDone:'Backup restored, server is restarting', enableBanner:'Enable Banner', autoplay:'Autoplay', carouselInterval:'Carousel Interval (seconds)', slide:'Slide', bannerImage:'Image URL', bannerTitle:'Title', bannerLink:'Link', bannerEmptyHint:'When the list is empty, the 5 built-in banners are shown. Turn off “Enable Banner” to hide the carousel.', tagLibrary:'Tag Library', tagAdd:'Add tag', tagOrphans:'Tags not in the library', tagOrphansHint:'These tags are used by products but are not in the library yet. Add them to make them selectable when editing products.', tagAdopt:'Add to library', tagDeleteConfirm:'It will be removed automatically from products and topics using it. Delete?', tagUsage:'{p} products, {t} topics use it', tagSyncDone:'Synced: {p} products, {t} topics', tagLibraryEmpty:'The tag library is empty. Add tags in Settings → Tag Library first.', tagType:'Type', tagTypeNav:'Follows nav', tagTypeCustom:'Custom', tagFollowNav:'Follow nav tag', tagSelectNav:'Choose nav tag', tagNavBound:'Bound to nav', tagFollowsNavNote:'This tag follows a nav tag; rename it in Navigation settings', tagNavAlreadyBound:'This nav tag already has a following tag', tagGroupNav:'Follows nav', tagGroupCustom:'Custom', cardDisplay:'Card Display', seconds:'seconds', accountSecurity:'Account Security', notifySettings:'Notification Settings', loginSettings:'Login Settings', users:'Users', subscriptions:'Subscriptions', dbSize:'Database size', uptime:'Uptime', selectBackupFile:'Choose backup file', restore:'Restore', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
+    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', changePassword:'Change Password', currentPassword:'Current Password', newPassword:'New Password', confirmPassword:'Confirm New Password', passwordChanged:'Password changed', passwordMismatch:'New passwords do not match', wrongCurrentPassword:'Current password is incorrect', siteSettings:'Site Settings', siteName:'Site Name', siteLogo:'Site Logo', siteLogoHint:'Logo image URL — leave empty to hide the logo (default /logo.png)', bannerSettings:'Banner Settings', navSettings:'Navigation Settings', tagSettings:'Tag Settings', backupRestore:'Backup & Restore', systemInfo:'System Info', downloadBackup:'Download Backup', restoreBackup:'Restore Backup', restoreConfirm:'Restoring will replace the current database and restart the server. Continue?', restoreDone:'Backup restored, server is restarting', enableBanner:'Enable Banner', autoplay:'Autoplay', carouselInterval:'Carousel Interval (seconds)', slide:'Slide', bannerImage:'Image URL', bannerTitle:'Title', bannerLink:'Link', bannerEmptyHint:'When the list is empty, the 5 built-in banners are shown. Turn off “Enable Banner” to hide the carousel.', tagLibrary:'Tag Library', tagAdd:'Add tag', tagOrphans:'Tags not in the library', tagOrphansHint:'These tags are used by products but are not in the library yet. Add them to make them selectable when editing products.', tagAdopt:'Add to library', tagDeleteConfirm:'It will be removed automatically from products and topics using it. Delete?', tagUsage:'{p} products, {t} topics use it', tagSyncDone:'Synced: {p} products, {t} topics', tagLibraryEmpty:'The tag library is empty. Add tags in Tag Library in the admin menu first.', tagType:'Type', tagTypeNav:'Follows nav', tagTypeCustom:'Custom', tagFollowNav:'Follow nav tag', tagSelectNav:'Choose nav tag', tagNavBound:'Bound to nav', tagFollowsNavNote:'This tag follows a nav tag; rename it in Navigation settings', tagNavAlreadyBound:'This nav tag already has a following tag', tagGroupNav:'Follows nav', tagGroupCustom:'Custom', cardDisplay:'Card Display', seconds:'seconds', accountSecurity:'Account Security', notifySettings:'Notification Settings', loginSettings:'Login Settings', users:'Users', subscriptions:'Subscriptions', dbSize:'Database size', uptime:'Uptime', selectBackupFile:'Choose backup file', restore:'Restore', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
     confirmDelete:'Are you sure you want to delete it?', stockCheckNow:'Check stock now', scrapeJobs:'Scrape Jobs', website:'Website', logo:'Logo', description:'Description', company:'Company',
     founded:'Founded', rating:'Rating', premium:'Premium', verified:'Verified', stock:'Stock', actions:'Actions', back:'Back', loading:'Loading…',
     prev:'Previous', next:'Next', page:'Page', of:'of', loginRequired:'Please log in first', adminRequired:'Admin access required', goLogin:'Go to login',
     productDetail:'Product Details', providerProducts:'Products from this provider', inStockCount:'In stock', foundedYear:'Founded', companyLbl:'Company', ratingLbl:'Rating',
     ramLbl:'RAM', storageLbl:'Storage', trafficLbl:'Traffic', unlimited:'Unlimited', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', ipLbl:'IP', archLbl:'Architecture', portLbl:'Port', diskLbl:'Disk type',
-    virtLbl:'Virtualization', cpuModelLbl:'CPU model', cpuLbl:'CPU', priceLbl:'Price', updatedAt:'Last stock check', buyNow:'Buy now',
+    virtLbl:'Virtualization', containerTypeLbl:'Container Type', cpuModelLbl:'CPU model', cpuLbl:'CPU', priceLbl:'Price', updatedAt:'Last stock check', buyNow:'Buy now',
     home_desc:'Cheap VPS deals and real-time stock monitoring', footer:'Data comes from provider websites and public listings; the provider page is authoritative for prices.',
     registerFirst:'No account yet?', loginFirst:'Already have an account?', logoutOk:'Logged out', welcome:'Hello', myAccount:'My Account', saveAccount:'Save account',
     adminProviders:'Providers', adminProducts:'Products', adminSettings:'Settings', adminScrape:'Scrape Provider', adminJobs:'Scrape Jobs', siteStats:'Site Stats', userManagement:'User Management', totalVisits:'Total Visits', uniqueVisitors:'Unique Visitors', todayVisits:'Visits Today', retentionNote:'Visit records are kept for 30 days and auto-cleaned when expired', byCountry:'By Country', byDay:'By Day', recentVisits:'Recent Visits', clearStats:'Clear Stats', clearStatsConfirm:'Clear all visit statistics?', cleanExpired:'Clean Expired Data', cleanExpiredConfirm:'Clean visit records older than 30 days, expired sessions and old scrape records?', cleaned:'Cleaned', noVisits:'No visit records yet', noUsers:'No users yet', view:'View', backToList:'Back to List', deleteUser:'Delete User', deleteUserConfirm:'Delete this user? Their subscriptions will be deleted too.', userDeleted:'User deleted', noNotifications:'No notifications', registeredAt:'Registered', subCount:'Subscriptions', isAdmin:'Admin', yes:'Yes', no:'No', channel:'Channel', message:'Message',
@@ -122,23 +122,23 @@ const I18N = {
     virt:'仮想化', cpuModel:'CPU モデル', disk:'ディスク種別', port:'ポート速度', inStockOnly:'在庫ありのみ', clearAll:'クリア', results:'件',
     sortBy:'並び替え', priceAsc:'価格：安い順', priceDesc:'価格：高い順', hot:'人気順', newest:'新着順', region:'地域順',
     cardView:'カード', listView:'リスト', searchPh:'商品・プロバイダ・地域を検索…', noResults:'条件に合う商品がありません', noResultsHint:'キーワードを変えるか、絞り込みをクリアしてください。',
-    buy:'購入', outOfStock:'在庫なし', buyOutOfStock:'在庫なし', unknownStock:'在庫不明', subscribe:'通知登録', subscribed:'登録済み',
+    buy:'購入', outOfStock:'在庫なし', delisted:'販売終了', buyOutOfStock:'在庫なし', unknownStock:'在庫不明', subscribe:'通知登録', subscribed:'登録済み',
     details:'詳細', compare:'比較', compareAdd:'比較に追加', compareRemove:'削除', clearCompare:'クリア', compareTitle:'商品比較', compareEmpty:'まだ選択されていません。2〜4件選んで比較してください。',
     perMonth:'/月', perYear:'/年', original:'元の価格', locations:'ロケーション', testIp:'テスト IP', views:'閲覧', clicks:'クリック', sourcePage:'ソースページ',
     email:'メール', password:'パスワード', name:'名前', telegram:'Telegram ユーザー名', loginTitle:'ログイン', registerTitle:'アカウント作成',
     googleLogin:'Google でログイン', turnstileNotConfigured:'管理者が人間認証を設定していないため、登録は現在できません', turnstileFailed:'人間認証に失敗しました',
     invalidCredentials:'ユーザー名/メールまたはパスワードが正しくありません', passwordTooShort:'パスワードは 8 文字以上', emailTaken:'このメールは既に登録されています', invalidEmail:'メールの形式が正しくありません', verifyEmailTitle:'メール認証', verificationCode:'認証コード', verifyCode:'認証する', resendCode:'コードを再送', codeSent:'認証コードを {email} に送信しました。15 分以内にご利用ください', codeExpired:'コードの有効期限が切れました。再送してください', invalidCode:'認証コードが正しくありません', emailNotConfigured:'メール送信が設定されていません。管理者にご連絡ください', emailSendFailed:'コードの送信に失敗しました。しばらくしてからお試しください', alreadyVerified:'このメールは既に認証済みです', emailNotVerified:'メールがまだ認証されていません。先に認証してください',
-    needsContact:'先にアカウント画面で Telegram ユーザー名またはメールを確認してください', accountSaved:'保存しました', mySubscriptions:'購読中の商品', notifications:'通知履歴',
+    needsContact:'先にアカウント画面で Telegram ユーザー名またはメールを確認してください', accountSaved:'保存しました', mySubscriptions:'購読中の商品', subscriptionManage:'サブスクリプション管理', notifications:'通知履歴',
     noSubscriptions:'購読中の商品はありません', contactHint:'再入荷通知はこちらの連絡先に届きます。',
     scrape:'プロバイダ取得', scrapeUrl:'プロバイダのサイト URL', scrapeStart:'取得開始', scrapePreview:'取得プレビュー', applyScrape:'カタログに保存', productsFound:'件の商品',
     noProductsFound:'商品を認識できませんでした。URL を確認するか手動で追加してください。', settings:'設定', stockInterval:'在庫再確認間隔（分、最小 1 分）', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 設定', google:'Google ワンクリックログイン', turnstile:'Cloudflare Turnstile', changePassword:'パスワード変更', currentPassword:'現在のパスワード', newPassword:'新しいパスワード', confirmPassword:'新しいパスワード（確認）', passwordChanged:'パスワードを変更しました', passwordMismatch:'新しいパスワードが一致しません', wrongCurrentPassword:'現在のパスワードが正しくありません', siteSettings:'サイト設定', siteName:'サイト名', siteLogo:'サイトロゴ', siteLogoHint:'ロゴ画像の URL。空欄にするとロゴを表示しません（既定 /logo.png）', bannerSettings:'バナー設定', navSettings:'ナビゲーション設定', tagSettings:'タグ設定', backupRestore:'バックアップと復元', systemInfo:'システム情報', downloadBackup:'バックアップをダウンロード', restoreBackup:'バックアップを復元', restoreConfirm:'復元すると現在のデータベースが置き換えられ、サーバーが再起動します。続行しますか？', restoreDone:'バックアップを復元しました。サーバーを再起動しています', enableBanner:'バナーを有効化', autoplay:'自動再生', carouselInterval:'切替間隔（秒）', slide:'スライド', bannerImage:'画像URL', bannerTitle:'タイトル', bannerLink:'リンク', bannerEmptyHint:'一覧が空の場合、内蔵バナー5枚を表示します。非表示にするには「バナーを有効化」をオフにしてください。', tagLibrary:'タグライブラリ', tagAdd:'タグを追加', tagOrphans:'未登録のタグ', tagOrphansHint:'これらのタグは商品で使われていますが、ライブラリ未登録です。追加すると商品編集で選択できるようになります。', tagAdopt:'ライブラリに追加', tagDeleteConfirm:'使用している商品とトピックから自動的に削除されます。削除しますか？', tagUsage:'{p}件の商品、{t}件のトピックが使用中', tagSyncDone:'同期しました：商品 {p}件、トピック {t}件', tagLibraryEmpty:'タグライブラリは空です。先に「設定 → タグライブラリ」でタグを追加してください。', tagType:'種類', tagTypeNav:'ナビ連動', tagTypeCustom:'カスタム', tagFollowNav:'ナビタグに連動', tagSelectNav:'ナビタグを選択', tagNavBound:'連動中のナビ', tagFollowsNavNote:'このタグはナビタグに連動しています。名前の変更はナビ設定で行ってください', tagNavAlreadyBound:'このナビタグには既に連動タグがあります', tagGroupNav:'ナビ連動', tagGroupCustom:'カスタム', cardDisplay:'カード表示', seconds:'秒', accountSecurity:'アカウント安全', notifySettings:'通知設定', loginSettings:'ログイン設定', users:'ユーザー', subscriptions:'購読', dbSize:'データベース容量', uptime:'稼働時間', selectBackupFile:'バックアップファイルを選択', restore:'復元', save:'保存', saved:'保存しました', edit:'編集', delete:'削除', add:'追加',
+    smtp:'SMTP 設定', google:'Google ワンクリックログイン', turnstile:'Cloudflare Turnstile', changePassword:'パスワード変更', currentPassword:'現在のパスワード', newPassword:'新しいパスワード', confirmPassword:'新しいパスワード（確認）', passwordChanged:'パスワードを変更しました', passwordMismatch:'新しいパスワードが一致しません', wrongCurrentPassword:'現在のパスワードが正しくありません', siteSettings:'サイト設定', siteName:'サイト名', siteLogo:'サイトロゴ', siteLogoHint:'ロゴ画像の URL。空欄にするとロゴを表示しません（既定 /logo.png）', bannerSettings:'バナー設定', navSettings:'ナビゲーション設定', tagSettings:'タグ設定', backupRestore:'バックアップと復元', systemInfo:'システム情報', downloadBackup:'バックアップをダウンロード', restoreBackup:'バックアップを復元', restoreConfirm:'復元すると現在のデータベースが置き換えられ、サーバーが再起動します。続行しますか？', restoreDone:'バックアップを復元しました。サーバーを再起動しています', enableBanner:'バナーを有効化', autoplay:'自動再生', carouselInterval:'切替間隔（秒）', slide:'スライド', bannerImage:'画像URL', bannerTitle:'タイトル', bannerLink:'リンク', bannerEmptyHint:'一覧が空の場合、内蔵バナー5枚を表示します。非表示にするには「バナーを有効化」をオフにしてください。', tagLibrary:'タグライブラリ', tagAdd:'タグを追加', tagOrphans:'未登録のタグ', tagOrphansHint:'これらのタグは商品で使われていますが、ライブラリ未登録です。追加すると商品編集で選択できるようになります。', tagAdopt:'ライブラリに追加', tagDeleteConfirm:'使用している商品とトピックから自動的に削除されます。削除しますか？', tagUsage:'{p}件の商品、{t}件のトピックが使用中', tagSyncDone:'同期しました：商品 {p}件、トピック {t}件', tagLibraryEmpty:'タグライブラリは空です。管理メニューのタグライブラリで先にタグを追加してください。', tagType:'種類', tagTypeNav:'ナビ連動', tagTypeCustom:'カスタム', tagFollowNav:'ナビタグに連動', tagSelectNav:'ナビタグを選択', tagNavBound:'連動中のナビ', tagFollowsNavNote:'このタグはナビタグに連動しています。名前の変更はナビ設定で行ってください', tagNavAlreadyBound:'このナビタグには既に連動タグがあります', tagGroupNav:'ナビ連動', tagGroupCustom:'カスタム', cardDisplay:'カード表示', seconds:'秒', accountSecurity:'アカウント安全', notifySettings:'通知設定', loginSettings:'ログイン設定', users:'ユーザー', subscriptions:'購読', dbSize:'データベース容量', uptime:'稼働時間', selectBackupFile:'バックアップファイルを選択', restore:'復元', save:'保存', saved:'保存しました', edit:'編集', delete:'削除', add:'追加',
     confirmDelete:'本当に削除しますか？', stockCheckNow:'今すぐ在庫確認', scrapeJobs:'取得履歴', website:'サイト', logo:'ロゴ', description:'説明', company:'会社',
     founded:'設立年', rating:'評価', premium:'プレミアム', verified:'認証済み', stock:'在庫', actions:'操作', back:'戻る', loading:'読み込み中…',
     prev:'前へ', next:'次へ', page:'ページ', of:'/', loginRequired:'まずログインしてください', adminRequired:'管理者権限が必要です', goLogin:'ログインへ',
     productDetail:'商品詳細', providerProducts:'このプロバイダの商品', inStockCount:'在庫あり', foundedYear:'設立', companyLbl:'会社', ratingLbl:'評価',
     ramLbl:'メモリ', storageLbl:'ストレージ', trafficLbl:'トラフィック', unlimited:'無制限', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', ipLbl:'IP', archLbl:'アーキテクチャ', portLbl:'ポート', diskLbl:'ディスク種別',
-    virtLbl:'仮想化', cpuModelLbl:'CPU モデル', cpuLbl:'CPU', priceLbl:'価格', updatedAt:'最終在庫確認', buyNow:'今すぐ購入',
+    virtLbl:'仮想化', containerTypeLbl:'コンテナタイプ', cpuModelLbl:'CPU モデル', cpuLbl:'CPU', priceLbl:'価格', updatedAt:'最終在庫確認', buyNow:'今すぐ購入',
     home_desc:'格安 VPS セールと在庫リアルタイム監視', footer:'データは各社サイトと公開リストから取得。価格はプロバイダのページが正式です。',
     registerFirst:'アカウントがありませんか？', loginFirst:'アカウントをお持ちですか？', logoutOk:'ログアウトしました', welcome:'こんにちは', myAccount:'マイアカウント', saveAccount:'保存',
     adminProviders:'プロバイダ管理', adminProducts:'商品管理', adminSettings:'システム設定', adminScrape:'プロバイダ取得', adminJobs:'取得履歴', siteStats:'サイト統計', userManagement:'ユーザー管理', totalVisits:'総訪問数', uniqueVisitors:'ユニーク訪問者', todayVisits:'本日の訪問', retentionNote:'訪問記録は30日間保持され、期限切れは自動的に削除されます', byCountry:'地域別', byDay:'日別', recentVisits:'最近の訪問', clearStats:'統計をクリア', clearStatsConfirm:'すべての訪問統計をクリアしますか？', cleanExpired:'期限切れデータを削除', cleanExpiredConfirm:'30日以上前の訪問記録、期限切れセッション、古い取得履歴を削除しますか？', cleaned:'削除しました', noVisits:'訪問記録はまだありません', noUsers:'ユーザーはまだいません', view:'表示', backToList:'一覧に戻る', deleteUser:'ユーザーを削除', deleteUserConfirm:'このユーザーを削除しますか？購読も一緒に削除されます。', userDeleted:'ユーザーを削除しました', noNotifications:'通知はありません', registeredAt:'登録日時', subCount:'購読数', isAdmin:'管理者', yes:'はい', no:'いいえ', channel:'チャネル', message:'メッセージ',
@@ -175,23 +175,23 @@ const I18N = {
     virt:'가상화', cpuModel:'CPU 모델', disk:'디스크 종류', port:'포트 속도', inStockOnly:'재고만 보기', clearAll:'초기화', results:'개 결과',
     sortBy:'정렬', priceAsc:'가격 낮은 순', priceDesc:'가격 높은 순', hot:'인기순', newest:'최신순', region:'지역순',
     cardView:'카드', listView:'목록', searchPh:'상품, 업체, 지역 검색…', noResults:'조건에 맞는 상품이 없습니다', noResultsHint:'키워드를 바꾸거나 필터를 초기화해 보세요.',
-    buy:'구매', outOfStock:'품절', buyOutOfStock:'품절', unknownStock:'재고 알 수 없음', subscribe:'알림 구독', subscribed:'구독 중',
+    buy:'구매', outOfStock:'품절', delisted:'판매 종료', buyOutOfStock:'품절', unknownStock:'재고 알 수 없음', subscribe:'알림 구독', subscribed:'구독 중',
     details:'상세', compare:'비교', compareAdd:'비교에 추가', compareRemove:'제거', clearCompare:'지우기', compareTitle:'상품 비교', compareEmpty:'선택된 상품이 없습니다. 2~4개를 선택해 비교하세요.',
     perMonth:'/월', perYear:'/년', original:'원가', locations:'지역', testIp:'테스트 IP', views:'조회', clicks:'클릭', sourcePage:'원본 페이지',
     email:'이메일', password:'비밀번호', name:'이름', telegram:'Telegram 사용자 이름', loginTitle:'로그인', registerTitle:'계정 만들기',
     googleLogin:'Google로 로그인', turnstileNotConfigured:'관리자가 본인 인증을 설정하지 않아 현재 가입할 수 없습니다', turnstileFailed:'본인 인증에 실패했습니다',
     invalidCredentials:'사용자 이름/이메일 또는 비밀번호가 올바르지 않습니다', passwordTooShort:'비밀번호는 8자 이상이어야 합니다', emailTaken:'이미 등록된 이메일입니다', invalidEmail:'이메일 형식이 올바르지 않습니다', verifyEmailTitle:'이메일 인증', verificationCode:'인증 코드', verifyCode:'인증하기', resendCode:'코드 다시 보내기', codeSent:'인증 코드를 {email}로 보냈습니다. 15분 이내에 사용해 주세요', codeExpired:'코드가 만료되었습니다. 다시 보내 주세요', invalidCode:'인증 코드가 올바르지 않습니다', emailNotConfigured:'이메일 발송이 설정되지 않았습니다. 관리자에게 문의해 주세요', emailSendFailed:'코드 전송에 실패했습니다. 잠시 후 다시 시도해 주세요', alreadyVerified:'이 이메일은 이미 인증되었습니다', emailNotVerified:'이메일이 아직 인증되지 않았습니다. 먼저 인증해 주세요',
-    needsContact:'먼저 계정 페이지에서 Telegram 사용자 이름 또는 이메일을 확인해 주세요', accountSaved:'저장했습니다', mySubscriptions:'내 구독', notifications:'알림 기록',
+    needsContact:'먼저 계정 페이지에서 Telegram 사용자 이름 또는 이메일을 확인해 주세요', accountSaved:'저장했습니다', mySubscriptions:'내 구독', subscriptionManage:'구독 관리', notifications:'알림 기록',
     noSubscriptions:'구독 중인 상품이 없습니다', contactHint:'재입고 알림은 이곳의 연락처로 발송됩니다.',
     scrape:'업체 가져오기', scrapeUrl:'업체 웹사이트 주소', scrapeStart:'가져오기 시작', scrapePreview:'가져오기 미리보기', applyScrape:'카탈로그에 저장', productsFound:'개 상품',
     noProductsFound:'상품을 인식하지 못했습니다. URL을 확인하거나 수동으로 추가하세요.', settings:'설정', stockInterval:'재고 재확인 간격(분, 최소 1분)', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 설정', google:'Google 원클릭 로그인', turnstile:'Cloudflare Turnstile', changePassword:'비밀번호 변경', currentPassword:'현재 비밀번호', newPassword:'새 비밀번호', confirmPassword:'새 비밀번호 확인', passwordChanged:'비밀번호가 변경되었습니다', passwordMismatch:'새 비밀번호가 일치하지 않습니다', wrongCurrentPassword:'현재 비밀번호가 올바르지 않습니다', siteSettings:'사이트 설정', siteName:'사이트 이름', siteLogo:'사이트 로고', siteLogoHint:'로고 이미지 URL — 비워 두면 로고를 표시하지 않습니다(기본값 /logo.png)', bannerSettings:'배너 설정', navSettings:'네비게이션 설정', tagSettings:'태그 설정', backupRestore:'백업 및 복원', systemInfo:'시스템 정보', downloadBackup:'백업 다운로드', restoreBackup:'백업 복원', restoreConfirm:'복원하면 현재 데이터베이스가 교체되고 서버가 재시작됩니다. 계속하시겠습니까?', restoreDone:'백업이 복원되었습니다. 서버가 재시작되고 있습니다', enableBanner:'배너 사용', autoplay:'자동 재생', carouselInterval:'전환 간격(초)', slide:'슬라이드', bannerImage:'이미지 URL', bannerTitle:'제목', bannerLink:'링크', bannerEmptyHint:'목록이 비어 있으면 내장 배너 5개가 표시됩니다. 숨기려면 “배너 사용”을 끄세요.', tagLibrary:'태그 라이브러리', tagAdd:'태그 추가', tagOrphans:'라이브러리에 없는 태그', tagOrphansHint:'이 태그는 상품에서 사용 중이지만 라이브러리에 없습니다. 추가하면 상품 편집 시 선택할 수 있습니다.', tagAdopt:'라이브러리에 추가', tagDeleteConfirm:'사용하는 상품과 주제에서 자동으로 제거됩니다. 삭제하시겠습니까?', tagUsage:'상품 {p}개, 주제 {t}개에서 사용 중', tagSyncDone:'동기화됨: 상품 {p}개, 주제 {t}개', tagLibraryEmpty:'태그 라이브러리가 비어 있습니다. 설정 → 태그 라이브러리에서 먼저 태그를 추가하세요.', tagType:'유형', tagTypeNav:'내비게이션 연동', tagTypeCustom:'사용자 지정', tagFollowNav:'내비게이션 태그 연동', tagSelectNav:'내비게이션 태그 선택', tagNavBound:'연동된 내비게이션', tagFollowsNavNote:'이 태그는 내비게이션 태그를 따릅니다. 이름 변경은 내비게이션 설정에서 하세요', tagNavAlreadyBound:'이 내비게이션 태그에는 이미 연동 태그가 있습니다', tagGroupNav:'내비게이션 연동', tagGroupCustom:'사용자 지정', cardDisplay:'카드 표시', seconds:'초', accountSecurity:'계정 보안', notifySettings:'알림 설정', loginSettings:'로그인 설정', users:'사용자', subscriptions:'구독', dbSize:'데이터베이스 크기', uptime:'가동 시간', selectBackupFile:'백업 파일 선택', restore:'복원', save:'저장', saved:'저장했습니다', edit:'편집', delete:'삭제', add:'추가',
+    smtp:'SMTP 설정', google:'Google 원클릭 로그인', turnstile:'Cloudflare Turnstile', changePassword:'비밀번호 변경', currentPassword:'현재 비밀번호', newPassword:'새 비밀번호', confirmPassword:'새 비밀번호 확인', passwordChanged:'비밀번호가 변경되었습니다', passwordMismatch:'새 비밀번호가 일치하지 않습니다', wrongCurrentPassword:'현재 비밀번호가 올바르지 않습니다', siteSettings:'사이트 설정', siteName:'사이트 이름', siteLogo:'사이트 로고', siteLogoHint:'로고 이미지 URL — 비워 두면 로고를 표시하지 않습니다(기본값 /logo.png)', bannerSettings:'배너 설정', navSettings:'네비게이션 설정', tagSettings:'태그 설정', backupRestore:'백업 및 복원', systemInfo:'시스템 정보', downloadBackup:'백업 다운로드', restoreBackup:'백업 복원', restoreConfirm:'복원하면 현재 데이터베이스가 교체되고 서버가 재시작됩니다. 계속하시겠습니까?', restoreDone:'백업이 복원되었습니다. 서버가 재시작되고 있습니다', enableBanner:'배너 사용', autoplay:'자동 재생', carouselInterval:'전환 간격(초)', slide:'슬라이드', bannerImage:'이미지 URL', bannerTitle:'제목', bannerLink:'링크', bannerEmptyHint:'목록이 비어 있으면 내장 배너 5개가 표시됩니다. 숨기려면 “배너 사용”을 끄세요.', tagLibrary:'태그 라이브러리', tagAdd:'태그 추가', tagOrphans:'라이브러리에 없는 태그', tagOrphansHint:'이 태그는 상품에서 사용 중이지만 라이브러리에 없습니다. 추가하면 상품 편집 시 선택할 수 있습니다.', tagAdopt:'라이브러리에 추가', tagDeleteConfirm:'사용하는 상품과 주제에서 자동으로 제거됩니다. 삭제하시겠습니까?', tagUsage:'상품 {p}개, 주제 {t}개에서 사용 중', tagSyncDone:'동기화됨: 상품 {p}개, 주제 {t}개', tagLibraryEmpty:'태그 라이브러리가 비어 있습니다. 관리 메뉴의 태그 라이브러리에서 먼저 태그를 추가하세요.', tagType:'유형', tagTypeNav:'내비게이션 연동', tagTypeCustom:'사용자 지정', tagFollowNav:'내비게이션 태그 연동', tagSelectNav:'내비게이션 태그 선택', tagNavBound:'연동된 내비게이션', tagFollowsNavNote:'이 태그는 내비게이션 태그를 따릅니다. 이름 변경은 내비게이션 설정에서 하세요', tagNavAlreadyBound:'이 내비게이션 태그에는 이미 연동 태그가 있습니다', tagGroupNav:'내비게이션 연동', tagGroupCustom:'사용자 지정', cardDisplay:'카드 표시', seconds:'초', accountSecurity:'계정 보안', notifySettings:'알림 설정', loginSettings:'로그인 설정', users:'사용자', subscriptions:'구독', dbSize:'데이터베이스 크기', uptime:'가동 시간', selectBackupFile:'백업 파일 선택', restore:'복원', save:'저장', saved:'저장했습니다', edit:'편집', delete:'삭제', add:'추가',
     confirmDelete:'정말 삭제하시겠습니까?', stockCheckNow:'지금 재고 확인', scrapeJobs:'가져오기 기록', website:'웹사이트', logo:'로고', description:'설명', company:'회사',
     founded:'설립 연도', rating:'평점', premium:'프리미엄', verified:'인증됨', stock:'재고', actions:'작업', back:'뒤로', loading:'로딩 중…',
     prev:'이전', next:'다음', page:'페이지', of:'/', loginRequired:'먼저 로그인해 주세요', adminRequired:'관리자 권한이 필요합니다', goLogin:'로그인으로 이동',
     productDetail:'상품 상세', providerProducts:'이 업체의 상품', inStockCount:'재고 있음', foundedYear:'설립', companyLbl:'회사', ratingLbl:'평점',
     ramLbl:'메모리', storageLbl:'스토리지', trafficLbl:'트래픽', unlimited:'무제한', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', ipLbl:'IP', archLbl:'아키텍처', portLbl:'포트', diskLbl:'디스크 종류',
-    virtLbl:'가상화', cpuModelLbl:'CPU 모델', cpuLbl:'CPU', priceLbl:'가격', updatedAt:'마지막 재고 확인', buyNow:'지금 구매',
+    virtLbl:'가상화', containerTypeLbl:'컨테이너 유형', cpuModelLbl:'CPU 모델', cpuLbl:'CPU', priceLbl:'가격', updatedAt:'마지막 재고 확인', buyNow:'지금 구매',
     home_desc:'저렴한 VPS 특가와 실시간 재고 모니터링', footer:'데이터는 업체 웹사이트와 공개 목록에서 가져옵니다. 가격은 업체 페이지가 기준입니다.',
     registerFirst:'계정이 없으신가요?', loginFirst:'이미 계정이 있으신가요?', logoutOk:'로그아웃했습니다', welcome:'안녕하세요', myAccount:'내 계정', saveAccount:'계정 저장',
     adminProviders:'업체 관리', adminProducts:'상품 관리', adminSettings:'시스템 설정', adminScrape:'업체 가져오기', adminJobs:'가져오기 기록', siteStats:'사이트 통계', userManagement:'사용자 관리', totalVisits:'총 방문 수', uniqueVisitors:'순 방문자', todayVisits:'오늘 방문', retentionNote:'방문 기록은 30일간 보관되며 만료 시 자동 삭제됩니다', byCountry:'지역별', byDay:'날짜별', recentVisits:'최근 방문', clearStats:'통계 삭제', clearStatsConfirm:'모든 방문 통계를 삭제하시겠습니까?', cleanExpired:'만료 데이터 정리', cleanExpiredConfirm:'30일 이상 된 방문 기록, 만료된 세션, 오래된 가져오기 기록을 삭제하시겠습니까?', cleaned:'정리했습니다', noVisits:'방문 기록이 아직 없습니다', noUsers:'사용자가 아직 없습니다', view:'보기', backToList:'목록으로 돌아가기', deleteUser:'사용자 삭제', deleteUserConfirm:'이 사용자를 삭제하시겠습니까? 구독도 함께 삭제됩니다.', userDeleted:'사용자가 삭제되었습니다', noNotifications:'알림이 없습니다', registeredAt:'가입일', subCount:'구독 수', isAdmin:'관리자', yes:'예', no:'아니요', channel:'채널', message:'메시지',
@@ -228,23 +228,23 @@ const I18N = {
     virt:'Виртуализация', cpuModel:'Модель CPU', disk:'Тип диска', port:'Скорость порта', inStockOnly:'Только в наличии', clearAll:'Сбросить', results:'результатов',
     sortBy:'Сортировка', priceAsc:'Цена: по возрастанию', priceDesc:'Цена: по убыванию', hot:'По популярности', newest:'Сначала новые', region:'По региону',
     cardView:'Карточки', listView:'Список', searchPh:'Поиск товаров, провайдеров, локаций…', noResults:'По вашим фильтрам ничего не найдено', noResultsHint:'Попробуйте другой запрос или сбросьте фильтры.',
-    buy:'Купить', outOfStock:'Нет в наличии', buyOutOfStock:'Нет в наличии', unknownStock:'Наличие неизвестно', subscribe:'Подписаться', subscribed:'Подписка оформлена',
+    buy:'Купить', outOfStock:'Нет в наличии', delisted:'Снято с продажи', buyOutOfStock:'Нет в наличии', unknownStock:'Наличие неизвестно', subscribe:'Подписаться', subscribed:'Подписка оформлена',
     details:'Подробнее', compare:'Сравнить', compareAdd:'В сравнение', compareRemove:'Убрать', clearCompare:'Очистить', compareTitle:'Сравнение товаров', compareEmpty:'Ничего не выбрано. Отметьте 2–4 товара для сравнения.',
     perMonth:'/мес', perYear:'/год', original:'Исходная цена', locations:'Локации', testIp:'Тестовый IP', views:'просмотров', clicks:'кликов', sourcePage:'Страница источника',
     email:'Email', password:'Пароль', name:'Имя', telegram:'Имя в Telegram', loginTitle:'Вход', registerTitle:'Создать аккаунт',
     googleLogin:'Войти через Google', turnstileNotConfigured:'Администратор не настроил проверку, регистрация временно недоступна', turnstileFailed:'Проверка не пройдена',
     invalidCredentials:'Неверное имя пользователя/email или пароль', passwordTooShort:'Пароль — минимум 8 символов', emailTaken:'Этот email уже зарегистрирован', invalidEmail:'Неверный формат email', verifyEmailTitle:'Подтверждение email', verificationCode:'Код подтверждения', verifyCode:'Подтвердить', resendCode:'Отправить код повторно', codeSent:'Код подтверждения отправлен на {email}, действует 15 минут', codeExpired:'Срок действия кода истёк, отправьте новый', invalidCode:'Неверный код подтверждения', emailNotConfigured:'Отправка email не настроена, обратитесь к администратору', emailSendFailed:'Не удалось отправить код, попробуйте позже', alreadyVerified:'Этот email уже подтверждён', emailNotVerified:'Email ещё не подтверждён, сначала подтвердите его',
-    needsContact:'Сначала укажите имя в Telegram или подтвердите email на странице аккаунта', accountSaved:'Сохранено', mySubscriptions:'Мои подписки', notifications:'Журнал уведомлений',
+    needsContact:'Сначала укажите имя в Telegram или подтвердите email на странице аккаунта', accountSaved:'Сохранено', mySubscriptions:'Мои подписки', subscriptionManage:'Управление подписками', notifications:'Журнал уведомлений',
     noSubscriptions:'Подписок пока нет', contactHint:'Уведомления о пополнении будут приходить на указанные здесь контакты.',
     scrape:'Собрать провайдера', scrapeUrl:'Адрес сайта провайдера', scrapeStart:'Начать сбор', scrapePreview:'Предпросмотр', applyScrape:'Сохранить в каталог', productsFound:'товаров',
     noProductsFound:'Товары не распознаны. Проверьте URL или добавьте товары вручную.', settings:'Настройки', stockInterval:'Интервал проверки наличия (мин, мин. 1)', tgToken:'Telegram Bot Token',
-    smtp:'Настройки SMTP', google:'Вход через Google', turnstile:'Cloudflare Turnstile', changePassword:'Сменить пароль', currentPassword:'Текущий пароль', newPassword:'Новый пароль', confirmPassword:'Подтвердите новый пароль', passwordChanged:'Пароль изменён', passwordMismatch:'Новые пароли не совпадают', wrongCurrentPassword:'Неверный текущий пароль', siteSettings:'Настройки сайта', siteName:'Название сайта', siteLogo:'Логотип сайта', siteLogoHint:'URL изображения логотипа — оставьте пустым, чтобы скрыть логотип (по умолчанию /logo.png)', bannerSettings:'Настройки баннера', navSettings:'Настройки навигации', tagSettings:'Настройки тегов', backupRestore:'Резервное копирование', systemInfo:'Сведения о системе', downloadBackup:'Скачать резервную копию', restoreBackup:'Восстановить из копии', restoreConfirm:'Восстановление заменит текущую базу данных и перезапустит сервер. Продолжить?', restoreDone:'Резервная копия восстановлена, сервер перезапускается', enableBanner:'Включить баннер', autoplay:'Автовоспроизведение', carouselInterval:'Интервал смены (сек)', slide:'Слайд', bannerImage:'URL изображения', bannerTitle:'Заголовок', bannerLink:'Ссылка', bannerEmptyHint:'Если список пуст, показываются 5 встроенных баннеров. Чтобы скрыть карусель, отключите «Включить баннер».', tagLibrary:'Библиотека тегов', tagAdd:'Добавить тег', tagOrphans:'Теги вне библиотеки', tagOrphansHint:'Эти теги используются товарами, но их нет в библиотеке. Добавьте их, чтобы их можно было выбирать при редактировании товаров.', tagAdopt:'В библиотеку', tagDeleteConfirm:'Тег будет автоматически удалён из товаров и тем, где он используется. Удалить?', tagUsage:'Используется: товаров — {p}, тем — {t}', tagSyncDone:'Синхронизировано: товаров — {p}, тем — {t}', tagLibraryEmpty:'Библиотека тегов пуста. Сначала добавьте теги в «Настройки → Библиотека тегов».', tagType:'Тип', tagTypeNav:'Следует за навигацией', tagTypeCustom:'Свой', tagFollowNav:'Привязка к тегу навигации', tagSelectNav:'Выбрать тег навигации', tagNavBound:'Привязан к навигации', tagFollowsNavNote:'Этот тег следует за тегом навигации; переименуйте его в настройках навигации', tagNavAlreadyBound:'У этого тега навигации уже есть связанный тег', tagGroupNav:'Следует за навигацией', tagGroupCustom:'Свой', cardDisplay:'Отображение карточек', seconds:'сек', accountSecurity:'Безопасность учётной записи', notifySettings:'Настройки уведомлений', loginSettings:'Настройки входа', users:'Пользователи', subscriptions:'Подписки', dbSize:'Размер базы данных', uptime:'Время работы', selectBackupFile:'Выберите файл резервной копии', restore:'Восстановить', save:'Сохранить', saved:'Сохранено', edit:'Изменить', delete:'Удалить', add:'Добавить',
+    smtp:'Настройки SMTP', google:'Вход через Google', turnstile:'Cloudflare Turnstile', changePassword:'Сменить пароль', currentPassword:'Текущий пароль', newPassword:'Новый пароль', confirmPassword:'Подтвердите новый пароль', passwordChanged:'Пароль изменён', passwordMismatch:'Новые пароли не совпадают', wrongCurrentPassword:'Неверный текущий пароль', siteSettings:'Настройки сайта', siteName:'Название сайта', siteLogo:'Логотип сайта', siteLogoHint:'URL изображения логотипа — оставьте пустым, чтобы скрыть логотип (по умолчанию /logo.png)', bannerSettings:'Настройки баннера', navSettings:'Настройки навигации', tagSettings:'Настройки тегов', backupRestore:'Резервное копирование', systemInfo:'Сведения о системе', downloadBackup:'Скачать резервную копию', restoreBackup:'Восстановить из копии', restoreConfirm:'Восстановление заменит текущую базу данных и перезапустит сервер. Продолжить?', restoreDone:'Резервная копия восстановлена, сервер перезапускается', enableBanner:'Включить баннер', autoplay:'Автовоспроизведение', carouselInterval:'Интервал смены (сек)', slide:'Слайд', bannerImage:'URL изображения', bannerTitle:'Заголовок', bannerLink:'Ссылка', bannerEmptyHint:'Если список пуст, показываются 5 встроенных баннеров. Чтобы скрыть карусель, отключите «Включить баннер».', tagLibrary:'Библиотека тегов', tagAdd:'Добавить тег', tagOrphans:'Теги вне библиотеки', tagOrphansHint:'Эти теги используются товарами, но их нет в библиотеке. Добавьте их, чтобы их можно было выбирать при редактировании товаров.', tagAdopt:'В библиотеку', tagDeleteConfirm:'Тег будет автоматически удалён из товаров и тем, где он используется. Удалить?', tagUsage:'Используется: товаров — {p}, тем — {t}', tagSyncDone:'Синхронизировано: товаров — {p}, тем — {t}', tagLibraryEmpty:'Библиотека тегов пуста. Сначала добавьте теги в «Библиотеке тегов» в меню администратора.', tagType:'Тип', tagTypeNav:'Следует за навигацией', tagTypeCustom:'Свой', tagFollowNav:'Привязка к тегу навигации', tagSelectNav:'Выбрать тег навигации', tagNavBound:'Привязан к навигации', tagFollowsNavNote:'Этот тег следует за тегом навигации; переименуйте его в настройках навигации', tagNavAlreadyBound:'У этого тега навигации уже есть связанный тег', tagGroupNav:'Следует за навигацией', tagGroupCustom:'Свой', cardDisplay:'Отображение карточек', seconds:'сек', accountSecurity:'Безопасность учётной записи', notifySettings:'Настройки уведомлений', loginSettings:'Настройки входа', users:'Пользователи', subscriptions:'Подписки', dbSize:'Размер базы данных', uptime:'Время работы', selectBackupFile:'Выберите файл резервной копии', restore:'Восстановить', save:'Сохранить', saved:'Сохранено', edit:'Изменить', delete:'Удалить', add:'Добавить',
     confirmDelete:'Точно удалить?', stockCheckNow:'Проверить наличие сейчас', scrapeJobs:'Журнал сбора', website:'Сайт', logo:'Логотип', description:'Описание', company:'Компания',
     founded:'Основан', rating:'Рейтинг', premium:'Премиум', verified:'Проверен', stock:'Наличие', actions:'Действия', back:'Назад', loading:'Загрузка…',
     prev:'Назад', next:'Вперёд', page:'Страница', of:'из', loginRequired:'Сначала войдите', adminRequired:'Требуются права администратора', goLogin:'К входу',
     productDetail:'Детали товара', providerProducts:'Товары этого провайдера', inStockCount:'В наличии', foundedYear:'Основан', companyLbl:'Компания', ratingLbl:'Рейтинг',
     ramLbl:'ОЗУ', storageLbl:'Диск', trafficLbl:'Трафик', unlimited:'Безлимит', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', ipLbl:'IP', archLbl:'Архитектура', portLbl:'Порт', diskLbl:'Тип диска',
-    virtLbl:'Виртуализация', cpuModelLbl:'Модель CPU', cpuLbl:'CPU', priceLbl:'Цена', updatedAt:'Последняя проверка', buyNow:'Купить сейчас',
+    virtLbl:'Виртуализация', containerTypeLbl:'Тип контейнера', cpuModelLbl:'Модель CPU', cpuLbl:'CPU', priceLbl:'Цена', updatedAt:'Последняя проверка', buyNow:'Купить сейчас',
     home_desc:'Дешёвые VPS и мониторинг наличия в реальном времени', footer:'Данные — с сайтов провайдеров и открытых списков; цены уточняйте на странице провайдера.',
     registerFirst:'Нет аккаунта?', loginFirst:'Уже есть аккаунт?', logoutOk:'Вы вышли', welcome:'Здравствуйте', myAccount:'Мой аккаунт', saveAccount:'Сохранить аккаунт',
     adminProviders:'Провайдеры', adminProducts:'Товары', adminSettings:'Настройки', adminScrape:'Собрать провайдера', adminJobs:'Журнал сбора', siteStats:'Статистика сайта', userManagement:'Управление пользователями', totalVisits:'Всего визитов', uniqueVisitors:'Уникальные посетители', todayVisits:'Визитов сегодня', retentionNote:'Записи о визитах хранятся 30 дней и автоматически удаляются по истечении срока', byCountry:'По странам', byDay:'По дням', recentVisits:'Последние визиты', clearStats:'Очистить статистику', clearStatsConfirm:'Очистить всю статистику визитов?', cleanExpired:'Удалить устаревшие данные', cleanExpiredConfirm:'Удалить записи о визитах старше 30 дней, истёкшие сессии и старые журналы сбора?', cleaned:'Очищено', noVisits:'Записей о визитах пока нет', noUsers:'Пользователей пока нет', view:'Просмотр', backToList:'Назад к списку', deleteUser:'Удалить пользователя', deleteUserConfirm:'Удалить этого пользователя? Его подписки также будут удалены.', userDeleted:'Пользователь удалён', noNotifications:'Нет уведомлений', registeredAt:'Дата регистрации', subCount:'Подписки', isAdmin:'Администратор', yes:'Да', no:'Нет', channel:'Канал', message:'Сообщение',
@@ -281,23 +281,23 @@ const I18N = {
     virt:'مجازی‌سازی', cpuModel:'مدل CPU', disk:'نوع دیسک', port:'سرعت پورت', inStockOnly:'فقط موجودها', clearAll:'پاک کردن همه', results:'نتیجه',
     sortBy:'مرتب‌سازی', priceAsc:'قیمت: کم به زیاد', priceDesc:'قیمت: زیاد به کم', hot:'محبوبیت', newest:'جدیدترین', region:'بر اساس منطقه',
     cardView:'کارتی', listView:'فهرستی', searchPh:'جستجوی محصول، ارائه‌دهنده، مکان…', noResults:'محصولی مطابق فیلترها یافت نشد', noResultsHint:'کلیدواژه دیگری را امتحان کنید یا فیلترها را پاک کنید.',
-    buy:'خرید', outOfStock:'ناموجود', buyOutOfStock:'ناموجود', unknownStock:'موجودی نامشخص', subscribe:'اشتراک', subscribed:'مشترک شدید',
+    buy:'خرید', outOfStock:'ناموجود', delisted:'از فروش خارج شده', buyOutOfStock:'ناموجود', unknownStock:'موجودی نامشخص', subscribe:'اشتراک', subscribed:'مشترک شدید',
     details:'جزئیات', compare:'مقایسه', compareAdd:'افزودن به مقایسه', compareRemove:'حذف', clearCompare:'پاک کردن', compareTitle:'مقایسه محصولات', compareEmpty:'هنوز چیزی انتخاب نشده است. ۲ تا ۴ محصول را برای مقایسه انتخاب کنید.',
     perMonth:'/ماه', perYear:'/سال', original:'قیمت اصلی', locations:'مکان‌ها', testIp:'IP تست', views:'بازدید', clicks:'کلیک', sourcePage:'صفحه منبع',
     email:'ایمیل', password:'گذرواژه', name:'نام', telegram:'نام کاربری تلگرام', loginTitle:'ورود', registerTitle:'ایجاد حساب',
     googleLogin:'ادامه با Google', turnstileNotConfigured:'مدیر هنوز احراز هویت انسانی را پیکربندی نکرده است، ثبت‌نام فعلاً در دسترس نیست', turnstileFailed:'احراز هویت انسانی ناموفق بود',
     invalidCredentials:'نام کاربری/ایمیل یا گذرواژه نادرست است', passwordTooShort:'گذرواژه باید حداقل ۸ کاراکتر باشد', emailTaken:'این ایمیل قبلاً ثبت شده است', invalidEmail:'قالب ایمیل نادرست است', verifyEmailTitle:'تأیید ایمیل', verificationCode:'کد تأیید', verifyCode:'تأیید', resendCode:'ارسال دوباره کد', codeSent:'کد تأیید به {email} ارسال شد؛ ۱۵ دقیقه معتبر است', codeExpired:'کد منقضی شده است، لطفاً دوباره ارسال کنید', invalidCode:'کد تأیید نادرست است', emailNotConfigured:'ارسال ایمیل پیکربندی نشده است، با مدیر تماس بگیرید', emailSendFailed:'ارسال کد ناموفق بود، لطفاً بعداً تلاش کنید', alreadyVerified:'این ایمیل قبلاً تأیید شده است', emailNotVerified:'ایمیل هنوز تأیید نشده است، ابتدا آن را تأیید کنید',
-    needsContact:'لطفاً ابتدا نام کاربری تلگرام یا ایمیل خود را در صفحه حساب وارد کنید', accountSaved:'ذخیره شد', mySubscriptions:'اشتراک‌های من', notifications:'سوابق اعلان',
+    needsContact:'لطفاً ابتدا نام کاربری تلگرام یا ایمیل خود را در صفحه حساب وارد کنید', accountSaved:'ذخیره شد', mySubscriptions:'اشتراک‌های من', subscriptionManage:'مدیریت اشتراک‌ها', notifications:'سوابق اعلان',
     noSubscriptions:'هنوز اشتراکی ندارید', contactHint:'هشدارهای شارژ مجدد به اطلاعات تماس اینجا ارسال می‌شود.',
     scrape:'دریافت ارائه‌دهنده', scrapeUrl:'آدرس وب‌سایت ارائه‌دهنده', scrapeStart:'شروع دریافت', scrapePreview:'پیش‌نمایش دریافت', applyScrape:'ذخیره در کاتالوگ', productsFound:'محصول',
     noProductsFound:'محصولی شناسایی نشد. آدرس را بررسی کنید یا دستی اضافه کنید.', settings:'تنظیمات', stockInterval:'بازه بررسی موجودی (دقیقه، حداقل ۱)', tgToken:'توکن ربات تلگرام',
-    smtp:'تنظیمات SMTP', google:'ورود با یک کلیک Google', turnstile:'Cloudflare Turnstile', changePassword:'تغيير كلمة المرور', currentPassword:'كلمة المرور الحالية', newPassword:'كلمة المرور الجديدة', confirmPassword:'تأكيد كلمة المرور الجديدة', passwordChanged:'تم تغيير كلمة المرور', passwordMismatch:'كلمتا المرور الجديدتان غير متطابقتين', wrongCurrentPassword:'كلمة المرور الحالية غير صحيحة', siteSettings:'إعدادات الموقع', siteName:'نام سایت', siteLogo:'لوگوی سایت', siteLogoHint:'نشانی تصویر لوگو — خالی بگذارید تا لوگو نمایش داده نشود (پیش‌فرض /logo.png)', bannerSettings:'إعدادات اللافتة', navSettings:'إعدادات التنقل', tagSettings:'إعدادات الوسوم', backupRestore:'النسخ الاحتياطي والاستعادة', systemInfo:'معلومات النظام', downloadBackup:'تنزيل نسخة احتياطية', restoreBackup:'استعادة نسخة احتياطية', restoreConfirm:'ستؤدي الاستعادة إلى استبدال قاعدة البيانات الحالية وإعادة تشغيل الخادم. هل تريد المتابعة؟', restoreDone:'تمت استعادة النسخة الاحتياطية، وجارٍ إعادة تشغيل الخادم', enableBanner:'تفعيل اللافتة', autoplay:'تشغيل تلقائي', carouselInterval:'فترة التبديل (ثوانٍ)', slide:'شريحة', bannerImage:'نشانی تصویر', bannerTitle:'عنوان', bannerLink:'پیوند', bannerEmptyHint:'اگر فهرست خالی باشد، ۵ بنر داخلی نمایش داده می‌شود. برای پنهان کردن چرخانه، «فعال‌سازی بنر» را خاموش کنید.', tagLibrary:'کتابخانه برچسب‌ها', tagAdd:'افزودن برچسب', tagOrphans:'برچسب‌های خارج از کتابخانه', tagOrphansHint:'این برچسب‌ها در محصولات استفاده می‌شوند اما در کتابخانه نیستند. با افزودن آن‌ها می‌توانید هنگام ویرایش محصول انتخابشان کنید.', tagAdopt:'افزودن به کتابخانه', tagDeleteConfirm:'این برچسب به‌طور خودکار از محصولات و موضوعاتی که از آن استفاده می‌کنند حذف می‌شود. حذف شود؟', tagUsage:'{p} محصول و {t} موضوع از آن استفاده می‌کنند', tagSyncDone:'همگام‌سازی شد: {p} محصول، {t} موضوع', tagLibraryEmpty:'کتابخانه برچسب‌ها خالی است. ابتدا در «تنظیمات → کتابخانه برچسب‌ها» برچسب اضافه کنید.', tagType:'نوع', tagTypeNav:'دنبال‌کننده ناوبری', tagTypeCustom:'سفارشی', tagFollowNav:'دنبال کردن برچسب ناوبری', tagSelectNav:'انتخاب برچسب ناوبری', tagNavBound:'متصل به ناوبری', tagFollowsNavNote:'این برچسب از برچسب ناوبری پیروی می‌کند؛ تغییر نام را در تنظیمات ناوبری انجام دهید', tagNavAlreadyBound:'این برچسب ناوبری قبلاً یک برچسب دنبال‌کننده دارد', tagGroupNav:'دنبال‌کننده ناوبری', tagGroupCustom:'سفارشی', cardDisplay:'نمایش کارت', seconds:'ثوانٍ', accountSecurity:'أمان الحساب', notifySettings:'إعدادات الإشعارات', loginSettings:'إعدادات تسجيل الدخول', users:'المستخدمون', subscriptions:'الاشتراكات', dbSize:'حجم قاعدة البيانات', uptime:'مدة التشغيل', selectBackupFile:'اختر ملف النسخة الاحتياطية', restore:'استعادة', save:'ذخیره', saved:'ذخیره شد', edit:'ویرایش', delete:'حذف', add:'افزودن',
+    smtp:'تنظیمات SMTP', google:'ورود با یک کلیک Google', turnstile:'Cloudflare Turnstile', changePassword:'تغيير كلمة المرور', currentPassword:'كلمة المرور الحالية', newPassword:'كلمة المرور الجديدة', confirmPassword:'تأكيد كلمة المرور الجديدة', passwordChanged:'تم تغيير كلمة المرور', passwordMismatch:'كلمتا المرور الجديدتان غير متطابقتين', wrongCurrentPassword:'كلمة المرور الحالية غير صحيحة', siteSettings:'إعدادات الموقع', siteName:'نام سایت', siteLogo:'لوگوی سایت', siteLogoHint:'نشانی تصویر لوگو — خالی بگذارید تا لوگو نمایش داده نشود (پیش‌فرض /logo.png)', bannerSettings:'إعدادات اللافتة', navSettings:'إعدادات التنقل', tagSettings:'إعدادات الوسوم', backupRestore:'النسخ الاحتياطي والاستعادة', systemInfo:'معلومات النظام', downloadBackup:'تنزيل نسخة احتياطية', restoreBackup:'استعادة نسخة احتياطية', restoreConfirm:'ستؤدي الاستعادة إلى استبدال قاعدة البيانات الحالية وإعادة تشغيل الخادم. هل تريد المتابعة؟', restoreDone:'تمت استعادة النسخة الاحتياطية، وجارٍ إعادة تشغيل الخادم', enableBanner:'تفعيل اللافتة', autoplay:'تشغيل تلقائي', carouselInterval:'فترة التبديل (ثوانٍ)', slide:'شريحة', bannerImage:'نشانی تصویر', bannerTitle:'عنوان', bannerLink:'پیوند', bannerEmptyHint:'اگر فهرست خالی باشد، ۵ بنر داخلی نمایش داده می‌شود. برای پنهان کردن چرخانه، «فعال‌سازی بنر» را خاموش کنید.', tagLibrary:'کتابخانه برچسب‌ها', tagAdd:'افزودن برچسب', tagOrphans:'برچسب‌های خارج از کتابخانه', tagOrphansHint:'این برچسب‌ها در محصولات استفاده می‌شوند اما در کتابخانه نیستند. با افزودن آن‌ها می‌توانید هنگام ویرایش محصول انتخابشان کنید.', tagAdopt:'افزودن به کتابخانه', tagDeleteConfirm:'این برچسب به‌طور خودکار از محصولات و موضوعاتی که از آن استفاده می‌کنند حذف می‌شود. حذف شود؟', tagUsage:'{p} محصول و {t} موضوع از آن استفاده می‌کنند', tagSyncDone:'همگام‌سازی شد: {p} محصول، {t} موضوع', tagLibraryEmpty:'کتابخانه برچسب‌ها خالی است. ابتدا در «کتابخانه برچسب‌ها» در منوی مدیریت برچسب اضافه کنید.', tagType:'نوع', tagTypeNav:'دنبال‌کننده ناوبری', tagTypeCustom:'سفارشی', tagFollowNav:'دنبال کردن برچسب ناوبری', tagSelectNav:'انتخاب برچسب ناوبری', tagNavBound:'متصل به ناوبری', tagFollowsNavNote:'این برچسب از برچسب ناوبری پیروی می‌کند؛ تغییر نام را در تنظیمات ناوبری انجام دهید', tagNavAlreadyBound:'این برچسب ناوبری قبلاً یک برچسب دنبال‌کننده دارد', tagGroupNav:'دنبال‌کننده ناوبری', tagGroupCustom:'سفارشی', cardDisplay:'نمایش کارت', seconds:'ثوانٍ', accountSecurity:'أمان الحساب', notifySettings:'إعدادات الإشعارات', loginSettings:'إعدادات تسجيل الدخول', users:'المستخدمون', subscriptions:'الاشتراكات', dbSize:'حجم قاعدة البيانات', uptime:'مدة التشغيل', selectBackupFile:'اختر ملف النسخة الاحتياطية', restore:'استعادة', save:'ذخیره', saved:'ذخیره شد', edit:'ویرایش', delete:'حذف', add:'افزودن',
     confirmDelete:'آیا مطمئن هستید که می‌خواهید حذف کنید؟', stockCheckNow:'بررسی موجودی اکنون', scrapeJobs:'سوابق دریافت', website:'وب‌سایت', logo:'لوگو', description:'توضیحات', company:'شرکت',
     founded:'سال تأسیس', rating:'امتیاز', premium:'ویژه', verified:'تأییدشده', stock:'موجودی', actions:'اقدامات', back:'بازگشت', loading:'در حال بارگذاری…',
     prev:'قبلی', next:'بعدی', page:'صفحه', of:'از', loginRequired:'لطفاً ابتدا وارد شوید', adminRequired:'دسترسی مدیر لازم است', goLogin:'رفتن به ورود',
     productDetail:'جزئیات محصول', providerProducts:'محصولات این ارائه‌دهنده', inStockCount:'موجود', foundedYear:'تأسیس', companyLbl:'شرکت', ratingLbl:'امتیاز',
     ramLbl:'حافظه', storageLbl:'فضا', trafficLbl:'ترافیک', unlimited:'نامحدود', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', ipLbl:'IP', archLbl:'معماری', portLbl:'پورت', diskLbl:'نوع دیسک',
-    virtLbl:'مجازی‌سازی', cpuModelLbl:'مدل CPU', cpuLbl:'CPU', priceLbl:'قیمت', updatedAt:'آخرین بررسی موجودی', buyNow:'خرید اکنون',
+    virtLbl:'مجازی‌سازی', containerTypeLbl:'نوع کانتینر', cpuModelLbl:'مدل CPU', cpuLbl:'CPU', priceLbl:'قیمت', updatedAt:'آخرین بررسی موجودی', buyNow:'خرید اکنون',
     home_desc:'معاملات ارزان VPS و پایش لحظه‌ای موجودی', footer:'داده‌ها از وب‌سایت ارائه‌دهندگان و فهرست‌های عمومی است؛ قیمت نهایی در صفحه ارائه‌دهنده معتبر است.',
     registerFirst:'حساب ندارید؟', loginFirst:'حساب دارید؟', logoutOk:'خارج شدید', welcome:'سلام', myAccount:'حساب من', saveAccount:'ذخیره حساب',
     adminProviders:'ارائه‌دهندگان', adminProducts:'محصولات', adminSettings:'تنظیمات', adminScrape:'دریافت ارائه‌دهنده', adminJobs:'سوابق دریافت', siteStats:'آمار سایت', userManagement:'مدیریت کاربران', totalVisits:'کل بازدیدها', uniqueVisitors:'بازدیدکنندگان یکتا', todayVisits:'بازدیدهای امروز', retentionNote:'سوابق بازدید ۳۰ روز نگهداری می‌شوند و پس از انقضا به‌طور خودکار پاک می‌شوند', byCountry:'بر اساس کشور', byDay:'بر اساس روز', recentVisits:'بازدیدهای اخیر', clearStats:'پاک کردن آمار', clearStatsConfirm:'همه آمار بازدید پاک شود؟', cleanExpired:'پاک کردن داده‌های منقضی', cleanExpiredConfirm:'سوابق بازدید قدیمی‌تر از ۳۰ روز، نشست‌های منقضی و سوابق قدیمی دریافت پاک شوند؟', cleaned:'پاک شد', noVisits:'هنوز سابقه بازدیدی نیست', noUsers:'هنوز کاربری نیست', view:'مشاهده', backToList:'بازگشت به فهرست', deleteUser:'حذف کاربر', deleteUserConfirm:'این کاربر حذف شود؟ اشتراک‌های او نیز حذف خواهند شد.', userDeleted:'کاربر حذف شد', noNotifications:'اعلانی نیست', registeredAt:'زمان ثبت‌نام', subCount:'اشتراک‌ها', isAdmin:'مدیر', yes:'بله', no:'خیر', channel:'کانال', message:'پیام',
@@ -517,8 +517,8 @@ function renderAuthLinks() {
       </button>
       <div class="account-dropdown" id="accountDropdown" role="menu">
         <a href="#/account" role="menuitem">${esc(t('myAccount'))}</a>
-        <a href="#/account?section=subscriptions" role="menuitem">${esc(t('mySubscriptions'))}</a>
-        <a href="#/account?section=notifications" role="menuitem">${esc(t('notifications'))}</a>
+        <a href="#/account?section=notifications" role="menuitem">${esc(t('myAlerts'))}</a>
+        <a href="#/account?section=subscriptions" role="menuitem">${esc(t('subscriptionManage'))}</a>
         <a href="#/account?section=bindings" role="menuitem">${esc(t('bindMethods'))}</a>
         <a href="#/compare" role="menuitem">${esc(t('compare'))}</a>
         <a href="#/account?section=password" role="menuitem">${esc(t('changePassword'))}</a>
@@ -553,7 +553,10 @@ function renderAuthLinks() {
 }
 async function renderNav() {
   const nav = document.getElementById('mainNav');
-  const tags = await loadNavTags();
+  // Kind 'subscriptions' items (e.g. 我的提醒) live in the account-name
+  // dropdown, not the top nav — filter them out even when a stored
+  // nav_tags list still contains one.
+  const tags = (await loadNavTags()).filter(t => t.kind !== 'subscriptions');
   if (!tags.length) return;
   const h = location.hash.replace(/^#\/?/, '');
   const isActive = (tag) => {
@@ -860,6 +863,7 @@ function initSearchBox() {
 
 // ---------------- shared product rendering ----------------
 function stockBadge(p) {
+  if (p.delisted) return `<span class="badge delisted">${esc(t('delisted'))}</span>`;
   if (p.stock === 'in') return `<span class="badge in">${esc(t('inStock'))}</span>`;
   if (p.stock === 'out') return `<span class="badge out">${esc(t('outOfStock'))}</span>`;
   return `<span class="badge unknown">${esc(t('unknownStock'))}</span>`;
@@ -872,6 +876,8 @@ function providerLogoHtml(p, size) {
 }
 function buyButtonHtml(p, small) {
   const cls = small ? 'btn small' : 'btn';
+  // Delisted or out of stock: greyed out and unclickable.
+  if (p.delisted) return `<button class="${cls} out" disabled>${esc(t('delisted'))}</button>`;
   // Out of stock: greyed out and unclickable (existing behaviour, kept);
   // the button reads "缺货" (buyOutOfStock) rather than the badge text.
   if (p.stock === 'out') return `<button class="${cls} out" disabled>${esc(t('buyOutOfStock'))}</button>`;
@@ -889,8 +895,8 @@ function subscribeButtonHtml(p, small) {
 // Absent means all fields (existing display unchanged); the admin can
 // toggle them in Settings -> Card Display. 'ip' controls both the IPv4
 // and IPv6 rows; 'arch' is the CPU architecture row; 'cpu_model' is the
-// CPU model row. Only the virtualization row is not toggleable.
-const CARD_FIELDS = ['cpu', 'ram', 'storage', 'port_speed', 'traffic', 'price', 'stock', 'ip', 'arch', 'cpu_model'];
+// CPU model row; 'virtualization' is the container type row (KVM / LXC ...).
+const CARD_FIELDS = ['cpu', 'ram', 'storage', 'port_speed', 'traffic', 'price', 'stock', 'ip', 'arch', 'cpu_model', 'virtualization'];
 function cardFieldVisible(f) {
   const c = state.config || {};
   if (!Array.isArray(c.cardFields)) return true;
@@ -905,7 +911,7 @@ function specRowsHtml(p) {
     ['traffic', 'traffic', t('trafficLbl'), p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)],
     ['ip', 'ip', t('ipv4Lbl'), p.ipv4 != null ? String(p.ipv4) : '—'],
     ['ip', 'ip', t('ipv6Lbl'), p.ipv6 != null ? String(p.ipv6) : '—'],
-    [null, 'virt', t('virtLbl'), p.virtualization ? esc(p.virtualization) : '—'],
+    ['virtualization', 'virt', t('containerTypeLbl'), p.virtualization ? esc(p.virtualization) : '—'],
     ['cpu_model', 'tag', t('cpuModelLbl'), p.cpu_model ? esc(p.cpu_model) : '—'],
     ['port_speed', 'gauge', t('portLbl'), p.port_speed ? esc(p.port_speed) : '—'],
   ];
@@ -2092,7 +2098,7 @@ async function renderBindings(box) {
 
 // ---------------- admin ----------------
 function adminTabs(view, tab) {
-  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['settings', 'adminSettings'], ['jobs', 'adminJobs'], ['stats', 'siteStats'], ['users', 'userManagement']];
+  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['settings', 'adminSettings'], ['tags', 'tagLibrary'], ['cards', 'cardDisplay'], ['jobs', 'adminJobs'], ['users', 'userManagement']];
   return `<nav class="admin-sidebar">${tabs.map(([k, label]) =>
     `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</nav>`;
 }
@@ -2109,8 +2115,11 @@ async function renderAdmin(view, tab, query) {
   if (tab === 'products') { location.hash = '#/admin?tab=providers'; return; }
   // 旧版独立“横幅设置”页已并入系统设置（站点设置）：直接跳过去。
   if (tab === 'banner') { location.hash = '#/admin?tab=settings'; return; }
-  // 旧版独立“导航设置”“标签设置”页已并入系统设置（导航子页）：直接跳过去。
-  if (tab === 'navigation' || tab === 'tags') { location.hash = '#/admin?tab=settings&sub=navigation'; return; }
+  // 旧版独立“导航设置”页已并入系统设置（导航子页）：直接跳过去。
+  // “标签库”已重新提为后台主菜单（与系统设置平级），不再重定向。
+  if (tab === 'navigation') { location.hash = '#/admin?tab=settings&sub=navigation'; return; }
+  // 旧版独立“站点统计”页已并入系统设置：直接跳过去。
+  if (tab === 'stats') { location.hash = '#/admin?tab=settings&sub=stats'; return; }
   view.innerHTML = `<h1>${esc(t('admin'))}</h1><div class="admin-layout">${adminTabs(view, tab)}<div class="admin-content" id="adminBody"><p>${esc(t('loading'))}</p></div></div>`;
   view.querySelectorAll('[data-tab]').forEach(b => {
     b.onclick = () => { location.hash = '#/admin?tab=' + b.dataset.tab; };
@@ -2124,8 +2133,9 @@ async function renderAdmin(view, tab, query) {
       else await renderAdminProviders(body);
     }
     else if (tab === 'settings') await renderAdminSettings(body, query ? query.get('sub') : null);
+    else if (tab === 'tags') await renderSettingsTagLibrary(body);
+    else if (tab === 'cards') await renderAdminCards(body);
     else if (tab === 'jobs') await renderAdminJobs(body);
-    else if (tab === 'stats') await renderAdminStats(body);
     else if (tab === 'users') await renderAdminUsers(body);
   } catch (e) {
     body.innerHTML = `<div class="error">${esc(e.code || e.message)}</div>`;
@@ -2340,7 +2350,7 @@ async function renderSettingsNavigation(sb) {
   };
 }
 
-// 标签库：产品标签的统一词库，放在系统设置里，与横幅、导航同一处管理。
+// 标签库：产品标签的统一词库，已提为后台主菜单（与系统设置平级）。
 // 产品编辑时只能从库里勾选（多选），不能手写自由文本。改名、删除由
 // 后端同步更新已引用该标签的产品与专题，不留脏数据。
 async function renderSettingsTagLibrary(sb) {
@@ -2473,6 +2483,43 @@ async function renderSettingsTagLibrary(sb) {
     });
   };
   render();
+}
+
+// 卡片显示：产品卡片上显示哪些字段，复选框列表，默认全选。
+// 存设置键 card_fields（启用字段数组），前台 cardHtml / specRowsHtml
+// 按 /api/config 的 cardFields 实时显示/隐藏；列表视图（表格）不受影响。
+// 已从系统设置子页提为后台主菜单（与系统设置平级）。
+async function renderAdminCards(body) {
+  const d = await api('/api/admin/settings');
+  const st = d.settings || {};
+  const allFields = [
+    ['cpu', 'cpuLbl'], ['ram', 'ramLbl'], ['storage', 'storageLbl'],
+    ['port_speed', 'portLbl'], ['traffic', 'trafficLbl'], ['price', 'price'], ['stock', 'stock'],
+    ['ip', 'ipLbl'], ['arch', 'archLbl'], ['cpu_model', 'cpuModelLbl'],
+    ['virtualization', 'containerTypeLbl'],
+  ];
+  const enabled = Array.isArray(st.card_fields) ? st.card_fields : allFields.map(([f]) => f);
+  body.innerHTML = `<div class="panel"><form id="cardFieldsForm">
+    <h3>${esc(t('cardDisplay'))}</h3>
+    ${allFields.map(([f, label]) => `<label style="display:flex;gap:8px;align-items:center"><input name="field_${f}" type="checkbox" style="width:auto" ${enabled.includes(f) ? 'checked' : ''}> ${esc(t(label))}</label>`).join('')}
+    <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
+    <span id="cardMsg"></span>
+  </form></div>`;
+  document.getElementById('cardFieldsForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const fields = allFields.map(([f]) => f).filter(f => fd.get('field_' + f) === 'on');
+    const msgEl = document.getElementById('cardMsg');
+    try {
+      await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify({ card_fields: fields }) });
+      state.config = null;
+      msgEl.innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
+    } catch (err) {
+      msgEl.innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
+    }
+    st.card_fields = fields;
+    await loadConfig();
+  };
 }
 
 async function renderAdminProviders(body) {
@@ -2675,7 +2722,7 @@ async function renderAdminSettings(body, initialSub) {
   const s = d.settings || {};
   const val = (k) => esc(s[k] == null ? '' : String(s[k]));
   const secretVal = (k) => (s[k] === '********' ? '********' : '');
-  let sub = ['site', 'notify', 'login', 'backup', 'account', 'navigation', 'tags', 'cards'].includes(initialSub) ? initialSub : 'site';
+  let sub = ['site', 'notify', 'login', 'backup', 'account', 'navigation', 'stats'].includes(initialSub) ? initialSub : 'site';
   const fmtMB = (b) => ((Number(b) || 0) / 1048576).toFixed(2) + ' MB';
   const fmtUptime = (sec) => {
     const t = Number(sec) || 0;
@@ -2692,8 +2739,8 @@ async function renderAdminSettings(body, initialSub) {
       msgEl.innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
     }
   };
-  const render = () => {
-    const subs = [['site', 'siteSettings'], ['navigation', 'navSettings'], ['tags', 'tagLibrary'], ['cards', 'cardDisplay'], ['notify', 'notifySettings'], ['login', 'loginSettings'], ['backup', 'backupRestore'], ['account', 'accountSecurity']];
+  const render = async () => {
+    const subs = [['site', 'siteSettings'], ['navigation', 'navSettings'], ['notify', 'notifySettings'], ['login', 'loginSettings'], ['backup', 'backupRestore'], ['account', 'accountSecurity'], ['stats', 'siteStats']];
     body.innerHTML = `<div class="admin-tabs sub-tabs">${subs.map(([k, label]) =>
       `<button data-sub="${k}" class="${sub === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</div>
       <div id="settingsBody"></div>`;
@@ -2806,32 +2853,6 @@ async function renderAdminSettings(body, initialSub) {
       renderBanner();
     } else if (sub === 'navigation') {
       renderSettingsNavigation(sb).catch((e) => { sb.innerHTML = `<div class="error">${esc(e.code || e.message)}</div>`; });
-    } else if (sub === 'tags') {
-      renderSettingsTagLibrary(sb).catch((e) => { sb.innerHTML = `<div class="error">${esc(e.code || e.message)}</div>`; });
-    } else if (sub === 'cards') {
-      // 卡片显示：产品卡片上显示哪些字段，复选框列表，默认全选。
-      // 存设置键 card_fields（启用字段数组），前台 cardHtml / specRowsHtml
-      // 按 /api/config 的 cardFields 实时显示/隐藏；列表视图（表格）不受影响。
-      const allFields = [
-        ['cpu', 'cpuLbl'], ['ram', 'ramLbl'], ['storage', 'storageLbl'],
-        ['port_speed', 'portLbl'], ['traffic', 'trafficLbl'], ['price', 'price'], ['stock', 'stock'],
-        ['ip', 'ipLbl'], ['arch', 'archLbl'], ['cpu_model', 'cpuModelLbl'],
-      ];
-      const enabled = Array.isArray(s.card_fields) ? s.card_fields : allFields.map(([f]) => f);
-      sb.innerHTML = `<div class="panel"><form id="cardFieldsForm">
-        <h3>${esc(t('cardDisplay'))}</h3>
-        ${allFields.map(([f, label]) => `<label style="display:flex;gap:8px;align-items:center"><input name="field_${f}" type="checkbox" style="width:auto" ${enabled.includes(f) ? 'checked' : ''}> ${esc(t(label))}</label>`).join('')}
-        <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
-        <span id="cardMsg"></span>
-      </form></div>`;
-      document.getElementById('cardFieldsForm').onsubmit = async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        const fields = allFields.map(([f]) => f).filter(f => fd.get('field_' + f) === 'on');
-        await saveSettings({ card_fields: fields }, document.getElementById('cardMsg'));
-        s.card_fields = fields;
-        await loadConfig();
-      };
     } else if (sub === 'notify') {
       sb.innerHTML = `<div class="panel"><form id="notifyForm">
         <h3>${esc(t('notifySettings'))}</h3>
@@ -2988,6 +3009,8 @@ async function renderAdminSettings(body, initialSub) {
           msg.innerHTML = `<span class="error">${esc(key ? t(key) : errorText(err.code || err.message))}</span>`;
         }
       };
+    } else if (sub === 'stats') {
+      await renderAdminStats(sb);
     }
   };
   render();
@@ -3035,7 +3058,8 @@ async function renderAdminStats(body) {
   document.getElementById('clearStatsBtn').onclick = async () => {
     if (!confirm(t('clearStatsConfirm'))) return;
     await api('/api/admin/stats/clear', { method: 'POST' });
-    route(true);
+    // 原地重绘统计（不用 route(true)：子页切换不写 hash，整页重载会跳回站点设置子页）。
+    renderAdminStats(body);
   };
   document.getElementById('cleanExpiredBtn').onclick = async () => {
     if (!confirm(t('cleanExpiredConfirm'))) return;

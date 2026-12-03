@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html>
+<head lang="en">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-5170Z77SW7"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-5170Z77SW7');
+</script>
+
+	<meta charset="UTF-8">
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+	<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+	<meta name="designer" content="HarzemDesign"/>
+	<meta name="viewport" content="width=device-width, initial-scale=1"/>
+		<title>AMD Ryzen NVMe VPS - Linux - RackNerd - Introducing Infrastructure Stability</title>
+
+	<meta name="description" content="RackNerd - Global Dedicated Servers. Introducing Infrastructure Stability">
+	<link rel="canonical" href="https://www.racknerd.com/ryzen-vps">
+
+	<meta property="og:type" content="website">
+	<meta property="og:site_name" content="RackNerd">
+	<meta property="og:title" content="AMD Ryzen NVMe VPS - Linux">
+	<meta property="og:description" content="RackNerd - Global Dedicated Servers. Introducing Infrastructure Stability">
+	<meta property="og:url" content="https://www.racknerd.com/ryzen-vps">
+	<meta name="twitter:card" content="summary_large_image">
+	<meta name="twitter:title" content="AMD Ryzen NVMe VPS - Linux">
+	<meta name="twitter:description" content="RackNerd - Global Dedicated Servers. Introducing Infrastructure Stability">
+
+	<link rel="stylesheet" type="text/css" href="reset.css" />
+	<link rel="stylesheet" type="text/css" href="style.css?2026-12-03-08" />
+	<link rel="stylesheet" type="text/css" href="style-custom.css?v=1796161098" />
+	<link href="https://fonts.googleapis.com/css?family=Inconsolata:400,700&display=swap" rel="stylesheet">
+	
+	<link rel="shortcut icon" type="image/x-icon" href="favicon.png" />
+	<link rel="icon" type="image/x-icon" href="favicon.png" />
+	
+	<script src="//ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+	<script src="js/custom.js?v=1791000045" type="text/javascript"></script>
+	
+	<link rel="stylesheet" type="text/css" href="stars.css" />
+	
+	<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+
+	<!--[if lte IE 9]>
+	<link rel="stylesheet" type="text/css" href="style-ie.css" />
+	<![endif]-->
+
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "Organization",
+		"name": "RackNerd",
+		"url": "https://www.racknerd.com/",
+		"logo": "https://www.racknerd.com/images/logo-light.png",
+		"sameAs": [
+			"https://twitter.com/racknerd",
+			"https://www.facebook.com/racknerd",
+			"https://www.linkedin.com/company/racknerd/",
+			"https://instagram.com/racknerd",
+			"https://blog.racknerd.com/"
+		],
+		"contactPoint": {
+			"@type": "ContactPoint",
+			"telephone": "+1-888-881-6373",
+			"contactType": "sales",
+			"email": "sales@racknerd.com"
+		}
+	}
+	</script>
+
+</head>
+<body>
+    
+<div id="header">
+    
+    <div class="perheader-popup">
+	<h6>CURRENT PROMOTIONS: Deals that everyone is opting for. WHILE AVAILABLE. GET YOURS.</h6>
+	<a href="https://www.racknerd.com/specials">REVEAL DEALS ></a>
+</div>
+
+	<div class="topbar">
+		<div class="body inner">
+			<div class="tag">
+				DISCOUNT
+			</div>
+			<div class="promoline">
+				Save 15% off for life on all dedicated servers using promo code: <strong>15OFFDEDI</strong>
+			</div>
+			<div class="topmenu">
+				<a href="/cdn-cgi/l/email-protection#146775787167546675777f7a7166703a777b79" class="email">
+					<span class="__cf_email__" data-cfemail="3e4d5f525b4d7e4c5f5d55505b4c5a105d5153">[email&#160;protected]</span>
+				</a>
+				<a href="https://my.racknerd.com/clientarea.php" class="myaccount">
+					MY ACCOUNT
+				</a>
+			</div>
+		</div>
+	</div>
+	<div class="body clearfix">
+		
+		<div id="menubutton">
+			<a href="" title="Menu"></a>
+		</div>
+		
+		
+		<a href="https://www.racknerd.com/" class="logo"><img src="images/logo-light.png" alt="Logo" /></a>
+	
+		<div id="menu-area">
+			
+			<div id="menu">
+				
+				<ul>
+					<li>
+						<a href="index.php">Home</a>
+					</li>
+					<li class="dropdown">
+						<a href="#">Hosting</a>
+						<div>
+							<ul>
+								<li><a href="shared-hosting">Shared Hosting</a></li>
+								<li><a href="reseller-hosting">Reseller Hosting</a></li>
+							</ul>
+						</div>
+					</li>
+					<li class="dropdown">
+						<a href="#">VPS</a>
+						<div>
+							<ul>
+								<li><a href="kvm-vps">KVM VPS</a></li>
+								<li><a href="ai-vps">AI VPS</a></li>
+								<li><a href="ryzen-vps">AMD Ryzen VPS</a></li>
+								<li><a href="windows-vps">Windows VPS</a></li>
+							</ul>
+						</div>
+					</li>
+					<li class="dropdown">
+						<a href="index.php">Dedicated Servers</a>
+						<div>
+							<ul>
+								<li><a href="hybrid-dedicated-servers">Hybrid Servers</a></li>
+								<li><a href="dedicated-servers">Bare Metal Servers</a></li>
+								<li><a href="amd-ryzen-dedicated-servers">AMD Ryzen Dedicated Servers</a></li>
+								<li><a href="10gbps-unmetered-servers">10Gbps Unmetered Servers</a></li>
+								<li><a href="20gbps-unmetered-servers">20Gbps Unmetered Servers</a></li>
+								<li><a href="40gbps-unmetered-servers">40Gbps Unmetered Servers</a></li>
+								<li><a href="seo-dedicated-servers">SEO Dedicated Servers</a></li>
+							</ul>
+						</div>
+					</li>
+					<li>
+						<a href="colocation">Colocation</a>
+					</li>
+					<li class="dropdown">
+						<a href="#">Partners</a>
+						<div>
+							<ul>
+								<li><a href="affiliates">Affiliates</a></li>
+								<li><a href="reseller-program">Become a Reseller</a></li>
+							</ul>
+						</div>
+					</li>
+					
+					<li class="dropdown">
+						<a href="#">Datacenters</a>
+						<div>
+							<ul>
+								<li><a href="los-angeles-dc03-datacenter">Los Angeles Datacenter</a></li>
+								<li><a href="san-jose-datacenter">San Jose Datacenter</a></li>
+								<li><a href="utah-datacenter">Utah Datacenter</a></li>
+								<li><a href="chicago-datacenter">Chicago Datacenter</a></li>
+						    	<li><a href="dallas-datacenter">Dallas Datacenter</a></li>
+		                        <li><a href="new-york-datacenter">New York Datacenter</a></li>
+				                <li><a href="atlanta-datacenter">Atlanta Datacenter</a></li>
+		                        <li><a href="ashburn-datacenter">Ashburn Datacenter</a></li>
+		                        <li><a href="toronto-datacenter">Toronto Datacenter</a></li>
+		                        <li><a href="datacenters">--> View More Datacenters <--</a></li>
+	                        
+							</ul> 
+						</div>
+					</li>
+					<li class="dropdown">
+						<a href="#">About Us</a>
+						<div>
+							<ul>
+								<li><a href="about">About RackNerd</a></li>
+								<li><a href="ctrl-control-panel">ctrl Control Panel</a></li>
+								<li><a href="https://blog.racknerd.com/">Blog</a></li>
+								<li><a href="contact-us">Contact Us</a></li>
+							</ul>
+						</div>
+					</li>
+					
+				</ul>
+			
+			</div>
+			
+		</div>
+	</div>
+</div>
+<div id="page"><div class="service-header amd">
+	<div class="starfield" id='starfield-1'></div>
+	<div class="starfield" id='starfield-2'></div>
+	<div class="starfield" id='starfield-3'></div>
+	
+	<div class="circle-animation"></div>
+	
+	<div class="body">
+		<div class="title">
+			<center>Instant Setup AMD Ryzen VPS - Linux NVMe VPS</center>
+		</div>
+		<div class="subheading">
+			<h3 style="color:lightblue;">Using AMD Ryzen 3900X processors with NVMe storage, RackNerd's Ryzen VPS are perfect for those with performance oriented requirements! We offer different Operating System options to choose from including CentOS, AlmaLinux, Debian, Ubuntu and more!</h3>
+		</div>
+	</div>
+	
+	
+	<div class="wave-animation darkblue"><div></div><div></div><div></div></div>
+</div>
+
+
+
+<div class="plans-area win">
+	
+	<div class="body">
+		
+		<div class="service-big-icon">
+			<img src="images/amd1.png" alt="">
+		</div>
+		
+		<div class="heading">			
+			AMD Ryzen Linux VPS with NVMe SSD
+		</div>
+		<div class="subheading">
+		All plans include instant setup and an intuitive control panel with KVM virtualization <br />Pure NVMe storage, over 1 GB/s disk I/O speeds! BLAZING FAST
+		</div>
+	
+	
+		<div class="server-list">
+			
+			<table class="plan-list">
+				
+				<tr>
+					<th>Plan</th>
+					<th>CPU</th>
+					<th>NVMe Storage</th>
+					<th>Bandwidth</th>
+					<th>IPv4</th>
+					<th>Pricing</th>
+					<th>Order</th>
+				</tr>
+				<tr>
+					<td><em>512</em> MB RAM</td>
+					<td>1 vCore</td>
+					<td><b>10 GB</b> NVMe SSD</td>
+					<td>500 GB @ 1Gbps</td>
+					<td>1 Free IP</td>
+					<td class="price">$26.99 /year</td>
+					<td><a href="https://my.racknerd.com/cart.php?a=add&pid=500" class="order">ORDER NOW</a></td>
+				</tr>
+				<tr>
+					<td><em>1</em> GB RAM</td>
+					<td>1 vCore</td>
+					<td><b>15 GB</b> NVMe SSD</td>
+					<td>1 TB @ 1Gbps</td>
+					<td>1 Free IP</td>
+					<td class="price">$17.99 /month</td>
+				   <td><a href="https://my.racknerd.com/cart.php?a=add&pid=501" class="order">ORDER NOW</a></td>
+				</tr>
+				<tr>
+					<td><em>2</em> GB RAM</td>
+					<td>2 vCores</td>
+					<td><b>20 GB</b> NVMe SSD</td>
+					<td>2 TB @ 1Gbps</td>
+					<td>1 Free IP</td>
+					<td class="price">$20.59 /month</td>
+					<td><a href="https://my.racknerd.com/cart.php?a=add&pid=502" class="order">ORDER NOW</a></td>
+				</tr>
+				<tr>
+					<td><em>4</em> GB RAM</td>
+					<td>2 vCores</td>
+					<td><b>30 GB</b> NVMe SSD</td>
+					<td>3 TB @ 1Gbps</td>
+					<td>1 Free IP</td>
+					<td class="price">$24.59 /month</td>
+					<td><a href="https://my.racknerd.com/cart.php?a=add&pid=503" class="order">ORDER NOW</a></td>
+				</tr>
+				<tr>
+					<td><em>6</em> GB RAM</td>
+					<td>3 vCores</td>
+					<td><b>45 GB</b> NVMe SSD</td>
+					<td>4 TB @ 1Gbps</td>
+					<td>1 Free IP</td>
+					<td class="price">$27.59 /month</td>
+					<td><a href="https://my.racknerd.com/cart.php?a=add&pid=504" class="order">ORDER NOW</a></td>
+				</tr>
+				<tr>
+					<td><em>8</em> GB RAM</td>
+					<td>3 vCores</td>
+					<td><b>75 GB</b> NVMe SSD</td>
+					<td>5 TB @ 1Gbps</td>
+					<td>1 Free IP</td>
+					<td class="price">$36.59 /month</td>
+					<td><a href="https://my.racknerd.com/cart.php?a=add&pid=505" class="order">ORDER NOW</a></td>
+				</tr>
+				<tr>
+					<td><em>12</em> GB RAM</td>
+					<td>4 vCores</td>
+					<td><b>90 GB</b> NVMe SSD</td>
+					<td>6 TB @ 1Gbps</td>
+					<td>1 Free IP</td>
+					<td class="price">$55.99 /month</td>
+					<td><a href="https://my.racknerd.com/cart.php?a=add&pid=506" class="order">ORDER NOW</a></td>
+				</tr>
+			
+				<tr class="bottom">
+					<td colspan="100%"></td>
+				</tr>
+			</table>
+		</div>
+		
+	</div>
+</div>
+
+<div class="half-feature">
+	<div class="body">
+		
+		<div class="image-area">
+			<div class="image-container">
+				<img src="images/panel-placeholder.png" alt="">
+			</div>
+		</div>
+		
+		<div class="text-area">
+			<div class="title">
+				Intuitive Control Panel, Ryzen VPS powered by KVM Virtualization.
+			</div>
+			<div class="text">
+				Start, Stop, Re-Install, Console, Reset Your Server at any time via our VPS control panel.
+				<br><br>
+				<strong>
+					1Gbps network speeds are included with every RackNerd Ryzen VPS. Don't settle for less!
+				</strong>
+			</div>
+		</div>
+	</div>
+</div>
+
+
+<div class="small-features">
+	<div class="body">
+		
+		<div class="feature">
+			<img src="images/icon-amd1.png" alt="">
+			<div class="title">
+				Powerful AMD Ryzen Processors
+			</div>
+			<div class="text">
+				RackNerd's Ryzen VPS are powered by latest and cutting edge AMD Ryzen 3900X processors.
+			</div>
+		</div>
+		
+		<div class="feature">
+			<img src="images/icon-rocket.png" alt="">
+			<div class="title">
+				Rocket-Fast Speeds
+			</div>
+			<div class="text">
+				Our network is equipped to provide you with rocket fast speeds, optimized by Noction IRP!
+			</div>
+		</div>
+		
+		<div class="feature">
+			<img src="images/icon-hdd.png" alt="">
+			<div class="title">
+				NVMe Storage
+			</div>
+			<div class="text">
+				All of our Ryzen VPS are powered by pure NVMe storage, for the fastest disk performance available today!
+			</div>
+		</div>
+		
+		<div class="feature">
+			<img src="images/icon-support.png" alt="">
+			<div class="title">
+				24x7 Support
+			</div>
+			<div class="text">
+				Need support by server experts? RackNerd is available 24x7 to help.
+			</div>
+
+
+		</div>
+		
+	</div>
+</div>
+
+<div class="faq-area">
+	<div class="body">
+		
+		<div class="heading">
+			Frequently Asked Questions
+		</div>
+		<div class="subheading">
+			Learn more about our services or <a href="contact-us">contact us</a> for other questions!
+		</div>
+				<em>
+			What are the benefits of choosing a VPS with a Ryzen processor?
+		</em>
+		<p>
+			AMD Ryzen processors are taking the market by storm lately, thanks to the unprecedented performance these CPU's provide. For example, in most cases, just one Ryzen core equates to MULTIPLE Intel Xeon cores, not to mention the great amount of single threaded performance you receive with our AMD Ryzen platform. To further couple the extremely fast CPU, our Ryzen VPS are powered by pure NVMe storage in RAID protected storage array's, to provide you with disk performance that can keep up with your CPU performance!
+		</p>
+		<em>
+			Can I change my server's operating system later?
+		</em>
+		<p>
+			Yes! Via our intuitive VPS control panel, you may re-install your VPS's operating system at any time, and switch distributions if desired. We offer a wide variety of different Linux OS options to choose from. We can also mount your own ISO upon request.
+		</p>
+		
+		<em>
+			Can I upgrade my VPS plan later?
+		</em>
+		<p>
+			Yes, you can upgrade your VPS to the next plan up at a later time. The transition is seamless and would only require a minute of downtime for a reboot, in order for the upgrade to take into effect.
+		</p>
+		
+		<em>
+			How long do I have to wait for my VPS service to be activated?
+		</em>
+		<p>
+			RackNerd's Ryzen VPS packages are instantly activated after you complete your order. You will be able to begin using it within minutes.
+		</p>
+				<em>
+			Can I get IPv6 addresses with my KVM VPS?
+		</em>
+		<p>
+			If deployed within our Los Angeles DC-02 location, RackNerd provides up to 100 free IPv6 addresses upon request. Please open a support ticket after your order to request this.
+		</p>
+	</div>
+</div>
+
+
+<div class="wave-blob">
+	<div class="body">
+		
+		<div class="floating-server-2"></div>
+		
+		<div class="text-area">
+			<div class="title">
+				<strong>RackNerd was founded by industry experts</strong>
+				<br>
+				with a passion for datacenter environments and server builds.
+			</div>
+			
+			<div class="text">
+			Here at RackNerd, we're on a mission to introduce infrastructure stability on a global scale - one server at a time. Learn more about our story and why you should choose RackNerd for your infrastructure as a service (IaaS) needs!
+				<br><br>
+If you have any questions, our experts are here to help. Just contact us at <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="e59684898096a59784868e8b809781cb868a88">[email&#160;protected]</a>.
+			</div>
+			
+			<div class="buttons">
+				<a href="about" class="button">READ MORE ABOUT US</a>
+				<a href="https://my.racknerd.com/submitticket.php" class="button">CONTACT US</a>
+			</div>
+		</div>
+		
+	</div>
+</div>
+</div>
+
+<div id="footer">
+	<div class="body">
+		
+		
+		<div class="links">
+			<ul>
+				<li class="title">HOSTING SERVICES</li>
+				<li><a href="shared-hosting">Shared Hosting</a></li>
+				<li><a href="reseller-hosting">Reseller Hosting</a></li>
+				<li><a href="kvm-vps">KVM VPS</a></li>
+				<li><a href="ai-vps">AI VPS</a></li>
+				<li><a href="ryzen-vps">AMD Ryzen VPS</a></li>
+				<li><a href="windows-vps">Windows VPS</a></li>
+				<li><a href="hybrid-dedicated-servers">Hybrid Dedicated Servers</a></li>
+				<li><a href="dedicated-servers">Dedicated Servers</a></li>
+				<li><a href="amd-ryzen-dedicated-servers">AMD Ryzen Dedicated Servers</a></li>
+				<li><a href="10gbps-unmetered-servers">10Gbps Unmetered Servers</a></li>
+				<li><a href="20gbps-unmetered-servers">20Gbps Unmetered Servers</a></li>
+				<li><a href="40gbps-unmetered-servers">40Gbps Unmetered Servers</a></li>
+				<li><a href="seo-dedicated-servers">SEO Dedicated Servers</a></li>
+				<li><a href="colocation">Colocation</a></li>
+			</ul>
+			<ul>
+				<li class="title">COMPANY</li>
+				<li><a href="https://blog.racknerd.com/">Blog</a></li>
+				<li><a href="about">About Us</a></li>
+				<li><a href="ctrl-control-panel">ctrl Control Panel</a></li>
+				<li><a href="datacenters">Datacenters</a></li>				
+				<li><a href="contact-us">Contact Us</a></li>
+				<li><a href="affiliates">Affiliate Program</a></li>
+				<li><a href="reseller-program">Reseller Program</a></li>
+			</ul>
+			<ul>
+				<li class="title">LEGAL</li>
+				<li><a href="terms-of-service">Terms of Service</a></li>
+				<li><a href="affiliates-terms-of-service">Affiliates Terms of Service</a></li>
+				<li><a href="terms-of-service">Acceptable Use Policy</a></li>
+				<li><a href="privacy-policy">Privacy Policy</a></li>
+				<li><a href="service-level-agreement">Service Level Agreement</a></li>
+
+			</ul>
+			<ul>
+				<li class="title">CLIENTS</li>
+				<li><a href="https://my.racknerd.com/">Client Login</a></li>
+				<li><a href="https://my.racknerd.com/submitticket.php">Submit Support Ticket</a></li>
+				<li><a href="https://my.racknerd.com/announcements.php">View Announcements</a></li>
+				<li><a href="https://status.racknerd.com/">Network Status</a></li>
+			</ul>
+		</div>
+
+		
+		<div class="connect">
+			<div class="social-area">
+				<div class="social">
+					<a target="_blank" href="https://twitter.com/racknerd" class="tw">twitter</a>
+					<a target="_blank" href="https://www.facebook.com/racknerd" class="fb">facebook</a>
+					<a target="_blank" href="https://www.linkedin.com/company/racknerd/about/" class="in">linkedin</a>
+					<a target="_blank" href="https://instagram.com/racknerd" class="ig">instagram</a>
+<a target="_blank" href="https://tiktok.com/@racknerd" class="tt">TikTok</a>
+				</div>
+			</div>
+			
+			<div class="tagline">
+				#> connect --social
+			</div>
+			
+			<div class="line">
+				<a href="/cdn-cgi/l/email-protection#6714060b0214271506040c090215034904080a" class="email">
+					<span class="__cf_email__" data-cfemail="91e2f0fdf4e2d1e3f0f2fafff4e3f5bff2fefc">[email&#160;protected]</span>
+				</a>
+				<a href="tel:+18888816373" class="phone">
+					+1 (888) 881-NERD
+				</a>
+			</div>
+			
+			<div class="footer-logo">
+				<div class="circle-animation"></div>
+				<img src="images/logo-footer.png" alt="Logo">
+				
+				<br>
+				
+<div class="copyright">
+    © 2026 RackNerd, All Rights Reserved.
+</div>
+			</div>
+		</div>
+<!--Start of Tawk.to Script-->
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script type="text/javascript">
+var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
+(function(){
+var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
+s1.async=true;
+s1.src='https://embed.tawk.to/5dd899b3d96992700fc8d446/default';
+s1.charset='UTF-8';
+s1.setAttribute('crossorigin','*');
+s0.parentNode.insertBefore(s1,s0);
+})();
+</script>
+<!--End of Tawk.to Script-->
+	</div>
+</div>
+
+
+</body>
+</html>

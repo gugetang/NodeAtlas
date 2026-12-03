@@ -123,6 +123,7 @@ type productJSON struct {
 	OriginalCurrency *string  `json:"original_currency"`
 	OriginalPeriod   *string  `json:"original_period"`
 	Stock            *string  `json:"stock"`
+	Delisted         bool     `json:"delisted"`
 	Virtualization   *string  `json:"virtualization"`
 	CPUModel         *string  `json:"cpu_model"`
 	Arch             *string  `json:"arch"`
@@ -169,7 +170,8 @@ const productCols = `p.id, p.provider_id, p.name, p.slug, p.cpu, p.ram_mb, p.sto
 	p.traffic_gb, p.traffic_unlimited, p.ipv4, p.ipv6, p.locations, p.price_month,
 	p.price_year, p.currency, p.original_price, p.original_currency, p.original_period,
 	p.stock, p.virtualization, p.cpu_model, p.arch, p.disk_type, p.port_speed, p.test_ip,
-	p.buy_url, p.source_url, p.tags, p.featured, p.hot_score, p.views, p.created_at, p.updated_at`
+	p.buy_url, p.source_url, p.tags, p.featured, p.hot_score, p.views, p.created_at, p.updated_at,
+	p.delisted`
 
 func scanProductRow(row *sql.Rows) (*productJSON, error) {
 	p := &productJSON{}
@@ -177,18 +179,19 @@ func scanProductRow(row *sql.Rows) (*productJSON, error) {
 	// before this fix (or by a Node-created DB); scan them nullably so a
 	// NULL never fails the whole row.
 	var locs, tags sql.NullString
-	var tu, feat sql.NullBool
+	var tu, feat, del sql.NullBool
 	err := row.Scan(&p.ID, &p.ProviderID, &p.Name, &p.Slug, &p.CPU, &p.RAMMB,
 		&p.StorageGB, &p.TrafficGB, &tu, &p.IPv4, &p.IPv6, &locs,
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
 		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
-		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt)
+		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del)
 	if err != nil {
 		return nil, err
 	}
 	p.TrafficUnlimited = tu.Bool
 	p.Featured = feat.Bool
+	p.Delisted = del.Bool
 	p.Locations = jsonStrSlice(locs.String)
 	p.Tags = jsonStrSlice(tags.String)
 	return p, nil
@@ -200,13 +203,13 @@ func scanProductRowJoined(row *sql.Rows, extra int) (*productJSON, error) {
 	p := &productJSON{}
 	// See scanProductRow: these four columns can be NULL in older rows.
 	var locs, tags sql.NullString
-	var tu, feat sql.NullBool
+	var tu, feat, del sql.NullBool
 	vals := []any{&p.ID, &p.ProviderID, &p.Name, &p.Slug, &p.CPU, &p.RAMMB,
 		&p.StorageGB, &p.TrafficGB, &tu, &p.IPv4, &p.IPv6, &locs,
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
 		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
-		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt}
+		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del}
 	switch extra {
 	case 1: // provider_name only (admin products list)
 		vals = append(vals, &p.ProviderName)
@@ -226,6 +229,7 @@ func scanProductRowJoined(row *sql.Rows, extra int) (*productJSON, error) {
 	}
 	p.TrafficUnlimited = tu.Bool
 	p.Featured = feat.Bool
+	p.Delisted = del.Bool
 	p.Locations = jsonStrSlice(locs.String)
 	p.Tags = jsonStrSlice(tags.String)
 	return p, nil
@@ -355,6 +359,28 @@ func boolInt(b bool) int {
 		return 1
 	}
 	return 0
+}
+
+// Pointer equality helpers for the scrape-apply upsert change check.
+func floatPtrEq(a, b *float64) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return *a == *b
+}
+
+func intPtrEq(a, b *int64) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return *a == *b
+}
+
+func strPtrEq(a, b *string) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return *a == *b
 }
 
 // parseProductJSONList parses a JSON array of products (scrape apply input).
