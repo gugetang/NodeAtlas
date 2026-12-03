@@ -49,6 +49,34 @@ func getUserByEmail(email string) (*userRow, error) {
 	return scanUser(db.QueryRow(`SELECT `+userCols+` FROM users WHERE email = ?`, email))
 }
 
+// getUserByName looks a user up by username (the name field). Names are
+// not unique in old databases (registration only started enforcing
+// uniqueness with username login), so this returns a user only when
+// exactly one row matches; zero or several matches both count as "not
+// found" and the caller falls through to the email lookup.
+func getUserByName(name string) (*userRow, error) {
+	rows, err := db.Query(`SELECT `+userCols+` FROM users WHERE name = ? LIMIT 2`, name)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var found *userRow
+	n := 0
+	for rows.Next() {
+		u := &userRow{}
+		if err := rows.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.TelegramUsername,
+			&u.TgChatID, &u.GoogleID, &u.IsAdmin, &u.EmailVerified, &u.CreatedAt); err != nil {
+			return nil, err
+		}
+		found = u
+		n++
+	}
+	if n != 1 {
+		return nil, sql.ErrNoRows
+	}
+	return found, nil
+}
+
 func getUserByGoogleID(gid string) (*userRow, error) {
 	return scanUser(db.QueryRow(`SELECT `+userCols+` FROM users WHERE google_id = ?`, gid))
 }

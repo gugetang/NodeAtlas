@@ -172,6 +172,8 @@ func registerRoutes(mux *http.ServeMux) {
 
 	// Account / subscriptions.
 	mux.HandleFunc("/api/account", method("PUT", handleAccountUpdate))
+	mux.HandleFunc("/api/account/email/code", method("POST", handleAccountEmailCode))
+	mux.HandleFunc("/api/account/password/code", method("POST", handleAccountPasswordCode))
 	mux.HandleFunc("/api/account/bindings", method("GET", handleBindingsStatus))
 	mux.HandleFunc("/api/account/bind/code", method("POST", handleBindCode))
 	mux.HandleFunc("/api/account/bind/google", method("POST", handleBindGoogle))

@@ -117,6 +117,13 @@ func handleChangePassword(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "password_mismatch")
 		return
 	}
+	// Changing the password needs an email code sent to the current
+	// verified email, on top of the current password — both are
+	// required. The code is only spent once the new password itself
+	// is valid, so a mistyped new password does not burn a code.
+	if accountCodeError(w, verifyAccountChangeCode(u.ID, accountChangePassword, u.Email, bodyStr(b, "code"))) {
+		return
+	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(newPass), 10)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")

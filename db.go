@@ -111,6 +111,24 @@ CREATE TABLE IF NOT EXISTS bind_codes (
   created_at TEXT DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_bind_codes_scope ON bind_codes(user_id, provider, action);
+-- Account-change codes: emailed 6-digit codes for changing the account
+-- email or password (5 min TTL, single-use, 5 wrong attempts locks that
+-- attempt, 60 s between sends to the same target). Separate from
+-- bind_codes: those codes are scoped to a login method, these are scoped
+-- to a target email address, so a code sent to one address cannot be
+-- spent on a change to another address.
+CREATE TABLE IF NOT EXISTS account_change_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  target_email TEXT NOT NULL,
+  code TEXT NOT NULL,
+  attempts INTEGER DEFAULT 0,
+  used INTEGER DEFAULT 0,
+  expires_at TEXT NOT NULL,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_acct_codes_scope ON account_change_codes(user_id, kind, target_email);
 -- Telegram proof codes: the code the user sends to the bot (bind) or to
 -- prove TG ownership at TG login. user_id is NULL for login codes.
 CREATE TABLE IF NOT EXISTS tg_proof_codes (

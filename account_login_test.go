@@ -1,0 +1,309 @@
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"testing"
+
+	"golang.org/x/crypto/bcrypt"
+)
+
+// Login by username or email, username read-only, email/password changes
+// behind a 6-digit email code. Mail is stubbed; codes are read back from
+// the test database (test data only).
+func TestLoginByUsernameOrEmail(t *testing.T) {
+	openTestDB(t)
+	restore := stubAccountMail(t)
+	defer restore()
+
+	aliceID, _ := createLoginTestUser(t, "alice", "alice@example.com", "password123", 1)
+
+	// Username login works.
+	rec := callBindHandler(t, handleLogin, "", `{"login":"alice","password":"password123"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("login by username: status %d, body %s", rec.Code, rec.Body.String())
+	}
+	// Email login works, case-insensitively.
+	rec = callBindHandler(t, handleLogin, "", `{"login":"ALICE@EXAMPLE.COM","password":"password123"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("login by email: status %d, body %s", rec.Code, rec.Body.String())
+	}
+	// Old clients sending "email" still work.
+	rec = callBindHandler(t, handleLogin, "", `{"email":"alice@example.com","password":"password123"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("login by legacy email field: status %d, body %s", rec.Code, rec.Body.String())
+	}
+	// Wrong password, unknown id: one unified error, no hint which part.
+	for _, body := range []string{
+		`{"login":"alice","password":"wrongpass"}`,
+		`{"login":"nobody","password":"password123"}`,
+		`{"login":"alice@example.com","password":"wrongpass"}`,
+	} {
+		rec = callBindHandler(t, handleLogin, "", body)
+		if rec.Code != http.StatusUnauthorized || bindErrCode(t, rec) != "invalid_credentials" {
+			t.Fatalf("login %s: status %d, body %s, want 401 invalid_credentials", body, rec.Code, rec.Body.String())
+		}
+	}
+	// Ambiguous username (two rows share the name): username login fails
+	// safely, email login still works.
+	if _, err := db.Exec(`INSERT INTO users(email, password_hash, name, email_verified) VALUES (?, ?, 'alice', 1)`,
+		"alice2@example.com", mustHash(t, "password123")); err != nil {
+		t.Fatalf("insert duplicate-name user: %v", err)
+	}
+	rec = callBindHandler(t, handleLogin, "", `{"login":"alice","password":"password123"}`)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("ambiguous username login: status %d, want 401", rec.Code)
+	}
+	rec = callBindHandler(t, handleLogin, "", `{"login":"alice@example.com","password":"password123"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("email login after duplicate name: status %d, body %s", rec.Code, rec.Body.String())
+	}
+	_ = aliceID
+
+	// Unverified account: login by username reports email_not_verified
+	// and returns the email so the client can open the verify step.
+	createLoginTestUser(t, "bob", "bob@example.com", "password123", 0)
+	rec = callBindHandler(t, handleLogin, "", `{"login":"bob","password":"password123"}`)
+	if rec.Code != http.StatusForbidden || bindErrCode(t, rec) != "email_not_verified" {
+		t.Fatalf("unverified login: status %d, body %s, want 403 email_not_verified", rec.Code, rec.Body.String())
+	}
+	if got := bindJSONField(t, rec, "email"); got != "bob@example.com" {
+		t.Fatalf("unverified login email field = %q, want bob@example.com", got)
+	}
+}
+
+func TestUsernameReadonly(t *testing.T) {
+	openTestDB(t)
+	restore := stubAccountMail(t)
+	defer restore()
+
+	_, token := createLoginTestUser(t, "alice", "alice@example.com", "password123", 1)
+	// Any attempt to set a different username is rejected.
+	rec := callBindHandler(t, handleAccountUpdate, token, `{"name":"mallory"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "username_readonly" {
+		t.Fatalf("rename: status %d, body %s, want 400 username_readonly", rec.Code, rec.Body.String())
+	}
+	var name string
+	_ = db.QueryRow(`SELECT name FROM users WHERE email = 'alice@example.com'`).Scan(&name)
+	if name != "alice" {
+		t.Fatalf("name after rejected rename = %q, want alice", name)
+	}
+	// Sending the current name back is a no-op; other fields still save.
+	rec = callBindHandler(t, handleAccountUpdate, token, `{"name":"alice","telegram_username":"@alice_tg"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("save with same name: status %d, body %s", rec.Code, rec.Body.String())
+	}
+	var tg *string
+	_ = db.QueryRow(`SELECT telegram_username FROM users WHERE email = 'alice@example.com'`).Scan(&tg)
+	if tg == nil || *tg != "alice_tg" {
+		t.Fatalf("telegram_username = %v, want alice_tg", tg)
+	}
+}
+
+func TestChangeEmailFlow(t *testing.T) {
+	openTestDB(t)
+	restore := stubAccountMail(t)
+	defer restore()
+
+	userID, token := createLoginTestUser(t, "alice", "alice@example.com", "password123", 1)
+	createLoginTestUser(t, "bob", "bob@example.com", "password123", 1)
+
+	// Taken address: no code is sent.
+	rec := callBindHandler(t, handleAccountEmailCode, token, `{"email":"bob@example.com"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "email_taken" {
+		t.Fatalf("code to taken email: status %d, body %s, want 400 email_taken", rec.Code, rec.Body.String())
+	}
+	// Same-as-current address is rejected too.
+	rec = callBindHandler(t, handleAccountEmailCode, token, `{"email":"alice@example.com"}`)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("code to current email: status %d, want 400", rec.Code)
+	}
+	// Send a code to the new address; immediate resend is rate-limited.
+	rec = callBindHandler(t, handleAccountEmailCode, token, `{"email":"alice2@example.com"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("email code: status %d, body %s", rec.Code, rec.Body.String())
+	}
+	rec = callBindHandler(t, handleAccountEmailCode, token, `{"email":"alice2@example.com"}`)
+	if rec.Code != http.StatusTooManyRequests || bindErrCode(t, rec) != "code_too_frequent" {
+		t.Fatalf("resend within 60s: status %d, body %s, want 429 code_too_frequent", rec.Code, rec.Body.String())
+	}
+	code := latestAccountCode(t, userID, accountChangeEmail, "alice2@example.com")
+	// Wrong code fails and the email does not change.
+	rec = callBindHandler(t, handleAccountUpdate, token, `{"email":"alice2@example.com","email_code":"000000"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "invalid_code" {
+		t.Fatalf("email change with wrong code: status %d, body %s, want 400 invalid_code", rec.Code, rec.Body.String())
+	}
+	// A code sent to one address cannot be spent on another address.
+	rec = callBindHandler(t, handleAccountUpdate, token, `{"email":"alice3@example.com","email_code":`+fmt.Sprintf("%q", code)+`}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "invalid_code" {
+		t.Fatalf("code spent on another address: status %d, body %s, want 400 invalid_code", rec.Code, rec.Body.String())
+	}
+	// Correct code changes the email (and marks it verified).
+	rec = callBindHandler(t, handleAccountUpdate, token, fmt.Sprintf(`{"email":"alice2@example.com","email_code":%q}`, code))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("email change: status %d, body %s", rec.Code, rec.Body.String())
+	}
+	var email string
+	var verified int
+	_ = db.QueryRow(`SELECT email, email_verified FROM users WHERE id = ?`, userID).Scan(&email, &verified)
+	if email != "alice2@example.com" || verified != 1 {
+		t.Fatalf("after change: email=%q verified=%d, want alice2@example.com/1", email, verified)
+	}
+	// The code is single-use.
+	rec = callBindHandler(t, handleAccountUpdate, token, fmt.Sprintf(`{"email":"alice3@example.com","email_code":%q}`, code))
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "invalid_code" {
+		t.Fatalf("reused code: status %d, body %s, want 400 invalid_code", rec.Code, rec.Body.String())
+	}
+	// New email logs in, old email does not.
+	rec = callBindHandler(t, handleLogin, "", `{"login":"alice2@example.com","password":"password123"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("login with new email: status %d, body %s", rec.Code, rec.Body.String())
+	}
+	rec = callBindHandler(t, handleLogin, "", `{"login":"alice@example.com","password":"password123"}`)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("login with old email: status %d, want 401", rec.Code)
+	}
+	// Expired code fails with code_expired.
+	rec = callBindHandler(t, handleAccountEmailCode, token, `{"email":"alice3@example.com"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("email code #2: status %d, body %s", rec.Code, rec.Body.String())
+	}
+	code = latestAccountCode(t, userID, accountChangeEmail, "alice3@example.com")
+	if _, err := db.Exec(`UPDATE account_change_codes SET expires_at = datetime('now', '-1 minute') WHERE user_id = ? AND kind = ? AND target_email = ? AND used = 0`,
+		userID, accountChangeEmail, "alice3@example.com"); err != nil {
+		t.Fatalf("expire code: %v", err)
+	}
+	rec = callBindHandler(t, handleAccountUpdate, token, fmt.Sprintf(`{"email":"alice3@example.com","email_code":%q}`, code))
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "code_expired" {
+		t.Fatalf("expired code: status %d, body %s, want 400 code_expired", rec.Code, rec.Body.String())
+	}
+}
+
+func TestChangePasswordFlow(t *testing.T) {
+	openTestDB(t)
+	restore := stubAccountMail(t)
+	defer restore()
+
+	userID, token := createLoginTestUser(t, "alice", "alice@example.com", "password123", 1)
+
+	// No code at all: rejected.
+	rec := callBindHandler(t, handleChangePassword, token, `{"current_password":"password123","new_password":"newpass456","confirm_password":"newpass456"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "invalid_code" {
+		t.Fatalf("password change without code: status %d, body %s, want 400 invalid_code", rec.Code, rec.Body.String())
+	}
+	// Send the code.
+	rec = callBindHandler(t, handleAccountPasswordCode, token, `{}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("password code: status %d, body %s", rec.Code, rec.Body.String())
+	}
+	code := latestAccountCode(t, userID, accountChangePassword, "alice@example.com")
+	// Wrong current password: rejected, and the code is NOT consumed.
+	rec = callBindHandler(t, handleChangePassword, token, fmt.Sprintf(`{"current_password":"wrongpass","new_password":"newpass456","confirm_password":"newpass456","code":%q}`, code))
+	if rec.Code != http.StatusUnauthorized || bindErrCode(t, rec) != "invalid_credentials" {
+		t.Fatalf("wrong current password: status %d, body %s, want 401 invalid_credentials", rec.Code, rec.Body.String())
+	}
+	// Wrong code: rejected.
+	rec = callBindHandler(t, handleChangePassword, token, `{"current_password":"password123","new_password":"newpass456","confirm_password":"newpass456","code":"000000"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "invalid_code" {
+		t.Fatalf("wrong code: status %d, body %s, want 400 invalid_code", rec.Code, rec.Body.String())
+	}
+	// The untouched code still works with the right current password.
+	rec = callBindHandler(t, handleChangePassword, token, fmt.Sprintf(`{"current_password":"password123","new_password":"newpass456","confirm_password":"newpass456","code":%q}`, code))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("password change: status %d, body %s", rec.Code, rec.Body.String())
+	}
+	// New password logs in, old password does not.
+	rec = callBindHandler(t, handleLogin, "", `{"login":"alice","password":"newpass456"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("login with new password: status %d, body %s", rec.Code, rec.Body.String())
+	}
+	rec = callBindHandler(t, handleLogin, "", `{"login":"alice","password":"password123"}`)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("login with old password: status %d, want 401", rec.Code)
+	}
+	// 5 wrong codes lock the attempt.
+	rec = callBindHandler(t, handleAccountPasswordCode, token, `{}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("password code #2: status %d, body %s", rec.Code, rec.Body.String())
+	}
+	for i := 0; i < 4; i++ {
+		rec = callBindHandler(t, handleChangePassword, token, `{"current_password":"newpass456","new_password":"newpass789","confirm_password":"newpass789","code":"000000"}`)
+		if got := bindErrCode(t, rec); got != "invalid_code" {
+			t.Fatalf("wrong code %d: error %q, want invalid_code", i+1, got)
+		}
+	}
+	rec = callBindHandler(t, handleChangePassword, token, `{"current_password":"newpass456","new_password":"newpass789","confirm_password":"newpass789","code":"000000"}`)
+	if got := bindErrCode(t, rec); got != "code_locked" {
+		t.Fatalf("5th wrong code: error %q, want code_locked", got)
+	}
+	// Passwordless (Google-only) accounts cannot change a password they
+	// do not have.
+	if _, err := db.Exec(`INSERT INTO users(email, password_hash, name, google_id, email_verified) VALUES ('g@example.com', NULL, 'guser', 'google-sub-9', 1)`); err != nil {
+		t.Fatalf("insert google-only user: %v", err)
+	}
+	var gid int64
+	_ = db.QueryRow(`SELECT id FROM users WHERE email = 'g@example.com'`).Scan(&gid)
+	gtoken := createSession(gid)
+	rec = callBindHandler(t, handleChangePassword, gtoken, `{"current_password":"","new_password":"newpass456","confirm_password":"newpass456","code":"000000"}`)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("passwordless change: status %d, want 401", rec.Code)
+	}
+}
+
+func TestRegisterNameUnique(t *testing.T) {
+	openTestDB(t)
+	restore := stubAccountMail(t)
+	defer restore()
+
+	createLoginTestUser(t, "alice", "alice@example.com", "password123", 1)
+	// Duplicate username at registration is rejected (usernames are a
+	// login credential). Turnstile is unconfigured in tests, so a
+	// duplicate-name registration must fail with name_taken, not with
+	// a turnstile error — register checks the name before Turnstile.
+	rec := callBindHandler(t, handleRegister, "", `{"email":"alice2@example.com","password":"password123","name":"alice"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "name_taken" {
+		t.Fatalf("duplicate name register: status %d, body %s, want 400 name_taken", rec.Code, rec.Body.String())
+	}
+}
+
+// ---- helpers ----
+
+func mustHash(t *testing.T, password string) string {
+	t.Helper()
+	h, err := bcrypt.GenerateFromPassword([]byte(password), 10)
+	if err != nil {
+		t.Fatalf("hash password: %v", err)
+	}
+	return string(h)
+}
+
+func createLoginTestUser(t *testing.T, name, email, password string, verified int) (int64, string) {
+	t.Helper()
+	res, err := db.Exec(`INSERT INTO users(email, password_hash, name, email_verified) VALUES (?, ?, ?, ?)`,
+		email, mustHash(t, password), name, verified)
+	if err != nil {
+		t.Fatalf("insert user: %v", err)
+	}
+	id, _ := res.LastInsertId()
+	return id, createSession(id)
+}
+
+// stubAccountMail stubs the outgoing mail for account-change codes and
+// enables the SMTP check, mirroring stubBindDeps.
+func stubAccountMail(t *testing.T) func() {
+	t.Helper()
+	origMail := sendAccountMailFunc
+	sendAccountMailFunc = func(to, subject, text string) error { return nil }
+	setSetting("smtp_host", "test.local")
+	return func() { sendAccountMailFunc = origMail }
+}
+
+func latestAccountCode(t *testing.T, userID int64, kind, targetEmail string) string {
+	t.Helper()
+	var code string
+	if err := db.QueryRow(`SELECT code FROM account_change_codes WHERE user_id = ? AND kind = ? AND target_email = ? AND used = 0 ORDER BY id DESC LIMIT 1`,
+		userID, kind, targetEmail).Scan(&code); err != nil {
+		t.Fatalf("no account code: %v", err)
+	}
+	return code
+}
