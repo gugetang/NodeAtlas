@@ -16,7 +16,7 @@ const I18N = {
     virt:'虚拟化架构', cpuModel:'CPU 型号', disk:'硬盘类型', port:'端口速度', inStockOnly:'仅看有货', clearAll:'清空筛选', results:'个结果',
     sortBy:'排序', priceAsc:'价格从低到高', priceDesc:'价格从高到低', hot:'热度', newest:'最新上架', region:'按地区',
     cardView:'卡片', listView:'列表', searchPh:'搜索产品、商家、机房…', noResults:'没有找到符合条件的产品', noResultsHint:'试试换个关键词或清空筛选。',
-    buy:'购买', outOfStock:'无货', unknownStock:'库存未知', subscribe:'订阅', subscribed:'已订阅', subscribeLogin:'登录后订阅补货提醒',
+    buy:'购买', outOfStock:'无货', buyOutOfStock:'缺货', unknownStock:'库存未知', subscribe:'订阅', subscribed:'已订阅',
     details:'详情', compare:'对比', compareAdd:'加入对比', compareRemove:'移除', clearCompare:'清空', compareTitle:'产品对比', compareEmpty:'还没有选择商品，勾选 2–4 个商品进行对比。',
     perMonth:'/月', perYear:'/年', original:'原价', locations:'机房', testIp:'测试 IP', views:'浏览', clicks:'点击', sourcePage:'来源页',
     email:'邮箱', password:'密码', name:'昵称', telegram:'Telegram 用户名', loginTitle:'登录', registerTitle:'注册账号',
@@ -69,7 +69,7 @@ const I18N = {
     virt:'Virtualization', cpuModel:'CPU Model', disk:'Disk Type', port:'Port Speed', inStockOnly:'In-stock only', clearAll:'Clear all', results:'results',
     sortBy:'Sort', priceAsc:'Price: low to high', priceDesc:'Price: high to low', hot:'Popularity', newest:'Newest', region:'By region',
     cardView:'Cards', listView:'List', searchPh:'Search products, providers, locations…', noResults:'No products match your filters', noResultsHint:'Try another keyword or clear the filters.',
-    buy:'Buy', outOfStock:'Out of Stock', unknownStock:'Stock unknown', subscribe:'Subscribe', subscribed:'Subscribed', subscribeLogin:'Log in to subscribe for restock alerts',
+    buy:'Buy', outOfStock:'Out of Stock', buyOutOfStock:'Out of Stock', unknownStock:'Stock unknown', subscribe:'Subscribe', subscribed:'Subscribed',
     details:'Details', compare:'Compare', compareAdd:'Add to compare', compareRemove:'Remove', clearCompare:'Clear', compareTitle:'Product Comparison', compareEmpty:'No products selected yet. Pick 2–4 products to compare.',
     perMonth:'/mo', perYear:'/yr', original:'Original', locations:'Locations', testIp:'Test IP', views:'views', clicks:'clicks', sourcePage:'Source page',
     email:'Email', password:'Password', name:'Name', telegram:'Telegram username', loginTitle:'Log in', registerTitle:'Create account',
@@ -122,7 +122,7 @@ const I18N = {
     virt:'仮想化', cpuModel:'CPU モデル', disk:'ディスク種別', port:'ポート速度', inStockOnly:'在庫ありのみ', clearAll:'クリア', results:'件',
     sortBy:'並び替え', priceAsc:'価格：安い順', priceDesc:'価格：高い順', hot:'人気順', newest:'新着順', region:'地域順',
     cardView:'カード', listView:'リスト', searchPh:'商品・プロバイダ・地域を検索…', noResults:'条件に合う商品がありません', noResultsHint:'キーワードを変えるか、絞り込みをクリアしてください。',
-    buy:'購入', outOfStock:'在庫なし', unknownStock:'在庫不明', subscribe:'通知登録', subscribed:'登録済み', subscribeLogin:'ログインして再入荷通知を受け取る',
+    buy:'購入', outOfStock:'在庫なし', buyOutOfStock:'在庫なし', unknownStock:'在庫不明', subscribe:'通知登録', subscribed:'登録済み',
     details:'詳細', compare:'比較', compareAdd:'比較に追加', compareRemove:'削除', clearCompare:'クリア', compareTitle:'商品比較', compareEmpty:'まだ選択されていません。2〜4件選んで比較してください。',
     perMonth:'/月', perYear:'/年', original:'元の価格', locations:'ロケーション', testIp:'テスト IP', views:'閲覧', clicks:'クリック', sourcePage:'ソースページ',
     email:'メール', password:'パスワード', name:'名前', telegram:'Telegram ユーザー名', loginTitle:'ログイン', registerTitle:'アカウント作成',
@@ -175,7 +175,7 @@ const I18N = {
     virt:'가상화', cpuModel:'CPU 모델', disk:'디스크 종류', port:'포트 속도', inStockOnly:'재고만 보기', clearAll:'초기화', results:'개 결과',
     sortBy:'정렬', priceAsc:'가격 낮은 순', priceDesc:'가격 높은 순', hot:'인기순', newest:'최신순', region:'지역순',
     cardView:'카드', listView:'목록', searchPh:'상품, 업체, 지역 검색…', noResults:'조건에 맞는 상품이 없습니다', noResultsHint:'키워드를 바꾸거나 필터를 초기화해 보세요.',
-    buy:'구매', outOfStock:'품절', unknownStock:'재고 알 수 없음', subscribe:'알림 구독', subscribed:'구독 중', subscribeLogin:'로그인하고 재입고 알림을 받으세요',
+    buy:'구매', outOfStock:'품절', buyOutOfStock:'품절', unknownStock:'재고 알 수 없음', subscribe:'알림 구독', subscribed:'구독 중',
     details:'상세', compare:'비교', compareAdd:'비교에 추가', compareRemove:'제거', clearCompare:'지우기', compareTitle:'상품 비교', compareEmpty:'선택된 상품이 없습니다. 2~4개를 선택해 비교하세요.',
     perMonth:'/월', perYear:'/년', original:'원가', locations:'지역', testIp:'테스트 IP', views:'조회', clicks:'클릭', sourcePage:'원본 페이지',
     email:'이메일', password:'비밀번호', name:'이름', telegram:'Telegram 사용자 이름', loginTitle:'로그인', registerTitle:'계정 만들기',
@@ -228,7 +228,7 @@ const I18N = {
     virt:'Виртуализация', cpuModel:'Модель CPU', disk:'Тип диска', port:'Скорость порта', inStockOnly:'Только в наличии', clearAll:'Сбросить', results:'результатов',
     sortBy:'Сортировка', priceAsc:'Цена: по возрастанию', priceDesc:'Цена: по убыванию', hot:'По популярности', newest:'Сначала новые', region:'По региону',
     cardView:'Карточки', listView:'Список', searchPh:'Поиск товаров, провайдеров, локаций…', noResults:'По вашим фильтрам ничего не найдено', noResultsHint:'Попробуйте другой запрос или сбросьте фильтры.',
-    buy:'Купить', outOfStock:'Нет в наличии', unknownStock:'Наличие неизвестно', subscribe:'Подписаться', subscribed:'Подписка оформлена', subscribeLogin:'Войдите, чтобы подписаться на уведомления о пополнении',
+    buy:'Купить', outOfStock:'Нет в наличии', buyOutOfStock:'Нет в наличии', unknownStock:'Наличие неизвестно', subscribe:'Подписаться', subscribed:'Подписка оформлена',
     details:'Подробнее', compare:'Сравнить', compareAdd:'В сравнение', compareRemove:'Убрать', clearCompare:'Очистить', compareTitle:'Сравнение товаров', compareEmpty:'Ничего не выбрано. Отметьте 2–4 товара для сравнения.',
     perMonth:'/мес', perYear:'/год', original:'Исходная цена', locations:'Локации', testIp:'Тестовый IP', views:'просмотров', clicks:'кликов', sourcePage:'Страница источника',
     email:'Email', password:'Пароль', name:'Имя', telegram:'Имя в Telegram', loginTitle:'Вход', registerTitle:'Создать аккаунт',
@@ -281,7 +281,7 @@ const I18N = {
     virt:'مجازی‌سازی', cpuModel:'مدل CPU', disk:'نوع دیسک', port:'سرعت پورت', inStockOnly:'فقط موجودها', clearAll:'پاک کردن همه', results:'نتیجه',
     sortBy:'مرتب‌سازی', priceAsc:'قیمت: کم به زیاد', priceDesc:'قیمت: زیاد به کم', hot:'محبوبیت', newest:'جدیدترین', region:'بر اساس منطقه',
     cardView:'کارتی', listView:'فهرستی', searchPh:'جستجوی محصول، ارائه‌دهنده، مکان…', noResults:'محصولی مطابق فیلترها یافت نشد', noResultsHint:'کلیدواژه دیگری را امتحان کنید یا فیلترها را پاک کنید.',
-    buy:'خرید', outOfStock:'ناموجود', unknownStock:'موجودی نامشخص', subscribe:'اشتراک', subscribed:'مشترک شدید', subscribeLogin:'برای دریافت هشدار شارژ مجدد وارد شوید',
+    buy:'خرید', outOfStock:'ناموجود', buyOutOfStock:'ناموجود', unknownStock:'موجودی نامشخص', subscribe:'اشتراک', subscribed:'مشترک شدید',
     details:'جزئیات', compare:'مقایسه', compareAdd:'افزودن به مقایسه', compareRemove:'حذف', clearCompare:'پاک کردن', compareTitle:'مقایسه محصولات', compareEmpty:'هنوز چیزی انتخاب نشده است. ۲ تا ۴ محصول را برای مقایسه انتخاب کنید.',
     perMonth:'/ماه', perYear:'/سال', original:'قیمت اصلی', locations:'مکان‌ها', testIp:'IP تست', views:'بازدید', clicks:'کلیک', sourcePage:'صفحه منبع',
     email:'ایمیل', password:'گذرواژه', name:'نام', telegram:'نام کاربری تلگرام', loginTitle:'ورود', registerTitle:'ایجاد حساب',
@@ -525,6 +525,26 @@ function renderLangSel() {
     document.documentElement.dir = LANG === 'fa' ? 'rtl' : 'ltr';
     route(true);
   };
+  fitSelectToSelected(sel);
+}
+// Size a header <select> to its selected option text (plus its own padding
+// and the native dropdown arrow). Browsers size a select to its longest
+// option, which made the language/theme boxes far wider than the current
+// value (e.g. "跟随系统语言" stretched the box even when "中文" was
+// selected). Called after every render and on change, so the box always
+// fits the current option in the current language.
+function fitSelectToSelected(sel) {
+  if (!sel || !sel.options || sel.selectedIndex < 0) return;
+  const text = sel.options[sel.selectedIndex].textContent;
+  const meas = document.createElement('span');
+  meas.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;';
+  meas.style.font = getComputedStyle(sel).font;
+  meas.textContent = text;
+  document.body.appendChild(meas);
+  const w = meas.getBoundingClientRect().width;
+  meas.remove();
+  // 16px horizontal padding + ~24px for the native dropdown arrow.
+  sel.style.width = Math.ceil(w) + 40 + 'px';
 }
 function applyTheme() {
   const saved = localStorage.getItem('sim_theme') || 'system';
@@ -543,8 +563,10 @@ function renderThemeSel() {
   sel.onchange = () => {
     localStorage.setItem('sim_theme', sel.value);
     applyTheme();
+    fitSelectToSelected(sel);
   };
   applyTheme();
+  fitSelectToSelected(sel);
 }
 function renderCurrencySel() {
   const sel = document.getElementById('currencySel');
@@ -801,12 +823,17 @@ function providerLogoHtml(p, size) {
 }
 function buyButtonHtml(p, small) {
   const cls = small ? 'btn small' : 'btn';
-  if (p.stock === 'out') return `<button class="${cls} out" disabled>${esc(t('outOfStock'))}</button>`;
+  // Out of stock: greyed out and unclickable (existing behaviour, kept);
+  // the button reads "缺货" (buyOutOfStock) rather than the badge text.
+  if (p.stock === 'out') return `<button class="${cls} out" disabled>${esc(t('buyOutOfStock'))}</button>`;
   return `<button class="${cls} buy" data-buy="${p.id}">${esc(t('buy'))}</button>`;
 }
 function subscribeButtonHtml(p, small) {
   const cls = small ? 'btn small sub' : 'btn sub';
-  const label = !state.user ? t('subscribeLogin') : (p.subscribed ? t('subscribed') : t('subscribe'));
+  // Short label in all states: the card buttons must fit three abreast.
+  // Logged-out users still land on the login page when they click
+  // (bindProductButtons), i.e. the same flow as the old long label.
+  const label = state.user && p.subscribed ? t('subscribed') : t('subscribe');
   return `<button class="${cls} ${p.subscribed ? 'active' : ''}" data-sub="${p.id}">${esc(label)}</button>`;
 }
 // Product-card field visibility, from public /api/config (cardFields).
@@ -835,10 +862,7 @@ function specRowsHtml(p) {
 }
 function cardHtml(p, rank) {
   const inCompare = state.compare.has(p.id);
-  const dotCls = p.stock === 'in' ? 'in' : p.stock === 'out' ? 'out' : 'unknown';
-  const dotLabel = p.stock === 'in' ? t('inStock') : p.stock === 'out' ? t('outOfStock') : t('unknownStock');
   return `<article class="card" tabindex="0">
-    ${cardFieldVisible('stock') ? `<span class="stock-dot ${dotCls}" title="${esc(dotLabel)}" aria-label="${esc(dotLabel)}"></span>` : ''}
     <div class="card-row1">
       ${rank != null ? `<span class="rank-chip">#${rank}</span>` : ''}
       ${providerLogoHtml(p)}
@@ -855,9 +879,13 @@ function cardHtml(p, rank) {
       ${p.price_year != null ? `<span class="y">${fmtPrice(p.price_year, t('perYear'))}</span>` : ''}
       ${p.original_price != null ? `<span class="orig">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</span>` : ''}
     </div>` : ''}
-    <div class="card-actions">${buyButtonHtml(p)}${subscribeButtonHtml(p)}${tgButtonHtml(p, true)}</div>
+    <div class="card-actions">${buyButtonHtml(p, true)}${subscribeButtonHtml(p, true)}${tgButtonHtml(p, true)}</div>
     <label class="compare-check"><input type="checkbox" data-compare="${p.id}" ${inCompare ? 'checked' : ''}> ${esc(t('compareAdd'))}</label>
     <div class="popover" aria-hidden="true">
+      <div class="pop-provider" data-provider-id="${p.provider_id}">
+        <div class="pop-provider-head">${p.provider_slug ? `<a href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>` : esc(p.provider_name || '')}</div>
+        <div class="pop-provider-body"></div>
+      </div>
       <h4>${esc(t('details'))} — ${esc(p.name)}</h4>
       <div class="specs">${specRowsHtml(p)}</div>
       <div class="locs">${esc(t('locations'))}: ${esc((p.locations || []).join(', ') || '—')}</div>
@@ -867,7 +895,7 @@ function cardHtml(p, rank) {
   </article>`;
 }
 function tableHtml(items) {
-  const rows = items.map(p => `<tr>
+  const rows = items.map(p => `<tr data-provider-id="${p.provider_id}" data-provider-name="${esc(p.provider_name || '')}" data-provider-slug="${esc(p.provider_slug || '')}">
     <td><a href="#/product/${p.id}"><b>${esc(p.name)}</b></a><br><span class="muted">${esc(p.provider_name)}</span></td>
     <td>${p.cpu != null ? p.cpu : '—'}</td>
     <td>${fmtRam(p.ram_mb)}</td>
@@ -926,6 +954,151 @@ function bindProductButtons(root) {
       renderCompareTray();
     };
   });
+}
+
+// ---------------- provider hover popovers ----------------
+// Cards and list rows show a floating provider-info layer on hover:
+// provider name, description, website link, in-stock product count and a
+// Telegram entry when the provider has one. Data comes from the existing
+// /api/providers list (loaded once, cached); no new backend endpoint.
+// The layer appears after a short delay and hides on mouse leave; it sits
+// below the card/row so it never covers the action buttons. Mobile has no
+// hover, so nothing special happens there; the provider name links to the
+// provider page.
+const PROVIDER_HOVER_DELAY_MS = 350;
+let providerCache = null, providerCachePromise = null;
+let hoverTimer = null, hoverTarget = null;
+function loadProviders() {
+  if (providerCache) return Promise.resolve(providerCache);
+  if (!providerCachePromise) {
+    providerCachePromise = api('/api/providers').then(d => {
+      providerCache = new Map((d.items || []).map(pr => [pr.id, pr]));
+      return providerCache;
+    }).catch(() => {
+      providerCachePromise = null;
+      return new Map();
+    });
+  }
+  return providerCachePromise;
+}
+// Meta rows under the provider name: description, website link, in-stock
+// count, Telegram entry. Rows with no data are omitted, never blank.
+function providerInfoBodyHtml(pr) {
+  let h = '';
+  if (pr.description) h += `<p class="muted pop-provider-desc">${esc(pr.description)}</p>`;
+  h += `<div class="pop-provider-meta">`;
+  if (pr.website) h += `<a href="${esc(pr.website)}" target="_blank" rel="noopener">${esc(t('website'))} ↗</a>`;
+  if (pr.in_stock_count != null) h += `<span>${esc(t('inStock'))}: ${pr.in_stock_count}</span>`;
+  const tg = tgUrl(pr.telegram);
+  if (tg) h += `<a class="btn small tg" href="${esc(tg)}" target="_blank" rel="noopener"><span class="spec-ic">${ICONS.tg}</span>Telegram</a>`;
+  h += `</div>`;
+  return h;
+}
+function providerHeadHtml(name, slug) {
+  return slug ? `<a href="#/provider/${esc(slug)}">${esc(name)}</a>` : esc(name || '');
+}
+async function fillProviderSection(section) {
+  if (!section || section.dataset.filled) return;
+  const map = await loadProviders();
+  const pr = map.get(Number(section.dataset.providerId));
+  if (!pr) return;
+  const body = section.querySelector('.pop-provider-body');
+  if (!body) return;
+  body.innerHTML = providerInfoBodyHtml(pr);
+  section.dataset.filled = '1';
+}
+function hideHoverPopovers() {
+  document.querySelectorAll('.card.popover-open').forEach(c => c.classList.remove('popover-open'));
+  const pop = document.getElementById('providerPop');
+  if (pop) pop.hidden = true;
+}
+function positionProviderPop(pop, row) {
+  const r = row.getBoundingClientRect();
+  const w = Math.min(380, window.innerWidth - 32);
+  pop.style.width = w + 'px';
+  pop.style.left = Math.max(16, Math.min(r.left, window.innerWidth - w - 16)) + 'px';
+  pop.style.top = (r.bottom + 6) + 'px';
+  // Flip above the row when there is no room below.
+  const h = pop.offsetHeight;
+  if (r.bottom + 6 + h > window.innerHeight && r.top - 6 - h > 0) {
+    pop.style.top = (r.top - 6 - h) + 'px';
+  }
+}
+async function showHoverPopover(t) {
+  if (t.kind === 'card') {
+    const section = t.el.querySelector('.pop-provider');
+    if (section) await fillProviderSection(section);
+    if (!hoverTarget || hoverTarget.el !== t.el) return; // moved on meanwhile
+    t.el.classList.add('popover-open');
+    return;
+  }
+  const pop = document.getElementById('providerPop');
+  if (!pop) return;
+  const id = Number(t.el.dataset.providerId);
+  pop.innerHTML = `<div class="pop-provider-head">${providerHeadHtml(t.el.dataset.providerName, t.el.dataset.providerSlug)}</div><div class="pop-provider-body"></div>`;
+  positionProviderPop(pop, t.el);
+  pop.hidden = false;
+  const map = await loadProviders();
+  if (!hoverTarget || hoverTarget.el !== t.el) return; // moved on meanwhile
+  const pr = map.get(id);
+  const body = pop.querySelector('.pop-provider-body');
+  if (body && pr) body.innerHTML = providerInfoBodyHtml(pr);
+  positionProviderPop(pop, t.el);
+}
+function clearHoverTimer() {
+  if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
+}
+function hoverTargetOf(node) {
+  if (!node || node === document) return null;
+  const card = node.closest ? node.closest('.card') : null;
+  if (card) return { kind: 'card', el: card };
+  const tr = node.closest ? node.closest('tr[data-provider-id]') : null;
+  if (tr) return { kind: 'row', el: tr };
+  return null;
+}
+function bindProviderPopovers() {
+  // Warm the cache on first entry so the data is usually ready when the
+  // delay elapses; the timer still gates the actual display.
+  document.addEventListener('mouseover', (e) => {
+    const t = hoverTargetOf(e.target);
+    if (!t) return;
+    if (hoverTarget && hoverTarget.el === t.el) return; // moving within target
+    clearHoverTimer();
+    hideHoverPopovers();
+    hoverTarget = t;
+    loadProviders();
+    hoverTimer = setTimeout(() => { showHoverPopover(t); }, PROVIDER_HOVER_DELAY_MS);
+  });
+  document.addEventListener('mouseout', (e) => {
+    if (!hoverTarget) return;
+    if (hoverTarget.el.contains(e.relatedTarget)) return; // still inside target
+    const pop = document.getElementById('providerPop');
+    if (pop && pop.contains(e.relatedTarget)) return; // moved into the popover
+    clearHoverTimer();
+    hoverTarget = null;
+    hideHoverPopovers();
+  });
+  const pop = document.getElementById('providerPop');
+  if (pop) {
+    // Leaving the shared row popover hides it (unless back onto its row).
+    pop.addEventListener('mouseout', (e) => {
+      if (hoverTarget && hoverTarget.el.contains(e.relatedTarget)) return;
+      hoverTarget = null;
+      hideHoverPopovers();
+    });
+  }
+  // Keyboard users get the card popover via :focus-within; fill its
+  // provider section too.
+  document.addEventListener('focusin', (e) => {
+    const card = e.target.closest ? e.target.closest('.card') : null;
+    if (!card) return;
+    const section = card.querySelector('.pop-provider');
+    if (section) fillProviderSection(section);
+  });
+  window.addEventListener('scroll', () => {
+    if (hoverTarget && hoverTarget.kind === 'row') { hoverTarget = null; hideHoverPopovers(); }
+  }, true);
+  window.addEventListener('resize', hideHoverPopovers);
 }
 function renderCompareTray() {
   const el = document.getElementById('compareTray');
@@ -2467,5 +2640,6 @@ async function renderAdminUsers(body) {
 // ---------------- init ----------------
 (async function init() {
   try { await loadConfig(); } catch (e) { console.error('config load failed', e); }
+  bindProviderPopovers();
   route();
 })();

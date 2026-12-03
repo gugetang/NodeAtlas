@@ -52,8 +52,10 @@ p { margin: 0 0 10px; }
 
 /* header */
 header.site { background: var(--glass); backdrop-filter: blur(14px) saturate(1.5); -webkit-backdrop-filter: blur(14px) saturate(1.5); border-bottom: 1px solid var(--glass-border); position: sticky; top: 0; z-index: 50; }
-.header-inner { max-width: 1240px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.logo { font-size: 22px; font-weight: 700; font-family: var(--font-display); color: var(--primary); white-space: nowrap; }
+/* header: logo + controls share one row (no wrapping on desktop); the
+   search box moved out of the header to below the banner. */
+.header-inner { max-width: 1240px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: nowrap; }
+.logo { font-size: 22px; font-weight: 700; font-family: var(--font-display); color: var(--primary); white-space: nowrap; flex: none; }
 .logo img { height: 30px; width: auto; vertical-align: middle; margin-right: 8px; border-radius: 6px; }
 .logo:hover { text-decoration: none; }
 nav.main { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -65,9 +67,16 @@ nav.main a:hover, nav.main a.active { background: var(--chip); text-decoration: 
 .suggest button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 9px 12px; }
 .suggest button:hover { background: var(--chip); }
 .suggest .stype { color: var(--muted); font-size: 12px; margin-inline-end: 6px; }
-.header-controls { display: flex; gap: 8px; align-items: center; margin-inline-start: auto; }
+.header-controls { display: flex; gap: 8px; align-items: center; margin-inline-start: auto; flex: none; }
 .header-controls select { width: auto; padding: 6px 8px; }
+/* search bar below the banner (was in the header): full content width,
+   the input keeps its suggestion dropdown anchored to .search-wrap. */
+.search-bar { max-width: 1240px; margin: 0 auto; padding: 16px 16px 0; }
+.search-bar .search-wrap { width: 100%; }
 .btn { display: inline-block; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600; text-align: center; }
+/* .btn.small was used in markup but never defined, so "small" buttons
+   rendered full-size. Small = tighter padding + smaller text. */
+.btn.small { padding: 6px 12px; font-size: 13.5px; }
 .btn:hover { text-decoration: none; background: var(--row-hover); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.primary:hover { background: var(--accent-hover); }
@@ -123,14 +132,10 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 60px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
 .card { position: relative; background: var(--glass); backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; }
 .card:hover { border-color: #c7d2fe; }
-.card-row1 { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-inline-end: 20px; }
+.card-row1 { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .provider-logo { width: 44px; height: 44px; border-radius: 10px; object-fit: contain; background: #f3f4f6; border: 1px solid var(--border); flex: none; }
 .provider-logo-fallback { width: 44px; height: 44px; border-radius: 10px; background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 22px; flex: none; }
 .provider-name { font-weight: 800; font-size: 16px; }
-.stock-dot { position: absolute; top: 12px; right: 12px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--border); }
-.stock-dot.in { background: var(--green); }
-.stock-dot.out { background: var(--red); }
-.stock-dot.unknown { background: var(--amber); }
 .badge.region { background: #e0e7ff; color: #3730a3; }
 .spec-ic { display: inline-flex; align-items: center; gap: 5px; }
 .spec-ic svg { width: 15px; height: 15px; flex: none; }
@@ -154,15 +159,33 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 60px; }
 .card-actions { display: flex; gap: 8px; }
 .card-actions .btn { flex: 1; }
 .card-actions .btn.tg { flex: 0 0 auto; }
+/* Product cards only (the detail page keeps the old stretched buttons):
+   small action buttons pinned to the bottom-right corner, in order
+   buy / subscribe / Telegram. margin-top:auto keeps them at the card
+   bottom even when the price block is hidden by card-field settings. */
+.card .card-actions { justify-content: flex-end; flex-wrap: wrap; margin-top: auto; }
+.card .card-actions .btn { flex: 0 0 auto; }
 .rank-chip { font-weight: 800; color: var(--accent); font-size: 15px; flex: none; }
 .compare-check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .compare-check input { width: auto; }
 
-/* hover detail popover */
+/* hover detail popover: shown by JS (.popover-open) after a short delay,
+   or immediately for keyboard users via :focus-within. Sits below the card
+   so it never covers the card's action buttons. */
 .popover { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 40; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(0,0,0,.18); padding: 14px 16px; font-size: 13.5px; }
-.card:hover .popover, .card:focus-within .popover { display: block; }
+.card.popover-open .popover, .card:focus-within .popover { display: block; }
 .popover h4 { margin: 0 0 8px; font-size: 14px; }
 .popover .specs { grid-template-columns: 1fr 1fr; }
+/* provider info inside the hover popovers (card popover + shared list-row
+   popover): name, description, website, in-stock count, Telegram entry. */
+.pop-provider { border-bottom: 1px dashed var(--border); padding-bottom: 10px; margin-bottom: 10px; }
+.pop-provider-head { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+.pop-provider-head a { color: var(--text); }
+.pop-provider-desc { margin: 0 0 8px; font-size: 13px; }
+.pop-provider-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px; }
+.pop-provider-meta span { color: var(--muted); }
+#providerPop { position: fixed; z-index: 90; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(0,0,0,.18); padding: 14px 16px; font-size: 13.5px; }
+#providerPop .pop-provider { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
 
 /* table view */
 table.list { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
@@ -253,7 +276,10 @@ footer.site { border-top: 1px solid var(--border); background: var(--surface); p
 @media (max-width: 860px) {
   .layout { flex-direction: column; }
   .filters { width: 100%; position: static; max-height: none; }
-  .header-inner { gap: 8px; }
+  /* Narrow screens may wrap the header: logo stays on its own row, the
+     controls wrap below it instead of squeezing the site name away. */
+  .header-inner { gap: 8px; flex-wrap: wrap; }
+  .header-controls { flex-wrap: wrap; }
   .hero h1 { font-size: 21px; }
   .hero.carousel { height: 210px; }
   .hero-overlay { padding: 20px 44px; }
