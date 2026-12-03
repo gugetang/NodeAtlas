@@ -22,7 +22,7 @@ const I18N = {
     email:'邮箱', password:'密码', name:'昵称', telegram:'Telegram 用户名', loginTitle:'登录', registerTitle:'注册账号',
     googleLogin:'使用 Google 账号登录', turnstileNotConfigured:'管理员尚未配置人机验证，暂时无法注册', turnstileFailed:'人机验证未通过',
     invalidCredentials:'用户名/邮箱或密码不正确', passwordTooShort:'密码至少 8 位', emailTaken:'该邮箱已被注册', invalidEmail:'邮箱格式不正确', verifyEmailTitle:'验证邮箱', verificationCode:'验证码', verifyCode:'验证', resendCode:'重新发送验证码', codeSent:'验证码已发送到 {email}，15 分钟内有效', codeExpired:'验证码已过期，请重新发送', invalidCode:'验证码不正确', emailNotConfigured:'邮箱发送未配置，请联系管理员', emailSendFailed:'验证码发送失败，请稍后再试', alreadyVerified:'该邮箱已验证', emailNotVerified:'邮箱尚未验证，请先验证',
-    needsContact:'请先在账号页填写 Telegram 用户名或确认邮箱', accountSaved:'已保存', mySubscriptions:'我的订阅', notifications:'通知记录',
+    needsContact:'请先在账号页填写 Telegram 用户名或确认邮箱', accountSaved:'已保存', mySubscriptions:'我的订阅', subscriptionManage:'订阅管理', notifications:'通知记录',
     noSubscriptions:'还没有订阅任何商品', contactHint:'订阅后，补货通知会发到这里的联系方式。',
     scrape:'抓取商家', scrapeUrl:'商家网站地址', scrapeStart:'开始抓取', scrapePreview:'抓取预览', applyScrape:'确认入库', productsFound:'个商品',
     noProductsFound:'没有识别到商品，请检查网址或手动添加。', settings:'设置', stockInterval:'库存复查间隔（分钟，最小 1 分钟）', tgToken:'Telegram Bot Token',
@@ -75,7 +75,7 @@ const I18N = {
     email:'Email', password:'Password', name:'Name', telegram:'Telegram username', loginTitle:'Log in', registerTitle:'Create account',
     googleLogin:'Continue with Google', turnstileNotConfigured:'The admin has not configured human verification, registration is unavailable for now', turnstileFailed:'Human verification failed',
     invalidCredentials:'Wrong username/email or password', passwordTooShort:'Password must be at least 8 characters', emailTaken:'This email is already registered', invalidEmail:'Invalid email format', verifyEmailTitle:'Verify Email', verificationCode:'Verification Code', verifyCode:'Verify', resendCode:'Resend Code', codeSent:'Verification code sent to {email}, valid for 15 minutes', codeExpired:'Code expired, please resend', invalidCode:'Invalid verification code', emailNotConfigured:'Email sending is not configured, please contact the admin', emailSendFailed:'Failed to send the code, please try again later', alreadyVerified:'This email is already verified', emailNotVerified:'Email not verified yet, please verify first',
-    needsContact:'Please add your Telegram username or confirm your email on the Account page first', accountSaved:'Saved', mySubscriptions:'My Subscriptions', notifications:'Notification Log',
+    needsContact:'Please add your Telegram username or confirm your email on the Account page first', accountSaved:'Saved', mySubscriptions:'My Subscriptions', subscriptionManage:'Manage Subscriptions', notifications:'Notification Log',
     noSubscriptions:'No subscriptions yet', contactHint:'Restock alerts will be sent to the contact info here.',
     scrape:'Scrape Provider', scrapeUrl:'Provider website URL', scrapeStart:'Start scraping', scrapePreview:'Scrape preview', applyScrape:'Save to catalog', productsFound:'products',
     noProductsFound:'No products recognized. Check the URL or add products manually.', settings:'Settings', stockInterval:'Stock recheck interval (minutes, min 1)', tgToken:'Telegram Bot Token',
@@ -128,7 +128,7 @@ const I18N = {
     email:'メール', password:'パスワード', name:'名前', telegram:'Telegram ユーザー名', loginTitle:'ログイン', registerTitle:'アカウント作成',
     googleLogin:'Google でログイン', turnstileNotConfigured:'管理者が人間認証を設定していないため、登録は現在できません', turnstileFailed:'人間認証に失敗しました',
     invalidCredentials:'ユーザー名/メールまたはパスワードが正しくありません', passwordTooShort:'パスワードは 8 文字以上', emailTaken:'このメールは既に登録されています', invalidEmail:'メールの形式が正しくありません', verifyEmailTitle:'メール認証', verificationCode:'認証コード', verifyCode:'認証する', resendCode:'コードを再送', codeSent:'認証コードを {email} に送信しました。15 分以内にご利用ください', codeExpired:'コードの有効期限が切れました。再送してください', invalidCode:'認証コードが正しくありません', emailNotConfigured:'メール送信が設定されていません。管理者にご連絡ください', emailSendFailed:'コードの送信に失敗しました。しばらくしてからお試しください', alreadyVerified:'このメールは既に認証済みです', emailNotVerified:'メールがまだ認証されていません。先に認証してください',
-    needsContact:'先にアカウント画面で Telegram ユーザー名またはメールを確認してください', accountSaved:'保存しました', mySubscriptions:'購読中の商品', notifications:'通知履歴',
+    needsContact:'先にアカウント画面で Telegram ユーザー名またはメールを確認してください', accountSaved:'保存しました', mySubscriptions:'購読中の商品', subscriptionManage:'サブスクリプション管理', notifications:'通知履歴',
     noSubscriptions:'購読中の商品はありません', contactHint:'再入荷通知はこちらの連絡先に届きます。',
     scrape:'プロバイダ取得', scrapeUrl:'プロバイダのサイト URL', scrapeStart:'取得開始', scrapePreview:'取得プレビュー', applyScrape:'カタログに保存', productsFound:'件の商品',
     noProductsFound:'商品を認識できませんでした。URL を確認するか手動で追加してください。', settings:'設定', stockInterval:'在庫再確認間隔（分、最小 1 分）', tgToken:'Telegram Bot Token',
@@ -181,7 +181,7 @@ const I18N = {
     email:'이메일', password:'비밀번호', name:'이름', telegram:'Telegram 사용자 이름', loginTitle:'로그인', registerTitle:'계정 만들기',
     googleLogin:'Google로 로그인', turnstileNotConfigured:'관리자가 본인 인증을 설정하지 않아 현재 가입할 수 없습니다', turnstileFailed:'본인 인증에 실패했습니다',
     invalidCredentials:'사용자 이름/이메일 또는 비밀번호가 올바르지 않습니다', passwordTooShort:'비밀번호는 8자 이상이어야 합니다', emailTaken:'이미 등록된 이메일입니다', invalidEmail:'이메일 형식이 올바르지 않습니다', verifyEmailTitle:'이메일 인증', verificationCode:'인증 코드', verifyCode:'인증하기', resendCode:'코드 다시 보내기', codeSent:'인증 코드를 {email}로 보냈습니다. 15분 이내에 사용해 주세요', codeExpired:'코드가 만료되었습니다. 다시 보내 주세요', invalidCode:'인증 코드가 올바르지 않습니다', emailNotConfigured:'이메일 발송이 설정되지 않았습니다. 관리자에게 문의해 주세요', emailSendFailed:'코드 전송에 실패했습니다. 잠시 후 다시 시도해 주세요', alreadyVerified:'이 이메일은 이미 인증되었습니다', emailNotVerified:'이메일이 아직 인증되지 않았습니다. 먼저 인증해 주세요',
-    needsContact:'먼저 계정 페이지에서 Telegram 사용자 이름 또는 이메일을 확인해 주세요', accountSaved:'저장했습니다', mySubscriptions:'내 구독', notifications:'알림 기록',
+    needsContact:'먼저 계정 페이지에서 Telegram 사용자 이름 또는 이메일을 확인해 주세요', accountSaved:'저장했습니다', mySubscriptions:'내 구독', subscriptionManage:'구독 관리', notifications:'알림 기록',
     noSubscriptions:'구독 중인 상품이 없습니다', contactHint:'재입고 알림은 이곳의 연락처로 발송됩니다.',
     scrape:'업체 가져오기', scrapeUrl:'업체 웹사이트 주소', scrapeStart:'가져오기 시작', scrapePreview:'가져오기 미리보기', applyScrape:'카탈로그에 저장', productsFound:'개 상품',
     noProductsFound:'상품을 인식하지 못했습니다. URL을 확인하거나 수동으로 추가하세요.', settings:'설정', stockInterval:'재고 재확인 간격(분, 최소 1분)', tgToken:'Telegram Bot Token',
@@ -234,7 +234,7 @@ const I18N = {
     email:'Email', password:'Пароль', name:'Имя', telegram:'Имя в Telegram', loginTitle:'Вход', registerTitle:'Создать аккаунт',
     googleLogin:'Войти через Google', turnstileNotConfigured:'Администратор не настроил проверку, регистрация временно недоступна', turnstileFailed:'Проверка не пройдена',
     invalidCredentials:'Неверное имя пользователя/email или пароль', passwordTooShort:'Пароль — минимум 8 символов', emailTaken:'Этот email уже зарегистрирован', invalidEmail:'Неверный формат email', verifyEmailTitle:'Подтверждение email', verificationCode:'Код подтверждения', verifyCode:'Подтвердить', resendCode:'Отправить код повторно', codeSent:'Код подтверждения отправлен на {email}, действует 15 минут', codeExpired:'Срок действия кода истёк, отправьте новый', invalidCode:'Неверный код подтверждения', emailNotConfigured:'Отправка email не настроена, обратитесь к администратору', emailSendFailed:'Не удалось отправить код, попробуйте позже', alreadyVerified:'Этот email уже подтверждён', emailNotVerified:'Email ещё не подтверждён, сначала подтвердите его',
-    needsContact:'Сначала укажите имя в Telegram или подтвердите email на странице аккаунта', accountSaved:'Сохранено', mySubscriptions:'Мои подписки', notifications:'Журнал уведомлений',
+    needsContact:'Сначала укажите имя в Telegram или подтвердите email на странице аккаунта', accountSaved:'Сохранено', mySubscriptions:'Мои подписки', subscriptionManage:'Управление подписками', notifications:'Журнал уведомлений',
     noSubscriptions:'Подписок пока нет', contactHint:'Уведомления о пополнении будут приходить на указанные здесь контакты.',
     scrape:'Собрать провайдера', scrapeUrl:'Адрес сайта провайдера', scrapeStart:'Начать сбор', scrapePreview:'Предпросмотр', applyScrape:'Сохранить в каталог', productsFound:'товаров',
     noProductsFound:'Товары не распознаны. Проверьте URL или добавьте товары вручную.', settings:'Настройки', stockInterval:'Интервал проверки наличия (мин, мин. 1)', tgToken:'Telegram Bot Token',
@@ -287,7 +287,7 @@ const I18N = {
     email:'ایمیل', password:'گذرواژه', name:'نام', telegram:'نام کاربری تلگرام', loginTitle:'ورود', registerTitle:'ایجاد حساب',
     googleLogin:'ادامه با Google', turnstileNotConfigured:'مدیر هنوز احراز هویت انسانی را پیکربندی نکرده است، ثبت‌نام فعلاً در دسترس نیست', turnstileFailed:'احراز هویت انسانی ناموفق بود',
     invalidCredentials:'نام کاربری/ایمیل یا گذرواژه نادرست است', passwordTooShort:'گذرواژه باید حداقل ۸ کاراکتر باشد', emailTaken:'این ایمیل قبلاً ثبت شده است', invalidEmail:'قالب ایمیل نادرست است', verifyEmailTitle:'تأیید ایمیل', verificationCode:'کد تأیید', verifyCode:'تأیید', resendCode:'ارسال دوباره کد', codeSent:'کد تأیید به {email} ارسال شد؛ ۱۵ دقیقه معتبر است', codeExpired:'کد منقضی شده است، لطفاً دوباره ارسال کنید', invalidCode:'کد تأیید نادرست است', emailNotConfigured:'ارسال ایمیل پیکربندی نشده است، با مدیر تماس بگیرید', emailSendFailed:'ارسال کد ناموفق بود، لطفاً بعداً تلاش کنید', alreadyVerified:'این ایمیل قبلاً تأیید شده است', emailNotVerified:'ایمیل هنوز تأیید نشده است، ابتدا آن را تأیید کنید',
-    needsContact:'لطفاً ابتدا نام کاربری تلگرام یا ایمیل خود را در صفحه حساب وارد کنید', accountSaved:'ذخیره شد', mySubscriptions:'اشتراک‌های من', notifications:'سوابق اعلان',
+    needsContact:'لطفاً ابتدا نام کاربری تلگرام یا ایمیل خود را در صفحه حساب وارد کنید', accountSaved:'ذخیره شد', mySubscriptions:'اشتراک‌های من', subscriptionManage:'مدیریت اشتراک‌ها', notifications:'سوابق اعلان',
     noSubscriptions:'هنوز اشتراکی ندارید', contactHint:'هشدارهای شارژ مجدد به اطلاعات تماس اینجا ارسال می‌شود.',
     scrape:'دریافت ارائه‌دهنده', scrapeUrl:'آدرس وب‌سایت ارائه‌دهنده', scrapeStart:'شروع دریافت', scrapePreview:'پیش‌نمایش دریافت', applyScrape:'ذخیره در کاتالوگ', productsFound:'محصول',
     noProductsFound:'محصولی شناسایی نشد. آدرس را بررسی کنید یا دستی اضافه کنید.', settings:'تنظیمات', stockInterval:'بازه بررسی موجودی (دقیقه، حداقل ۱)', tgToken:'توکن ربات تلگرام',
@@ -517,8 +517,8 @@ function renderAuthLinks() {
       </button>
       <div class="account-dropdown" id="accountDropdown" role="menu">
         <a href="#/account" role="menuitem">${esc(t('myAccount'))}</a>
-        <a href="#/account?section=subscriptions" role="menuitem">${esc(t('mySubscriptions'))}</a>
-        <a href="#/account?section=notifications" role="menuitem">${esc(t('notifications'))}</a>
+        <a href="#/account?section=notifications" role="menuitem">${esc(t('myAlerts'))}</a>
+        <a href="#/account?section=subscriptions" role="menuitem">${esc(t('subscriptionManage'))}</a>
         <a href="#/account?section=bindings" role="menuitem">${esc(t('bindMethods'))}</a>
         <a href="#/compare" role="menuitem">${esc(t('compare'))}</a>
         <a href="#/account?section=password" role="menuitem">${esc(t('changePassword'))}</a>
@@ -553,7 +553,10 @@ function renderAuthLinks() {
 }
 async function renderNav() {
   const nav = document.getElementById('mainNav');
-  const tags = await loadNavTags();
+  // Kind 'subscriptions' items (e.g. 我的提醒) live in the account-name
+  // dropdown, not the top nav — filter them out even when a stored
+  // nav_tags list still contains one.
+  const tags = (await loadNavTags()).filter(t => t.kind !== 'subscriptions');
   if (!tags.length) return;
   const h = location.hash.replace(/^#\/?/, '');
   const isActive = (tag) => {

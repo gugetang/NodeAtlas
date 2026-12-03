@@ -65,7 +65,10 @@ func defaultNavTags() []navTag {
 		mk("routes", "navRoutes", "navRoutes", "navRoutesDesc", routes),
 		{ID: "providers", LabelKey: strPtr("providers"), Kind: "providers"},
 		{ID: "ranking", LabelKey: strPtr("ranking"), Kind: "ranking"},
-		{ID: "alerts", LabelKey: strPtr("myAlerts"), Kind: "subscriptions"},
+		// No "alerts" (myAlerts) entry here: the alerts link lives in the
+		// account-name dropdown (renderAuthLinks), not the top nav, so the
+		// top bar doesn't duplicate it. Stored nav_tags lists that still
+		// contain a kind='subscriptions' item are filtered out in renderNav.
 		{ID: "admin", LabelKey: strPtr("admin"), Kind: "admin"},
 	}
 	return append(base, defaultPlaceholderNavTags()...)
