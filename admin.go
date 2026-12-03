@@ -91,8 +91,13 @@ func handleAdminSettingsPut(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "stock_check_interval_seconds": stockCheckIntervalSeconds()})
 }
 
-func handleAdminChangePassword(w http.ResponseWriter, r *http.Request) {
-	u := requireAdmin(w, r)
+// Change password: any logged-in user may change their own password.
+// Previously admin-only (requireAdmin); the handler only ever updates
+// the caller's own row, so relaxing it is safe. Registered under both
+// /api/admin/password (admin settings page) and /api/account/password
+// (account page) for compatibility.
+func handleChangePassword(w http.ResponseWriter, r *http.Request) {
+	u := requireAuth(w, r)
 	if u == nil {
 		return
 	}

@@ -165,11 +165,20 @@ func registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/auth/resend-verification", method("POST", handleResendVerification))
 	mux.HandleFunc("/api/auth/login", method("POST", handleLogin))
 	mux.HandleFunc("/api/auth/google", method("POST", handleGoogleAuth))
+	mux.HandleFunc("/api/auth/telegram/start", method("POST", handleTelegramLoginStart))
+	mux.HandleFunc("/api/auth/telegram/confirm", method("POST", handleTelegramLoginConfirm))
 	mux.HandleFunc("/api/auth/logout", method("POST", handleLogout))
 	mux.HandleFunc("/api/auth/me", method("GET", handleMe))
 
 	// Account / subscriptions.
 	mux.HandleFunc("/api/account", method("PUT", handleAccountUpdate))
+	mux.HandleFunc("/api/account/bindings", method("GET", handleBindingsStatus))
+	mux.HandleFunc("/api/account/bind/code", method("POST", handleBindCode))
+	mux.HandleFunc("/api/account/bind/google", method("POST", handleBindGoogle))
+	mux.HandleFunc("/api/account/unbind/google", method("POST", handleUnbindGoogle))
+	mux.HandleFunc("/api/account/bind/telegram/start", method("POST", handleBindTelegramStart))
+	mux.HandleFunc("/api/account/bind/telegram/confirm", method("POST", handleBindTelegramConfirm))
+	mux.HandleFunc("/api/account/unbind/telegram", method("POST", handleUnbindTelegram))
 	mux.HandleFunc("/api/subscriptions", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
@@ -194,7 +203,8 @@ func registerRoutes(mux *http.ServeMux) {
 			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
 		}
 	})
-	mux.HandleFunc("/api/admin/password", method("POST", handleAdminChangePassword))
+	mux.HandleFunc("/api/admin/password", method("POST", handleChangePassword))
+	mux.HandleFunc("/api/account/password", method("POST", handleChangePassword))
 	mux.HandleFunc("/api/admin/backup", method("GET", handleAdminBackup))
 	mux.HandleFunc("/api/admin/stats", method("GET", handleAdminVisitStats))
 	mux.HandleFunc("/api/admin/stats/clear", method("POST", handleAdminStatsClear))

@@ -79,7 +79,9 @@ CREATE TABLE IF NOT EXISTS users (
   name TEXT,
   telegram_username TEXT,
   tg_chat_id TEXT,
+  tg_bound INTEGER DEFAULT 0,
   google_id TEXT UNIQUE,
+  google_email TEXT,
   is_admin INTEGER DEFAULT 0,
   email_verified INTEGER DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now'))
@@ -93,6 +95,54 @@ CREATE TABLE IF NOT EXISTS email_verifications (
   created_at TEXT DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_email_verif_email ON email_verifications(email);
+-- Login-method binding codes: emailed 6-digit codes for binding/unbinding
+-- a Google/Telegram login method (5 min TTL, single-use, 5 wrong attempts
+-- locks that attempt). Separate from email_verifications (registration,
+-- 15 min) because the TTL and lockout rules differ.
+CREATE TABLE IF NOT EXISTS bind_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL,
+  action TEXT NOT NULL,
+  code TEXT NOT NULL,
+  attempts INTEGER DEFAULT 0,
+  used INTEGER DEFAULT 0,
+  expires_at TEXT NOT NULL,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_bind_codes_scope ON bind_codes(user_id, provider, action);
+-- Telegram proof codes: the code the user sends to the bot (bind) or to
+-- prove TG ownership at TG login. user_id is NULL for login codes.
+CREATE TABLE IF NOT EXISTS tg_proof_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER,
+  purpose TEXT NOT NULL,
+  code TEXT NOT NULL,
+  used INTEGER DEFAULT 0,
+  expires_at TEXT NOT NULL,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_tg_proof_codes_code ON tg_proof_codes(code);
+-- Identities explicitly unbound by their owner: they cannot log in again
+-- until re-bound. (Never-bound identities have no row, so their login
+-- behaviour is unchanged.)
+CREATE TABLE IF NOT EXISTS unbound_logins (
+  provider TEXT NOT NULL,
+  provider_id TEXT NOT NULL,
+  user_id INTEGER NOT NULL,
+  created_at TEXT DEFAULT (datetime('now')),
+  PRIMARY KEY (provider, provider_id)
+);
+-- Audit trail for bind/unbind operations (shown on the account page).
+CREATE TABLE IF NOT EXISTS bind_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL,
+  action TEXT NOT NULL,
+  result TEXT NOT NULL,
+  detail TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS sessions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -167,6 +217,12 @@ func openDB(dbPath string) error {
 		{"providers", "region", "TEXT"},
 		{"providers", "is_default", "INTEGER DEFAULT 0"},
 		{"users", "email_verified", "INTEGER DEFAULT 0"},
+		// Login-method bindings: tg_bound marks an explicit TG *login*
+		// binding (tg_chat_id alone is not one — notifications resolve and
+		// store it too). Old rows default to 0 = unbound. google_email is
+		// the display identifier for a bound Google account.
+		{"users", "tg_bound", "INTEGER DEFAULT 0"},
+		{"users", "google_email", "TEXT"},
 	} {
 		if err := ensureColumn(m.table, m.column, m.ddl); err != nil {
 			return err

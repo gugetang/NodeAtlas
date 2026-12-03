@@ -53,6 +53,10 @@ func getUserByGoogleID(gid string) (*userRow, error) {
 	return scanUser(db.QueryRow(`SELECT `+userCols+` FROM users WHERE google_id = ?`, gid))
 }
 
+func getUserByTgChatID(chatID string) (*userRow, error) {
+	return scanUser(db.QueryRow(`SELECT `+userCols+` FROM users WHERE tg_chat_id = ?`, chatID))
+}
+
 // publicUser mirrors Node's publicUser.
 func publicUser(u *userRow) map[string]any {
 	if u == nil {
