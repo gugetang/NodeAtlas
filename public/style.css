@@ -332,6 +332,13 @@ footer.site { border-top: 1px solid var(--border); background: var(--surface); p
 }
 [dir="rtl"] .header-controls { margin-inline-start: 0; margin-inline-end: auto; }
 
+/* tag library: custom tags as selectable chips in one box.
+   Click toggles selection (multi); double-click renames inline. */
+.tag-chip-box { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.tag-chip { padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); cursor: pointer; font: inherit; font-size: 14px; }
+.tag-chip:hover { border-color: var(--accent); }
+.tag-chip.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tag-chip input { width: 120px; padding: 2px 6px; }
 /* card display settings: draggable field rows (drag on desktop,
    ↑/↓ buttons on touch). The row order is the card spec-row order. */
 #cardFieldsList { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }

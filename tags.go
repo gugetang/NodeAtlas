@@ -20,7 +20,11 @@
 //   - "location" (位置库): a datacenter/region name. Checking it on a
 //     product sets one of the product's locations (products.locations),
 //     not its tags. Rename/delete propagate to product locations the
-//     same way custom tags propagate to product tags.
+//     same way custom tags propagate to product tags. A location is
+//     classified on three levels — continent (洲) → country (国家) →
+//     region (地区, the name itself). The continent/country are
+//     grouping attributes only; products store just the region name, so
+//     changing a grouping never touches any product.
 //
 // Rename/delete propagate server-side so no dirty data is left behind:
 // every product carrying the tag is updated, and so is every topic
@@ -48,11 +52,15 @@ const (
 	tagTypeLocation = "location"
 )
 
-// tagEntry is one library tag.
+// tagEntry is one library tag. Continent/Country are only meaningful
+// for "location" entries (洲 → 国家 → 地区); they are dropped for the
+// other types.
 type tagEntry struct {
-	Name  string `json:"name"`
-	Type  string `json:"type"` // "nav" | "custom" | "location"
-	NavID string `json:"navId,omitempty"`
+	Name      string `json:"name"`
+	Type      string `json:"type"` // "nav" | "custom" | "location"
+	NavID     string `json:"navId,omitempty"`
+	Continent string `json:"continent,omitempty"`
+	Country   string `json:"country,omitempty"`
 }
 
 // getTagLibrary returns the canonical tag list, trimmed, de-duplicated,
@@ -78,12 +86,20 @@ func getTagLibrary() []tagEntry {
 			name, _ := t["name"].(string)
 			typ, _ := t["type"].(string)
 			navID, _ := t["navId"].(string)
-			ent = tagEntry{Name: strings.TrimSpace(name), Type: typ, NavID: strings.TrimSpace(navID)}
+			continent, _ := t["continent"].(string)
+			country, _ := t["country"].(string)
+			ent = tagEntry{Name: strings.TrimSpace(name), Type: typ, NavID: strings.TrimSpace(navID), Continent: strings.TrimSpace(continent), Country: strings.TrimSpace(country)}
 			if ent.Type != tagTypeNav && ent.Type != tagTypeCustom && ent.Type != tagTypeLocation {
 				ent.Type = tagTypeCustom
 			}
 			if ent.Type != tagTypeNav {
 				ent.NavID = ""
+			}
+			// Grouping is a location-only attribute; old data has no
+			// such fields, so they read as empty.
+			if ent.Type != tagTypeLocation {
+				ent.Continent = ""
+				ent.Country = ""
 			}
 		default:
 			continue
@@ -294,8 +310,9 @@ func updateTopicTags(fn func([]string) []string) int {
 // stored tag name, or "" plus an error code:
 // "name_required", "tag_exists", "nav_not_found", "nav_not_topic",
 // "nav_already_bound". A "location" tag is created like a "custom" one:
-// name required, no navId, duplicate names rejected.
-func createTagEntry(name, typ, navID string) (string, string) {
+// name required, no navId, duplicate names rejected. Continent/country
+// are kept only for locations (empty is allowed — unclassified).
+func createTagEntry(name, typ, navID, continent, country string) (string, string) {
 	name = strings.TrimSpace(name)
 	typ = strings.TrimSpace(typ)
 	if typ != tagTypeNav && typ != tagTypeLocation {
@@ -328,11 +345,15 @@ func createTagEntry(name, typ, navID string) (string, string) {
 			return "", "name_required"
 		}
 	}
+	if typ != tagTypeLocation {
+		continent = ""
+		country = ""
+	}
 	tags := getTagLibrary()
 	if findTagEntry(tags, name) != nil {
 		return "", "tag_exists"
 	}
-	tags = append(tags, tagEntry{Name: name, Type: typ, NavID: navID})
+	tags = append(tags, tagEntry{Name: name, Type: typ, NavID: navID, Continent: strings.TrimSpace(continent), Country: strings.TrimSpace(country)})
 	setTagLibrary(tags)
 	return name, ""
 }
@@ -435,7 +456,9 @@ func handleAdminTagCreate(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(bodyStr(b, "name"))
 	typ := strings.TrimSpace(bodyStr(b, "type"))
 	navID := strings.TrimSpace(bodyStr(b, "navId"))
-	stored, errCode := createTagEntry(name, typ, navID)
+	continent := strings.TrimSpace(bodyStr(b, "continent"))
+	country := strings.TrimSpace(bodyStr(b, "country"))
+	stored, errCode := createTagEntry(name, typ, navID, continent, country)
 	if errCode != "" {
 		writeErr(w, http.StatusBadRequest, errCode)
 		return
@@ -470,15 +493,44 @@ func handleAdminTagRename(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "tag_exists")
 		return
 	}
+	// A location entry may also move groups (continent/country). The
+	// grouping is carried only when the request includes the fields, so
+	// a plain rename leaves it untouched; changing only the grouping
+	// touches no product (products store just the region name).
+	newContinent, newCountry := ent.Continent, ent.Country
+	groupingChanged := false
+	if ent.Type == tagTypeLocation {
+		if _, ok := b["continent"]; ok {
+			newContinent = strings.TrimSpace(bodyStr(b, "continent"))
+		}
+		if _, ok := b["country"]; ok {
+			newCountry = strings.TrimSpace(bodyStr(b, "country"))
+		}
+		groupingChanged = newContinent != ent.Continent || newCountry != ent.Country
+	}
+	if name == old && !groupingChanged {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok": true, "tags": tags,
+			"products_updated": 0, "topics_updated": 0,
+		})
+		return
+	}
 	for i := range tags {
 		if tags[i].Name == old {
 			tags[i].Name = name
+			if ent.Type == tagTypeLocation {
+				tags[i].Continent = newContinent
+				tags[i].Country = newCountry
+			}
 		}
 	}
 	setTagLibrary(tags)
 	// Location tags sync to product locations, never to tags/topics.
 	if ent.Type == tagTypeLocation {
-		productsUpdated := propagateLocationRename(old, name)
+		productsUpdated := 0
+		if name != old {
+			productsUpdated = propagateLocationRename(old, name)
+		}
 		writeJSON(w, http.StatusOK, map[string]any{
 			"ok": true, "tags": tags,
 			"products_updated": productsUpdated, "topics_updated": 0,

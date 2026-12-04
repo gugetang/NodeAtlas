@@ -176,6 +176,102 @@ func TestGetTagLibraryKeepsLocation(t *testing.T) {
 	}
 }
 
+// Location grouping: continent/country are stored on create (trimmed,
+// empty allowed), kept on read, and dropped for non-location entries.
+// Old data without the fields reads as empty (unclassified).
+func TestLocationGroupingCreateAndRead(t *testing.T) {
+	openTestDB(t)
+	token := createTagsAdmin(t)
+	rec := callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"name":"香港","type":"location","continent":" 亚洲 ","country":" 中国 "}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("grouped create: status %d body %s", rec.Code, rec.Body.String())
+	}
+	ent := findTagEntry(getTagLibrary(), "香港")
+	if ent == nil || ent.Continent != "亚洲" || ent.Country != "中国" {
+		t.Fatalf("grouped entry = %+v, want continent 亚洲 country 中国", ent)
+	}
+	rec = callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"name":"东京","type":"location"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("plain location create: status %d body %s", rec.Code, rec.Body.String())
+	}
+	if ent := findTagEntry(getTagLibrary(), "东京"); ent == nil || ent.Continent != "" || ent.Country != "" {
+		t.Fatalf("ungrouped entry = %+v, want empty continent/country", ent)
+	}
+	// Old data (no grouping fields) reads as empty; stray grouping on
+	// nav/custom entries is dropped on read.
+	setSetting(tagLibraryKey, []any{
+		map[string]any{"name": "老地区", "type": "location"},
+		map[string]any{"name": "自定义B", "type": "custom", "continent": "亚洲", "country": "中国"},
+		map[string]any{"name": "标签 1", "type": "nav", "navId": "default-tag-1", "continent": "亚洲"},
+	})
+	got := getTagLibrary()
+	if got[0].Continent != "" || got[0].Country != "" {
+		t.Fatalf("old location entry = %+v, want empty grouping", got[0])
+	}
+	if got[1].Continent != "" || got[1].Country != "" {
+		t.Fatalf("custom entry = %+v, want grouping dropped", got[1])
+	}
+	if got[2].Continent != "" || got[2].Country != "" || got[2].NavID != "default-tag-1" {
+		t.Fatalf("nav entry = %+v, want grouping dropped but navId kept", got[2])
+	}
+}
+
+// Renaming a location keeps its grouping; changing only the grouping
+// updates the library entry and touches no product (products store just
+// the region name).
+func TestLocationRenameKeepsGroupingAndGroupingOnlyChange(t *testing.T) {
+	openTestDB(t)
+	token := createTagsAdmin(t)
+	if _, err := db.Exec(`INSERT INTO providers(id, name, slug) VALUES(1, 'P', 'p')`); err != nil {
+		t.Fatalf("insert provider: %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO products(provider_id, name, slug, locations) VALUES(1, '机', 'm', '["香港","东京"]')`); err != nil {
+		t.Fatalf("insert product: %v", err)
+	}
+	rec := callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"name":"香港","type":"location","continent":"亚洲","country":"中国"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("grouped create: status %d body %s", rec.Code, rec.Body.String())
+	}
+	// Rename without grouping fields: grouping is kept, locations sync.
+	rec = callTagsHandler(t, handleAdminTagRename, "PUT", "/", token, `{"old":"香港","name":"香港特别行政区"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("rename: status %d body %s", rec.Code, rec.Body.String())
+	}
+	ent := findTagEntry(getTagLibrary(), "香港特别行政区")
+	if ent == nil || ent.Continent != "亚洲" || ent.Country != "中国" {
+		t.Fatalf("renamed entry = %+v, want grouping 亚洲/中国 kept", ent)
+	}
+	var locs string
+	if err := db.QueryRow(`SELECT locations FROM products WHERE id = 1`).Scan(&locs); err != nil || locs != `["香港特别行政区","东京"]` {
+		t.Fatalf("product locations after rename = %q (err %v), want [\"香港特别行政区\",\"东京\"]", locs, err)
+	}
+	// Grouping-only change: same name, new grouping — no product touched.
+	rec = callTagsHandler(t, handleAdminTagRename, "PUT", "/", token, `{"old":"香港特别行政区","name":"香港特别行政区","continent":"亚洲","country":"香港"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("grouping-only change: status %d body %s", rec.Code, rec.Body.String())
+	}
+	out := tagsJSON(t, rec)
+	if out["products_updated"] != float64(0) || out["topics_updated"] != float64(0) {
+		t.Fatalf("grouping-only counts = %v, want products_updated 0 topics_updated 0", out)
+	}
+	ent = findTagEntry(getTagLibrary(), "香港特别行政区")
+	if ent == nil || ent.Continent != "亚洲" || ent.Country != "香港" {
+		t.Fatalf("entry after grouping change = %+v, want country 香港", ent)
+	}
+	if err := db.QueryRow(`SELECT locations FROM products WHERE id = 1`).Scan(&locs); err != nil || locs != `["香港特别行政区","东京"]` {
+		t.Fatalf("product locations after grouping change = %q (err %v), want unchanged", locs, err)
+	}
+	// Clearing the grouping (empty strings sent explicitly) works too.
+	rec = callTagsHandler(t, handleAdminTagRename, "PUT", "/", token, `{"old":"香港特别行政区","name":"香港特别行政区","continent":"","country":""}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("grouping clear: status %d body %s", rec.Code, rec.Body.String())
+	}
+	ent = findTagEntry(getTagLibrary(), "香港特别行政区")
+	if ent == nil || ent.Continent != "" || ent.Country != "" {
+		t.Fatalf("entry after grouping clear = %+v, want empty grouping", ent)
+	}
+}
+
 // Renaming/deleting a "location" tag syncs product locations only —
 // product tags are untouched, and no topic is touched.
 func TestLocationRenameDeleteSyncsProductLocations(t *testing.T) {
@@ -259,7 +355,7 @@ func TestSyncNavTagChangesAutoCreatesFollowTag(t *testing.T) {
 // following tag is created for that topic.
 func TestSyncNavTagChangesSkipsTakenName(t *testing.T) {
 	openTestDB(t)
-	if _, code := createTagEntry("新专题", tagTypeCustom, ""); code != "" {
+	if _, code := createTagEntry("新专题", tagTypeCustom, "", "", ""); code != "" {
 		t.Fatalf("create custom tag: %s", code)
 	}
 	old := getNavTags()
@@ -283,7 +379,7 @@ func TestNavTopicRenameDeleteSyncsLibrary(t *testing.T) {
 	openTestDB(t)
 	token := createTagsAdmin(t)
 	// Library tag following 标签 1, on one product.
-	if _, code := createTagEntry("", tagTypeNav, "default-tag-1"); code != "" {
+	if _, code := createTagEntry("", tagTypeNav, "default-tag-1", "", ""); code != "" {
 		t.Fatalf("create nav tag: %s", code)
 	}
 	if _, err := db.Exec(`INSERT INTO providers(id, name, slug) VALUES(1, 'P', 'p')`); err != nil {
