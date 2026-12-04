@@ -752,6 +752,57 @@ func scrapeDedupKey(category string, p *ScrapedProduct) string {
 	return fmt.Sprintf("%s|%s|%v|%v", category, p.Name, ptrFloat(p.PriceMonth), ptrFloat(p.PriceYear))
 }
 
+// planIdentityKey identifies a plan by name and price only, ignoring
+// which product line it was found on. It is the apply identity
+// (provider + name + price): two copies of the same plan on different
+// lines are the same row once imported.
+func planIdentityKey(p *ScrapedProduct) string {
+	return fmt.Sprintf("%s|%v|%v", p.Name, ptrFloat(p.PriceMonth), ptrFloat(p.PriceYear))
+}
+
+// dropLandingPageCopies removes plans that only appear on pages with no
+// purchase path when the same plan (same name and price) also appears
+// on a page that links to a store. A provider's marketing landing page
+// repeats another line's plans with copy that is not backed by a store
+// page — soutarmc /vps-hosting/ lists the same six VPS plans at the
+// same prices as /vps/, but its buy buttons are dead links and its
+// disk figures are 3x the store's — while the real line links each plan
+// to the WHMCS store. Without this, the two copies collide on the
+// apply identity and whichever page is processed last wins the specs,
+// so storage flips between scrapes. Plans with no buy-URL twin
+// anywhere are untouched: a page whose plans have no purchase path at
+// all is a real product line, not a landing page, when nothing else
+// sells the same plans (DMIT's 91 pricing plans and soutarmc dedicated
+// all lack buy URLs and must survive). It also returns the URLs of
+// pages whose plans were all dropped, so the caller can skip those
+// pages in the archive phase too.
+func dropLandingPageCopies(products []ScrapedProduct) ([]ScrapedProduct, map[string]bool) {
+	withBuy := map[string]bool{}
+	for _, p := range products {
+		if p.BuyURL != nil && *p.BuyURL != "" {
+			withBuy[planIdentityKey(&p)] = true
+		}
+	}
+	kept := make([]ScrapedProduct, 0, len(products))
+	pageTotal := map[string]int{}
+	pageDropped := map[string]int{}
+	for _, p := range products {
+		pageTotal[p.SourceURL]++
+		if (p.BuyURL == nil || *p.BuyURL == "") && withBuy[planIdentityKey(&p)] {
+			pageDropped[p.SourceURL]++
+			continue
+		}
+		kept = append(kept, p)
+	}
+	droppedPages := map[string]bool{}
+	for u, total := range pageTotal {
+		if total > 0 && pageDropped[u] == total {
+			droppedPages[u] = true
+		}
+	}
+	return kept, droppedPages
+}
+
 // scrapePageProducts extracts products from one fetched HTML document.
 // category is the product line the page belongs to; it is baked into the
 // plan names and the dedup key so the same plan on two lines stays two
@@ -1050,6 +1101,21 @@ func scrapeProvider(rawURL string) (*scrapeResult, error) {
 			crawledCats = append(crawledCats, struct{ url, cat string }{subBase, subCat})
 		}
 	}
+	// Landing-page copies (see dropLandingPageCopies): drop them before
+	// the archive phase, and keep those pages out of it too — their
+	// snapshots would reintroduce the same conflicting copies as
+	// delisted rows, which collide with the live row on the apply
+	// identity just like the live copies do.
+	products, dropped := dropLandingPageCopies(products)
+	if len(dropped) > 0 {
+		keptCats := crawledCats[:0]
+		for _, cc := range crawledCats {
+			if !dropped[cc.url] {
+				keptCats = append(keptCats, cc)
+			}
+		}
+		crawledCats = keptCats
+	}
 	// Archived snapshots: two old captures per crawled line, best effort.
 	// A missed archive (no captures, timeout, non-200) never fails the
 	// live crawl; the whole phase is bounded by one deadline. Archive
@@ -1091,6 +1157,10 @@ func scrapeProvider(rawURL string) (*scrapeResult, error) {
 			products = append(products, p)
 		}
 	}
+	// Same rule for archive copies: a snapshot twin of a live plan
+	// that has no purchase path adds nothing (the live plan is the
+	// current record); a twin at a different price is history and is kept.
+	products, _ = dropLandingPageCopies(products)
 	note := ""
 	if len(products) == 0 {
 		note = "No product plans were recognized on this page. The layout may not use pricing tables/cards; add products manually in Admin."
@@ -1363,6 +1433,9 @@ func scrapeProviderArchive(entryURL string) (*scrapeResult, error) {
 		}
 		products = append(products, scrapeArchiveDoc(subDoc, link, subCat, subDate, seen)...)
 	}
+	// Same landing-page rule as the live crawl: a snapshot twin of a
+	// plan that is also sold from a store-backed snapshot adds nothing.
+	products, _ = dropLandingPageCopies(products)
 	note := fmt.Sprintf("官网直连被 Cloudflare 拦截（HTTP 403），以下为 web.archive.org 快照数据（首页快照 %s），价格为快照时价格、库存未知，入库前请核对。", snapDate)
 	return &scrapeResult{
 		Provider:  scrapedProvider{Name: name, Website: entryURL, LogoURL: logo, Description: description},

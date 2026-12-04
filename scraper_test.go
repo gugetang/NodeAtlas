@@ -897,6 +897,94 @@ func TestScrapeSoutarmcHomepage(t *testing.T) {
 	}
 }
 
+// A landing page that repeats another line's plans without a purchase
+// path contributes nothing when the same plans are sold from a
+// store-backed page (soutarmc /vps-hosting/ vs /vps/); plans with no
+// store-backed twin anywhere (DMIT, soutarmc dedicated) survive.
+func TestDropLandingPageCopies(t *testing.T) {
+	all := []ScrapedProduct{}
+	for _, c := range []struct {
+		file, base, cat string
+	}{
+		{"soutarmc-vps.html", "https://soutarmc.com/vps/", "VPS"},
+		{"soutarmc-vps-hosting.html", "https://soutarmc.com/vps-hosting/", "VPS Hosting"},
+		{"soutarmc-dedicated.html", "https://soutarmc.com/dedicated/", "Dedicated"},
+		{"dmit-pricing.html", "https://www.dmit.io/pages/pricing", "Pricing"},
+	} {
+		doc := loadFixtureDoc(t, c.file)
+		all = append(all, scrapePageProducts(doc, c.base, map[string]bool{}, c.cat)...)
+	}
+	if len(all) != 107 {
+		t.Fatalf("expected 107 plans before the rule, got %d", len(all))
+	}
+	kept, dropped := dropLandingPageCopies(all)
+	if len(kept) != 101 {
+		t.Fatalf("expected 101 plans after the rule, got %d", len(kept))
+	}
+	for _, p := range kept {
+		if p.SourceURL == "https://soutarmc.com/vps-hosting/" {
+			t.Errorf("kept a plan from the landing page: %q", p.Name)
+		}
+	}
+	if !dropped["https://soutarmc.com/vps-hosting/"] {
+		t.Errorf("vps-hosting/ not reported as a dropped page: %v", dropped)
+	}
+	for _, u := range []string{"https://soutarmc.com/vps/", "https://soutarmc.com/dedicated/", "https://www.dmit.io/pages/pricing"} {
+		if dropped[u] {
+			t.Errorf("page %s wrongly reported as dropped", u)
+		}
+	}
+	knights := 0
+	for _, p := range kept {
+		if p.Name == "Knight VPS" {
+			knights++
+			if got := floatVal(t, p.StorageGB); got != 10 {
+				t.Errorf("Knight storage = %v, want 10 (the /vps/ value)", got)
+			}
+			if p.BuyURL == nil || !strings.Contains(*p.BuyURL, "store.soutarmc.com") {
+				t.Errorf("Knight buy URL = %v, want the WHMCS store link", p.BuyURL)
+			}
+		}
+	}
+	if knights != 1 {
+		t.Errorf("Knight VPS appears %d times, want 1", knights)
+	}
+	// Dedicated and DMIT plans have no buy URL and no store-backed twin:
+	// all of them must survive.
+	dedicated, dmit := 0, 0
+	for _, p := range kept {
+		if p.SourceURL == "https://soutarmc.com/dedicated/" {
+			dedicated++
+		}
+		if p.SourceURL == "https://www.dmit.io/pages/pricing" {
+			dmit++
+		}
+	}
+	if dedicated != 4 {
+		t.Errorf("dedicated plans kept = %d, want 4", dedicated)
+	}
+	if dmit != 91 {
+		t.Errorf("DMIT plans kept = %d, want 91", dmit)
+	}
+}
+
+// The rule only fires when a store-backed twin exists: a landing page
+// on its own is still a product source, not dropped wholesale.
+func TestDropLandingPageCopiesKeepsOrphans(t *testing.T) {
+	doc := loadFixtureDoc(t, "soutarmc-vps-hosting.html")
+	products := scrapePageProducts(doc, "https://soutarmc.com/vps-hosting/", map[string]bool{}, "VPS Hosting")
+	if len(products) != 6 {
+		t.Fatalf("expected 6 plans on the landing page, got %d", len(products))
+	}
+	kept, dropped := dropLandingPageCopies(products)
+	if len(kept) != 6 {
+		t.Errorf("expected all 6 plans kept without a twin, got %d", len(kept))
+	}
+	if len(dropped) != 0 {
+		t.Errorf("no page should be reported dropped, got %v", dropped)
+	}
+}
+
 // Labelled bare prices and the "Nx" storage multiplier, parsed from
 // plain text without any DOM.
 func TestParseLabelledPrices(t *testing.T) {
