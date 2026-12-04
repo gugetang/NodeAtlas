@@ -254,8 +254,9 @@ table.list tr:hover td { background: var(--row-hover); }
 /* providers */
 .provider-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 .provider-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
-.provider-card .head { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
-.provider-card .head img { width: 48px; height: 48px; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); background: #f3f4f6; }
+/* providers: logo on top, name below (same as the card merchant tag). */
+.provider-card .head { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; margin-bottom: 8px; }
+.provider-card .head img { width: 36px; height: 36px; object-fit: contain; border-radius: 8px; border: 1px solid var(--border); background: #f3f4f6; }
 .stars { color: #f59e0b; letter-spacing: 1px; }
 
 /* detail / ranking */
