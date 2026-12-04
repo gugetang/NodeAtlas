@@ -1,5 +1,9 @@
 // Navigation tags (admin-manageable).
-// kind: 'home' | 'topic' | 'providers' | 'ranking' | 'subscriptions' | 'admin'.
+// kind: 'home' | 'topic' | 'providers' | 'ranking' | 'subscriptions'.
+// There is no 'admin' kind any more: the 管理 link lives in the
+// account-name dropdown (frontend renderAuthLinks), not the top nav, so
+// defaults exclude it and stored lists still containing one have it
+// filtered out on read (getNavTags) and dropped on save (cleanNavTags).
 // A topic matches a product when ANY non-empty criterion group matches
 // (keywords are checked against name/tags/cpu_model/disk_type/virtualization)
 // AND the price bounds hold. Labels of built-in tags are i18n keys; a custom
@@ -40,25 +44,28 @@ func emptyMatch() *navMatch {
 }
 
 func defaultNavTags() []navTag {
-	// Defaults are the structural page links plus the 5 placeholder topic
-	// tags ("标签 1".."标签 5") only. There are no built-in keyword topics
-	// any more (budget/premium/performance/dedicated/unlock/routes were
-	// removed): nav categories are now driven by library tags bound to a
-	// topic, so a fresh install starts with exactly 5 topic tags and the
-	// admin adds more by hand. Stored nav lists are left untouched — an
-	// admin who saved the old defaults can delete the topics they no
-	// longer want in Settings -> Navigation.
-	// No "alerts" (myAlerts) entry here: the alerts link lives in the
-	// account-name dropdown (renderAuthLinks), not the top nav, so the
-	// top bar doesn't duplicate it. Stored nav_tags lists that still
+	// Defaults are 首页, the 5 placeholder topic tags ("标签 1".."标签 5"),
+	// then 商家 and 排行 — providers/ranking always come after the tags.
+	// There are no built-in keyword topics any more (budget/premium/
+	// performance/dedicated/unlock/routes were removed): nav categories
+	// are now driven by library tags bound to a topic, so a fresh install
+	// starts with exactly 5 topic tags and the admin adds more by hand.
+	// Stored nav lists are left untouched — an admin who saved the old
+	// defaults can delete the topics they no longer want in Settings ->
+	// Navigation. No "alerts" (myAlerts) entry here: the alerts link lives
+	// in the account-name dropdown (renderAuthLinks), not the top nav, so
+	// the top bar doesn't duplicate it. Stored nav_tags lists that still
 	// contain a kind='subscriptions' item are filtered out in renderNav.
-	base := []navTag{
+	// No "admin" entry either: 管理 lives in the account-name dropdown.
+	tags := []navTag{
 		{ID: "home", LabelKey: strPtr("home"), Kind: "home"},
+	}
+	tags = append(tags, defaultPlaceholderNavTags()...)
+	tags = append(tags, []navTag{
 		{ID: "providers", LabelKey: strPtr("providers"), Kind: "providers"},
 		{ID: "ranking", LabelKey: strPtr("ranking"), Kind: "ranking"},
-		{ID: "admin", LabelKey: strPtr("admin"), Kind: "admin"},
-	}
-	return append(base, defaultPlaceholderNavTags()...)
+	}...)
+	return tags
 }
 
 // defaultPlaceholderNavTags are 5 placeholder topic tags shipped as
@@ -127,11 +134,20 @@ func ensureDefaultNavTags() {
 }
 
 // getNavTags returns the stored tags, or the default set when none are saved.
+// A stored kind='admin' item is dropped on read: 管理 moved to the
+// account-name dropdown, so the top nav no longer shows it even before
+// the admin next saves the nav settings.
 func getNavTags() []navTag {
 	if v, ok := getSettingRaw("nav_tags"); ok && v != "" {
 		var tags []navTag
 		if err := json.Unmarshal([]byte(v), &tags); err == nil && len(tags) > 0 {
-			return tags
+			kept := tags[:0]
+			for _, t := range tags {
+				if t.Kind != "admin" {
+					kept = append(kept, t)
+				}
+			}
+			return kept
 		}
 	}
 	return defaultNavTags()
@@ -279,8 +295,13 @@ func legacyTopicCondition(m *navMatch) (string, []any) {
 // fields, cap array sizes, keep ids unique, keep at least one home tag.
 func cleanNavTags(items []navTag) []navTag {
 	clean := []navTag{}
-	validKinds := map[string]bool{"home": true, "topic": true, "providers": true, "ranking": true, "subscriptions": true, "admin": true}
+	validKinds := map[string]bool{"home": true, "topic": true, "providers": true, "ranking": true, "subscriptions": true}
 	for _, t := range items {
+		// 'admin' is dropped on save too, so a stored 管理 item is gone
+		// for good once the admin saves the nav settings.
+		if t.Kind == "admin" {
+			continue
+		}
 		kind := t.Kind
 		if !validKinds[kind] {
 			kind = "topic"

@@ -171,6 +171,76 @@ func TestDefaultNavTagsOnlyFiveTopics(t *testing.T) {
 	}
 }
 
+// The 管理 link lives in the account-name dropdown, not the top nav:
+// defaults must not contain a kind='admin' tag.
+func TestDefaultNavTagsExcludeAdmin(t *testing.T) {
+	openTestDB(t)
+	for _, tg := range getNavTags() {
+		if tg.Kind == "admin" {
+			t.Fatalf("default nav tags contain kind=admin item %q, want none (admin moved to the account menu)", tg.ID)
+		}
+	}
+	if findNavTag("admin") != nil {
+		t.Fatal("default nav tag \"admin\" still present, want it gone")
+	}
+}
+
+// Defaults order: 首页, then the 5 placeholder topics, then 商家 / 排行
+// after the tags.
+func TestDefaultNavTagsOrder(t *testing.T) {
+	openTestDB(t)
+	tags := getNavTags()
+	want := []string{"home", "default-tag-1", "default-tag-2", "default-tag-3", "default-tag-4", "default-tag-5", "providers", "ranking"}
+	if len(tags) != len(want) {
+		t.Fatalf("default nav tags = %d items, want %d", len(tags), len(want))
+	}
+	for i, w := range want {
+		if tags[i].ID != w {
+			t.Fatalf("default nav tag %d id = %q, want %q", i, tags[i].ID, w)
+		}
+	}
+}
+
+// A stored list from before the change still contains the admin item:
+// it is filtered out on read, so the top nav never shows 管理 again even
+// before the admin next saves the nav settings.
+func TestStoredAdminTagFilteredOnRead(t *testing.T) {
+	openTestDB(t)
+	setSetting("nav_tags", []navTag{
+		{ID: "home", LabelKey: strPtr("home"), Kind: "home"},
+		{ID: "providers", LabelKey: strPtr("providers"), Kind: "providers"},
+		{ID: "ranking", LabelKey: strPtr("ranking"), Kind: "ranking"},
+		{ID: "admin", LabelKey: strPtr("admin"), Kind: "admin"},
+		{ID: "custom", Label: strPtr("自定义"), Kind: "topic", Match: emptyMatch()},
+	})
+	tags := getNavTags()
+	if len(tags) != 4 {
+		t.Fatalf("getNavTags = %d tags, want 4 (admin dropped)", len(tags))
+	}
+	for _, tg := range tags {
+		if tg.Kind == "admin" {
+			t.Fatalf("stored admin item %q survived getNavTags, want it dropped", tg.ID)
+		}
+	}
+}
+
+// Saving nav tags drops a kind='admin' item for good.
+func TestCleanNavTagsDropsAdmin(t *testing.T) {
+	clean := cleanNavTags([]navTag{
+		{ID: "home", LabelKey: strPtr("home"), Kind: "home"},
+		{ID: "admin", LabelKey: strPtr("admin"), Kind: "admin"},
+		{ID: "providers", LabelKey: strPtr("providers"), Kind: "providers"},
+	})
+	if len(clean) != 2 {
+		t.Fatalf("cleanNavTags = %d tags, want 2 (admin dropped)", len(clean))
+	}
+	for _, tg := range clean {
+		if tg.Kind == "admin" {
+			t.Fatalf("admin item %q survived cleanNavTags, want it dropped", tg.ID)
+		}
+	}
+}
+
 // The alerts link (我的提醒) lives in the account-name dropdown, not the
 // top nav: defaults must not contain a kind='subscriptions' tag.
 func TestDefaultNavTagsExcludeAlerts(t *testing.T) {

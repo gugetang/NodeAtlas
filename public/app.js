@@ -553,10 +553,16 @@ function renderAuthLinks() {
 }
 async function renderNav() {
   const nav = document.getElementById('mainNav');
-  // Kind 'subscriptions' items (e.g. 我的提醒) live in the account-name
-  // dropdown, not the top nav — filter them out even when a stored
-  // nav_tags list still contains one.
-  const tags = (await loadNavTags()).filter(t => t.kind !== 'subscriptions');
+  // '管理' lives in the account-name dropdown now (renderAuthLinks), and
+  // kind 'subscriptions' items (e.g. 我的提醒) too — neither belongs in
+  // the top nav, even when a stored nav_tags list still contains one.
+  // Display order is fixed: 首页 first, then the topic tags in stored
+  // order, then 商家 / 排行 (in stored order) — providers and ranking
+  // always come after the tags, whatever order the stored list has.
+  // Array.sort is stable, so the stored order is kept within each group.
+  const tags = (await loadNavTags()).filter(t => t.kind !== 'subscriptions' && t.kind !== 'admin');
+  const rank = (t) => t.kind === 'home' ? 0 : t.kind === 'topic' ? 1 : 2;
+  tags.sort((a, b) => rank(a) - rank(b));
   if (!tags.length) return;
   const h = location.hash.replace(/^#\/?/, '');
   const isActive = (tag) => {
@@ -2251,7 +2257,10 @@ async function renderSettingsNavigation(sb) {
       const i = Number(rowEl.dataset.row);
       const tag = items[i];
       const get = (f) => rowEl.querySelector(`[data-f="${f}"]`);
-      if (get('label')) tag.label = get('label').value;
+      // Built-in rows (home/providers/ranking) carry a labelKey: their
+      // name comes from i18n, the input is disabled and nothing is
+      // written back — otherwise saving would store an empty label.
+      if (get('label') && !tag.labelKey) tag.label = get('label').value;
     });
   };
   const readTagRows = () => {
@@ -2272,9 +2281,13 @@ async function renderSettingsNavigation(sb) {
       delete tag.labelKey; delete tag.titleKey; delete tag.descKey;
     });
   };
+  // Built-in rows store a labelKey, not a label, so the name box must
+  // show the resolved i18n name (tagLabel): showing tag.label alone
+  // left 首页 / 商家 / 排行 blank. The name is not editable for these
+  // rows — it follows the current language — so the input is disabled.
   const navRowHtml = (tag, i) => `<div class="panel" data-row="${i}" style="margin-bottom:12px">
       <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
-        <div style="flex:1;min-width:140px"><label>${esc(t('navTagName'))}</label><input data-f="label" value="${esc(tag.label || '')}"></div>
+        <div style="flex:1;min-width:140px"><label>${esc(t('navTagName'))}</label><input data-f="label" value="${esc(tag.labelKey ? t(tag.labelKey) : (tag.label || ''))}"${tag.labelKey ? ' disabled' : ''}></div>
         <div style="min-width:110px"><label>ID</label><input value="${esc(tag.id)}" disabled></div>
         <div style="min-width:110px"><label>${esc(t('navTagMatch'))}</label><input value="${esc(tag.kind)}" disabled></div>
         <div style="display:flex;gap:4px">
