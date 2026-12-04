@@ -74,6 +74,8 @@ func sendAccountChangeCode(u *userRow, kind, targetEmail string) error {
 	what := "修改邮箱"
 	if kind == accountChangePassword {
 		what = "修改密码"
+	} else if kind == accountChangePasswordReset {
+		what = "找回密码"
 	}
 	text := fmt.Sprintf("您的%s验证码是：%s\n\n该验证码 5 分钟内有效，仅可使用一次，连续输错 5 次后需重新发送，请勿泄露给他人。\n如果这不是您的操作，请忽略本邮件。", what, code)
 	return sendAccountMailFunc(targetEmail, subject, text)

@@ -480,16 +480,32 @@ func TestLoginShortPassword(t *testing.T) {
 // The login/register password input must not carry an unconditional
 // minlength: the login form has to accept short passwords (the default
 // admin password is 5 characters). Registration keeps its 8-character
-// minimum, gated on the register mode.
+// minimum, gated on the register mode. The check is scoped to the
+// login/register template inside renderAuthPage — the forgot-password
+// step lives in the same function but sets a *new* password, so its
+// unconditional minlength=8 is legitimate and is excluded here.
 func TestAuthFormPasswordMinlength(t *testing.T) {
 	src, err := os.ReadFile("public/app.js")
 	if err != nil {
 		t.Fatalf("read public/app.js: %v", err)
 	}
-	if strings.Contains(string(src), `required minlength="8"`) {
+	js := string(src)
+	start := strings.Index(js, "async function renderAuthPage(view, mode) {")
+	end := strings.Index(js[start:], "// ---------------- account ----------------")
+	if start < 0 || end < 0 {
+		t.Fatalf("renderAuthPage not found in public/app.js")
+	}
+	authJS := js[start : start+end]
+	fs := strings.Index(authJS, "function showForgotStep() {")
+	fe := strings.Index(authJS[fs:], "const forgotLink = document.getElementById('forgotLink');")
+	if fs < 0 || fe < 0 {
+		t.Fatalf("showForgotStep not found in renderAuthPage")
+	}
+	authJS = authJS[:fs] + authJS[fs+fe:]
+	if strings.Contains(authJS, `required minlength="8"`) {
 		t.Fatalf("auth form password input still has an unconditional minlength=8")
 	}
-	if !strings.Contains(string(src), `${isLogin ? '' : ' minlength="8"'}`) {
+	if !strings.Contains(authJS, `${isLogin ? '' : ' minlength="8"'}`) {
 		t.Fatalf("register form lost its minlength=8")
 	}
 }

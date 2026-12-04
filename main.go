@@ -167,6 +167,8 @@ func registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/auth/verify-email", method("POST", handleVerifyEmail))
 	mux.HandleFunc("/api/auth/resend-verification", method("POST", handleResendVerification))
 	mux.HandleFunc("/api/auth/login", method("POST", handleLogin))
+	mux.HandleFunc("/api/auth/forgot/code", method("POST", handleForgotCode))
+	mux.HandleFunc("/api/auth/forgot/reset", method("POST", handleForgotReset))
 	mux.HandleFunc("/api/auth/google", method("POST", handleGoogleAuth))
 	mux.HandleFunc("/api/auth/telegram/start", method("POST", handleTelegramLoginStart))
 	mux.HandleFunc("/api/auth/telegram/confirm", method("POST", handleTelegramLoginConfirm))
