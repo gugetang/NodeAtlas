@@ -8,8 +8,9 @@ import (
 	"testing"
 )
 
-// Tag library two-type model ("nav" follows a nav topic, "custom" stands
-// alone) and tag-driven product classification (checking a "nav" tag puts
+// Tag library three-type model ("nav" follows a nav topic, "custom" stands
+// alone, "location" is a datacenter name for product locations) and
+// tag-driven product classification (checking a "nav" tag puts
 // a product into the bound topic; checking only custom tags puts it into
 // no topic). Test data only, never production.
 
@@ -122,6 +123,160 @@ func TestTagLibraryNavFollowCreate(t *testing.T) {
 	}
 }
 
+// A "location" tag is created like a "custom" one (name required, no
+// navId, duplicate names rejected) and kept as its own type; an unknown
+// type still normalizes to custom.
+func TestLocationTagCreate(t *testing.T) {
+	openTestDB(t)
+	token := createTagsAdmin(t)
+	rec := callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"name":"香港","type":"location"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("location create: status %d body %s", rec.Code, rec.Body.String())
+	}
+	lib := getTagLibrary()
+	if len(lib) != 1 || lib[0].Name != "香港" || lib[0].Type != tagTypeLocation || lib[0].NavID != "" {
+		t.Fatalf("library after location create = %+v, want one location tag 香港 with no navId", lib)
+	}
+	rec = callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"name":"香港","type":"location"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "tag_exists" {
+		t.Fatalf("duplicate location: status %d body %s, want 400 tag_exists", rec.Code, rec.Body.String())
+	}
+	rec = callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"name":"  ","type":"location"}`)
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "name_required" {
+		t.Fatalf("empty location: status %d body %s, want 400 name_required", rec.Code, rec.Body.String())
+	}
+	// Unknown type normalizes to custom.
+	rec = callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"name":"怪类型","type":"bogus"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("bogus type create: status %d body %s", rec.Code, rec.Body.String())
+	}
+	if ent := findTagEntry(getTagLibrary(), "怪类型"); ent == nil || ent.Type != tagTypeCustom {
+		t.Fatalf("bogus type entry = %+v, want custom", ent)
+	}
+}
+
+// getTagLibrary keeps "location" entries (and drops a stray navId on
+// them); only "nav" entries keep navId.
+func TestGetTagLibraryKeepsLocation(t *testing.T) {
+	openTestDB(t)
+	setSetting(tagLibraryKey, []any{
+		map[string]any{"name": "香港", "type": "location", "navId": "default-tag-1"},
+		map[string]any{"name": "自定义A", "type": "custom"},
+		map[string]any{"name": "未知类型", "type": "bogus"},
+	})
+	got := getTagLibrary()
+	if len(got) != 3 {
+		t.Fatalf("library = %v, want 3 entries", libNames(got))
+	}
+	if got[0].Type != tagTypeLocation || got[0].NavID != "" {
+		t.Fatalf("location entry = %+v, want type location with no navId", got[0])
+	}
+	if got[1].Type != tagTypeCustom || got[2].Type != tagTypeCustom {
+		t.Fatalf("entries = %+v, want custom/custom", got[1:])
+	}
+}
+
+// Renaming/deleting a "location" tag syncs product locations only —
+// product tags are untouched, and no topic is touched.
+func TestLocationRenameDeleteSyncsProductLocations(t *testing.T) {
+	openTestDB(t)
+	token := createTagsAdmin(t)
+	if _, err := db.Exec(`INSERT INTO providers(id, name, slug) VALUES(1, 'P', 'p')`); err != nil {
+		t.Fatalf("insert provider: %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO products(provider_id, name, slug, tags, locations) VALUES(1, '机', 'm', '["自定义A"]', '["香港","东京"]')`); err != nil {
+		t.Fatalf("insert product: %v", err)
+	}
+	rec := callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"name":"香港","type":"location"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("location create: status %d body %s", rec.Code, rec.Body.String())
+	}
+	rec = callTagsHandler(t, handleAdminTagRename, "PUT", "/", token, `{"old":"香港","name":"香港特别行政区"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("location rename: status %d body %s", rec.Code, rec.Body.String())
+	}
+	out := tagsJSON(t, rec)
+	if out["products_updated"] != float64(1) || out["topics_updated"] != float64(0) {
+		t.Fatalf("rename counts = %v, want products_updated 1 topics_updated 0", out)
+	}
+	var locs, tags string
+	if err := db.QueryRow(`SELECT locations, tags FROM products WHERE id = 1`).Scan(&locs, &tags); err != nil {
+		t.Fatalf("read product: %v", err)
+	}
+	if locs != `["香港特别行政区","东京"]` {
+		t.Fatalf("product locations after rename = %q, want [\"香港特别行政区\",\"东京\"]", locs)
+	}
+	if tags != `["自定义A"]` {
+		t.Fatalf("product tags after location rename = %q, want [\"自定义A\"] (locations must not touch tags)", tags)
+	}
+	rec = callTagsHandler(t, handleAdminTagDelete, "DELETE", "/?name=香港特别行政区", token, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("location delete: status %d body %s", rec.Code, rec.Body.String())
+	}
+	out = tagsJSON(t, rec)
+	if out["products_updated"] != float64(1) || out["topics_updated"] != float64(0) {
+		t.Fatalf("delete counts = %v, want products_updated 1 topics_updated 0", out)
+	}
+	if err := db.QueryRow(`SELECT locations, tags FROM products WHERE id = 1`).Scan(&locs, &tags); err != nil {
+		t.Fatalf("read product: %v", err)
+	}
+	if locs != `["东京"]` {
+		t.Fatalf("product locations after delete = %q, want [\"东京\"]", locs)
+	}
+	if tags != `["自定义A"]` {
+		t.Fatalf("product tags after location delete = %q, want [\"自定义A\"]", tags)
+	}
+}
+
+// Saving nav settings auto-creates a following tag for a topic that has
+// none (the library page no longer offers creating "nav" tags by hand);
+// a second save creates no duplicate, and a name already held by another
+// entry is skipped silently.
+func TestSyncNavTagChangesAutoCreatesFollowTag(t *testing.T) {
+	openTestDB(t)
+	old := getNavTags()
+	items := getNavTags()
+	items = append(items, navTag{ID: "new-topic", Label: strPtr("新专题"), Kind: "topic", Match: emptyMatch()})
+	syncNavTagChanges(old, items)
+	ent := findTagEntry(getTagLibrary(), "新专题")
+	if ent == nil || ent.Type != tagTypeNav || ent.NavID != "new-topic" {
+		t.Fatalf("library after sync = %+v, want a nav tag 新专题 bound to new-topic", getTagLibrary())
+	}
+	// Second sync: still exactly one following tag for the topic.
+	syncNavTagChanges(items, items)
+	count := 0
+	for _, e := range getTagLibrary() {
+		if e.Type == tagTypeNav && e.NavID == "new-topic" {
+			count++
+		}
+	}
+	if count != 1 {
+		t.Fatalf("following tags for new-topic = %d, want 1", count)
+	}
+}
+
+// Name collision: a custom tag already holds the topic label, so no
+// following tag is created for that topic.
+func TestSyncNavTagChangesSkipsTakenName(t *testing.T) {
+	openTestDB(t)
+	if _, code := createTagEntry("新专题", tagTypeCustom, ""); code != "" {
+		t.Fatalf("create custom tag: %s", code)
+	}
+	old := getNavTags()
+	items := getNavTags()
+	items = append(items, navTag{ID: "new-topic", Label: strPtr("新专题"), Kind: "topic", Match: emptyMatch()})
+	syncNavTagChanges(old, items)
+	ent := findTagEntry(getTagLibrary(), "新专题")
+	if ent == nil || ent.Type != tagTypeCustom {
+		t.Fatalf("library after sync = %+v, want the custom 新专题 untouched and no nav tag", getTagLibrary())
+	}
+	for _, e := range getTagLibrary() {
+		if e.Type == tagTypeNav && e.NavID == "new-topic" {
+			t.Fatalf("nav tag created for new-topic despite the name being taken: %+v", e)
+		}
+	}
+}
+
 // Renaming a nav topic renames its following library tag (and the products
 // carrying it); deleting a nav topic deletes its following library tags.
 func TestNavTopicRenameDeleteSyncsLibrary(t *testing.T) {
@@ -150,8 +305,10 @@ func TestNavTopicRenameDeleteSyncsLibrary(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("nav PUT rename: status %d body %s", rec.Code, rec.Body.String())
 	}
-	if got := libNames(getTagLibrary()); len(got) != 1 || got[0] != "超值专区" {
-		t.Fatalf("library after topic rename = %v, want [超值专区]", got)
+	// The renamed tag follows the new label; the other four placeholder
+	// topics had no following tag, so sync auto-creates theirs too.
+	if got := libNames(getTagLibrary()); len(got) != 5 || got[0] != "超值专区" || got[1] != "标签 2" || got[4] != "标签 5" {
+		t.Fatalf("library after topic rename = %v, want [超值专区 标签 2 标签 3 标签 4 标签 5]", got)
 	}
 	var tags string
 	if err := db.QueryRow(`SELECT tags FROM products WHERE id = 1`).Scan(&tags); err != nil || tags != `["超值专区"]` {
@@ -171,8 +328,10 @@ func TestNavTopicRenameDeleteSyncsLibrary(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("nav PUT delete: status %d body %s", rec.Code, rec.Body.String())
 	}
-	if got := getTagLibrary(); len(got) != 0 {
-		t.Fatalf("library after topic delete = %v, want empty", libNames(got))
+	// The deleted topic's following tag is gone; the auto-created tags
+	// for the other four placeholders stay.
+	if got := libNames(getTagLibrary()); len(got) != 4 || got[0] != "标签 2" || got[3] != "标签 5" {
+		t.Fatalf("library after topic delete = %v, want [标签 2 标签 3 标签 4 标签 5]", got)
 	}
 	if err := db.QueryRow(`SELECT tags FROM products WHERE id = 1`).Scan(&tags); err != nil || tags != `[]` {
 		t.Fatalf("product tags after topic delete = %q (err %v), want []", tags, err)

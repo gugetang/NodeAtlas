@@ -5,20 +5,28 @@
 // free-text tags. It is stored in the settings table under "tag_library"
 // (JSON array), like nav_tags.
 //
-// A library tag has one of two types:
+// A library tag has one of three types:
 //   - "nav" (follows a nav topic): bound to one topic nav tag by navId.
 //     Its name tracks the topic's label — renaming the topic renames the
 //     tag, deleting the topic deletes the tag. Checking a "nav" tag on a
 //     product puts the product into that topic (see applyTopicFilter).
 //     At most one "nav" tag follows each topic, and it cannot be renamed
-//     here — rename the nav topic instead.
+//     here — rename the nav topic instead. Nav tags are not shown on the
+//     library page (they are managed in Navigation settings); they are
+//     auto-created by syncNavTagChanges when a topic has none, and still
+//     appear in the product tag picker.
 //   - "custom": stands on its own, follows no nav topic. Checking only
 //     custom tags puts a product into no nav topic.
+//   - "location" (位置库): a datacenter/region name. Checking it on a
+//     product sets one of the product's locations (products.locations),
+//     not its tags. Rename/delete propagate to product locations the
+//     same way custom tags propagate to product tags.
 //
 // Rename/delete propagate server-side so no dirty data is left behind:
 // every product carrying the tag is updated, and so is every topic
 // (nav-tags) whose match.tags reference it — topics match products by
 // exact tag value, so a stale name would silently stop matching.
+// Location renames/deletes only touch product locations, never tags.
 //
 // Old libraries stored plain strings; they are read back as "custom"
 // entries, so existing data keeps working.
@@ -33,15 +41,17 @@ import (
 const tagLibraryKey = "tag_library"
 
 const (
-	// tagTypeNav follows a nav topic; tagTypeCustom stands alone.
-	tagTypeNav    = "nav"
-	tagTypeCustom = "custom"
+	// tagTypeNav follows a nav topic; tagTypeCustom stands alone;
+	// tagTypeLocation is a datacenter/region name for product locations.
+	tagTypeNav      = "nav"
+	tagTypeCustom   = "custom"
+	tagTypeLocation = "location"
 )
 
 // tagEntry is one library tag.
 type tagEntry struct {
 	Name  string `json:"name"`
-	Type  string `json:"type"` // "nav" | "custom"
+	Type  string `json:"type"` // "nav" | "custom" | "location"
 	NavID string `json:"navId,omitempty"`
 }
 
@@ -69,10 +79,10 @@ func getTagLibrary() []tagEntry {
 			typ, _ := t["type"].(string)
 			navID, _ := t["navId"].(string)
 			ent = tagEntry{Name: strings.TrimSpace(name), Type: typ, NavID: strings.TrimSpace(navID)}
-			if ent.Type != tagTypeNav {
+			if ent.Type != tagTypeNav && ent.Type != tagTypeCustom && ent.Type != tagTypeLocation {
 				ent.Type = tagTypeCustom
 			}
-			if ent.Type == tagTypeCustom {
+			if ent.Type != tagTypeNav {
 				ent.NavID = ""
 			}
 		default:
@@ -177,6 +187,53 @@ func propagateTagDelete(name string) (productsUpdated, topicsUpdated int) {
 	return productsUpdated, topicsUpdated
 }
 
+// propagateLocationRename renames a location everywhere it is used
+// (product locations) and returns how many products actually changed.
+// Locations never touch product tags or topic match lists.
+func propagateLocationRename(old, name string) int {
+	return updateProductLocations(func(ls []string) []string { return renameTagInList(ls, old, name) })
+}
+
+// propagateLocationDelete removes a location from every product that
+// carries it and returns how many products actually changed.
+func propagateLocationDelete(name string) int {
+	return updateProductLocations(func(ls []string) []string { return removeTagFromList(ls, name) })
+}
+
+// updateProductLocations rewrites every product's locations with fn and
+// returns the number of products whose locations actually changed.
+// Mirrors updateProductTags, but on the locations column.
+func updateProductLocations(fn func([]string) []string) int {
+	rows, err := db.Query(`SELECT id, locations FROM products`)
+	if err != nil {
+		return 0
+	}
+	defer rows.Close()
+	type change struct {
+		id        int64
+		locations string
+	}
+	var changes []change
+	for rows.Next() {
+		var id int64
+		var locations sql.NullString
+		if err := rows.Scan(&id, &locations); err != nil {
+			continue
+		}
+		old := jsonStrSlice(locations.String)
+		neu := fn(old)
+		if strings.Join(old, "\x00") == strings.Join(neu, "\x00") {
+			continue
+		}
+		changes = append(changes, change{id: id, locations: toJSONStr(neu)})
+	}
+	rows.Close()
+	for _, c := range changes {
+		_, _ = db.Exec(`UPDATE products SET locations = ?, updated_at = datetime('now') WHERE id = ?`, c.locations, c.id)
+	}
+	return len(changes)
+}
+
 // updateProductTags rewrites every product's tags with fn and returns the
 // number of products whose tags actually changed.
 func updateProductTags(fn func([]string) []string) int {
@@ -236,11 +293,12 @@ func updateTopicTags(fn func([]string) []string) int {
 // createTagEntry validates and appends one library tag. It returns the
 // stored tag name, or "" plus an error code:
 // "name_required", "tag_exists", "nav_not_found", "nav_not_topic",
-// "nav_already_bound".
+// "nav_already_bound". A "location" tag is created like a "custom" one:
+// name required, no navId, duplicate names rejected.
 func createTagEntry(name, typ, navID string) (string, string) {
 	name = strings.TrimSpace(name)
 	typ = strings.TrimSpace(typ)
-	if typ != tagTypeNav {
+	if typ != tagTypeNav && typ != tagTypeLocation {
 		typ = tagTypeCustom
 	}
 	if typ == tagTypeNav {
@@ -325,6 +383,38 @@ func syncNavTagChanges(oldTags, newTags []navTag) {
 		}
 		kept = append(kept, ent)
 	}
+	// Auto-create a following tag for any topic that has none. The
+	// library page no longer offers creating "nav" tags by hand (they
+	// are hidden there), so without this a topic created in Navigation
+	// settings would never get a following tag for the product picker.
+	// Name is the topic label; a name already held by another entry is
+	// skipped silently, and a topic with no label gets no tag.
+	for i := range newTags {
+		nt := &newTags[i]
+		if nt.Kind != "topic" {
+			continue
+		}
+		label := ""
+		if nt.Label != nil {
+			label = strings.TrimSpace(*nt.Label)
+		}
+		if label == "" {
+			continue
+		}
+		bound := false
+		for _, e := range kept {
+			if e.Type == tagTypeNav && e.NavID == nt.ID {
+				bound = true
+				break
+			}
+		}
+		if bound || names[label] {
+			continue
+		}
+		kept = append(kept, tagEntry{Name: label, Type: tagTypeNav, NavID: nt.ID})
+		names[label] = true
+		libChanged = true
+	}
 	if libChanged {
 		setTagLibrary(kept)
 	}
@@ -386,6 +476,15 @@ func handleAdminTagRename(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	setTagLibrary(tags)
+	// Location tags sync to product locations, never to tags/topics.
+	if ent.Type == tagTypeLocation {
+		productsUpdated := propagateLocationRename(old, name)
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok": true, "tags": tags,
+			"products_updated": productsUpdated, "topics_updated": 0,
+		})
+		return
+	}
 	productsUpdated, topicsUpdated := propagateTagRename(old, name)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok": true, "tags": tags,
@@ -403,7 +502,8 @@ func handleAdminTagDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tags := getTagLibrary()
-	if findTagEntry(tags, name) == nil {
+	ent := findTagEntry(tags, name)
+	if ent == nil {
 		writeErr(w, http.StatusNotFound, "tag_not_found")
 		return
 	}
@@ -414,6 +514,15 @@ func handleAdminTagDelete(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	setTagLibrary(kept)
+	// Location tags sync to product locations, never to tags/topics.
+	if ent.Type == tagTypeLocation {
+		productsUpdated := propagateLocationDelete(name)
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok": true, "tags": kept,
+			"products_updated": productsUpdated, "topics_updated": 0,
+		})
+		return
+	}
 	productsUpdated, topicsUpdated := propagateTagDelete(name)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok": true, "tags": kept,
