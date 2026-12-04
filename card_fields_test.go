@@ -33,6 +33,24 @@ func TestCardFieldsSavedSubset(t *testing.T) {
 	}
 }
 
+// The saved order is the display order: cardFields() returns the stored
+// array as-is (filtered), so the admin's drag order in Card Display is
+// what the cards render.
+func TestCardFieldsOrderPreserved(t *testing.T) {
+	openTestDB(t)
+	setSetting("card_fields", []string{"traffic", "cpu", "ip", "ram"})
+	got := cardFields()
+	want := []string{"traffic", "cpu", "ip", "ram"}
+	if len(got) != len(want) {
+		t.Fatalf("cardFields() = %v, want %v", got, want)
+	}
+	for i, k := range want {
+		if got[i] != k {
+			t.Fatalf("cardFields()[%d] = %q, want %q (full: %v)", i, got[i], k, got)
+		}
+	}
+}
+
 func parseBlockFromHTML(t *testing.T, body string) *ScrapedProduct {
 	t.Helper()
 	// One space-separated text run: goquery's Text() concatenates

@@ -332,6 +332,17 @@ footer.site { border-top: 1px solid var(--border); background: var(--surface); p
 }
 [dir="rtl"] .header-controls { margin-inline-start: 0; margin-inline-end: auto; }
 
+/* card display settings: draggable field rows (drag on desktop,
+   ↑/↓ buttons on touch). The row order is the card spec-row order. */
+#cardFieldsList { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+.card-field-row { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.card-field-row.dragging { opacity: .5; }
+.card-field-row.drag-over { border-top: 2px solid var(--accent); }
+.card-field-row .drag-handle { cursor: grab; color: var(--muted); font-size: 16px; line-height: 1; flex: none; user-select: none; }
+.card-field-row .drag-handle:active { cursor: grabbing; }
+.card-field-row label { display: flex; gap: 8px; align-items: center; flex: 1; min-width: 0; margin: 0; font-weight: 600; cursor: pointer; }
+.card-field-row label input { width: auto; }
+.card-field-row .row-movers { display: flex; gap: 4px; flex: none; }
 /* merchant-grouped products: breadcrumb above a provider product group */
 .admin-crumb { margin: 0 0 10px; font-size: 13.5px; color: var(--muted, #6b7280); }
 .admin-crumb a { font-weight: 600; }
