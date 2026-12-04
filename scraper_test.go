@@ -765,3 +765,174 @@ func TestApplyArchiveSourcePersisted(t *testing.T) {
 		t.Errorf("snapshot_date after live = %v, want NULL", *snapVal)
 	}
 }
+
+// Soutarmc (SMC Server Solutions) is an Elementor/WordPress site whose
+// plans have no pricing table or card wrapper: the name (h2/h3), the
+// spec block, the price headings ("Monthly: $2.50") and the buy button
+// are sibling widgets inside one section. The heading-led pass must
+// find them; the labelled bare prices must parse as monthly/yearly.
+func TestScrapeSoutarmcVPSPage(t *testing.T) {
+	doc := loadFixtureDoc(t, "soutarmc-vps.html")
+	products := scrapePageProducts(doc, "https://soutarmc.com/vps/", map[string]bool{}, "VPS")
+	if len(products) != 6 {
+		t.Fatalf("expected 6 VPS plans, got %d", len(products))
+	}
+	byName := map[string]ScrapedProduct{}
+	for _, p := range products {
+		byName[p.Name] = p
+		if p.PriceMonth == nil && p.PriceYear == nil {
+			t.Errorf("plan %q has no price", p.Name)
+		}
+		if p.BuyURL == nil || !strings.Contains(*p.BuyURL, "store.soutarmc.com") {
+			t.Errorf("plan %q buy URL = %v, want the WHMCS store link", p.Name, p.BuyURL)
+		}
+	}
+	knight, ok := byName["Knight VPS"]
+	if !ok {
+		t.Fatalf("missing Knight VPS (got %d names)", len(byName))
+	}
+	if got := intVal(t, knight.CPU); got != 1 {
+		t.Errorf("Knight cpu = %v, want 1", got)
+	}
+	if got := intVal(t, knight.RAMMB); got != 1024 {
+		t.Errorf("Knight ram_mb = %v, want 1024", got)
+	}
+	if got := floatVal(t, knight.StorageGB); got != 10 {
+		t.Errorf("Knight storage_gb = %v, want 10", got)
+	}
+	if got := floatVal(t, knight.TrafficGB); got != 1024 {
+		t.Errorf("Knight traffic_gb = %v, want 1024", got)
+	}
+	if got := floatVal(t, knight.PriceMonth); got != 2.50 {
+		t.Errorf("Knight price_month = %v, want 2.50", got)
+	}
+	if got := floatVal(t, knight.PriceYear); got != 15 {
+		t.Errorf("Knight price_year = %v, want 15", got)
+	}
+	emperor, ok := byName["Emperor VPS"]
+	if !ok {
+		t.Fatalf("missing Emperor VPS")
+	}
+	if got := intVal(t, emperor.CPU); got != 4 {
+		t.Errorf("Emperor cpu = %v, want 4", got)
+	}
+	if got := intVal(t, emperor.RAMMB); got != 8192 {
+		t.Errorf("Emperor ram_mb = %v, want 8192", got)
+	}
+	if got := floatVal(t, emperor.PriceMonth); got != 15 {
+		t.Errorf("Emperor price_month = %v, want 15", got)
+	}
+	if got := floatVal(t, emperor.PriceYear); got != 90 {
+		t.Errorf("Emperor price_year = %v, want 90", got)
+	}
+}
+
+// The dedicated page is h3 + spec paragraph per plan ("$195/month",
+// "50TB on 10GB", "2x 4TB SSD").
+func TestScrapeSoutarmcDedicatedPage(t *testing.T) {
+	doc := loadFixtureDoc(t, "soutarmc-dedicated.html")
+	products := scrapePageProducts(doc, "https://soutarmc.com/dedicated/", map[string]bool{}, "Dedicated")
+	if len(products) != 4 {
+		t.Fatalf("expected 4 dedicated plans, got %d", len(products))
+	}
+	byName := map[string]ScrapedProduct{}
+	for _, p := range products {
+		byName[p.Name] = p
+	}
+	small, ok := byName["Dedicated BM1.Small"]
+	if !ok {
+		t.Fatalf("missing Dedicated BM1.Small (got %d names)", len(byName))
+	}
+	if got := intVal(t, small.CPU); got != 4 {
+		t.Errorf("BM1.Small cpu = %v, want 4", got)
+	}
+	if got := intVal(t, small.RAMMB); got != 262144 {
+		t.Errorf("BM1.Small ram_mb = %v, want 262144", got)
+	}
+	if got := floatVal(t, small.StorageGB); got != 8192 {
+		t.Errorf("BM1.Small storage_gb = %v, want 8192 (2x 4TB SSD)", got)
+	}
+	if got := floatVal(t, small.TrafficGB); got != 51200 {
+		t.Errorf("BM1.Small traffic_gb = %v, want 51200 (50TB on 10GB)", got)
+	}
+	if small.PortSpeed == nil || *small.PortSpeed != "10Gbps" {
+		t.Errorf("BM1.Small port_speed = %v, want 10Gbps", small.PortSpeed)
+	}
+	if small.CPUModel == nil || *small.CPUModel != "Xeon Gold 6152" {
+		t.Errorf("BM1.Small cpu_model = %v, want Xeon Gold 6152", small.CPUModel)
+	}
+	if got := floatVal(t, small.PriceMonth); got != 195 {
+		t.Errorf("BM1.Small price_month = %v, want 195", got)
+	}
+	if small.IPv4 != 1 || small.IPv6 != 56 {
+		t.Errorf("BM1.Small ipv4/ipv6 = %d/%d, want 1/56", small.IPv4, small.IPv6)
+	}
+	xl, ok := byName["Dedicated BM1.XL"]
+	if !ok {
+		t.Fatalf("missing Dedicated BM1.XL")
+	}
+	if got := floatVal(t, xl.StorageGB); got != 6144 {
+		t.Errorf("BM1.XL storage_gb = %v, want 6144 (6x 1TB SSD)", got)
+	}
+	if got := floatVal(t, xl.PriceMonth); got != 349 {
+		t.Errorf("BM1.XL price_month = %v, want 349", got)
+	}
+}
+
+// The homepage itself has no plans, but its product links must be
+// discovered so the crawl reaches /vps/ and /dedicated/.
+func TestScrapeSoutarmcHomepage(t *testing.T) {
+	doc := loadFixtureDoc(t, "soutarmc-home.html")
+	products := scrapePageProducts(doc, "https://soutarmc.com/", map[string]bool{}, "")
+	if len(products) != 0 {
+		t.Fatalf("expected 0 plans on the homepage, got %d", len(products))
+	}
+	links := extractProductLinks(doc, "https://soutarmc.com/")
+	want := map[string]bool{"https://soutarmc.com/vps/": true, "https://soutarmc.com/dedicated/": true}
+	for _, l := range links {
+		delete(want, l)
+	}
+	if len(want) != 0 {
+		t.Errorf("homepage product links missing %v (got %v)", want, links)
+	}
+}
+
+// Labelled bare prices and the "Nx" storage multiplier, parsed from
+// plain text without any DOM.
+func TestParseLabelledPrices(t *testing.T) {
+	p := parseProductText("Knight VPS 1 vCore 1gb Ram 10gb Storage 1tb Bandwidth Monthly: $2.50 Quarterly: $5.00 Yearly: $15.00 Buy Now", "Knight VPS", nil, nil)
+	if p == nil {
+		t.Fatal("expected a plan, got nil")
+	}
+	if got := floatVal(t, p.PriceMonth); got != 2.50 {
+		t.Errorf("price_month = %v, want 2.50", got)
+	}
+	if got := floatVal(t, p.PriceYear); got != 15 {
+		t.Errorf("price_year = %v, want 15", got)
+	}
+	// Quarterly only: monthly equivalent is a third.
+	q := parseProductText("Starter 1 vCore 1gb Ram 10gb Storage Quarterly: $9.00", "Starter", nil, nil)
+	if q == nil {
+		t.Fatal("expected a quarterly-only plan, got nil")
+	}
+	if got := floatVal(t, q.PriceMonth); got != 3 {
+		t.Errorf("quarterly-only price_month = %v, want 3", got)
+	}
+	// "50TB on 10GB" is 50TB of transfer on a 10Gbps port.
+	d := parseProductText("BM1.Small 1x Xeon Gold 6152 @3.7Ghz 4 core / 8 Thread 256gb DDR4 2x 4Tb SSD 50tb on 10gb (1 ipv4 & /56 ipv6) $195/month", "BM1.Small", nil, nil)
+	if d == nil {
+		t.Fatal("expected a dedicated plan, got nil")
+	}
+	if got := floatVal(t, d.TrafficGB); got != 51200 {
+		t.Errorf("traffic_gb = %v, want 51200", got)
+	}
+	if d.PortSpeed == nil || *d.PortSpeed != "10Gbps" {
+		t.Errorf("port_speed = %v, want 10Gbps", d.PortSpeed)
+	}
+	if got := floatVal(t, d.StorageGB); got != 8192 {
+		t.Errorf("storage_gb = %v, want 8192", got)
+	}
+	if d.CPUModel == nil || *d.CPUModel != "Xeon Gold 6152" {
+		t.Errorf("cpu_model = %v, want Xeon Gold 6152", d.CPUModel)
+	}
+}

@@ -43,21 +43,36 @@ var (
 	priceMoRe2 = regexp.MustCompile(`(?i)([\d,]+(?:\.\d{1,2})?)\s*(USD|EUR|CNY|GBP)\s*/\s*(mo|month)`)
 	priceYrRe  = regexp.MustCompile(`(?i)\$ ?([\d,]+(?:\.\d{1,2})?)\s*/\s*(yr|year|annually|annual)`)
 	priceYr2Re = regexp.MustCompile(`(?i)\$ ?([\d,]+(?:\.\d{1,2})?)\s*/\s*(yr|year|annually|annual)`)
-	cpuRe      = regexp.MustCompile(`(?i)(\d+)\s*(?:vCPU|Virtual Cores?|vCores?|CPU|Cores?)\b`)
-	ramRe      = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(GB|MB)\s*(?:RAM|Memory|DDR\d?)`)
-	storageRe  = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:RAID-?\d*\s*)?(?:SSD|NVMe|HDD|Disk|Storage)`)
-	trafficRe1 = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:Monthly\s*)?(?:Traffic|Bandwidth|Transfer)`)
-	trafficRe2 = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*@`)
+	// priceMonthlyLabelRe / priceYearlyLabelRe / priceQuarterlyLabelRe:
+	// labelled bare prices ("Monthly: $2.50", "Yearly: $15.00") — no
+	// "/mo" or "/yr" suffix. Common on Elementor/WordPress pricing
+	// pages; the plain $X/mo patterns above never match them.
+	priceMonthlyLabelRe   = regexp.MustCompile(`(?i)\bmonthly:?\s*\$ ?([\d,]+(?:\.\d{1,2})?)`)
+	priceQuarterlyLabelRe = regexp.MustCompile(`(?i)\bquarterly:?\s*\$ ?([\d,]+(?:\.\d{1,2})?)`)
+	priceYearlyLabelRe    = regexp.MustCompile(`(?i)\b(?:yearly|annually|annual):?\s*\$ ?([\d,]+(?:\.\d{1,2})?)`)
+	cpuRe                 = regexp.MustCompile(`(?i)(\d+)\s*(?:vCPU|Virtual Cores?|vCores?|CPU|Cores?)\b`)
+	ramRe                 = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(GB|MB)\s*(?:RAM|Memory|DDR\d?)`)
+	storageRe             = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:RAID-?\d*\s*)?(?:SSD|NVMe|HDD|Disk|Storage)`)
+	trafficRe1            = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:Monthly\s*)?(?:Traffic|Bandwidth|Transfer)`)
+	trafficRe2            = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*@`)
 	// trafficRe3: "1000GB Max" — a bare cap with no Traffic/Bandwidth
 	// word (DMIT pricing cards). Only used when the two patterns above
 	// did not match, so a storage figure is never mistaken for traffic.
-	trafficRe3  = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*Max\b`)
+	trafficRe3 = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*Max\b`)
+	// trafficOnRe: "50TB on 10GB" — transfer on a port speed, the usual
+	// dedicated-server phrasing. Group 3 is the port in Gbps. Only used
+	// when trafficRe1/2/3 did not match, and the port only when portRe
+	// did not match either.
+	trafficOnRe = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s+on\s+(\d+(?:\.\d+)?)\s*GB\b`)
+	// multRe: the "Nx" multiplier directly before a storage figure
+	// ("2x 4TB SSD" is 8TB total, not 4TB).
+	multRe      = regexp.MustCompile(`(?i)(\d+)\s*x\s*$`)
 	unlimitedRe = regexp.MustCompile(`(?i)unlimited\s*(traffic|bandwidth|transfer)`)
 	ipv4Re      = regexp.MustCompile(`(?i)(\d+)\s*IPv4`)
 	ipv4FreeRe  = regexp.MustCompile(`(?i)(\d+)\s*Free IP`)
 	ipv6Re      = regexp.MustCompile(`(?i)(\d+)\s*IPv6`)
 	virtRe      = regexp.MustCompile(`(?i)\b(KVM|OpenVZ|LXC|Xen|Hyper-V|VMware)\b`)
-	cpuModelRe  = regexp.MustCompile(`(?i)\b(AMD EPYC|AMD Ryzen(?: \d+)?|Intel Xeon(?: [A-Z0-9-]+)?|Intel(?: Core)? i\d)\b`)
+	cpuModelRe  = regexp.MustCompile(`(?i)\b(AMD EPYC|AMD Ryzen(?: \d+)?|Intel Xeon(?: [A-Z0-9-]+)?|Xeon(?: [A-Z0-9]+){1,2}|Intel(?: Core)? i\d)\b`)
 	// archARMRe / archX86Re: CPU architecture tokens in spec text.
 	// ARM first: "Ampere" (Ampere Altra) and bare "ARM" both mean ARM64
 	// servers; x86_64 covers the usual x86 spellings. Anything else
@@ -67,7 +82,6 @@ var (
 	diskRe     = regexp.MustCompile(`(?i)\b(NVMe SSD|NVMe|SSD|HDD)\b`)
 	portRe     = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(Gbps|Mbps)\b`)
 	currencyRe = regexp.MustCompile(`(?i)\b(USD|EUR|CNY|GBP)\b`)
-	monthRe    = regexp.MustCompile(`(?i)/\s*(mo|month)`)
 	wsRe       = regexp.MustCompile(`\s+`)
 )
 
@@ -189,35 +203,6 @@ func parseBlock(s *goquery.Selection, base string) *ScrapedProduct {
 	if len(text) < 20 || len(text) > 4000 {
 		return nil
 	}
-	var priceM []string
-	if m := priceMoRe1.FindStringSubmatch(text); m != nil {
-		priceM = m
-	} else if m := priceMoRe2.FindStringSubmatch(text); m != nil {
-		priceM = m
-	} else if m := priceYrRe.FindStringSubmatch(text); m != nil {
-		priceM = m
-	}
-	if priceM == nil {
-		return nil
-	}
-	cpuM := cpuRe.FindStringSubmatch(text)
-	ramM := ramRe.FindStringSubmatch(text)
-	storageM := storageRe.FindStringSubmatch(text)
-	trafficM := trafficRe1.FindStringSubmatch(text)
-	if trafficM == nil {
-		trafficM = trafficRe2.FindStringSubmatch(text)
-	}
-	if trafficM == nil {
-		trafficM = trafficRe3.FindStringSubmatch(text)
-	}
-	// A block is a plan when it has a price and at least one spec signal.
-	// VPS/dedicated blocks carry CPU/RAM; hosting/colocation blocks do
-	// not — they carry storage ("30 GB SSD") or transfer ("10TB Monthly
-	// Transfer") instead, and must not be dropped for lacking CPU/RAM.
-	if cpuM == nil && ramM == nil && storageM == nil && trafficM == nil {
-		return nil
-	}
-
 	name := ""
 	if h := s.Find("h1,h2,h3,h4,.plan-name,.plan-title,.package-name,.product-name,.plan-card-name,.title,.name").First(); h.Length() > 0 {
 		// Titles may contain newlines/tabs ("Single Server\n\tColocation").
@@ -245,6 +230,110 @@ func parseBlock(s *goquery.Selection, base string) *ScrapedProduct {
 			name = "Unnamed plan"
 		}
 	}
+	var buyURL *string
+	if a := s.Find("a[href]").Last(); a.Length() > 0 {
+		if href, ok := a.Attr("href"); ok {
+			buyURL = absURL(base, href)
+		}
+	}
+	return parseProductText(text, name, buyURL, collectIconHints(s))
+}
+
+// iconHints carries spec values read from icon-labelled spec items
+// (.plan-spec divs with FontAwesome icons, e.g. DMIT pricing cards).
+// They are only used for fields the block text itself did not provide,
+// so a hint never overwrites a text match.
+type iconHints struct {
+	cpu, ram, storage, traffic, port []string
+}
+
+func collectIconHints(s *goquery.Selection) *iconHints {
+	h := &iconHints{}
+	numUnit := regexp.MustCompile(`(\d+(?:\.\d+)?)\s*(GB|MB|TB)`)
+	s.Find(".plan-spec").Each(func(_ int, sp *goquery.Selection) {
+		icon, _ := sp.Find("i").First().Attr("class")
+		val := strings.TrimSpace(sp.Text())
+		if val == "" {
+			return
+		}
+		switch {
+		case strings.Contains(icon, "fa-memory"):
+			if h.ram == nil {
+				h.ram = numUnit.FindStringSubmatch(val)
+			}
+		case strings.Contains(icon, "fa-microchip"), strings.Contains(icon, "fa-cpu"):
+			if h.cpu == nil {
+				h.cpu = regexp.MustCompile(`(\d+)`).FindStringSubmatch(val)
+			}
+		case strings.Contains(icon, "fa-hdd"), strings.Contains(icon, "fa-database"), strings.Contains(icon, "fa-hard-drive"):
+			if h.storage == nil {
+				h.storage = storageRe.FindStringSubmatch(val)
+			}
+		case strings.Contains(icon, "fa-exchange-alt"), strings.Contains(icon, "fa-arrows-alt-h"):
+			if h.traffic == nil {
+				h.traffic = numUnit.FindStringSubmatch(val)
+			}
+		case strings.Contains(icon, "fa-bolt"), strings.Contains(icon, "fa-gauge"), strings.Contains(icon, "fa-tachometer-alt"):
+			if h.port == nil {
+				h.port = portRe.FindStringSubmatch(val)
+			}
+		}
+	})
+	return h
+}
+
+// parseProductText parses one plan from plain text: a price (suffixed
+// "$X/mo" or labelled "Monthly: $X"), CPU/RAM/storage/traffic and the
+// rest of the spec signals. name is the plan name found by the caller
+// (a heading inside a card block, or a product heading on the page);
+// buyURL is the purchase link found by the caller, if any. hints, when
+// non-nil, fills spec fields the text itself did not provide. Returns
+// nil when the text has no price or no spec signal — it is not a plan.
+func parseProductText(text, name string, buyURL *string, hints *iconHints) *ScrapedProduct {
+	var priceM []string
+	isMonth := false
+	isQuarterly := false
+	if m := priceMoRe1.FindStringSubmatch(text); m != nil {
+		priceM, isMonth = m, true
+	} else if m := priceMoRe2.FindStringSubmatch(text); m != nil {
+		priceM, isMonth = m, true
+	} else if m := priceYrRe.FindStringSubmatch(text); m != nil {
+		priceM = m
+	} else if m := priceMonthlyLabelRe.FindStringSubmatch(text); m != nil {
+		priceM, isMonth = m, true
+	} else if m := priceYearlyLabelRe.FindStringSubmatch(text); m != nil {
+		priceM = m
+	} else if m := priceQuarterlyLabelRe.FindStringSubmatch(text); m != nil {
+		// Quarterly only: monthly equivalent is a third of it.
+		priceM, isMonth, isQuarterly = m, true, true
+	}
+	if priceM == nil {
+		return nil
+	}
+	cpuM := cpuRe.FindStringSubmatch(text)
+	ramM := ramRe.FindStringSubmatch(text)
+	storageM := storageRe.FindStringSubmatch(text)
+	trafficM := trafficRe1.FindStringSubmatch(text)
+	if trafficM == nil {
+		trafficM = trafficRe2.FindStringSubmatch(text)
+	}
+	if trafficM == nil {
+		trafficM = trafficRe3.FindStringSubmatch(text)
+	}
+	var trafficOnM []string
+	if trafficM == nil {
+		trafficOnM = trafficOnRe.FindStringSubmatch(text)
+		if trafficOnM != nil {
+			trafficM = trafficOnM
+		}
+	}
+	// A block is a plan when it has a price and at least one spec signal.
+	// VPS/dedicated blocks carry CPU/RAM; hosting/colocation blocks do
+	// not — they carry storage ("30 GB SSD") or transfer ("10TB Monthly
+	// Transfer") instead, and must not be dropped for lacking CPU/RAM.
+	if cpuM == nil && ramM == nil && storageM == nil && trafficM == nil {
+		return nil
+	}
 	// Final normalization: collapse any remaining inner whitespace and
 	// cap the length, whatever path produced the name.
 	name = wsRe.ReplaceAllString(strings.TrimSpace(name), " ")
@@ -263,48 +352,31 @@ func parseBlock(s *goquery.Selection, base string) *ScrapedProduct {
 	arch := parseArch(text)
 	diskM := diskRe.FindStringSubmatch(text)
 	portM := portRe.FindStringSubmatch(text)
+	if portM == nil && trafficOnM != nil {
+		// "50TB on 10GB": the "10GB" is the port speed in Gbps.
+		portM = []string{trafficOnM[0], trafficOnM[3], "Gbps"}
+	}
 
 	// Icon-labelled spec items (e.g. DMIT pricing cards: one .plan-spec
 	// div per spec with a FontAwesome icon). The block text alone does
 	// not label bare figures ("2GB", "1000GB"), so fill only the fields
 	// the text regexes above could not find — never overwrite them.
-	if cpuM == nil || ramM == nil || storageM == nil || trafficM == nil || portM == nil {
-		numUnit := regexp.MustCompile(`(\d+(?:\.\d+)?)\s*(GB|MB|TB)`)
-		s.Find(".plan-spec").Each(func(_ int, sp *goquery.Selection) {
-			icon, _ := sp.Find("i").First().Attr("class")
-			val := strings.TrimSpace(sp.Text())
-			if val == "" {
-				return
-			}
-			switch {
-			case strings.Contains(icon, "fa-memory"):
-				if ramM == nil {
-					if m := numUnit.FindStringSubmatch(val); m != nil {
-						ramM = m
-					}
-				}
-			case strings.Contains(icon, "fa-microchip"), strings.Contains(icon, "fa-cpu"):
-				if cpuM == nil {
-					if m := regexp.MustCompile(`(\d+)`).FindStringSubmatch(val); m != nil {
-						cpuM = m
-					}
-				}
-			case strings.Contains(icon, "fa-hdd"), strings.Contains(icon, "fa-database"), strings.Contains(icon, "fa-hard-drive"):
-				if storageM == nil {
-					storageM = storageRe.FindStringSubmatch(val)
-				}
-			case strings.Contains(icon, "fa-exchange-alt"), strings.Contains(icon, "fa-arrows-alt-h"):
-				if trafficM == nil {
-					if m := numUnit.FindStringSubmatch(val); m != nil {
-						trafficM = m
-					}
-				}
-			case strings.Contains(icon, "fa-bolt"), strings.Contains(icon, "fa-gauge"), strings.Contains(icon, "fa-tachometer-alt"):
-				if portM == nil {
-					portM = portRe.FindStringSubmatch(val)
-				}
-			}
-		})
+	if hints != nil && (cpuM == nil || ramM == nil || storageM == nil || trafficM == nil || portM == nil) {
+		if cpuM == nil && hints.cpu != nil {
+			cpuM = hints.cpu
+		}
+		if ramM == nil && hints.ram != nil {
+			ramM = hints.ram
+		}
+		if storageM == nil && hints.storage != nil {
+			storageM = hints.storage
+		}
+		if trafficM == nil && hints.traffic != nil {
+			trafficM = hints.traffic
+		}
+		if portM == nil && hints.port != nil {
+			portM = hints.port
+		}
 	}
 
 	locations := []string{}
@@ -324,14 +396,34 @@ func parseBlock(s *goquery.Selection, base string) *ScrapedProduct {
 		ramMB = intPtr(int64(v))
 	}
 
+	// "2x 4TB SSD" is 8TB total: multiply the storage figure by the Nx
+	// prefix directly before it, when there is one.
+	storageGB := toGB(parseNum(storageM), storageUnit(storageM))
+	if storageM != nil && storageGB != nil {
+		if loc := storageRe.FindStringIndex(text); loc != nil {
+			if m := multRe.FindStringSubmatch(text[:loc[0]]); m != nil {
+				if n, err := strconv.ParseFloat(m[1], 64); err == nil && n > 1 && n <= 32 {
+					v := *storageGB * n
+					storageGB = &v
+				}
+			}
+		}
+	}
+
 	currency := "USD"
 	if m := currencyRe.FindStringSubmatch(text); m != nil {
 		currency = strings.ToUpper(m[1])
 	}
 	var priceMonth, priceYear *float64
-	if monthRe.MatchString(priceM[0]) {
+	if isMonth {
 		priceMonth = parseNum(priceM)
+		if isQuarterly && priceMonth != nil {
+			q := *priceMonth / 3
+			priceMonth = &q
+		}
 		if y := priceYr2Re.FindStringSubmatch(text); y != nil {
+			priceYear = parseNum(y)
+		} else if y := priceYearlyLabelRe.FindStringSubmatch(text); y != nil {
 			priceYear = parseNum(y)
 		}
 	} else {
@@ -378,15 +470,9 @@ func parseBlock(s *goquery.Selection, base string) *ScrapedProduct {
 	if outWordsRe.MatchString(text) {
 		stock = "out"
 	}
-	var buyURL *string
-	if a := s.Find("a[href]").Last(); a.Length() > 0 {
-		if href, ok := a.Attr("href"); ok {
-			buyURL = absURL(base, href)
-		}
-	}
 	return &ScrapedProduct{
 		Name: name, CPU: cpu, RAMMB: ramMB,
-		StorageGB:        toGB(parseNum(storageM), storageUnit(storageM)),
+		StorageGB:        storageGB,
 		TrafficGB:        trafficGB,
 		TrafficUnlimited: trafficUnlimited,
 		IPv4:             ipv4, IPv6: ipv6, Locations: locations,
@@ -710,6 +796,101 @@ func scrapePageProducts(doc *goquery.Document, base string, seen map[string]bool
 		if len(products) >= 3 {
 			break
 		}
+	}
+	// Heading-led plans: pages whose plans are a heading (product name)
+	// followed by spec/price text, with no pricing table or card wrapper
+	// for the selectors above — e.g. Elementor/WordPress pages where the
+	// name, the spec block, the price headings and the buy button are
+	// sibling widgets inside one section. Only runs when the selectors
+	// found little, so table/card pages keep their existing behaviour.
+	if len(products) < 3 {
+		products = append(products, scrapeHeadingProducts(doc, base, seen, category)...)
+	}
+	return products
+}
+
+// buyLinkRe scores an anchor as a purchase link ("Buy Now", "Order",
+// "Deploy") when choosing a plan's buy URL.
+var buyLinkRe = regexp.MustCompile(`(?i)buy|order|deploy|checkout|purchase|get started`)
+
+// scrapeHeadingProducts parses plans from h2/h3 headings: each heading
+// is a product name, and the text after it — up to the next heading —
+// is that product's spec/price text. It handles pages where the name,
+// specs, prices and buy button are sibling widgets with no shared card
+// wrapper, so no CSS selector can isolate one plan. Headings whose
+// segment has no price or no spec signal (page titles, section titles,
+// "Need Something More?") are skipped by parseProductText.
+func scrapeHeadingProducts(doc *goquery.Document, base string, seen map[string]bool, category string) []ScrapedProduct {
+	all := doc.Find("body *")
+	headIdx := []int{}
+	for i := range all.Nodes {
+		if tag := goquery.NodeName(all.Eq(i)); tag == "h2" || tag == "h3" {
+			headIdx = append(headIdx, i)
+		}
+	}
+	products := []ScrapedProduct{}
+	for hi, idx := range headIdx {
+		end := len(all.Nodes)
+		if hi+1 < len(headIdx) {
+			end = headIdx[hi+1]
+		}
+		name := wsRe.ReplaceAllString(strings.TrimSpace(all.Eq(idx).Text()), " ")
+		if name == "" || utf8.RuneCountInString(name) > 80 {
+			continue
+		}
+		// Segment text: the direct text nodes of every element from
+		// this heading up to (not including) the next heading. Direct
+		// text only — a parent's text would duplicate its children's,
+		// and the next product's wrapper (which precedes its heading)
+		// contributes only whitespace. Script/style text is skipped:
+		// footer scripts after the last product would otherwise flood
+		// the segment and trip the length cap.
+		var sb strings.Builder
+		var buyURL *string
+		for j := idx; j < end; j++ {
+			el := all.Eq(j)
+			if tag := goquery.NodeName(el); tag == "script" || tag == "style" || tag == "noscript" {
+				continue
+			}
+			el.Contents().Each(func(_ int, c *goquery.Selection) {
+				if goquery.NodeName(c) == "#text" {
+					sb.WriteString(c.Text())
+					sb.WriteString(" ")
+				}
+			})
+			// Buy URL: only a link whose anchor text says buy/order/
+			// deploy. The first link of a trailing segment is often
+			// a footer credit ("Designed by ..."), not a purchase
+			// link — a missing buy URL is honest, a wrong one is not.
+			if goquery.NodeName(el) == "a" && buyURL == nil {
+				if href, ok := el.Attr("href"); ok && href != "" && !strings.HasPrefix(href, "#") {
+					if buyLinkRe.MatchString(el.Text()) {
+						buyURL = absURL(base, href)
+					}
+				}
+			}
+		}
+		text := wsRe.ReplaceAllString(strings.TrimSpace(sb.String()), " ")
+		if len(text) < 20 || len(text) > 4000 {
+			continue
+		}
+		p := parseProductText(text, name, buyURL, nil)
+		if p == nil {
+			continue
+		}
+		cat := category
+		if pre := categoryPrefix(cat, p.Name); pre != "" {
+			p.Name = pre + " " + p.Name
+		}
+		key := scrapeDedupKey(cat, p)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		p.SourceURL = base
+		p.Category = cat
+		p.Source = "live"
+		products = append(products, *p)
 	}
 	return products
 }
