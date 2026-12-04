@@ -215,6 +215,36 @@ CREATE TABLE IF NOT EXISTS visits (
 );
 CREATE INDEX IF NOT EXISTS idx_visits_created_at ON visits(created_at);
 CREATE INDEX IF NOT EXISTS idx_visits_country ON visits(country);
+
+-- Scrape rule library: one row per parsing strategy (shared when
+-- provider_id is NULL, provider-specific otherwise).
+CREATE TABLE IF NOT EXISTS scrape_rules (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  enabled INTEGER DEFAULT 1,
+  priority INTEGER DEFAULT 100,
+  url_patterns TEXT DEFAULT '[]',
+  page_patterns TEXT DEFAULT '[]',
+  only_when_few INTEGER DEFAULT 0,
+  selectors TEXT DEFAULT '[]',
+  name_selector TEXT DEFAULT '',
+  price_selector TEXT DEFAULT '',
+  spec_selector TEXT DEFAULT '',
+  buy_selector TEXT DEFAULT '',
+  heading_tags TEXT DEFAULT '',
+  provider_id INTEGER REFERENCES providers(id) ON DELETE CASCADE,
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
+-- Light per-provider scrape config: crawl knobs + rule overrides.
+-- Parsing rules live in scrape_rules; providers default to the shared library.
+CREATE TABLE IF NOT EXISTS provider_scrape_configs (
+  provider_id INTEGER PRIMARY KEY REFERENCES providers(id) ON DELETE CASCADE,
+  config TEXT NOT NULL DEFAULT '{}',
+  updated_at TEXT DEFAULT (datetime('now'))
+);
 `
 
 // openDB opens (and creates) the SQLite database, applies the schema and the
@@ -272,6 +302,10 @@ func openDB(dbPath string) error {
 			return err
 		}
 		setSetting("email_verify_migrated", "1")
+	}
+	// Seed the scrape rule library (idempotent: inserts only missing names).
+	if err := seedScrapeRules(); err != nil {
+		return fmt.Errorf("seed scrape rules: %w", err)
 	}
 	return nil
 }

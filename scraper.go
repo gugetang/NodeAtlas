@@ -142,6 +142,23 @@ type scrapeResult struct {
 	// crawl may mark absent products delisted on apply: a scrape of one
 	// category page must not delist the other categories.
 	Full bool `json:"full"`
+	// RuleResults is the per-rule breakdown (test-scrape): how many
+	// products each rule recognized, and which rules did not run.
+	RuleResults []scrapeRuleResult `json:"rule_results,omitempty"`
+	// ConfigApplied is true when a provider crawl config was used.
+	ConfigApplied bool `json:"config_applied,omitempty"`
+	// PageChecks is the per-link 4-item verdict (test-scrape): for each
+	// crawled page, whether it was judged a product page and which of
+	// CPU/RAM/disk/IP hit.
+	PageChecks []scrapePageCheck `json:"page_checks,omitempty"`
+	// Review is the weak-signal list (test-scrape): candidate blocks
+	// missing one of the 4 items, or with all 4 but no parseable price.
+	// They are NOT imported; an admin confirms them by hand.
+	Review []scrapeReviewItem `json:"review,omitempty"`
+	// ArchiveStatus reports the archive-history phase clearly
+	// ("archive: 35 history, 18 pages ok, 2 no snapshots, 1 unreachable"
+	// or "archive: off (rule disabled)").
+	ArchiveStatus string `json:"archive_status,omitempty"`
 }
 
 func absURL(base, href string) *string {
@@ -199,14 +216,29 @@ func toGB(v *float64, unit string) *float64 {
 }
 
 func parseBlock(s *goquery.Selection, base string) *ScrapedProduct {
+	return parseBlockWithOpts(s, base, nil)
+}
+
+// parseBlockWithOpts is parseBlock with rule-level options: sub-selectors
+// for name/price/spec/buy (their text is prepended so it wins first-match),
+// label-first price parsing, and icon-spec hints gated on the icon_specs
+// rule. opts == nil keeps today's behaviour (hints on, label prices last).
+func parseBlockWithOpts(s *goquery.Selection, base string, opts *ruleParseOpts) *ScrapedProduct {
 	text := wsRe.ReplaceAllString(strings.TrimSpace(s.Text()), " ")
 	if len(text) < 20 || len(text) > 4000 {
 		return nil
 	}
 	name := ""
-	if h := s.Find("h1,h2,h3,h4,.plan-name,.plan-title,.package-name,.product-name,.plan-card-name,.title,.name").First(); h.Length() > 0 {
-		// Titles may contain newlines/tabs ("Single Server\n\tColocation").
-		name = wsRe.ReplaceAllString(strings.TrimSpace(h.Text()), " ")
+	if opts != nil && opts.nameSel != "" {
+		if h := s.Find(opts.nameSel).First(); h.Length() > 0 {
+			name = wsRe.ReplaceAllString(strings.TrimSpace(h.Text()), " ")
+		}
+	}
+	if name == "" {
+		if h := s.Find("h1,h2,h3,h4,.plan-name,.plan-title,.package-name,.product-name,.plan-card-name,.title,.name").First(); h.Length() > 0 {
+			// Titles may contain newlines/tabs ("Single Server\n\tColocation").
+			name = wsRe.ReplaceAllString(strings.TrimSpace(h.Text()), " ")
+		}
 	}
 	tagName := ""
 	if n := s.Get(0); n != nil {
@@ -231,12 +263,43 @@ func parseBlock(s *goquery.Selection, base string) *ScrapedProduct {
 		}
 	}
 	var buyURL *string
-	if a := s.Find("a[href]").Last(); a.Length() > 0 {
-		if href, ok := a.Attr("href"); ok {
-			buyURL = absURL(base, href)
+	if opts != nil && opts.buySel != "" {
+		if a := s.Find(opts.buySel).First(); a.Length() > 0 {
+			if href, ok := a.Attr("href"); ok {
+				buyURL = absURL(base, href)
+			}
 		}
 	}
-	return parseProductText(text, name, buyURL, collectIconHints(s))
+	if buyURL == nil {
+		if a := s.Find("a[href]").Last(); a.Length() > 0 {
+			if href, ok := a.Attr("href"); ok {
+				buyURL = absURL(base, href)
+			}
+		}
+	}
+	var hints *iconHints
+	if opts == nil || opts.iconSpecs {
+		hints = collectIconHints(s)
+	}
+	if opts != nil && (opts.specSel != "" || opts.priceSel != "") {
+		// Sub-selector text goes first so it wins first-match.
+		extra := ""
+		if opts.specSel != "" {
+			if el := s.Find(opts.specSel).First(); el.Length() > 0 {
+				extra += " " + wsRe.ReplaceAllString(strings.TrimSpace(el.Text()), " ")
+			}
+		}
+		if opts.priceSel != "" {
+			if el := s.Find(opts.priceSel).First(); el.Length() > 0 {
+				extra += " " + wsRe.ReplaceAllString(strings.TrimSpace(el.Text()), " ")
+			}
+		}
+		if extra != "" {
+			text = strings.TrimSpace(extra) + " " + text
+		}
+	}
+	labelFirst := opts != nil && opts.labelFirst
+	return parseProductTextWithOpts(text, name, buyURL, hints, labelFirst)
 }
 
 // iconHints carries spec values read from icon-labelled spec items
@@ -290,22 +353,42 @@ func collectIconHints(s *goquery.Selection) *iconHints {
 // non-nil, fills spec fields the text itself did not provide. Returns
 // nil when the text has no price or no spec signal — it is not a plan.
 func parseProductText(text, name string, buyURL *string, hints *iconHints) *ScrapedProduct {
+	return parseProductTextWithOpts(text, name, buyURL, hints, false)
+}
+
+// parseProductTextWithOpts is parseProductText with label-first price
+// parsing: when the label_prices rule applies (the page writes prices as
+// labels, "Monthly: $2.50", with no /mo suffix), label prices are tried
+// before suffixed ones; otherwise the original order stands.
+func parseProductTextWithOpts(text, name string, buyURL *string, hints *iconHints, labelFirst bool) *ScrapedProduct {
 	var priceM []string
 	isMonth := false
 	isQuarterly := false
-	if m := priceMoRe1.FindStringSubmatch(text); m != nil {
-		priceM, isMonth = m, true
-	} else if m := priceMoRe2.FindStringSubmatch(text); m != nil {
-		priceM, isMonth = m, true
-	} else if m := priceYrRe.FindStringSubmatch(text); m != nil {
-		priceM = m
-	} else if m := priceMonthlyLabelRe.FindStringSubmatch(text); m != nil {
-		priceM, isMonth = m, true
-	} else if m := priceYearlyLabelRe.FindStringSubmatch(text); m != nil {
-		priceM = m
-	} else if m := priceQuarterlyLabelRe.FindStringSubmatch(text); m != nil {
-		// Quarterly only: monthly equivalent is a third of it.
-		priceM, isMonth, isQuarterly = m, true, true
+	if labelFirst {
+		if m := priceMonthlyLabelRe.FindStringSubmatch(text); m != nil {
+			priceM, isMonth = m, true
+		} else if m := priceYearlyLabelRe.FindStringSubmatch(text); m != nil {
+			priceM = m
+		} else if m := priceQuarterlyLabelRe.FindStringSubmatch(text); m != nil {
+			// Quarterly only: monthly equivalent is a third of it.
+			priceM, isMonth, isQuarterly = m, true, true
+		}
+	}
+	if priceM == nil {
+		if m := priceMoRe1.FindStringSubmatch(text); m != nil {
+			priceM, isMonth = m, true
+		} else if m := priceMoRe2.FindStringSubmatch(text); m != nil {
+			priceM, isMonth = m, true
+		} else if m := priceYrRe.FindStringSubmatch(text); m != nil {
+			priceM = m
+		} else if m := priceMonthlyLabelRe.FindStringSubmatch(text); m != nil {
+			priceM, isMonth = m, true
+		} else if m := priceYearlyLabelRe.FindStringSubmatch(text); m != nil {
+			priceM = m
+		} else if m := priceQuarterlyLabelRe.FindStringSubmatch(text); m != nil {
+			// Quarterly only: monthly equivalent is a third of it.
+			priceM, isMonth, isQuarterly = m, true, true
+		}
 	}
 	if priceM == nil {
 		return nil
@@ -806,58 +889,18 @@ func dropLandingPageCopies(products []ScrapedProduct) ([]ScrapedProduct, map[str
 // scrapePageProducts extracts products from one fetched HTML document.
 // category is the product line the page belongs to; it is baked into the
 // plan names and the dedup key so the same plan on two lines stays two
-// products.
+// products. It runs the shared rule library (see scrape_rules.go): every
+// applicable rule contributes, results merge and dedup.
 func scrapePageProducts(doc *goquery.Document, base string, seen map[string]bool, category string) []ScrapedProduct {
-	products := []ScrapedProduct{}
-	selectors := []string{
-		".pricing-table .plan, .pricing .plan, .pricing-card, .plan-card",
-		`[class*="pricing"] [class*="plan"], [class*="package"], [class*="product-card"]`,
-		"table.pricing tr, table.plans tr, table.plan-list tr, table[class*=\"plan\"] tr, .server-list tr",
-		".plan, .package, .pricing-item, .product-item",
-		// RackNerd hosting/colocation plans are plain .box cards
-		// (".box.shared", ".box.colo") with a .title and a price.
-		".box",
-	}
-	for _, sel := range selectors {
-		doc.Find(sel).Each(func(_ int, el *goquery.Selection) {
-			p := parseBlock(el, base)
-			if p == nil {
-				return
-			}
-			// A plan group (data-loc / data-net / data-hw on an
-			// ancestor) is the plan's line when present; otherwise
-			// the page's own line is used.
-			cat := category
-			if g := groupLabel(el); g != "" {
-				cat = g
-			}
-			if pre := categoryPrefix(cat, p.Name); pre != "" {
-				p.Name = pre + " " + p.Name
-			}
-			key := scrapeDedupKey(cat, p)
-			if seen[key] {
-				return
-			}
-			seen[key] = true
-			p.SourceURL = base
-			p.Category = cat
-			p.Source = "live"
-			products = append(products, *p)
-		})
-		if len(products) >= 3 {
-			break
-		}
-	}
-	// Heading-led plans: pages whose plans are a heading (product name)
-	// followed by spec/price text, with no pricing table or card wrapper
-	// for the selectors above — e.g. Elementor/WordPress pages where the
-	// name, the spec block, the price headings and the buy button are
-	// sibling widgets inside one section. Only runs when the selectors
-	// found little, so table/card pages keep their existing behaviour.
-	if len(products) < 3 {
-		products = append(products, scrapeHeadingProducts(doc, base, seen, category)...)
-	}
-	return products
+	return scrapePageProductsWithRules(doc, base, seen, category, defaultSeedRules()).Products
+}
+
+// scrapePageProductsWithRules is scrapePageProducts with an explicit rule
+// list. It returns the full rule-run output (products, per-rule results,
+// page 4-item check, review items).
+func scrapePageProductsWithRules(doc *goquery.Document, base string, seen map[string]bool, category string, rules []scrapeRule) ruleRunOutput {
+	html, _ := doc.Html()
+	return runScrapeRules(doc, html, base, category, rules, seen)
 }
 
 // buyLinkRe scores an anchor as a purchase link ("Buy Now", "Order",
@@ -872,10 +915,20 @@ var buyLinkRe = regexp.MustCompile(`(?i)buy|order|deploy|checkout|purchase|get s
 // segment has no price or no spec signal (page titles, section titles,
 // "Need Something More?") are skipped by parseProductText.
 func scrapeHeadingProducts(doc *goquery.Document, base string, seen map[string]bool, category string) []ScrapedProduct {
+	return scrapeHeadingProductsWithOpts(doc, base, seen, category, []string{"h2", "h3"}, false)
+}
+
+// scrapeHeadingProductsWithOpts is scrapeHeadingProducts with configurable
+// heading tags and label-first price parsing.
+func scrapeHeadingProductsWithOpts(doc *goquery.Document, base string, seen map[string]bool, category string, tags []string, labelFirst bool) []ScrapedProduct {
+	tagSet := map[string]bool{}
+	for _, tg := range tags {
+		tagSet[strings.ToLower(tg)] = true
+	}
 	all := doc.Find("body *")
 	headIdx := []int{}
 	for i := range all.Nodes {
-		if tag := goquery.NodeName(all.Eq(i)); tag == "h2" || tag == "h3" {
+		if tagSet[goquery.NodeName(all.Eq(i))] {
 			headIdx = append(headIdx, i)
 		}
 	}
@@ -925,7 +978,7 @@ func scrapeHeadingProducts(doc *goquery.Document, base string, seen map[string]b
 		if len(text) < 20 || len(text) > 4000 {
 			continue
 		}
-		p := parseProductText(text, name, buyURL, nil)
+		p := parseProductTextWithOpts(text, name, buyURL, nil, labelFirst)
 		if p == nil {
 			continue
 		}
@@ -978,15 +1031,30 @@ func applyPageFallbacks(doc *goquery.Document, products []ScrapedProduct) {
 // archived snapshots per line are pulled from web.archive.org so plans that
 // no longer sell are kept as delisted history.
 func scrapeProvider(rawURL string) (*scrapeResult, error) {
+	return scrapeProviderWithConfig(rawURL, nil, defaultSeedRules())
+}
+
+// scrapeProviderWithConfig is scrapeProvider with a provider crawl config
+// (nil = defaults) and an explicit rule list. Rules come from the rule
+// library (shared + provider-specific, with the provider's overrides
+// applied); when rules is nil the in-memory seed library is used.
+func scrapeProviderWithConfig(rawURL string, pc *scrapeConfig, rules []scrapeRule) (*scrapeResult, error) {
+	if rules == nil {
+		rules = defaultSeedRules()
+	}
+	agg := newRuleResultsAgg()
+	var pageChecks []scrapePageCheck
+	var review []scrapeReviewItem
 	html, base, err := fetchHTML(rawURL, 20*time.Second)
 	if err != nil {
 		// Cloudflare-blocked storefront (HTTP 403 even with a desktop
 		// Chrome UA — TLS fingerprint, not the UA): fall back to the
-		// newest web.archive.org snapshots of the same pages. The
-		// fallback is generic — any provider whose live site blocks
-		// automated fetching gets archive data instead of a bare 403.
-		if strings.Contains(err.Error(), "HTTP 403") {
-			if arch, aerr := scrapeProviderArchive(rawURL); aerr == nil && len(arch.Products) > 0 {
+		// newest web.archive.org snapshots of the same pages, when the
+		// archive_fallback rule is enabled. The fallback is generic —
+		// any provider whose live site blocks automated fetching gets
+		// archive data instead of a bare 403.
+		if strings.Contains(err.Error(), "HTTP 403") && archiveFallbackEnabled(rules) {
+			if arch, aerr := scrapeProviderArchiveWithConfig(rawURL, rules); aerr == nil && len(arch.Products) > 0 {
 				return arch, nil
 			}
 			return nil, fmt.Errorf("对方网站拦截了自动抓取（Cloudflare，HTTP 403），归档快照也无可用数据：%s。请手动录入商品，或稍后再试。", rawURL)
@@ -1047,11 +1115,19 @@ func scrapeProvider(rawURL string) (*scrapeResult, error) {
 	if entryURL != nil {
 		category = categoryLabel(entryURL.Path)
 	}
-	products := scrapePageProducts(doc, base, seen, category)
+	out := scrapePageProductsWithRules(doc, base, seen, category, rules)
+	agg.merge(out.Results)
+	if out.PageCheck.Checked {
+		pageChecks = append(pageChecks, out.PageCheck)
+	}
+	review = append(review, out.Review...)
+	products := out.Products
 	applyPageFallbacks(doc, products)
 
 	// Discover sub-pages: sitemap first (full crawls), then same-domain
-	// product links from the entry page.
+	// product links from the entry page. The provider config can turn
+	// either off and can include/exclude paths (e.g. soutarmc skips
+	// /vps-hosting/, a landing-page copy of /vps/).
 	discovered := []string{}
 	seenURL := map[string]bool{base: true}
 	addLink := func(u string) {
@@ -1059,19 +1135,24 @@ func scrapeProvider(rawURL string) (*scrapeResult, error) {
 			return
 		}
 		seenURL[u] = true
+		if !pc.urlAllowed(u) {
+			return
+		}
 		discovered = append(discovered, u)
 	}
-	if full {
+	if full && pc.useSitemap() {
 		for _, u := range fetchSitemapURLs(base) {
 			addLink(u)
 		}
 	}
-	for _, link := range extractProductLinks(doc, base) {
-		addLink(link)
+	if pc.followLinks() {
+		for _, link := range extractProductLinks(doc, base) {
+			addLink(link)
+		}
 	}
 	// Crawl every discovered line (caps only as a safety net).
-	const maxPages = 60
-	const maxProducts = 500
+	maxPages := pc.maxPages()
+	maxProducts := pc.maxProducts()
 	crawledCats := []struct{ url, cat string }{}
 	if category != "" {
 		crawledCats = append(crawledCats, struct{ url, cat string }{base, category})
@@ -1094,7 +1175,13 @@ func scrapeProvider(rawURL string) (*scrapeResult, error) {
 		if u, err := url.Parse(subBase); err == nil {
 			subCat = categoryLabel(u.Path)
 		}
-		sub := scrapePageProducts(subDoc, subBase, seen, subCat)
+		subResults := scrapePageProductsWithRules(subDoc, subBase, seen, subCat, rules)
+		agg.merge(subResults.Results)
+		if subResults.PageCheck.Checked {
+			pageChecks = append(pageChecks, subResults.PageCheck)
+		}
+		review = append(review, subResults.Review...)
+		sub := subResults.Products
 		applyPageFallbacks(subDoc, sub)
 		products = append(products, sub...)
 		if subCat != "" {
@@ -1105,16 +1192,20 @@ func scrapeProvider(rawURL string) (*scrapeResult, error) {
 	// the archive phase, and keep those pages out of it too — their
 	// snapshots would reintroduce the same conflicting copies as
 	// delisted rows, which collide with the live row on the apply
-	// identity just like the live copies do.
-	products, dropped := dropLandingPageCopies(products)
-	if len(dropped) > 0 {
-		keptCats := crawledCats[:0]
-		for _, cc := range crawledCats {
-			if !dropped[cc.url] {
-				keptCats = append(keptCats, cc)
+	// identity just like the live copies do. Gated on the twin_dedup
+	// rule: disabling the rule keeps all copies.
+	if twinDedupEnabled(rules) {
+		var dropped map[string]bool
+		products, dropped = dropLandingPageCopies(products)
+		if len(dropped) > 0 {
+			keptCats := crawledCats[:0]
+			for _, cc := range crawledCats {
+				if !dropped[cc.url] {
+					keptCats = append(keptCats, cc)
+				}
 			}
+			crawledCats = keptCats
 		}
-		crawledCats = keptCats
 	}
 	// Archived snapshots: two old captures per crawled line, best effort.
 	// A missed archive (no captures, timeout, non-200) never fails the
@@ -1123,44 +1214,70 @@ func scrapeProvider(rawURL string) (*scrapeResult, error) {
 	// slowly, and a sequential pass starves the last lines — the
 	// Windows VPS history was lost that way. Each line dedups against
 	// its own seen map; the merge below dedups against the live crawl.
-	deadline := time.Now().Add(90 * time.Second)
-	type archOut struct {
-		products []ScrapedProduct
-	}
-	archCh := make(chan archOut, len(crawledCats))
-	sem := make(chan struct{}, 4)
-	var wg sync.WaitGroup
-	for _, cc := range crawledCats {
-		if time.Now().After(deadline) || len(products) >= maxProducts {
-			break
+	// Gated on the archive_history rule: disabling the rule skips the
+	// phase entirely (live-only crawl). Archive is best-effort: a failed
+	// page never fails the live crawl, and the status below says so.
+	archiveStatus := ""
+	histAdded := 0
+	if !archiveHistoryEnabled(rules) {
+		archiveStatus = "archive: off (rule disabled)"
+	} else {
+		deadline := time.Now().Add(90 * time.Second)
+		type archOut struct {
+			products []ScrapedProduct
+			status   string
 		}
-		wg.Add(1)
-		go func(cc struct{ url, cat string }) {
-			defer wg.Done()
-			sem <- struct{}{}
-			defer func() { <-sem }()
-			archCh <- archOut{fetchArchiveSnapshots(cc.url, cc.cat, deadline)}
-		}(cc)
-	}
-	wg.Wait()
-	close(archCh)
-	for o := range archCh {
-		for _, p := range o.products {
-			if len(products) >= maxProducts {
+		archCh := make(chan archOut, len(crawledCats))
+		sem := make(chan struct{}, 4)
+		var wg sync.WaitGroup
+		for _, cc := range crawledCats {
+			if time.Now().After(deadline) || len(products) >= maxProducts {
 				break
 			}
-			key := scrapeDedupKey(p.Category, &p)
-			if seen[key] {
-				continue
-			}
-			seen[key] = true
-			products = append(products, p)
+			wg.Add(1)
+			go func(cc struct{ url, cat string }) {
+				defer wg.Done()
+				sem <- struct{}{}
+				defer func() { <-sem }()
+				prods, status := fetchArchiveSnapshots(cc.url, cc.cat, deadline, rules)
+				archCh <- archOut{products: prods, status: status}
+			}(cc)
 		}
+		wg.Wait()
+		close(archCh)
+		okPages, nonePages, errPages := 0, 0, 0
+		for o := range archCh {
+			switch o.status {
+			case "ok":
+				okPages++
+			case "none":
+				nonePages++
+			default:
+				errPages++
+			}
+			for _, p := range o.products {
+				if len(products) >= maxProducts {
+					break
+				}
+				key := scrapeDedupKey(p.Category, &p)
+				if seen[key] {
+					continue
+				}
+				seen[key] = true
+				products = append(products, p)
+				histAdded++
+			}
+		}
+		agg.addFound("归档历史", histAdded)
+		archiveStatus = fmt.Sprintf("archive: %d history, %d pages ok, %d no snapshots, %d unreachable",
+			histAdded, okPages, nonePages, errPages)
 	}
 	// Same rule for archive copies: a snapshot twin of a live plan
 	// that has no purchase path adds nothing (the live plan is the
 	// current record); a twin at a different price is history and is kept.
-	products, _ = dropLandingPageCopies(products)
+	if twinDedupEnabled(rules) {
+		products, _ = dropLandingPageCopies(products)
+	}
 	note := ""
 	if len(products) == 0 {
 		note = "No product plans were recognized on this page. The layout may not use pricing tables/cards; add products manually in Admin."
@@ -1168,11 +1285,16 @@ func scrapeProvider(rawURL string) (*scrapeResult, error) {
 		note = fmt.Sprintf("%d plan(s) recognized. Review and edit before saving.", len(products))
 	}
 	return &scrapeResult{
-		Provider:  scrapedProvider{Name: name, Website: base, LogoURL: logo, Description: description},
-		Products:  products,
-		FetchedAt: time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
-		Note:      note,
-		Full:      full,
+		Provider:      scrapedProvider{Name: name, Website: base, LogoURL: logo, Description: description},
+		Products:      products,
+		FetchedAt:     time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
+		Note:          note,
+		Full:          full,
+		RuleResults:   agg.list(),
+		ConfigApplied: pc != nil,
+		PageChecks:    pageChecks,
+		Review:        review,
+		ArchiveStatus: archiveStatus,
 	}, nil
 }
 
@@ -1352,13 +1474,18 @@ func fetchArchiveLatest(pageURL string, deadline time.Time) (string, string, err
 // not a verified live offer), and stock "unknown" — an old snapshot
 // cannot prove a plan is still in stock.
 func scrapeArchiveDoc(doc *goquery.Document, pageURL, category, snapDate string, seen map[string]bool) []ScrapedProduct {
-	out := scrapePageProducts(doc, pageURL, seen, category)
-	applyPageFallbacks(doc, out)
-	for i := range out {
-		out[i].Source = "archive"
-		out[i].SnapshotDate = snapDate
-		out[i].Delisted = true
-		out[i].Stock = "unknown"
+	return scrapeArchiveDocWithRules(doc, pageURL, category, snapDate, seen, defaultSeedRules()).Products
+}
+
+// scrapeArchiveDocWithRules is scrapeArchiveDoc with an explicit rule list.
+func scrapeArchiveDocWithRules(doc *goquery.Document, pageURL, category, snapDate string, seen map[string]bool, rules []scrapeRule) ruleRunOutput {
+	out := scrapePageProductsWithRules(doc, pageURL, seen, category, rules)
+	applyPageFallbacks(doc, out.Products)
+	for i := range out.Products {
+		out.Products[i].Source = "archive"
+		out.Products[i].SnapshotDate = snapDate
+		out.Products[i].Delisted = true
+		out.Products[i].Stock = "unknown"
 	}
 	return out
 }
@@ -1369,6 +1496,12 @@ func scrapeArchiveDoc(doc *goquery.Document, pageURL, category, snapDate string,
 // 403 (Cloudflare). Snapshot fetches are slow, so the whole phase is
 // bounded by one deadline and capped at 20 pages.
 func scrapeProviderArchive(entryURL string) (*scrapeResult, error) {
+	return scrapeProviderArchiveWithConfig(entryURL, defaultSeedRules())
+}
+
+// scrapeProviderArchiveWithConfig is scrapeProviderArchive with an
+// explicit rule list.
+func scrapeProviderArchiveWithConfig(entryURL string, rules []scrapeRule) (*scrapeResult, error) {
 	deadline := time.Now().Add(120 * time.Second)
 	entryHTML, snapDate, err := fetchArchiveLatest(entryURL, deadline)
 	if err != nil {
@@ -1410,7 +1543,16 @@ func scrapeProviderArchive(entryURL string) (*scrapeResult, error) {
 		category = categoryLabel(entryParsed.Path)
 	}
 	seen := map[string]bool{}
-	products := scrapeArchiveDoc(doc, entryURL, category, snapDate, seen)
+	agg := newRuleResultsAgg()
+	var pageChecks []scrapePageCheck
+	var review []scrapeReviewItem
+	out := scrapeArchiveDocWithRules(doc, entryURL, category, snapDate, seen, rules)
+	agg.merge(out.Results)
+	if out.PageCheck.Checked {
+		pageChecks = append(pageChecks, out.PageCheck)
+	}
+	review = append(review, out.Review...)
+	products := out.Products
 	const maxArchivePages = 20
 	const maxProducts = 500
 	tried := 0
@@ -1431,18 +1573,31 @@ func scrapeProviderArchive(entryURL string) (*scrapeResult, error) {
 		if u, err := url.Parse(link); err == nil {
 			subCat = categoryLabel(u.Path)
 		}
-		products = append(products, scrapeArchiveDoc(subDoc, link, subCat, subDate, seen)...)
+		subOut := scrapeArchiveDocWithRules(subDoc, link, subCat, subDate, seen, rules)
+		agg.merge(subOut.Results)
+		if subOut.PageCheck.Checked {
+			pageChecks = append(pageChecks, subOut.PageCheck)
+		}
+		review = append(review, subOut.Review...)
+		products = append(products, subOut.Products...)
 	}
 	// Same landing-page rule as the live crawl: a snapshot twin of a
 	// plan that is also sold from a store-backed snapshot adds nothing.
-	products, _ = dropLandingPageCopies(products)
+	// Gated on the twin_dedup rule.
+	if twinDedupEnabled(rules) {
+		products, _ = dropLandingPageCopies(products)
+	}
 	note := fmt.Sprintf("官网直连被 Cloudflare 拦截（HTTP 403），以下为 web.archive.org 快照数据（首页快照 %s），价格为快照时价格、库存未知，入库前请核对。", snapDate)
 	return &scrapeResult{
-		Provider:  scrapedProvider{Name: name, Website: entryURL, LogoURL: logo, Description: description},
-		Products:  products,
-		FetchedAt: time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
-		Note:      note,
-		Full:      full,
+		Provider:      scrapedProvider{Name: name, Website: entryURL, LogoURL: logo, Description: description},
+		Products:      products,
+		FetchedAt:     time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
+		Note:          note,
+		Full:          full,
+		RuleResults:   agg.list(),
+		PageChecks:    pageChecks,
+		Review:        review,
+		ArchiveStatus: fmt.Sprintf("archive: %d snapshot products", len(products)),
 	}, nil
 }
 
@@ -1454,27 +1609,31 @@ func scrapeProviderArchive(entryURL string) (*scrapeResult, error) {
 // live offer. Any failure (no captures, timeout, bad snapshot) returns
 // nothing and never affects the live crawl. Dedup uses a fresh per-call
 // seen map; the caller merges against the live crawl's seen map.
-func fetchArchiveSnapshots(pageURL, category string, deadline time.Time) []ScrapedProduct {
+// The status reports the outcome so the caller can say so clearly:
+// "ok" (found products), "none" (no usable captures / nothing parsed),
+// "error" (CDX or snapshot fetch failed).
+func fetchArchiveSnapshots(pageURL, category string, deadline time.Time, rules []scrapeRule) ([]ScrapedProduct, string) {
 	seen := map[string]bool{}
 	if time.Now().After(deadline) {
-		return nil
+		return nil, "error"
 	}
 	u, err := url.Parse(pageURL)
 	if err != nil {
-		return nil
+		return nil, "error"
 	}
 	hostPath := u.Hostname() + u.Path
 	cdx := fmt.Sprintf("%s/cdx/search/cdx?url=%s&output=json&fl=timestamp,original,statuscode&filter=statuscode:200&collapse=digest&from=2020&to=2025&limit=2",
 		archiveBase, url.QueryEscape(hostPath))
 	body, _, err := fetchHTML(cdx, 15*time.Second)
 	if err != nil {
-		return nil
+		return nil, "error"
 	}
 	var rows [][]string
 	if err := json.Unmarshal([]byte(body), &rows); err != nil || len(rows) < 2 {
-		return nil
+		return nil, "none"
 	}
 	out := []ScrapedProduct{}
+	fetchedAny := false
 	for _, r := range rows[1:] {
 		if time.Now().After(deadline) {
 			break
@@ -1493,6 +1652,7 @@ func fetchArchiveSnapshots(pageURL, category string, deadline time.Time) []Scrap
 				continue
 			}
 		}
+		fetchedAny = true
 		snapDoc, err := goquery.NewDocumentFromReader(strings.NewReader(snapHTML))
 		if err != nil {
 			continue
@@ -1502,14 +1662,21 @@ func fetchArchiveSnapshots(pageURL, category string, deadline time.Time) []Scrap
 		if len(r[0]) >= 8 {
 			snapDate = r[0][:4] + "-" + r[0][4:6] + "-" + r[0][6:8]
 		}
-		for _, p := range scrapePageProducts(snapDoc, pageURL, seen, category) {
+		prods := scrapePageProductsWithRules(snapDoc, pageURL, seen, category, rules)
+		for _, p := range prods.Products {
 			p.Delisted = true
 			p.Source = "archive"
 			p.SnapshotDate = snapDate
 			out = append(out, p)
 		}
 	}
-	return out
+	if len(out) > 0 {
+		return out, "ok"
+	}
+	if fetchedAny {
+		return nil, "none"
+	}
+	return nil, "error"
 }
 
 func ptrFloat(f *float64) string {

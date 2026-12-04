@@ -114,6 +114,9 @@ func main() {
 	// One-time: append the 5 placeholder nav tags to a stored nav list
 	// that predates them (fresh installs already get them as defaults).
 	ensureDefaultNavTags()
+	// Known providers get their initial scrape config (soutarmc excludes
+	// /vps-hosting/; RackNerd/DMIT get their entry URL recorded).
+	seedScrapeConfigs()
 	bootstrapAdmin()
 	go stockLoop()
 	log.Printf("[stock] recheck every %ds (min 60s)", stockCheckIntervalSeconds())
@@ -259,6 +262,14 @@ func registerRoutes(mux *http.ServeMux) {
 		}
 	})
 	mux.HandleFunc("/api/admin/providers/", func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/scrape-config") {
+			handleAdminProviderScrapeConfig(w, r)
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/scrape-test") {
+			handleAdminProviderScrapeTest(w, r)
+			return
+		}
 		switch r.Method {
 		case http.MethodPut:
 			handleAdminProviderUpdate(w, r)
@@ -291,6 +302,8 @@ func registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/admin/scrape", method("POST", handleAdminScrape))
 	mux.HandleFunc("/api/admin/scrape/apply", method("POST", handleAdminScrapeApply))
 	mux.HandleFunc("/api/admin/scrape-jobs", method("GET", handleAdminScrapeJobs))
+	mux.HandleFunc("/api/admin/scrape-rules", handleAdminScrapeRules)
+	mux.HandleFunc("/api/admin/scrape-rules/", handleAdminScrapeRuleByID)
 	mux.HandleFunc("/api/admin/stock-check", method("POST", handleAdminStockCheck))
 
 	// Static SPA + fallback (hash routing handles the rest).

@@ -876,7 +876,20 @@ func handleAdminScrape(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid_url")
 		return
 	}
-	result, err := scrapeProvider(u)
+	result, err := func() (*scrapeResult, error) {
+		// A provider whose website matches the URL gets its crawl
+		// config + rule overrides; everyone else uses the shared
+		// rule library with defaults.
+		providerID, website, found := findProviderByURL(u)
+		pc := resolveScrapeConfig(providerID, website)
+		rules := defaultSeedRules()
+		if found {
+			if rs, rerr := loadRulesForScrape(providerID); rerr == nil {
+				rules = rs
+			}
+		}
+		return scrapeProviderWithConfig(u, pc, rules)
+	}()
 	if err != nil {
 		msg := err.Error()
 		jb, _ := json.Marshal(map[string]any{"error": msg})
@@ -964,6 +977,11 @@ func handleAdminScrapeApply(w http.ResponseWriter, r *http.Request) {
 		}
 		providerID, _ = res.LastInsertId()
 	}
+	// Known providers get their initial scrape config on first apply
+	// (soutarmc excludes /vps-hosting/; RackNerd/DMIT record their entry URL).
+	var storedWebsite string
+	_ = db.QueryRow(`SELECT COALESCE(website,'') FROM providers WHERE id=?`, providerID).Scan(&storedWebsite)
+	ensureSeedScrapeConfig(providerID, storedWebsite)
 	inserted, updated, skipped, delisted := 0, 0, 0, 0
 	seenIDs := []int64{}
 	for _, p := range body.Products {
@@ -1064,6 +1082,250 @@ func handleAdminScrapeApply(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "provider_id": providerID,
 		"inserted": inserted, "skipped": skipped, "updated": updated, "delisted": delisted})
+}
+
+// ---- scrape rules (library) ----
+
+func handleAdminScrapeRules(w http.ResponseWriter, r *http.Request) {
+	if requireAdmin(w, r) == nil {
+		return
+	}
+	switch r.Method {
+	case http.MethodGet:
+		rules, err := listScrapeRules()
+		if err != nil {
+			writeErr(w, http.StatusInternalServerError, "db_error")
+			return
+		}
+		if rules == nil {
+			rules = []scrapeRule{}
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"rules": rules})
+	case http.MethodPost:
+		var rule scrapeRule
+		dec := json.NewDecoder(r.Body)
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&rule); err != nil {
+			writeErr(w, http.StatusBadRequest, "invalid_body")
+			return
+		}
+		rule.ID = 0
+		id, err := insertScrapeRule(&rule)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		rule.ID = id
+		writeJSON(w, http.StatusCreated, rule)
+	default:
+		writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+	}
+}
+
+func handleAdminScrapeRuleByID(w http.ResponseWriter, r *http.Request) {
+	if requireAdmin(w, r) == nil {
+		return
+	}
+	rest := strings.TrimPrefix(r.URL.Path, "/api/admin/scrape-rules/")
+	parts := strings.Split(strings.Trim(rest, "/"), "/")
+	id, err := strconv.ParseInt(parts[0], 10, 64)
+	if err != nil {
+		writeErr(w, http.StatusNotFound, "not_found")
+		return
+	}
+	if len(parts) == 2 && parts[1] == "move" {
+		if r.Method != http.MethodPost {
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+			return
+		}
+		var body struct {
+			Direction string `json:"direction"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeErr(w, http.StatusBadRequest, "invalid_body")
+			return
+		}
+		if err := moveScrapeRule(id, body.Direction); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+		return
+	}
+	switch r.Method {
+	case http.MethodPut:
+		var rule scrapeRule
+		dec := json.NewDecoder(r.Body)
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&rule); err != nil {
+			writeErr(w, http.StatusBadRequest, "invalid_body")
+			return
+		}
+		// provider_id is set at creation; keep the existing one.
+		cur, ok, err := getScrapeRule(id)
+		if err != nil {
+			writeErr(w, http.StatusInternalServerError, "db_error")
+			return
+		}
+		if !ok {
+			writeErr(w, http.StatusNotFound, "not_found")
+			return
+		}
+		rule.ProviderID = cur.ProviderID
+		if err := updateScrapeRule(id, &rule); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		rule.ID = id
+		writeJSON(w, http.StatusOK, rule)
+	case http.MethodDelete:
+		if err := deleteScrapeRule(id); err != nil {
+			writeErr(w, http.StatusInternalServerError, "db_error")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	default:
+		writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+	}
+}
+
+// ---- provider scrape config ----
+
+func providerIDAndSuffix(r *http.Request, suffix string) (int64, bool) {
+	rest := strings.TrimPrefix(r.URL.Path, "/api/admin/providers/")
+	if !strings.HasSuffix(rest, suffix) {
+		return 0, false
+	}
+	id, err := strconv.ParseInt(strings.Trim(strings.TrimSuffix(rest, suffix), "/"), 10, 64)
+	if err != nil {
+		return 0, false
+	}
+	return id, true
+}
+
+func validateScrapeConfigRefs(cfg *scrapeConfig) error {
+	if cfg == nil {
+		return nil
+	}
+	if cfg.MaxPages < 0 || cfg.MaxProducts < 0 {
+		return fmt.Errorf("scrape_config_limits_invalid")
+	}
+	for _, id := range append(append([]int64{}, cfg.PreferRules...), cfg.DisableRules...) {
+		if _, ok, err := getScrapeRule(id); err != nil {
+			return err
+		} else if !ok {
+			return fmt.Errorf("rule_not_found")
+		}
+	}
+	return nil
+}
+
+func handleAdminProviderScrapeConfig(w http.ResponseWriter, r *http.Request) {
+	if requireAdmin(w, r) == nil {
+		return
+	}
+	id, ok := providerIDAndSuffix(r, "/scrape-config")
+	if !ok {
+		writeErr(w, http.StatusNotFound, "not_found")
+		return
+	}
+	var website string
+	if err := db.QueryRow(`SELECT website FROM providers WHERE id=?`, id).Scan(&website); err != nil {
+		writeErr(w, http.StatusNotFound, "not_found")
+		return
+	}
+	switch r.Method {
+	case http.MethodGet:
+		cfg, saved := getScrapeConfig(id)
+		writeJSON(w, http.StatusOK, map[string]any{
+			"provider_id": id,
+			"website":     website,
+			"config":      cfg,
+			"saved":       saved,
+			"seed":        seedScrapeConfigByHost(hostOf(website)),
+		})
+	case http.MethodPut:
+		var cfg *scrapeConfig
+		dec := json.NewDecoder(r.Body)
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&cfg); err != nil {
+			writeErr(w, http.StatusBadRequest, "invalid_body")
+			return
+		}
+		if err := validateScrapeConfigRefs(cfg); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		if err := putScrapeConfig(id, cfg); err != nil {
+			writeErr(w, http.StatusInternalServerError, "db_error")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "config": cfg})
+	default:
+		writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+	}
+}
+
+// handleAdminProviderScrapeTest dry-runs a scrape with a draft config:
+// recognition only, nothing is imported. The response is the scrape
+// result with the per-rule breakdown (rule_results).
+func handleAdminProviderScrapeTest(w http.ResponseWriter, r *http.Request) {
+	if requireAdmin(w, r) == nil {
+		return
+	}
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		return
+	}
+	id, ok := providerIDAndSuffix(r, "/scrape-test")
+	if !ok {
+		writeErr(w, http.StatusNotFound, "not_found")
+		return
+	}
+	var website string
+	if err := db.QueryRow(`SELECT website FROM providers WHERE id=?`, id).Scan(&website); err != nil {
+		writeErr(w, http.StatusNotFound, "not_found")
+		return
+	}
+	var body struct {
+		Config *scrapeConfig `json:"config"`
+	}
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&body); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid_body")
+		return
+	}
+	cfg := body.Config
+	if cfg == nil {
+		cfg = resolveScrapeConfig(id, website)
+	}
+	if err := validateScrapeConfigRefs(cfg); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	entry := ""
+	if cfg != nil && cfg.EntryURL != "" {
+		entry = cfg.EntryURL
+	}
+	if entry == "" {
+		entry = website
+	}
+	if !strings.HasPrefix(strings.ToLower(entry), "http://") && !strings.HasPrefix(strings.ToLower(entry), "https://") {
+		writeErr(w, http.StatusBadRequest, "invalid_url")
+		return
+	}
+	rules, err := loadRulesForScrapeWithConfig(id, cfg)
+	if err != nil {
+		// Rule loading must not block a test: fall back to the seed library.
+		rules = defaultSeedRules()
+	}
+	result, err := scrapeProviderWithConfig(entry, cfg, rules)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]any{"error": "scrape_failed", "message": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
 }
 
 func handleAdminScrapeJobs(w http.ResponseWriter, r *http.Request) {

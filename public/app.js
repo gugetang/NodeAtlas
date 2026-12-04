@@ -43,7 +43,12 @@ const I18N = {
     selectLang:'语言', followSystem:'跟随系统', followSystemLang:'跟随系统语言', theme:'主题', themeLight:'浅色', themeDark:'深色', currency:'货币', searchSuggest:'建议', all:'全部', min:'最小', max:'最大',
     status:'状态', createdAt:'创建时间', url:'地址', result:'结果', noJobs:'暂无记录', editProduct:'编辑产品', editProvider:'编辑商家',
     buyUrl:'购买链接', sourceUrl:'来源链接', featuredLbl:'精选', hotLbl:'热度值', slug:'标识', required:'必填', optional:'可选',
-    scrapeNote:'抓取是启发式识别，不同商家版式差异大，结果请核对后再入库。', recheckNote:'间隔小于 1 分钟时自动按 1 分钟执行。',
+    scrapeNote:'抓取是启发式识别，不同商家版式差异大，结果请核对后再入库。',
+    scrapeRules:'规则库', ruleName:'规则名称', ruleKind:'规则类型', rulePriority:'优先级', ruleEnabled:'启用', ruleUrlPatterns:'URL 特征（每行一个，含则适用）', rulePagePatterns:'页面特征（每行一个，页面含则适用）', ruleSelectors:'选择器（每行一个）', ruleOnlyWhenFew:'仅在已认出商品很少时运行', ruleHeadingTags:'标题标签', ruleAdd:'添加规则', ruleEdit:'编辑规则', ruleFound:'认出', ruleSkipped:'跳过', ruleApplied:'已应用', ruleMoveUp:'上移', ruleMoveDown:'下移', ruleDeleteConfirm:'确定删除这条规则吗？', ruleShared:'共享规则', ruleProviderOnly:'专属规则', ruleSaved:'规则已保存', ruleDeleted:'规则已删除',
+    kindSelector:'选择器', kindHeading:'标题分段', kindLabelPrices:'标签式价格', kindIconSpecs:'图标规格', kindArchive:'归档兜底', kindArchiveHistory:'归档历史', kindTwinDedup:'孪生去重', kindFourSpecs:'四项齐全',
+    scrapeConfig:'抓取配置', scrapeConfigEntry:'入口 URL', scrapeConfigExclude:'排除路径（每行一个）', scrapeConfigInclude:'仅包含路径（每行一个，空=全部）', scrapeConfigSitemap:'使用 sitemap 发现链接', scrapeConfigFollowLinks:'跟进页面内同站链接', scrapeConfigMaxPages:'最多页面', scrapeConfigMaxProducts:'最多商品', scrapePrefer:'优先使用规则', scrapeDisable:'禁用规则', scrapeProviderRule:'专属规则', scrapeConfigNoSaved:'未保存过配置，当前使用种子默认值', scrapeConfigSaved:'配置已保存', scrapeConfigReset:'恢复默认', scrapeTest:'测试抓取', scrapeTestRun:'运行测试抓取', scrapeTestHint:'فقط شناسایی اجرا می‌شود و چیزی ذخیره نمی‌شود. پس از تأیید، تنظیمات را ذخیره کنید.', reviewSnippet:'گزیده', scrapeTestHint:'Только распознавание, ничего не сохраняется. Сохраните настройки после проверки.', reviewSnippet:'Фрагмент', scrapeTestHint:'식별만 실행하고 저장하지 않습니다. 확인 후 설정을 저장하세요.', reviewSnippet:'발췌', scrapeTestHint:'識別のみ実行し、保存はしません。確認後に設定を保存してください。', reviewSnippet:'抜粋', scrapeTestHint:'Dry run only — nothing is saved. Save the config after confirming the result.', reviewSnippet:'Snippet', scrapeTestHint:'只跑识别不入库，确认无误再保存。', reviewSnippet:'片段',
+    ruleResults:'各规则认出情况', pageChecks:'页面四项判定', pageCheckIsProduct:'是否商品', pageCheckProducts:'认出数', reviewList:'待复核（缺一项）', reviewMissing:'缺',
+    liveCount:'在售', historyCount:'历史', archiveStatus:'归档', scrapeConfigBtn:'抓取配置', recheckNote:'间隔小于 1 分钟时自动按 1 分钟执行。',
     tgHint:'订阅者需先给机器人发一次消息，通知才能送达。', smtpHint:'留空则不发邮件通知。',
     noProviders:'暂无商家', noRanking:'暂无排行数据', backHome:'回首页', notFound:'页面不存在',
     navBudget:'实惠', navPremium:'高端', navPerformance:'性能', navDedicated:'独服', navUnlock:'解锁', navRoutes:'线路',
@@ -96,7 +101,12 @@ const I18N = {
     selectLang:'Language', followSystem:'Follow system', followSystemLang:'Follow system language', theme:'Theme', themeLight:'Light', themeDark:'Dark', currency:'Currency', searchSuggest:'Suggestions', all:'All', min:'Min', max:'Max',
     status:'Status', createdAt:'Created', url:'URL', result:'Result', noJobs:'No records yet', editProduct:'Edit product', editProvider:'Edit provider',
     buyUrl:'Buy URL', sourceUrl:'Source URL', featuredLbl:'Featured', hotLbl:'Hot score', slug:'Slug', required:'Required', optional:'Optional',
-    scrapeNote:'Scraping is heuristic — provider layouts differ, so review the results before saving.', recheckNote:'Values under 1 minute are clamped to 1 minute.',
+    scrapeNote:'Scraping is heuristic — provider layouts differ, so review the results before saving.',
+    scrapeRules:'Rule Library', ruleName:'Rule name', ruleKind:'Rule type', rulePriority:'Priority', ruleEnabled:'Enabled', ruleUrlPatterns:'URL features (one per line, applies when contained)', rulePagePatterns:'Page features (one per line, applies when the page contains them)', ruleSelectors:'Selectors (one per line)', ruleOnlyWhenFew:'Only run when few products found so far', ruleHeadingTags:'Heading tags', ruleAdd:'Add rule', ruleEdit:'Edit rule', ruleFound:'Found', ruleSkipped:'Skipped', ruleApplied:'Applied', ruleMoveUp:'Move up', ruleMoveDown:'Move down', ruleDeleteConfirm:'Delete this rule?', ruleShared:'Shared rule', ruleProviderOnly:'Provider rule', ruleSaved:'Rule saved', ruleDeleted:'Rule deleted',
+    kindSelector:'Selector', kindHeading:'Heading sections', kindLabelPrices:'Label prices', kindIconSpecs:'Icon specs', kindArchive:'Archive fallback', kindArchiveHistory:'Archive history', kindTwinDedup:'Twin dedup', kindFourSpecs:'Four specs',
+    scrapeConfig:'Scrape config', scrapeConfigEntry:'Entry URL', scrapeConfigExclude:'Exclude paths (one per line)', scrapeConfigInclude:'Include only paths (one per line, empty = all)', scrapeConfigSitemap:'Discover links via sitemap', scrapeConfigFollowLinks:'Follow same-site links on pages', scrapeConfigMaxPages:'Max pages', scrapeConfigMaxProducts:'Max products', scrapePrefer:'Prefer rules', scrapeDisable:'Disable rules', scrapeProviderRule:'Provider rule', scrapeConfigNoSaved:'No config saved yet — using seed defaults', scrapeConfigSaved:'Config saved', scrapeConfigReset:'Reset to defaults', scrapeTest:'Test scrape', scrapeTestRun:'Run test scrape',
+    ruleResults:'Per-rule results', pageChecks:'Four-spec page checks', pageCheckIsProduct:'Is product', pageCheckProducts:'Products', reviewList:'Needs review (missing one item)', reviewMissing:'Missing',
+    liveCount:'In sale', historyCount:'History', archiveStatus:'Archive', scrapeConfigBtn:'Scrape config', recheckNote:'Values under 1 minute are clamped to 1 minute.',
     tgHint:'Subscribers must message the bot once before notifications can be delivered.', smtpHint:'Leave empty to disable email notifications.',
     noProviders:'No providers yet', noRanking:'No ranking data yet', backHome:'Back to home', notFound:'Page not found',
     navBudget:'Budget', navPremium:'Premium', navPerformance:'Performance', navDedicated:'Dedicated', navUnlock:'Unlock', navRoutes:'Routes',
@@ -149,7 +159,12 @@ const I18N = {
     selectLang:'言語', followSystem:'システムに従う', followSystemLang:'システムの言語に従う', theme:'テーマ', themeLight:'ライト', themeDark:'ダーク', currency:'通貨', searchSuggest:'候補', all:'すべて', min:'最小', max:'最大',
     status:'状態', createdAt:'作成日時', url:'URL', result:'結果', noJobs:'履歴はまだありません', editProduct:'商品を編集', editProvider:'プロバイダを編集',
     buyUrl:'購入 URL', sourceUrl:'ソース URL', featuredLbl:'注目', hotLbl:'人気スコア', slug:'スラッグ', required:'必須', optional:'任意',
-    scrapeNote:'取得はヒューリスティックです。プロバイダによりレイアウトが異なるため、保存前に確認してください。', recheckNote:'1 分未満の値は 1 分に切り上げられます。',
+    scrapeNote:'取得はヒューリスティックです。プロバイダによりレイアウトが異なるため、保存前に確認してください。',
+    scrapeRules:'ルール庫', ruleName:'ルール名', ruleKind:'ルール種別', rulePriority:'優先度', ruleEnabled:'有効', ruleUrlPatterns:'URL 特徴（1行に1つ、含む場合に適用）', rulePagePatterns:'ページ特徴（1行に1つ、ページに含まれる場合に適用）', ruleSelectors:'セレクター（1行に1つ）', ruleOnlyWhenFew:'商品が少ない場合のみ実行', ruleHeadingTags:'見出しタグ', ruleAdd:'ルール追加', ruleEdit:'ルール編集', ruleFound:'検出', ruleSkipped:'スキップ', ruleApplied:'適用済み', ruleMoveUp:'上へ', ruleMoveDown:'下へ', ruleDeleteConfirm:'このルールを削除しますか？', ruleShared:'共有ルール', ruleProviderOnly:'専用ルール', ruleSaved:'ルールを保存しました', ruleDeleted:'ルールを削除しました',
+    kindSelector:'セレクター', kindHeading:'見出し分割', kindLabelPrices:'ラベル価格', kindIconSpecs:'アイコン仕様', kindArchive:'アーカイブ代替', kindArchiveHistory:'アーカイブ履歴', kindTwinDedup:'重複除去', kindFourSpecs:'4項目判定',
+    scrapeConfig:'取得設定', scrapeConfigEntry:'入口 URL', scrapeConfigExclude:'除外パス（1行に1つ）', scrapeConfigInclude:'対象パスのみ（1行に1つ、空=すべて）', scrapeConfigSitemap:'サイトマップでリンクを発見', scrapeConfigFollowLinks:'ページ内の同サイトリンクを辿る', scrapeConfigMaxPages:'最大ページ数', scrapeConfigMaxProducts:'最大商品数', scrapePrefer:'優先ルール', scrapeDisable:'無効化ルール', scrapeProviderRule:'専用ルール', scrapeConfigNoSaved:'設定は未保存です。初期値を使用中', scrapeConfigSaved:'設定を保存しました', scrapeConfigReset:'初期値に戻す', scrapeTest:'テスト取得', scrapeTestRun:'テスト取得を実行',
+    ruleResults:'ルール別検出数', pageChecks:'ページ4項目判定', pageCheckIsProduct:'商品か', pageCheckProducts:'検出数', reviewList:'要確認（1項目不足）', reviewMissing:'不足',
+    liveCount:'販売中', historyCount:'履歴', archiveStatus:'アーカイブ', scrapeConfigBtn:'取得設定', recheckNote:'1 分未満の値は 1 分に切り上げられます。',
     tgHint:'通知を受け取るには、購読者が先にボットへメッセージを送る必要があります。', smtpHint:'空欄の場合はメール通知を無効にします。',
     noProviders:'プロバイダはまだありません', noRanking:'ランキングデータはまだありません', backHome:'ホームへ戻る', notFound:'ページが見つかりません',
     navBudget:'お得', navPremium:'プレミアム', navPerformance:'高性能', navDedicated:'専用サーバー', navUnlock:'解除', navRoutes:'回線',
@@ -202,7 +217,12 @@ const I18N = {
     selectLang:'언어', followSystem:'시스템 따르기', followSystemLang:'시스템 언어 따르기', theme:'테마', themeLight:'라이트', themeDark:'다크', currency:'통화', searchSuggest:'제안', all:'전체', min:'최소', max:'최대',
     status:'상태', createdAt:'생성일', url:'URL', result:'결과', noJobs:'기록이 아직 없습니다', editProduct:'상품 편집', editProvider:'업체 편집',
     buyUrl:'구매 URL', sourceUrl:'원본 URL', featuredLbl:'추천', hotLbl:'인기 점수', slug:'슬러그', required:'필수', optional:'선택',
-    scrapeNote:'가져오기는 휴리스틱 방식입니다. 업체마다 레이아웃이 다르므로 저장 전에 확인하세요.', recheckNote:'1분 미만의 값은 1분으로 조정됩니다.',
+    scrapeNote:'가져오기는 휴리스틱 방식입니다. 업체마다 레이아웃이 다르므로 저장 전에 확인하세요.',
+    scrapeRules:'규칙 라이브러리', ruleName:'규칙 이름', ruleKind:'규칙 유형', rulePriority:'우선순위', ruleEnabled:'사용', ruleUrlPatterns:'URL 특징(한 줄에 하나, 포함 시 적용)', rulePagePatterns:'페이지 특징(한 줄에 하나, 페이지에 포함 시 적용)', ruleSelectors:'선택자(한 줄에 하나)', ruleOnlyWhenFew:'상품이 적을 때만 실행', ruleHeadingTags:'제목 태그', ruleAdd:'규칙 추가', ruleEdit:'규칙 편집', ruleFound:'발견', ruleSkipped:'건너뜀', ruleApplied:'적용됨', ruleMoveUp:'위로', ruleMoveDown:'아래로', ruleDeleteConfirm:'이 규칙을 삭제할까요?', ruleShared:'공유 규칙', ruleProviderOnly:'업체 전용 규칙', ruleSaved:'규칙이 저장되었습니다', ruleDeleted:'규칙이 삭제되었습니다',
+    kindSelector:'선택자', kindHeading:'제목 구분', kindLabelPrices:'레이블 가격', kindIconSpecs:'아이콘 스펙', kindArchive:'아카이브 대체', kindArchiveHistory:'아카이브 기록', kindTwinDedup:'중복 제거', kindFourSpecs:'4개 항목',
+    scrapeConfig:'가져오기 설정', scrapeConfigEntry:'진입 URL', scrapeConfigExclude:'제외 경로(한 줄에 하나)', scrapeConfigInclude:'포함 경로만(한 줄에 하나, 비어 있으면 전체)', scrapeConfigSitemap:'사이트맵으로 링크 찾기', scrapeConfigFollowLinks:'페이지 내 동일 사이트 링크 따라가기', scrapeConfigMaxPages:'최대 페이지', scrapeConfigMaxProducts:'최대 상품', scrapePrefer:'우선 규칙', scrapeDisable:'비활성화 규칙', scrapeProviderRule:'업체 전용 규칙', scrapeConfigNoSaved:'저장된 설정이 없습니다. 기본값을 사용 중입니다', scrapeConfigSaved:'설정이 저장되었습니다', scrapeConfigReset:'기본값으로 복원', scrapeTest:'테스트 가져오기', scrapeTestRun:'테스트 가져오기 실행',
+    ruleResults:'규칙별 발견 수', pageChecks:'페이지 4개 항목 판정', pageCheckIsProduct:'상품 여부', pageCheckProducts:'발견 수', reviewList:'검토 필요(항목 1개 부족)', reviewMissing:'부족',
+    liveCount:'판매 중', historyCount:'기록', archiveStatus:'아카이브', scrapeConfigBtn:'가져오기 설정', recheckNote:'1분 미만의 값은 1분으로 조정됩니다.',
     tgHint:'알림을 받으려면 구독자가 먼저 봇에 메시지를 보내야 합니다.', smtpHint:'비워 두면 이메일 알림이 비활성화됩니다.',
     noProviders:'업체가 아직 없습니다', noRanking:'랭킹 데이터가 아직 없습니다', backHome:'홈으로 돌아가기', notFound:'페이지를 찾을 수 없습니다',
     navBudget:'실속', navPremium:'프리미엄', navPerformance:'성능', navDedicated:'전용 서버', navUnlock:'해제', navRoutes:'회선',
@@ -255,7 +275,12 @@ const I18N = {
     selectLang:'Язык', followSystem:'Как в системе', followSystemLang:'Язык системы', theme:'Тема', themeLight:'Светлая', themeDark:'Тёмная', currency:'Валюта', searchSuggest:'Подсказки', all:'Все', min:'Мин.', max:'Макс.',
     status:'Статус', createdAt:'Создано', url:'URL', result:'Результат', noJobs:'Записей пока нет', editProduct:'Изменить товар', editProvider:'Изменить провайдера',
     buyUrl:'Ссылка покупки', sourceUrl:'Ссылка источника', featuredLbl:'Рекомендуемый', hotLbl:'Популярность', slug:'Slug', required:'Обязательно', optional:'Необязательно',
-    scrapeNote:'Сбор эвристический — макеты у провайдеров разные, проверьте результат перед сохранением.', recheckNote:'Значения меньше 1 минуты округляются до 1 минуты.',
+    scrapeNote:'Сбор эвристический — макеты у провайдеров разные, проверьте результат перед сохранением.',
+    scrapeRules:'Библиотека правил', ruleName:'Название правила', ruleKind:'Тип правила', rulePriority:'Приоритет', ruleEnabled:'Включено', ruleUrlPatterns:'Признаки URL (по одному в строке, применяется при совпадении)', rulePagePatterns:'Признаки страницы (по одному в строке, применяется если страница содержит их)', ruleSelectors:'Селекторы (по одному в строке)', ruleOnlyWhenFew:'Запускать, только если найдено мало товаров', ruleHeadingTags:'Теги заголовков', ruleAdd:'Добавить правило', ruleEdit:'Редактировать правило', ruleFound:'Найдено', ruleSkipped:'Пропущено', ruleApplied:'Применено', ruleMoveUp:'Вверх', ruleMoveDown:'Вниз', ruleDeleteConfirm:'Удалить это правило?', ruleShared:'Общее правило', ruleProviderOnly:'Правило провайдера', ruleSaved:'Правило сохранено', ruleDeleted:'Правило удалено',
+    kindSelector:'Селектор', kindHeading:'Разделы по заголовкам', kindLabelPrices:'Цены-метки', kindIconSpecs:'Спецификации по иконкам', kindArchive:'Архивный запасной вариант', kindArchiveHistory:'Архивная история', kindTwinDedup:'Удаление дублей', kindFourSpecs:'Четыре параметра',
+    scrapeConfig:'Настройки сбора', scrapeConfigEntry:'Начальный URL', scrapeConfigExclude:'Исключить пути (по одному в строке)', scrapeConfigInclude:'Только эти пути (по одному в строке, пусто = все)', scrapeConfigSitemap:'Искать ссылки через sitemap', scrapeConfigFollowLinks:'Следовать по ссылкам внутри сайта', scrapeConfigMaxPages:'Макс. страниц', scrapeConfigMaxProducts:'Макс. товаров', scrapePrefer:'Предпочтительные правила', scrapeDisable:'Отключённые правила', scrapeProviderRule:'Правило провайдера', scrapeConfigNoSaved:'Настройки ещё не сохранены — используются значения по умолчанию', scrapeConfigSaved:'Настройки сохранены', scrapeConfigReset:'Сбросить к значениям по умолчанию', scrapeTest:'Тестовый сбор', scrapeTestRun:'Запустить тестовый сбор',
+    ruleResults:'Результаты по правилам', pageChecks:'Проверка страниц по 4 параметрам', pageCheckIsProduct:'Товар?', pageCheckProducts:'Найдено', reviewList:'На проверку (не хватает одного параметра)', reviewMissing:'Не хватает',
+    liveCount:'В продаже', historyCount:'История', archiveStatus:'Архив', scrapeConfigBtn:'Настройки сбора', recheckNote:'Значения меньше 1 минуты округляются до 1 минуты.',
     tgHint:'Чтобы получать уведомления, подписчик должен сначала написать боту.', smtpHint:'Оставьте пустым, чтобы отключить email-уведомления.',
     noProviders:'Провайдеров пока нет', noRanking:'Данных рейтинга пока нет', backHome:'На главную', notFound:'Страница не найдена',
     navBudget:'Выгодные', navPremium:'Премиум', navPerformance:'Производительность', navDedicated:'Выделенные', navUnlock:'Разблокировка', navRoutes:'Маршруты',
@@ -308,7 +333,12 @@ const I18N = {
     selectLang:'زبان', followSystem:'پیروی از سیستم', followSystemLang:'پیروی از زبان سیستم', theme:'تم', themeLight:'روشن', themeDark:'تیره', currency:'واحد پول', searchSuggest:'پیشنهادها', all:'همه', min:'حداقل', max:'حداکثر',
     status:'وضعیت', createdAt:'ایجاد شده', url:'آدرس', result:'نتیجه', noJobs:'هنوز سابقه‌ای نیست', editProduct:'ویرایش محصول', editProvider:'ویرایش ارائه‌دهنده',
     buyUrl:'پیوند خرید', sourceUrl:'پیوند منبع', featuredLbl:'منتخب', hotLbl:'امتیاز محبوبیت', slug:'شناسه', required:'الزامی', optional:'اختیاری',
-    scrapeNote:'دریافت به روش اکتشافی است — چیدمان ارائه‌دهندگان متفاوت است، پس پیش از ذخیره بررسی کنید.', recheckNote:'مقادیر کمتر از ۱ دقیقه به ۱ دقیقه گرد می‌شوند.',
+    scrapeNote:'دریافت به روش اکتشافی است — چیدمان ارائه‌دهندگان متفاوت است، پس پیش از ذخیره بررسی کنید.',
+    scrapeRules:'کتابخانه قوانین', ruleName:'نام قانون', ruleKind:'نوع قانون', rulePriority:'اولویت', ruleEnabled:'فعال', ruleUrlPatterns:'ویژگی‌های URL (هر خط یکی، در صورت تطابق اعمال می‌شود)', rulePagePatterns:'ویژگی‌های صفحه (هر خط یکی، در صورت وجود در صفحه اعمال می‌شود)', ruleSelectors:'انتخابگرها (هر خط یکی)', ruleOnlyWhenFew:'فقط وقتی محصولات کمی یافت شده اجرا شود', ruleHeadingTags:'برچسب‌های عنوان', ruleAdd:'افزودن قانون', ruleEdit:'ویرایش قانون', ruleFound:'یافت‌شده', ruleSkipped:'رد شده', ruleApplied:'اعمال‌شده', ruleMoveUp:'بالا', ruleMoveDown:'پایین', ruleDeleteConfirm:'این قانون حذف شود؟', ruleShared:'قانون مشترک', ruleProviderOnly:'قانون ارائه‌دهنده', ruleSaved:'قانون ذخیره شد', ruleDeleted:'قانون حذف شد',
+    kindSelector:'انتخابگر', kindHeading:'بخش‌بندی بر اساس عنوان', kindLabelPrices:'قیمت‌های برچسبی', kindIconSpecs:'مشخصات آیکنی', kindArchive:'جایگزین بایگانی', kindArchiveHistory:'تاریخچه بایگانی', kindTwinDedup:'حذف موارد تکراری', kindFourSpecs:'چهار مشخصه',
+    scrapeConfig:'تنظیمات دریافت', scrapeConfigEntry:'URL ورودی', scrapeConfigExclude:'مسیرهای مستثنا (هر خط یکی)', scrapeConfigInclude:'فقط این مسیرها (هر خط یکی، خالی = همه)', scrapeConfigSitemap:'یافتن پیوندها از طریق sitemap', scrapeConfigFollowLinks:'دنبال کردن پیوندهای داخل سایت', scrapeConfigMaxPages:'حداکثر صفحه', scrapeConfigMaxProducts:'حداکثر محصول', scrapePrefer:'قوانین اولویت‌دار', scrapeDisable:'قوانین غیرفعال', scrapeProviderRule:'قانون ارائه‌دهنده', scrapeConfigNoSaved:'هنوز تنظیماتی ذخیره نشده — از مقادیر پیش‌فرض استفاده می‌شود', scrapeConfigSaved:'تنظیمات ذخیره شد', scrapeConfigReset:'بازنشانی به پیش‌فرض', scrapeTest:'دریافت آزمایشی', scrapeTestRun:'اجرای دریافت آزمایشی',
+    ruleResults:'نتایج هر قانون', pageChecks:'بررسی چهار مشخصه صفحه', pageCheckIsProduct:'محصول است؟', pageCheckProducts:'تعداد یافت‌شده', reviewList:'نیازمند بازبینی (یک مورد کم است)', reviewMissing:'کمبود',
+    liveCount:'در فروش', historyCount:'تاریخچه', archiveStatus:'بایگانی', scrapeConfigBtn:'تنظیمات دریافت', recheckNote:'مقادیر کمتر از ۱ دقیقه به ۱ دقیقه گرد می‌شوند.',
     tgHint:'برای دریافت اعلان، مشترک باید ابتدا یک بار به ربات پیام دهد.', smtpHint:'برای غیرفعال کردن اعلان ایمیلی خالی بگذارید.',
     noProviders:'هنوز ارائه‌دهنده‌ای نیست', noRanking:'هنوز داده رتبه‌بندی نیست', backHome:'بازگشت به خانه', notFound:'صفحه یافت نشد',
     navBudget:'مقرون‌به‌صرفه', navPremium:'لوکس', navPerformance:'عملکرد', navDedicated:'اختصاصی', navUnlock:'آنلاک', navRoutes:'مسیرها',
@@ -2108,7 +2138,7 @@ async function renderBindings(box) {
 
 // ---------------- admin ----------------
 function adminTabs(view, tab) {
-  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['settings', 'adminSettings'], ['tags', 'tagLibrary'], ['cards', 'cardDisplay'], ['jobs', 'adminJobs'], ['users', 'userManagement']];
+  const tabs = [['scrape', 'adminScrape'], ['rules', 'scrapeRules'], ['providers', 'adminProviders'], ['settings', 'adminSettings'], ['tags', 'tagLibrary'], ['cards', 'cardDisplay'], ['jobs', 'adminJobs'], ['users', 'userManagement']];
   return `<nav class="admin-sidebar">${tabs.map(([k, label]) =>
     `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</nav>`;
 }
@@ -2137,9 +2167,11 @@ async function renderAdmin(view, tab, query) {
   const body = document.getElementById('adminBody');
   try {
     if (tab === 'scrape') await renderAdminScrape(body);
+    else if (tab === 'rules') await renderAdminScrapeRules(body);
     else if (tab === 'providers') {
       const providerId = query ? Number(query.get('provider') || 0) : 0;
-      if (providerId) await renderAdminProviderProducts(body, providerId);
+      if (providerId && query && query.get('scrapeConfig')) await renderAdminProviderScrapeConfig(body, providerId);
+      else if (providerId) await renderAdminProviderProducts(body, providerId);
       else await renderAdminProviders(body);
     }
     else if (tab === 'settings') await renderAdminSettings(body, query ? query.get('sub') : null);
@@ -2150,6 +2182,59 @@ async function renderAdmin(view, tab, query) {
   } catch (e) {
     body.innerHTML = `<div class="error">${esc(e.code || e.message)}</div>`;
   }
+}
+
+function kindLabel(kind) {
+  return t('kind' + kind.charAt(0).toUpperCase() + kind.slice(1).replace(/_([a-z])/g, (_, c) => c.toUpperCase())) || kind;
+}
+
+// Shared rendering of a scrape/test-scrape result: per-rule counts,
+// live vs history split, product table, per-page four-spec checks and
+// the weak-signal review list. `showApply` adds the save-to-catalog
+// button (scrape page only; test scrape never imports).
+function scrapeResultHtml(d, showApply) {
+  const live = (d.products || []).filter(p => p.source !== 'archive');
+  const hist = (d.products || []).filter(p => p.source === 'archive');
+  let h = `<h3>${esc(t('scrapePreview'))}: ${esc(d.provider.name)} — ${d.products.length} ${esc(t('productsFound'))}</h3>
+  <p class="muted">${esc(d.provider.description || '')} · ${esc(d.provider.website || '')}</p>
+  <p>${esc(t('liveCount'))}: ${live.length} · ${esc(t('historyCount'))}: ${hist.length}${d.archive_status ? ' · ' + esc(t('archiveStatus')) + ': ' + esc(d.archive_status) : ''}</p>`;
+  if ((d.rule_results || []).length) {
+    h += `<h4>${esc(t('ruleResults'))}</h4>
+    <div class="table-scroll"><table class="admin"><thead><tr><th>${esc(t('ruleName'))}</th><th>${esc(t('ruleKind'))}</th><th>${esc(t('ruleFound'))}</th><th>${esc(t('ruleApplied'))}</th><th>${esc(t('ruleSkipped'))}</th></tr></thead><tbody>
+    ${d.rule_results.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(kindLabel(r.kind))}</td><td>${r.found}</td><td>${r.applied ? '✓' : '—'}</td><td>${r.skipped ? '✓' : '—'}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  }
+  if (!d.products.length) {
+    h += `<div class="notice">${esc(t('noProductsFound'))}</div>`;
+  } else {
+    h += `<div class="table-scroll"><table class="admin"><thead><tr>
+        <th>${esc(t('products'))}</th><th>${esc(t('cpu'))}</th><th>${esc(t('ram'))}</th><th>${esc(t('storage'))}</th>
+        <th>${esc(t('traffic'))}</th><th>${esc(t('price'))}</th><th>${esc(t('stock'))}</th><th>${esc(t('locations'))}</th>
+      </tr></thead><tbody>${d.products.map(p => `<tr>
+        <td>${esc(p.name)}</td><td>${p.cpu ?? '—'}</td><td>${fmtRam(p.ram_mb)}</td><td>${fmtGB(p.storage_gb)}</td>
+        <td>${p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)}</td>
+        <td>${p.price_month != null ? '$' + p.price_month + t('perMonth') : ''} ${p.price_year != null ? '$' + p.price_year + t('perYear') : ''}</td>
+        <td>${esc(p.stock)}${p.source === 'archive' && p.snapshot_date ? ' · ' + esc(t('archiveSnapshot').replace('{d}', p.snapshot_date)) : ''}</td><td>${esc((p.locations || []).join(', '))}</td>
+      </tr>`).join('')}</tbody></table></div>
+      <p class="muted">${esc(d.note || '')}</p>`;
+  }
+  if ((d.page_checks || []).length) {
+    h += `<h4>${esc(t('pageChecks'))}</h4>
+    <div class="table-scroll"><table class="admin"><thead><tr><th>${esc(t('website'))}</th><th>CPU</th><th>${esc(t('ram'))}</th><th>${esc(t('storage'))}</th><th>IP</th><th>${esc(t('pageCheckIsProduct'))}</th><th>${esc(t('pageCheckProducts'))}</th></tr></thead><tbody>
+    ${d.page_checks.map(c => `<tr><td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.url)}</td><td>${c.cpu ? '✓' : '—'}</td><td>${c.ram ? '✓' : '—'}</td><td>${c.disk ? '✓' : '—'}</td><td>${c.ip ? '✓' : '—'}</td><td>${c.is_product ? '✓' : '—'}</td><td>${c.products}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  }
+  if ((d.review || []).length) {
+    h += `<h4>${esc(t('reviewList'))}</h4>
+    <div class="table-scroll"><table class="admin"><thead><tr><th>${esc(t('products'))}</th><th>${esc(t('reviewMissing'))}</th><th>${esc(t('reviewSnippet'))}</th></tr></thead><tbody>
+    ${d.review.map(r => `<tr><td>${esc(r.name || r.url)}</td><td>${esc((r.missing || []).join(', '))}</td><td>${esc(r.snippet || '')}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  }
+  if (showApply && d.products.length) {
+    h += `<button class="btn primary" id="applyScrape">${esc(t('applyScrape'))}</button>
+      <span id="applyMsg"></span>`;
+  }
+  return h;
 }
 
 async function renderAdminScrape(body) {
@@ -2173,26 +2258,10 @@ async function renderAdminScrape(body) {
     try {
       const d = await api('/api/admin/scrape', { method: 'POST', body: JSON.stringify({ url }) });
       msg.innerHTML = '';
-      if (!d.products.length) {
-        result.innerHTML = `<div class="notice">${esc(t('noProductsFound'))}</div>`;
-        return;
-      }
       window.__scrapePreview = d;
-      result.innerHTML = `<h3>${esc(t('scrapePreview'))}: ${esc(d.provider.name)} — ${d.products.length} ${esc(t('productsFound'))}</h3>
-      <p class="muted">${esc(d.provider.description || '')} · ${esc(d.provider.website || '')}</p>
-      <div class="table-scroll"><table class="admin"><thead><tr>
-        <th>${esc(t('products'))}</th><th>${esc(t('cpu'))}</th><th>${esc(t('ram'))}</th><th>${esc(t('storage'))}</th>
-        <th>${esc(t('traffic'))}</th><th>${esc(t('price'))}</th><th>${esc(t('stock'))}</th><th>${esc(t('locations'))}</th>
-      </tr></thead><tbody>${d.products.map(p => `<tr>
-        <td>${esc(p.name)}</td><td>${p.cpu ?? '—'}</td><td>${fmtRam(p.ram_mb)}</td><td>${fmtGB(p.storage_gb)}</td>
-        <td>${p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)}</td>
-        <td>${p.price_month != null ? '$' + p.price_month + t('perMonth') : ''} ${p.price_year != null ? '$' + p.price_year + t('perYear') : ''}</td>
-        <td>${esc(p.stock)}${p.source === 'archive' && p.snapshot_date ? ' · ' + esc(t('archiveSnapshot').replace('{d}', p.snapshot_date)) : ''}</td><td>${esc((p.locations || []).join(', '))}</td>
-      </tr>`).join('')}</tbody></table></div>
-      <p class="muted">${esc(d.note || '')}</p>
-      <button class="btn primary" id="applyScrape">${esc(t('applyScrape'))}</button>
-      <span id="applyMsg"></span>`;
-      document.getElementById('applyScrape').onclick = async () => {
+      result.innerHTML = scrapeResultHtml(d, true);
+      const applyBtn = document.getElementById('applyScrape');
+      if (applyBtn) applyBtn.onclick = async () => {
         try {
           const r = await api('/api/admin/scrape/apply', { method: 'POST', body: JSON.stringify(window.__scrapePreview) });
           document.getElementById('applyMsg').innerHTML = `<span class="success">${esc(t('applied'))}: ${r.inserted} · ${esc(t('skippedDup'))}: ${r.skipped}</span>`;
@@ -2200,6 +2269,218 @@ async function renderAdminScrape(body) {
           document.getElementById('applyMsg').innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
         }
       };
+    } catch (err) {
+      msg.innerHTML = `<div class="error">${esc(err.data && err.data.message ? err.data.message : (err.code || err.message))}</div>`;
+    }
+  };
+}
+
+// ---------------- scrape rules (rule library) ----------------
+function ruleFormHtml(r) {
+  const list = (arr) => (arr || []).join('\n');
+  return `<form id="ruleForm" data-id="${r ? r.id : ''}">
+    <label>${esc(t('ruleName'))} *</label>
+    <input name="name" required value="${esc(r ? r.name : '')}">
+    <label>${esc(t('ruleKind'))}</label>
+    <select name="kind">${['selector', 'heading', 'label_prices', 'icon_specs', 'archive', 'archive_history', 'twin_dedup', 'four_specs'].map(k => `<option value="${k}" ${r && r.kind === k ? 'selected' : ''}>${esc(kindLabel(k))}</option>`).join('')}</select>
+    <label>${esc(t('rulePriority'))}</label>
+    <input name="priority" type="number" value="${r ? r.priority : 10}">
+    <label><input name="enabled" type="checkbox" ${!r || r.enabled ? 'checked' : ''}> ${esc(t('ruleEnabled'))}</label>
+    <label><input name="only_when_few" type="checkbox" ${r && r.only_when_few ? 'checked' : ''}> ${esc(t('ruleOnlyWhenFew'))}</label>
+    <label>${esc(t('ruleUrlPatterns'))}</label>
+    <textarea name="url_patterns" rows="2">${esc(list(r && r.url_patterns))}</textarea>
+    <label>${esc(t('rulePagePatterns'))}</label>
+    <textarea name="page_patterns" rows="2">${esc(list(r && r.page_patterns))}</textarea>
+    <label>${esc(t('ruleSelectors'))}</label>
+    <textarea name="selectors" rows="3">${esc(list(r && r.selectors))}</textarea>
+    <label>${esc(t('ruleHeadingTags'))}</label>
+    <input name="heading_tags" value="${esc(r ? r.heading_tags : '')}" placeholder="h2,h3">
+    <div class="row" style="display:flex;gap:8px">
+      <div style="flex:1"><label>name_selector</label><input name="name_selector" value="${esc(r && r.name_selector || '')}"></div>
+      <div style="flex:1"><label>price_selector</label><input name="price_selector" value="${esc(r && r.price_selector || '')}"></div>
+    </div>
+    <div class="row" style="display:flex;gap:8px">
+      <div style="flex:1"><label>spec_selector</label><input name="spec_selector" value="${esc(r && r.spec_selector || '')}"></div>
+      <div style="flex:1"><label>buy_selector</label><input name="buy_selector" value="${esc(r && r.buy_selector || '')}"></div>
+    </div>
+    <label>${esc(t('scrapeProviderRule'))} provider_id</label>
+    <input name="provider_id" type="number" min="0" value="${r && r.provider_id ? r.provider_id : ''}" placeholder="${esc(t('ruleShared'))}">
+    <button class="btn primary" type="submit" style="margin-top:10px">${esc(t('save'))}</button>
+    <span id="ruleFormMsg"></span>
+  </form>`;
+}
+
+async function renderAdminScrapeRules(body) {
+  const d = await api('/api/admin/scrape-rules');
+  const rules = d.rules || [];
+  const shared = rules.filter(r => !r.provider_id);
+  const scoped = rules.filter(r => r.provider_id);
+  const row = (r) => `<tr data-id="${r.id}">
+    <td>${esc(r.name)}</td><td>${esc(kindLabel(r.kind))}</td><td>${r.priority}</td>
+    <td><input type="checkbox" data-enable="${r.id}" ${r.enabled ? 'checked' : ''}></td>
+    <td>${esc((r.url_patterns || []).join(', '))}</td><td>${esc((r.page_patterns || []).join(', '))}</td>
+    <td>${(r.selectors || []).length}</td>
+    <td style="white-space:nowrap">
+      <button class="btn small" data-edit="${r.id}">${esc(t('edit'))}</button>
+      <button class="btn small" data-move="${r.id}|up">${esc(t('ruleMoveUp'))}</button>
+      <button class="btn small" data-move="${r.id}|down">${esc(t('ruleMoveDown'))}</button>
+      <button class="btn small danger" data-del="${r.id}">${esc(t('delete'))}</button>
+    </td></tr>`;
+  body.innerHTML = `<div class="panel">
+    <h3>${esc(t('scrapeRules'))}</h3>
+    <p class="muted">${esc(t('scrapeNote'))}</p>
+    <h4>${esc(t('ruleShared'))}</h4>
+    <div class="table-scroll"><table class="admin"><thead><tr><th>${esc(t('ruleName'))}</th><th>${esc(t('ruleKind'))}</th><th>${esc(t('rulePriority'))}</th><th>${esc(t('ruleEnabled'))}</th><th>${esc(t('ruleUrlPatterns'))}</th><th>${esc(t('rulePagePatterns'))}</th><th>${esc(t('ruleSelectors'))}</th><th>${esc(t('actions'))}</th></tr></thead><tbody>
+    ${shared.map(row).join('')}</tbody></table></div>
+    ${scoped.length ? `<h4>${esc(t('scrapeProviderRule'))}</h4>
+    <div class="table-scroll"><table class="admin"><thead><tr><th>${esc(t('ruleName'))}</th><th>${esc(t('ruleKind'))}</th><th>${esc(t('rulePriority'))}</th><th>${esc(t('ruleEnabled'))}</th><th>${esc(t('ruleUrlPatterns'))}</th><th>${esc(t('rulePagePatterns'))}</th><th>${esc(t('ruleSelectors'))}</th><th>${esc(t('actions'))}</th></tr></thead><tbody>
+    ${scoped.map(row).join('')}</tbody></table></div>` : ''}
+    <h4 style="margin-top:20px">${esc(t('ruleAdd'))}</h4>
+    <div id="ruleEditor"></div>
+    <div id="ruleMsg"></div>
+  </div>`;
+  const editor = document.getElementById('ruleEditor');
+  editor.innerHTML = ruleFormHtml(null);
+  const bindForm = () => {
+    const form = document.getElementById('ruleForm');
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const split = (v) => (v || '').split('\n').map(s => s.trim()).filter(Boolean);
+      const payload = {
+        name: fd.get('name'), kind: fd.get('kind'), enabled: fd.get('enabled') === 'on',
+        priority: Number(fd.get('priority') || 10), only_when_few: fd.get('only_when_few') === 'on',
+        url_patterns: split(fd.get('url_patterns')), page_patterns: split(fd.get('page_patterns')),
+        selectors: split(fd.get('selectors')), heading_tags: fd.get('heading_tags') || '',
+        name_selector: fd.get('name_selector') || '', price_selector: fd.get('price_selector') || '',
+        spec_selector: fd.get('spec_selector') || '', buy_selector: fd.get('buy_selector') || '',
+      };
+      const pid = fd.get('provider_id');
+      if (pid) payload.provider_id = Number(pid);
+      try {
+        if (form.dataset.id) {
+          await api('/api/admin/scrape-rules/' + form.dataset.id, { method: 'PUT', body: JSON.stringify(payload) });
+        } else {
+          await api('/api/admin/scrape-rules', { method: 'POST', body: JSON.stringify(payload) });
+        }
+        document.getElementById('ruleFormMsg').innerHTML = `<span class="success">${esc(t('ruleSaved'))}</span>`;
+        await renderAdminScrapeRules(body);
+      } catch (err) {
+        document.getElementById('ruleFormMsg').innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
+      }
+    };
+  };
+  bindForm();
+  body.querySelectorAll('[data-enable]').forEach(cb => {
+    cb.onchange = async () => {
+      try { await api('/api/admin/scrape-rules/' + cb.dataset.enable, { method: 'PUT', body: JSON.stringify({ enabled: cb.checked }) }); }
+      catch (err) { cb.checked = !cb.checked; alert(err.code || err.message); }
+    };
+  });
+  body.querySelectorAll('[data-edit]').forEach(b => {
+    b.onclick = () => {
+      const r = rules.find(x => x.id === Number(b.dataset.edit));
+      editor.innerHTML = `<h4>${esc(t('ruleEdit'))}: ${esc(r.name)}</h4>` + ruleFormHtml(r);
+      bindForm();
+      editor.scrollIntoView();
+    };
+  });
+  body.querySelectorAll('[data-move]').forEach(b => {
+    b.onclick = async () => {
+      const [id, dir] = b.dataset.move.split('|');
+      try { await api('/api/admin/scrape-rules/' + id + '/move', { method: 'POST', body: JSON.stringify({ direction: dir }) }); await renderAdminScrapeRules(body); }
+      catch (err) { alert(err.code || err.message); }
+    };
+  });
+  body.querySelectorAll('[data-del]').forEach(b => {
+    b.onclick = async () => {
+      if (!confirm(t('ruleDeleteConfirm'))) return;
+      try { await api('/api/admin/scrape-rules/' + b.dataset.del, { method: 'DELETE' }); await renderAdminScrapeRules(body); }
+      catch (err) { alert(err.code || err.message); }
+    };
+  });
+}
+
+// ---------------- provider scrape config ----------------
+async function renderAdminProviderScrapeConfig(body, providerId) {
+  const [providers, cfg, rules] = await Promise.all([
+    api('/api/admin/providers'), api('/api/admin/providers/' + providerId + '/scrape-config'), api('/api/admin/scrape-rules'),
+  ]);
+  const pr = (providers.items || []).find(p => p.id === providerId);
+  if (!pr) { body.innerHTML = `<div class="error">${esc(t('noResults'))}</div>`; return; }
+  const c = cfg.config || {};
+  const allRules = rules.rules || [];
+  const list = (arr) => (arr || []).join('\n');
+  const checkList = (ids, field) => allRules.map(r => `<label style="display:block"><input type="checkbox" name="${field}" value="${r.id}" ${ids.includes(r.id) ? 'checked' : ''}> ${esc(r.name)} (${esc(kindLabel(r.kind))}, ${r.priority})</label>`).join('');
+  body.innerHTML = `<div class="panel">
+    <h3>${esc(pr.name)} — ${esc(t('scrapeConfig'))}</h3>
+    <p><button class="btn small" id="backProv">${esc(t('back'))}</button></p>
+    ${cfg.saved ? '' : `<p class="muted">${esc(t('scrapeConfigNoSaved'))}</p>`}
+    <form id="scrapeConfigForm">
+      <label>${esc(t('scrapeConfigEntry'))}</label>
+      <input name="entry_url" value="${esc(c.entry_url || '')}" placeholder="${esc(pr.website || '')}">
+      <label><input name="use_sitemap" type="checkbox" ${c.use_sitemap !== false ? 'checked' : ''}> ${esc(t('scrapeConfigSitemap'))}</label>
+      <label><input name="follow_links" type="checkbox" ${c.follow_links !== false ? 'checked' : ''}> ${esc(t('scrapeConfigFollowLinks'))}</label>
+      <label>${esc(t('scrapeConfigExclude'))}</label>
+      <textarea name="exclude_patterns" rows="3">${esc(list(c.exclude_patterns))}</textarea>
+      <label>${esc(t('scrapeConfigInclude'))}</label>
+      <textarea name="include_patterns" rows="3">${esc(list(c.include_patterns))}</textarea>
+      <div class="row" style="display:flex;gap:8px">
+        <div style="flex:1"><label>${esc(t('scrapeConfigMaxPages'))}</label><input name="max_pages" type="number" min="1" value="${c.max_pages || 60}"></div>
+        <div style="flex:1"><label>${esc(t('scrapeConfigMaxProducts'))}</label><input name="max_products" type="number" min="1" value="${c.max_products || 500}"></div>
+      </div>
+      <h4>${esc(t('scrapePrefer'))}</h4>
+      ${checkList(c.prefer_rules || [], 'prefer')}
+      <h4>${esc(t('scrapeDisable'))}</h4>
+      ${checkList(c.disable_rules || [], 'disable')}
+      <p><a href="#/admin?tab=rules">${esc(t('scrapeRules'))} →</a></p>
+      <div style="margin-top:10px">
+        <button class="btn primary" type="submit">${esc(t('save'))}</button>
+        <button class="btn" type="button" id="resetCfg">${esc(t('scrapeConfigReset'))}</button>
+        <span id="cfgMsg"></span>
+      </div>
+    </form>
+    <h4 style="margin-top:20px">${esc(t('scrapeTest'))}</h4>
+    <p class="muted">${esc(t('scrapeTestHint'))}</p>
+    <button class="btn primary" id="runTest">${esc(t('scrapeTestRun'))}</button>
+    <div id="testMsg"></div>
+    <div id="testResult"></div>
+  </div>`;
+  document.getElementById('backProv').onclick = () => { location.hash = '#/admin?tab=providers'; };
+  const readForm = () => {
+    const fd = new FormData(document.getElementById('scrapeConfigForm'));
+    const split = (v) => (v || '').split('\n').map(s => s.trim()).filter(Boolean);
+    return {
+      entry_url: fd.get('entry_url') || '', use_sitemap: fd.get('use_sitemap') === 'on', follow_links: fd.get('follow_links') === 'on',
+      exclude_patterns: split(fd.get('exclude_patterns')), include_patterns: split(fd.get('include_patterns')),
+      max_pages: Number(fd.get('max_pages') || 60), max_products: Number(fd.get('max_products') || 500),
+      prefer_rules: fd.getAll('prefer').map(Number), disable_rules: fd.getAll('disable').map(Number),
+    };
+  };
+  document.getElementById('scrapeConfigForm').onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await api('/api/admin/providers/' + providerId + '/scrape-config', { method: 'PUT', body: JSON.stringify(readForm()) });
+      document.getElementById('cfgMsg').innerHTML = `<span class="success">${esc(t('scrapeConfigSaved'))}</span>`;
+    } catch (err) {
+      document.getElementById('cfgMsg').innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
+    }
+  };
+  document.getElementById('resetCfg').onclick = async () => {
+    try {
+      await api('/api/admin/providers/' + providerId + '/scrape-config', { method: 'PUT', body: 'null' });
+      await renderAdminProviderScrapeConfig(body, providerId);
+    } catch (err) { alert(err.code || err.message); }
+  };
+  document.getElementById('runTest').onclick = async () => {
+    const msg = document.getElementById('testMsg');
+    const result = document.getElementById('testResult');
+    msg.innerHTML = `<p>${esc(t('loading'))}</p>`;
+    result.innerHTML = '';
+    try {
+      const d = await api('/api/admin/providers/' + providerId + '/scrape-test', { method: 'POST', body: JSON.stringify({ config: readForm() }) });
+      msg.innerHTML = '';
+      result.innerHTML = scrapeResultHtml(d, false);
     } catch (err) {
       msg.innerHTML = `<div class="error">${esc(err.data && err.data.message ? err.data.message : (err.code || err.message))}</div>`;
     }
@@ -2563,7 +2844,7 @@ async function renderAdminProviders(body) {
         <option value="overseas" ${pr.region === 'overseas' ? 'selected' : ''}>${esc(t('overseas'))}</option>
       </select></td>
       <td><input type="checkbox" data-f="is_default" ${pr.is_default ? 'checked' : ''}></td>
-      <td style="white-space:nowrap"><button class="btn small" data-products="${pr.id}">${esc(t('products'))} (${counts[pr.id] || 0})</button></td>
+      <td style="white-space:nowrap"><button class="btn small" data-products="${pr.id}">${esc(t('products'))} (${counts[pr.id] || 0})</button> <button class="btn small" data-scrape-cfg="${pr.id}">${esc(t('scrapeConfigBtn'))}</button></td>
       <td style="white-space:nowrap">
         <button class="btn small primary" data-save="${pr.id}">${esc(t('save'))}</button>
         <button class="btn small danger" data-del="${pr.id}">${esc(t('delete'))}</button>
@@ -2580,6 +2861,9 @@ async function renderAdminProviders(body) {
   </div>`;
   body.querySelectorAll('[data-products]').forEach(b => {
     b.onclick = () => { location.hash = '#/admin?tab=providers&provider=' + b.dataset.products; };
+  });
+  body.querySelectorAll('[data-scrape-cfg]').forEach(b => {
+    b.onclick = () => { location.hash = '#/admin?tab=providers&provider=' + b.dataset.scrapeCfg + '&scrapeConfig=1'; };
   });
   body.querySelectorAll('[data-save]').forEach(b => {
     b.onclick = async () => {
