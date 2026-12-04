@@ -387,6 +387,10 @@ const ICONS = {
   tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4L11 3H4v7l9.6 10.4a2 2 0 0 0 2.8 0l4.2-4.2a2 2 0 0 0 0-2.8z"/><circle cx="7.5" cy="7.5" r="1" fill="currentColor"/></svg>',
   gauge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15l4-6"/><path d="M4 14a8 8 0 1 1 16 0"/><path d="M2 19h20"/></svg>',
   tg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.6L18.8 19a1.5 1.5 0 0 1-2.3 1L12 16.7l-2.2 2.1a1 1 0 0 1-.7.3h-.1a1 1 0 0 1-.8-1.3l.7-2.6L3.6 12a1.1 1.1 0 0 1 .9-1.9l16.3-6.3c.9-.4 1.7.4 1.1 1.8zM8.6 13.3l8.5-5.4c.2-.1.3.2.1.3l-6.9 6.3-.3 2.9-1.4-4.1z"/></svg>',
+  globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9s-1.4 6.4-3.9 9c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  themeSystem: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg>',
 };
 function tgUrl(v) {
   if (!v) return null;
@@ -603,38 +607,62 @@ async function renderNav() {
   nav.innerHTML = tags.map(tag =>
     `<a href="${tagHref(tag)}" class="${isActive(tag) ? 'active' : ''}">${esc(tagLabel(tag))}</a>`).join('');
 }
-function renderLangSel() {
-  const sel = document.getElementById('langSel');
-  const saved = localStorage.getItem('sim_lang') || 'system';
-  sel.innerHTML = `<option value="system">${esc(t('followSystemLang'))}</option>` +
-    LANGS.map(l => `<option value="${l.code}" ${saved === l.code ? 'selected' : ''}>${l.label}</option>`).join('');
-  sel.onchange = () => {
-    localStorage.setItem('sim_lang', sel.value);
-    LANG = resolveLang();
-    document.documentElement.lang = LANG;
-    document.documentElement.dir = LANG === 'fa' ? 'rtl' : 'ltr';
-    route(true);
-  };
-  fitSelectToSelected(sel);
+// Header icon menus (language / theme): an icon button with a dropdown,
+// same click-to-toggle behaviour as the account menu (outside click or
+// Escape closes). The document-level closers are bound once, because
+// route() re-runs the renderers on every navigation/language change.
+let headerMenuDocBound = false;
+function closeHeaderMenus() {
+  document.querySelectorAll('.header-menu.open').forEach((m) => {
+    m.classList.remove('open');
+    const b = m.querySelector('button');
+    if (b) b.setAttribute('aria-expanded', 'false');
+  });
 }
-// Size a header <select> to its selected option text (plus its own padding
-// and the native dropdown arrow). Browsers size a select to its longest
-// option, which made the language/theme boxes far wider than the current
-// value (e.g. "跟随系统语言" stretched the box even when "中文" was
-// selected). Called after every render and on change, so the box always
-// fits the current option in the current language.
-function fitSelectToSelected(sel) {
-  if (!sel || !sel.options || sel.selectedIndex < 0) return;
-  const text = sel.options[sel.selectedIndex].textContent;
-  const meas = document.createElement('span');
-  meas.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;';
-  meas.style.font = getComputedStyle(sel).font;
-  meas.textContent = text;
-  document.body.appendChild(meas);
-  const w = meas.getBoundingClientRect().width;
-  meas.remove();
-  // 16px horizontal padding + ~24px for the native dropdown arrow.
-  sel.style.width = Math.ceil(w) + 40 + 'px';
+function toggleHeaderMenu(id) {
+  const menu = document.getElementById(id);
+  if (!menu) return;
+  const wasOpen = menu.classList.contains('open');
+  closeHeaderMenus();
+  if (!wasOpen) {
+    menu.classList.add('open');
+    menu.querySelector('button').setAttribute('aria-expanded', 'true');
+  }
+}
+function bindHeaderMenuDocs() {
+  if (headerMenuDocBound) return;
+  headerMenuDocBound = true;
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.header-menu')) closeHeaderMenus();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeHeaderMenus();
+  });
+}
+function renderLangMenu() {
+  const btn = document.getElementById('langBtn');
+  const dd = document.getElementById('langDropdown');
+  if (!btn || !dd) return;
+  const saved = localStorage.getItem('sim_lang') || 'system';
+  btn.innerHTML = ICONS.globe;
+  btn.title = t('selectLang');
+  btn.setAttribute('aria-label', t('selectLang'));
+  const opts = [{ value: 'system', label: t('followSystemLang') }].concat(
+    LANGS.map((l) => ({ value: l.code, label: l.label })));
+  dd.innerHTML = opts.map((o) =>
+    `<button type="button" role="menuitem" data-lang="${o.value}">${esc(o.label)}<span class="menu-check">${saved === o.value ? '✓' : ''}</span></button>`).join('');
+  dd.querySelectorAll('button').forEach((b) => {
+    b.onclick = () => {
+      localStorage.setItem('sim_lang', b.dataset.lang);
+      LANG = resolveLang();
+      document.documentElement.lang = LANG;
+      document.documentElement.dir = LANG === 'fa' ? 'rtl' : 'ltr';
+      closeHeaderMenus();
+      route(true);
+    };
+  });
+  btn.onclick = (e) => { e.stopPropagation(); toggleHeaderMenu('langMenu'); };
+  bindHeaderMenuDocs();
 }
 function applyTheme() {
   const saved = localStorage.getItem('sim_theme') || 'system';
@@ -643,20 +671,38 @@ function applyTheme() {
   else if (saved === 'dark') root.setAttribute('data-theme', 'dark');
   else root.removeAttribute('data-theme');
 }
-function renderThemeSel() {
-  const sel = document.getElementById('themeSel');
-  if (!sel) return;
+function themeIcon() {
   const saved = localStorage.getItem('sim_theme') || 'system';
-  sel.innerHTML = `<option value="system">${esc(t('followSystem'))}</option>` +
-    `<option value="light" ${saved === 'light' ? 'selected' : ''}>${esc(t('themeLight'))}</option>` +
-    `<option value="dark" ${saved === 'dark' ? 'selected' : ''}>${esc(t('themeDark'))}</option>`;
-  sel.onchange = () => {
-    localStorage.setItem('sim_theme', sel.value);
-    applyTheme();
-    fitSelectToSelected(sel);
-  };
+  if (saved === 'light') return ICONS.sun;
+  if (saved === 'dark') return ICONS.moon;
+  return ICONS.themeSystem;
+}
+function renderThemeMenu() {
+  const btn = document.getElementById('themeBtn');
+  const dd = document.getElementById('themeDropdown');
+  if (!btn || !dd) return;
+  const saved = localStorage.getItem('sim_theme') || 'system';
+  btn.innerHTML = themeIcon();
+  btn.title = t('theme');
+  btn.setAttribute('aria-label', t('theme'));
+  const opts = [
+    { value: 'system', label: t('followSystem') },
+    { value: 'light', label: t('themeLight') },
+    { value: 'dark', label: t('themeDark') },
+  ];
+  dd.innerHTML = opts.map((o) =>
+    `<button type="button" role="menuitem" data-theme="${o.value}">${esc(o.label)}<span class="menu-check">${saved === o.value ? '✓' : ''}</span></button>`).join('');
+  dd.querySelectorAll('button').forEach((b) => {
+    b.onclick = () => {
+      localStorage.setItem('sim_theme', b.dataset.theme);
+      applyTheme();
+      closeHeaderMenus();
+      renderThemeMenu();
+    };
+  });
+  btn.onclick = (e) => { e.stopPropagation(); toggleHeaderMenu('themeMenu'); };
   applyTheme();
-  fitSelectToSelected(sel);
+  bindHeaderMenuDocs();
 }
 function renderCurrencySel() {
   const sel = document.getElementById('currencySel');
@@ -821,7 +867,7 @@ async function route(rerender) {
   if (!state.user && token()) await loadMe();
   document.documentElement.lang = LANG;
   document.documentElement.dir = LANG === 'fa' ? 'rtl' : 'ltr';
-  renderNav(); renderLangSel(); renderThemeSel(); renderCurrencySel(); renderAuthLinks(); renderFooter();
+  renderNav(); renderLangMenu(); renderThemeMenu(); renderCurrencySel(); renderAuthLinks(); renderFooter();
   initSearchBox();
   const { seg, query } = parseHash();
   const view = document.getElementById('view');

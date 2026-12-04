@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Serif:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=20261203b">
+<link rel="stylesheet" href="/style.css?v=20261205a">
 <script>(function(){try{var t=localStorage.getItem('sim_theme');if(t==='light')document.documentElement.setAttribute('data-theme','light');else if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
 </head>
 <body>
@@ -21,8 +21,14 @@
         <option value="CNY">CNY ¥</option>
         <option value="EUR">EUR €</option>
       </select>
-      <select id="langSel" title="Language"></select>
-      <select id="themeSel" title="Theme"></select>
+      <div class="header-menu" id="langMenu">
+        <button class="btn icon-btn" id="langBtn" type="button" aria-haspopup="true" aria-expanded="false" title="Language"></button>
+        <div class="header-dropdown" id="langDropdown" role="menu"></div>
+      </div>
+      <div class="header-menu" id="themeMenu">
+        <button class="btn icon-btn" id="themeBtn" type="button" aria-haspopup="true" aria-expanded="false" title="Theme"></button>
+        <div class="header-dropdown" id="themeDropdown" role="menu"></div>
+      </div>
       <span id="authLinks"></span>
     </div>
   </div>
@@ -56,6 +62,6 @@
   <div class="footer-inner" id="footerInner"></div>
   <div class="footer-bottom" id="footerBottom"></div>
 </footer>
-<script src="/app.js?v=20261203b"></script>
+<script src="/app.js?v=20261205a"></script>
 </body>
 </html>
