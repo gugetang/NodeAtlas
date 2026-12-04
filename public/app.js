@@ -974,9 +974,8 @@ function cardHtml(p, rank) {
   return `<article class="card" tabindex="0">
     <div class="card-row1">
       ${rank != null ? `<span class="rank-chip">#${rank}</span>` : ''}
-      ${providerLogoHtml(p)}
-      <span class="provider-name">${esc(p.provider_name)}</span>
-      ${p.provider_premium ? `<span class="badge premium">★ ${esc(t('premium'))}</span>` : ''}
+      <span class="provider-tag" role="button" tabindex="0" data-provider-tag="${p.provider_id}" title="${esc(p.provider_name)}">${providerLogoHtml(p)}
+      <span class="provider-name">${esc(p.provider_name)}</span></span>
       ${cardFieldVisible('stock') ? stockBadge(p) : ''}
     </div>
     <h3><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
@@ -992,7 +991,7 @@ function cardHtml(p, rank) {
     <label class="compare-check"><input type="checkbox" data-compare="${p.id}" ${inCompare ? 'checked' : ''}> ${esc(t('compareAdd'))}</label>
     <div class="popover" aria-hidden="true">
       <div class="pop-provider" data-provider-id="${p.provider_id}">
-        <div class="pop-provider-head">${p.provider_slug ? `<a href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>` : esc(p.provider_name || '')}</div>
+        <div class="pop-provider-head">${p.provider_slug ? `<a href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>` : esc(p.provider_name || '')}${p.provider_premium ? ` ★ ${esc(t('premium'))}` : ''}</div>
         <div class="pop-provider-body"></div>
       </div>
       <h4>${esc(t('details'))} — ${esc(p.name)}</h4>
@@ -1196,6 +1195,44 @@ function bindProviderPopovers() {
       hideHoverPopovers();
     });
   }
+  // Clicking a card's merchant tag (logo + name) toggles its detail
+  // popover open — this is the touch path (no hover on mobile) and the
+  // desktop path alike. A click anywhere else closes open popovers,
+  // except clicks inside an open popover itself (its links/buttons).
+  const toggleCardPopover = (card) => {
+    if (!card) return;
+    clearHoverTimer();
+    if (card.classList.contains('popover-open')) {
+      card.classList.remove('popover-open');
+      if (hoverTarget && hoverTarget.el === card) hoverTarget = null;
+      return;
+    }
+    hideHoverPopovers();
+    const section = card.querySelector('.pop-provider');
+    if (section) fillProviderSection(section);
+    hoverTarget = { kind: 'card', el: card };
+    card.classList.add('popover-open');
+  };
+  document.addEventListener('click', (e) => {
+    const tag = e.target.closest ? e.target.closest('.provider-tag') : null;
+    if (tag) {
+      toggleCardPopover(tag.closest('.card'));
+      return;
+    }
+    if (e.target.closest && e.target.closest('.popover')) return; // inside an open popover
+    if (!e.target.closest || !e.target.closest('.card.popover-open')) {
+      clearHoverTimer();
+      hoverTarget = null;
+      hideHoverPopovers();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const tag = e.target.closest ? e.target.closest('.provider-tag') : null;
+    if (!tag) return;
+    e.preventDefault();
+    toggleCardPopover(tag.closest('.card'));
+  });
   // Keyboard users get the card popover via :focus-within; fill its
   // provider section too.
   document.addEventListener('focusin', (e) => {
