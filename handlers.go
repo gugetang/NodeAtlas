@@ -167,7 +167,7 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		"bannerSlides":           bannerSlides(),
 		"bannerItems":            bannerItems(),
 		"cardFields":             cardFields(),
-		"siteName":               envOrSetting("SITE_NAME", "site_name", "ServerNavigation"),
+		"siteName":               envOrSetting("SITE_NAME", "site_name", "NodeAtlas"),
 		"siteLogo":               envOrSetting("SITE_LOGO", "site_logo", "/logo.png"),
 	})
 }
@@ -844,7 +844,7 @@ func sendVerificationCode(email string) error {
 	if err != nil {
 		return err
 	}
-	siteName := getSetting("site_name", "ServerNavigation")
+	siteName := getSetting("site_name", "NodeAtlas")
 	subject := fmt.Sprintf("[%s] %s", siteName, "邮箱验证码")
 	text := fmt.Sprintf("您的注册验证码是：%s\n\n该验证码 15 分钟内有效，请勿泄露给他人。\n如果这不是您的操作，请忽略本邮件。", code)
 	if err := sendEmail(email, subject, text); err != nil {

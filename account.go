@@ -69,7 +69,7 @@ func sendAccountChangeCode(u *userRow, kind, targetEmail string) error {
 		u.ID, kind, targetEmail, code, fmt.Sprintf("+%d minutes", int(accountChangeCodeTTL.Minutes()))); err != nil {
 		return err
 	}
-	siteName := getSetting("site_name", "ServerNavigation")
+	siteName := getSetting("site_name", "NodeAtlas")
 	subject := fmt.Sprintf("[%s] %s", siteName, "账号修改验证码")
 	what := "修改邮箱"
 	if kind == accountChangePassword {

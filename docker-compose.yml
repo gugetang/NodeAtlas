@@ -1,15 +1,15 @@
 services:
-  ServerNavigation:
-    image: ghcr.io/gugetang/servernavigation:latest
-    container_name: ServerNavigation
+  NodeAtlas:
+    image: ghcr.io/gugetang/nodeatlas:latest
+    container_name: NodeAtlas
     restart: unless-stopped
     init: true
     ports:
       - "9999:9999"
     environment:
       TZ: Asia/Shanghai
-      DB_PATH: /app/data/servernavigation.db
+      DB_PATH: /app/data/nodeatlas.db
     volumes:
-      - /opt/docker/servernavigation:/app/data
+      - /opt/docker/nodeatlas:/app/data
     env_file:
       - .env

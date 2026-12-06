@@ -1,4 +1,4 @@
-# ServerNavigation — Go 版
+# NodeAtlas — Go 版
 
 VPS 优惠与库存目录的 Go 后端实现。
 前端 `public/`（`app.js`、`index.html`、`style.css`）与 Node 版完全相同，原样复制；
@@ -10,13 +10,13 @@ VPS 优惠与库存目录的 Go 后端实现。
 - **抓取**：`goquery` + `net/http`
 - **密码**：`golang.org/x/crypto/bcrypt`
 - **配置**：手写 `.env` 解析（无第三方依赖），环境变量优先于数据库设置
-- **数据库**：SQLite（`data/servernavigation.db`），表结构与 Node 版 `src/db.js` 一致，
+- **数据库**：SQLite（`data/nodeatlas.db`），表结构与 Node 版 `src/db.js` 一致，
   旧库字段缺失时启动自动迁移补上
 - **前端**：无构建步骤的静态 SPA，直接由 Go 服务托管
 
 ## 部署（Docker Compose）
 
-与 CDT 面板同样的部署方式。部署只用 `/opt/ServerNavigation` 这一个目录：
+与 CDT 面板同样的部署方式。部署只用 `/opt/NodeAtlas` 这一个目录：
 代码直接在该目录下，`docker-compose.yml`、`Dockerfile`、`.env.example`、`.env`、`public/`
 都在里面；数据随容器挂载持久化。
 
@@ -30,16 +30,16 @@ VPS 优惠与库存目录的 Go 后端实现。
 **1. 克隆仓库**
 
 ```bash
-git clone https://github.com/gugetang/ServerNavigation.git /opt/ServerNavigation
-cd /opt/ServerNavigation
+git clone https://github.com/gugetang/NodeAtlas.git /opt/NodeAtlas
+cd /opt/NodeAtlas
 ```
 
-已部署过的主机上直接用现有的 `/opt/ServerNavigation`，不用重新克隆。
+已部署过的主机上直接用现有的 `/opt/NodeAtlas`，不用重新克隆。
 
 **2. 配置环境变量**
 
 ```bash
-cd /opt/ServerNavigation
+cd /opt/NodeAtlas
 cp .env.example .env
 ```
 
@@ -55,22 +55,22 @@ Telegram 提醒（`TG_BOT_TOKEN`）、SMTP 邮件（`SMTP_*`）。
 
 **3. 启动**
 
-在 `/opt/ServerNavigation`（`docker-compose.yml` 所在目录）执行：
+在 `/opt/NodeAtlas`（`docker-compose.yml` 所在目录）执行：
 
 ```bash
 docker compose pull
 docker compose up -d
 ```
 
-`docker-compose.yml`（仓库里已有，直接用）：镜像 `ghcr.io/gugetang/servernavigation:latest`，
-容器名 `ServerNavigation`，端口 `9999:9999`，`restart: unless-stopped`，
+`docker-compose.yml`（仓库里已有，直接用）：镜像 `ghcr.io/gugetang/nodeatlas:latest`，
+容器名 `NodeAtlas`，端口 `9999:9999`，`restart: unless-stopped`，
 数据随容器挂载持久化，`.env` 由 `env_file` 引入。
 
 **4. 验证**
 
 ```bash
 curl http://127.0.0.1:9999/   # 应返回 200
-docker compose logs -f        # 在 /opt/ServerNavigation 下执行
+docker compose logs -f        # 在 /opt/NodeAtlas 下执行
 ```
 
 打开 http://服务器IP:9999，能看到首页即成功。
@@ -87,7 +87,7 @@ docker compose logs -f        # 在 /opt/ServerNavigation 下执行
 用默认账号 `admin` / 密码 `admin` 登录（或 `.env` 里填的 `ADMIN_EMAIL` / `ADMIN_PASSWORD`），先做两件事：
 
 - 立即修改管理员密码
-- 如 `.env` 里的 `SESSION_SECRET` 还是示例值，换成随机串后重启（在 `/opt/ServerNavigation` 下执行 `docker compose up -d`），旧登录会话会失效
+- 如 `.env` 里的 `SESSION_SECRET` 还是示例值，换成随机串后重启（在 `/opt/NodeAtlas` 下执行 `docker compose up -d`），旧登录会话会失效
 
 然后进「管理」：
 - 填 Google OAuth 和 Turnstile 的 key（没有 key 时注册不可用）
@@ -96,11 +96,11 @@ docker compose logs -f        # 在 /opt/ServerNavigation 下执行
 ### 更新
 
 ```bash
-cd /opt/ServerNavigation
+cd /opt/NodeAtlas
 docker compose pull && docker compose up -d
 ```
 
-镜像是 `ghcr.io/gugetang/servernavigation:latest`，由 GitHub Actions 在打 v* 发布标签时
+镜像是 `ghcr.io/gugetang/nodeatlas:latest`，由 GitHub Actions 在打 v* 发布标签时
 构建并推送，多架构 amd64 + arm64。
 
 ## 本地运行（不用 Docker）
@@ -109,8 +109,8 @@ docker compose pull && docker compose up -d
 cp .env.example .env   # 填好 SESSION_SECRET 等
 go run .               # 默认监听 0.0.0.0:9999
 # 或先编译再跑：
-go build -o servernavigation .
-./servernavigation
+go build -o nodeatlas .
+./nodeatlas
 ```
 
 ## 多架构构建（amd64 + arm64）
@@ -119,7 +119,7 @@ go build -o servernavigation .
 同时打出两个架构：
 
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 -t servernavigation:latest .
+docker buildx build --platform linux/amd64,linux/arm64 -t nodeatlas:latest .
 ```
 
 `docker-compose.yml` 用的是预构建镜像，不指定平台，Docker 会按宿主机架构自动选择；
@@ -131,7 +131,7 @@ ARM 服务器（如 Phoenix）上直接 `docker compose pull && docker compose u
 |---|---|---|---|
 | `PORT` | 否 | `9999` | 监听端口 |
 | `HOST` | 否 | `0.0.0.0` | 监听地址 |
-| `DB_PATH` | 否 | `data/servernavigation.db` | SQLite 路径（Compose 里为 `/app/data/servernavigation.db`） |
+| `DB_PATH` | 否 | `data/nodeatlas.db` | SQLite 路径（Compose 里为 `/app/data/nodeatlas.db`） |
 | `SESSION_SECRET` | 是 | — | 会话密钥，任意长随机串；更换后所有登录失效 |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | 否 | `admin` / `admin` | 初始管理员账号，仅首次启动、库里无管理员时创建；不填也按 `admin`/`admin` 创建，首次登录后请改掉 |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | 否 | — | Google 一键登录；验证时调 `oauth2.googleapis.com/tokeninfo`，aud 必须等于 Client ID |

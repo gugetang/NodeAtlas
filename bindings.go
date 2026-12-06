@@ -113,7 +113,7 @@ func sendBindCode(u *userRow, provider, action string) error {
 		u.ID, provider, action, code, fmt.Sprintf("+%d minutes", int(bindCodeTTL.Minutes()))); err != nil {
 		return err
 	}
-	siteName := getSetting("site_name", "ServerNavigation")
+	siteName := getSetting("site_name", "NodeAtlas")
 	verb := "绑定"
 	if action == "unbind" {
 		verb = "解绑"
