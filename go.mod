@@ -1,4 +1,4 @@
-module servernavigation
+module nodeatlas
 
 go 1.26.0
 
