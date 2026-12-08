@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -543,6 +544,220 @@ func TestGroupLabel(t *testing.T) {
 	}
 }
 
+// Locations come from the plan group (data-loc), the plan name code,
+// and the page title — not only from city names inside the plan block:
+// DMIT pricing groups carry data-loc="lax"/"hkg"/"tyo" on the ancestor,
+// and the 26 RackNerd plans that had locations were the only ones whose
+// block text literally named a city.
+func TestLocationsGroupCode(t *testing.T) {
+	doc := loadFixtureDoc(t, "dmit-pricing.html")
+	products := scrapePageProducts(doc, "https://www.dmit.io/pages/pricing", map[string]bool{}, "Pricing")
+	byName := map[string]ScrapedProduct{}
+	for _, p := range products {
+		byName[p.Name] = p
+	}
+	mini, ok := byName["LAX Premium AN5 MINI"]
+	if !ok {
+		t.Fatalf("missing LAX Premium AN5 MINI")
+	}
+	if got := mini.Locations; len(got) != 1 || got[0] != "Los Angeles" {
+		t.Errorf("MINI locations = %v, want [Los Angeles]", got)
+	}
+	hkg := ""
+	tyo := ""
+	for name := range byName {
+		if strings.HasPrefix(name, "HKG ") && hkg == "" {
+			hkg = name
+		}
+		if strings.HasPrefix(name, "TYO ") && tyo == "" {
+			tyo = name
+		}
+	}
+	if hkg == "" || tyo == "" {
+		t.Fatalf("no HKG/TYO plans found (hkg=%q tyo=%q)", hkg, tyo)
+	}
+	if got := byName[hkg].Locations; len(got) != 1 || got[0] != "Hong Kong" {
+		t.Errorf("%q locations = %v, want [Hong Kong]", hkg, got)
+	}
+	if got := byName[tyo].Locations; len(got) != 1 || got[0] != "Tokyo" {
+		t.Errorf("%q locations = %v, want [Tokyo]", tyo, got)
+	}
+}
+
+// A dotted plan name carries its location as a code: LAX.AN5.Pro.MINI
+// is Los Angeles even though no group ancestor exists on this page.
+func TestLocationsCodedName(t *testing.T) {
+	doc := loadFixtureDoc(t, "dmit-cloud-instance.html")
+	products := scrapePageProducts(doc, "https://www.dmit.io/pages/cloud-instance", map[string]bool{}, "Cloud Instance")
+	for _, p := range products {
+		if p.Name == "LAX.AN5.Pro.STARTER" {
+			if got := p.Locations; len(got) != 1 || got[0] != "Los Angeles" {
+				t.Errorf("STARTER locations = %v, want [Los Angeles]", got)
+			}
+			return
+		}
+	}
+	t.Fatalf("missing LAX.AN5.Pro.STARTER")
+}
+
+// RackNerd KVM rows name no city; the page title does ("KVM VPS Los
+// Angeles ..."), so the title fallback fills them.
+func TestLocationsPageTitleFallback(t *testing.T) {
+	doc := loadFixtureDoc(t, "racknerd-kvm.html")
+	products := scrapePageProducts(doc, "https://racknerd.com/kvm-vps", map[string]bool{}, "KVM VPS")
+	applyPageFallbacks(doc, products)
+	if len(products) == 0 {
+		t.Fatal("no KVM plans parsed")
+	}
+	for _, p := range products {
+		if got := p.Locations; len(got) != 1 || got[0] != "Los Angeles" {
+			t.Errorf("plan %q locations = %v, want [Los Angeles]", p.Name, got)
+		}
+	}
+}
+
+// A disabled buy button is explicit page feedback that the plan is out
+// of stock, even with no "Out of Stock" words in the block text.
+func TestBlockSoldOutButton(t *testing.T) {
+	p := parseBlockCard(t, `<div class="plan-card"><div class="plan-card-name">Test VPS</div>
+		<div>2 vCPU 4GB RAM 80GB SSD $10/mo</div><button disabled>Order Now</button></div>`)
+	if p.Stock != "out" {
+		t.Errorf("disabled buy button: stock = %q, want out", p.Stock)
+	}
+	q := parseBlockCard(t, `<div class="plan-card"><div class="plan-card-name">Test VPS</div>
+		<div>2 vCPU 4GB RAM 80GB SSD $10/mo</div><button>Order Now</button></div>`)
+	if q.Stock != "in" {
+		t.Errorf("enabled buy button: stock = %q, want in", q.Stock)
+	}
+}
+
+// The logo comes from og:image first, then twitter:image / favicon / an
+// img whose src mentions "logo" — DMIT has only the last one, and its
+// live site 403s, so the archive path must use the same fallback chain.
+func TestExtractProviderLogo(t *testing.T) {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(
+		`<html><head><title>DMIT</title></head><body>` +
+			`<img src="/templates/dmit_theme_2020/dmit/assets/images/dmit_logo_with_text.svg">` +
+			`</body></html>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	logo := extractProviderLogo(doc, "https://www.dmit.io/")
+	if logo == nil || *logo != "https://www.dmit.io/templates/dmit_theme_2020/dmit/assets/images/dmit_logo_with_text.svg" {
+		t.Errorf("logo = %v, want the DMIT svg", logo)
+	}
+	doc2, _ := goquery.NewDocumentFromReader(strings.NewReader(
+		`<html><head><meta property="og:image" content="https://example.com/og.png">` +
+			`<link rel="icon" href="/favicon.ico"></head><body>` +
+			`<img src="/logo.svg"></body></html>`))
+	if logo := extractProviderLogo(doc2, "https://example.com/"); logo == nil || *logo != "https://example.com/og.png" {
+		t.Errorf("og:image should win, got %v", logo)
+	}
+	doc3, _ := goquery.NewDocumentFromReader(strings.NewReader(`<html><head></head><body>no logo here</body></html>`))
+	if logo := extractProviderLogo(doc3, "https://example.com/"); logo != nil {
+		t.Errorf("no logo signals: got %v, want nil", *logo)
+	}
+}
+
+// VMRack's pricing page is a Nuxt SPA: no plan text in static HTML,
+// all 15 plans in the __NUXT_DATA__ payload. The fixture is the real
+// payload from vmrack.net/zh-CN/vps (prices in 1/10000 USD).
+func TestScrapeNuxtDataProducts(t *testing.T) {
+	doc := loadFixtureDoc(t, "vmrack-vps.html")
+	products := scrapePageProducts(doc, "https://www.vmrack.net/zh-CN/vps", map[string]bool{}, "")
+	if len(products) != 15 {
+		t.Fatalf("expected 15 Nuxt plans, got %d", len(products))
+	}
+	byName := map[string]ScrapedProduct{}
+	for _, p := range products {
+		byName[p.Name] = p
+	}
+	base, ok := byName["LAX-DC2 L2 2C2G Base"]
+	if !ok {
+		t.Fatalf("missing LAX-DC2 L2 2C2G Base (got %d names)", len(byName))
+	}
+	if got := intVal(t, base.CPU); got != 2 {
+		t.Errorf("Base cpu = %v, want 2", got)
+	}
+	if got := intVal(t, base.RAMMB); got != 2048 {
+		t.Errorf("Base ram_mb = %v, want 2048", got)
+	}
+	if got := floatVal(t, base.StorageGB); got != 30 {
+		t.Errorf("Base storage_gb = %v, want 30", got)
+	}
+	if got := floatVal(t, base.TrafficGB); got != 3072 {
+		t.Errorf("Base traffic_gb = %v, want 3072 (3TB)", got)
+	}
+	if got := floatVal(t, base.PriceMonth); got != 7.88 {
+		t.Errorf("Base price_month = %v, want 7.88", got)
+	}
+	if base.PortSpeed == nil || *base.PortSpeed != "5Gbps" {
+		t.Errorf("Base port = %v, want 5Gbps", base.PortSpeed)
+	}
+	if got := base.Locations; len(got) != 1 || got[0] != "Los Angeles" {
+		t.Errorf("Base locations = %v, want [Los Angeles]", got)
+	}
+	if base.Category != "LAX-DC2" {
+		t.Errorf("Base category = %q, want LAX-DC2", base.Category)
+	}
+	l3, ok := byName["LAX-DC1 L3 2C2G Base"]
+	if !ok {
+		t.Fatalf("missing LAX-DC1 L3 2C2G Base")
+	}
+	if got := floatVal(t, l3.PriceMonth); got != 13.99 {
+		t.Errorf("L3 price_month = %v, want 13.99", got)
+	}
+	if got := floatVal(t, l3.TrafficGB); got != 1500 {
+		t.Errorf("L3 traffic_gb = %v, want 1500", got)
+	}
+	if l3.PortSpeed == nil || *l3.PortSpeed != "500Mbps" {
+		t.Errorf("L3 port = %v, want 500Mbps", l3.PortSpeed)
+	}
+}
+
+// probeStock reads the product's own feedback: the buy page when there
+// is one (it is product-specific), otherwise the window around the
+// product's name on the shared source page — never the whole category
+// page, where a sibling's "Out of Stock" would flip every plan.
+func TestProbeStock(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/category", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<html><body>
+			<div class="plan"><h3>Alpha VPS</h3><p>2 vCPU 4GB RAM $10/mo</p><button disabled>Out of Stock</button></div>
+			<div class="plan"><h3>Beta VPS</h3><p>4 vCPU 8GB RAM $20/mo</p><button>Order Now</button></div>
+			</body></html>`)
+	})
+	mux.HandleFunc("/buy-alpha", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<html><body><h1>Alpha VPS</h1><button>Order Now</button></body></html>`)
+	})
+	mux.HandleFunc("/buy-beta", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<html><body><h1>Beta VPS</h1><button disabled>Sold Out</button></body></html>`)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	cat := srv.URL + "/category"
+	if got := probeStock("Alpha VPS", cat, ""); got != "out" {
+		t.Errorf("Alpha on category page = %q, want out", got)
+	}
+	if got := probeStock("Beta VPS", cat, ""); got != "in" {
+		t.Errorf("Beta on category page = %q, want in", got)
+	}
+	if got := probeStock("Gamma VPS", cat, ""); got != "" {
+		t.Errorf("unknown name on category page = %q, want empty", got)
+	}
+	// The buy page wins over the category page: Alpha's buy page has no
+	// out marker (its category row does), Beta's buy page says Sold Out.
+	if got := probeStock("Alpha VPS", cat, srv.URL+"/buy-alpha"); got != "in" {
+		t.Errorf("Alpha via buy page = %q, want in", got)
+	}
+	if got := probeStock("Beta VPS", cat, srv.URL+"/buy-beta"); got != "out" {
+		t.Errorf("Beta via buy page = %q, want out", got)
+	}
+	if got := probeStock("Alpha VPS", "", ""); got != "" {
+		t.Errorf("no URL = %q, want empty", got)
+	}
+}
+
 // parseBlock on a minimal card: "2 Virtual Cores", "$x/Annually",
 // "1000GB Max" traffic.
 func parseBlockCard(t *testing.T, html string) *ScrapedProduct {
@@ -656,13 +871,27 @@ func TestScrapeDMITArchiveFallback(t *testing.T) {
 		t.Errorf("note should explain the Cloudflare block and the snapshot source, got %q", res.Note)
 	}
 	byName := map[string]ScrapedProduct{}
+	outs := 0
 	for _, p := range res.Products {
 		byName[p.Name] = p
-		if p.Source != "archive" || p.SnapshotDate == "" || !p.Delisted || p.Stock != "unknown" {
+		// A fallback snapshot is the current catalog as best known, not
+		// history: its plans are source=archive with a snapshot date,
+		// but NOT delisted, and their stock is the stock the page itself
+		// shows (a plan the snapshot marks "Out of Stock" is out, not
+		// delisted). Only the archive-history phase marks plans delisted.
+		if p.Source != "archive" || p.SnapshotDate == "" || p.Delisted {
 			t.Errorf("plan %q not marked as archive data: source=%q date=%q delisted=%v stock=%q",
 				p.Name, p.Source, p.SnapshotDate, p.Delisted, p.Stock)
 			break
 		}
+		if p.Stock == "out" {
+			outs++
+		}
+	}
+	// The pricing snapshot marks 10 plans "Out of Stock" (disabled
+	// buttons); they must stay visible as out-of-stock, not delisted.
+	if outs != 10 {
+		t.Errorf("out-of-stock plans = %d, want 10", outs)
 	}
 	if mini, ok := byName["LAX Premium AN5 MINI"]; !ok || mini.SnapshotDate != "2026-11-17" {
 		t.Errorf("MINI snapshot_date = %v, want 2026-11-17", mini.SnapshotDate)
