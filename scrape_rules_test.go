@@ -62,8 +62,8 @@ func TestSeedScrapeRules(t *testing.T) {
 	if err != nil {
 		t.Fatalf("listScrapeRules: %v", err)
 	}
-	if len(rules) != 13 {
-		t.Fatalf("seed rules = %d, want 13", len(rules))
+	if len(rules) != 14 {
+		t.Fatalf("seed rules = %d, want 14", len(rules))
 	}
 	want := []struct {
 		name string
@@ -79,6 +79,7 @@ func TestSeedScrapeRules(t *testing.T) {
 		{"定价卡片", ruleKindSelector, 10, false},
 		{"价格套餐", ruleKindSelector, 12, true},
 		{"定价表", ruleKindSelector, 14, false},
+		{"Nuxt 数据", ruleKindNuxtData, 15, false},
 		{"商品块", ruleKindSelector, 16, false},
 		{"WHMCS 产品行", ruleKindSelector, 17, false},
 		{"方块卡片", ruleKindSelector, 18, false},
@@ -103,8 +104,8 @@ func TestSeedScrapeRules(t *testing.T) {
 		t.Fatalf("reseed: %v", err)
 	}
 	rules2, _ := listScrapeRules()
-	if len(rules2) != 13 {
-		t.Fatalf("after reseed rules = %d, want 13", len(rules2))
+	if len(rules2) != 14 {
+		t.Fatalf("after reseed rules = %d, want 14", len(rules2))
 	}
 }
 
@@ -541,8 +542,8 @@ func TestRuleCRUDAPI(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &listed); err != nil {
 		t.Fatalf("list decode: %v", err)
 	}
-	if len(listed.Rules) != 13 {
-		t.Fatalf("list = %d rules, want 13", len(listed.Rules))
+	if len(listed.Rules) != 14 {
+		t.Fatalf("list = %d rules, want 14", len(listed.Rules))
 	}
 
 	// Create a shared rule (priority 11, right after 定价卡片 at 10).

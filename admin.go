@@ -1016,6 +1016,7 @@ func handleAdminScrapeApply(w http.ResponseWriter, r *http.Request) {
 			// skipped, a changed one as updated. Either way the plan is
 			// present on the live site, so a delisted mark is cleared.
 			changed := cur.stockVal() != p.Stock || cur.Delisted != p.Delisted ||
+				!strSliceEq(cur.Locations, p.Locations) ||
 				!floatPtrEq(cur.StorageGB, p.StorageGB) || !floatPtrEq(cur.TrafficGB, p.TrafficGB) ||
 				!floatPtrEq(cur.PriceMonth, p.PriceMonth) || !floatPtrEq(cur.PriceYear, p.PriceYear) ||
 				!intPtrEq(cur.CPU, p.CPU) || !intPtrEq(cur.RAMMB, p.RAMMB) ||
@@ -1397,7 +1398,7 @@ func stockCycle() (checked, changed, notified int) {
 		if p.BuyURL != nil {
 			buy = *p.BuyURL
 		}
-		next := probeStock(src, buy)
+		next := probeStock(p.Name, src, buy)
 		if next == "" || next == p.stockVal() {
 			continue
 		}
@@ -1484,7 +1485,7 @@ func handleAdminStockCheck(w http.ResponseWriter, r *http.Request) {
 		if p.BuyURL != nil {
 			buy = *p.BuyURL
 		}
-		next := probeStock(src, buy)
+		next := probeStock(p.Name, src, buy)
 		if next == "" || next == p.stockVal() {
 			continue
 		}

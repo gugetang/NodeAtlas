@@ -33,20 +33,21 @@ import (
 
 // scrapeRuleKind 是规则的类型。
 const (
-	ruleKindSelector      = "selector"       // 用 CSS 选择器找商品块
-	ruleKindHeading       = "heading"        // 按标题（h2/h3）分段解析
-	ruleKindLabelPrices   = "label_prices"   // 标签式价格：优先用 "Monthly: $x" 这类写法
-	ruleKindIconSpecs     = "icon_specs"     // 图标规格：用 .plan-spec 等图标项补规格
-	ruleKindArchive       = "archive_fallback" // 403 时走归档快照
-	ruleKindArchiveHist   = "archive_history"  // 每类取 2 个旧快照，补历史/下架商品
-	ruleKindTwinDedup     = "twin_dedup"     // 孪生去重：无购买链接的落地页副本丢弃
-	ruleKindFourSpecs     = "four_specs"     // 四项齐全即商品：CPU+内存+硬盘+IP
+	ruleKindSelector    = "selector"         // 用 CSS 选择器找商品块
+	ruleKindHeading     = "heading"          // 按标题（h2/h3）分段解析
+	ruleKindLabelPrices = "label_prices"     // 标签式价格：优先用 "Monthly: $x" 这类写法
+	ruleKindIconSpecs   = "icon_specs"       // 图标规格：用 .plan-spec 等图标项补规格
+	ruleKindArchive     = "archive_fallback" // 403 时走归档快照
+	ruleKindArchiveHist = "archive_history"  // 每类取 2 个旧快照，补历史/下架商品
+	ruleKindTwinDedup   = "twin_dedup"       // 孪生去重：无购买链接的落地页副本丢弃
+	ruleKindFourSpecs   = "four_specs"       // 四项齐全即商品：CPU+内存+硬盘+IP
+	ruleKindNuxtData    = "nuxt_data"        // Nuxt 数据：解析 __NUXT_DATA__ 里的商品（vmrack）
 )
 
 var validRuleKinds = map[string]bool{
 	ruleKindSelector: true, ruleKindHeading: true, ruleKindLabelPrices: true,
 	ruleKindIconSpecs: true, ruleKindArchive: true, ruleKindArchiveHist: true,
-	ruleKindTwinDedup: true, ruleKindFourSpecs: true,
+	ruleKindTwinDedup: true, ruleKindFourSpecs: true, ruleKindNuxtData: true,
 }
 
 // scrapeRule 是一条抓取规则。
@@ -76,7 +77,7 @@ type scrapeRuleResult struct {
 	Found   int    `json:"found"`   // 本轮该规则新认出的商品数
 	Skipped bool   `json:"skipped"` // 条件不满足，未运行
 	Applied bool   `json:"applied"` // 已运行（修饰类规则用）
-	ran     bool    // 内部用：该规则至少跑过一次
+	ran     bool   // 内部用：该规则至少跑过一次
 }
 
 // ruleParseOpts 是传给 parseBlock 的规则级解析选项。
@@ -110,7 +111,7 @@ type fourSpecHits struct {
 	IP   bool `json:"ip"`
 }
 
-func (h fourSpecHits) all() bool   { return h.CPU && h.RAM && h.Disk && h.IP }
+func (h fourSpecHits) all() bool { return h.CPU && h.RAM && h.Disk && h.IP }
 func (h fourSpecHits) count() int {
 	n := 0
 	for _, b := range []bool{h.CPU, h.RAM, h.Disk, h.IP} {
@@ -268,6 +269,11 @@ func seedRuleDefs() []scrapeRule {
 		// 规则的结果合并去重，不打架）；缺 1 项的块进复核列表。
 		{Name: "四项齐全即商品", Kind: ruleKindFourSpecs, Enabled: true, Priority: 19,
 			Selectors: fourSpecsSelectors},
+		// Nuxt 数据：页面是 Nuxt SPA、商品只在 __NUXT_DATA__ 里时
+		// （vmrack.net 的定价页静态 HTML 里没有套餐文字），从该
+		// payload 解析商品。页面模式限定，只在带该 payload 的页跑。
+		{Name: "Nuxt 数据", Kind: ruleKindNuxtData, Enabled: true, Priority: 15,
+			PagePatterns: []string{"__NUXT_DATA__"}},
 		// 标题分段：仅在前面规则认出 <3 个商品时跑（与原来行为一致）。
 		{Name: "标题分段", Kind: ruleKindHeading, Enabled: true, Priority: 20, OnlyWhenFew: true,
 			HeadingTags: "h2,h3"},
@@ -592,7 +598,7 @@ func hasRuleKind(rules []scrapeRule, kind string) bool {
 }
 
 func archiveFallbackEnabled(rules []scrapeRule) bool { return hasRuleKind(rules, ruleKindArchive) }
-func archiveHistoryEnabled(rules []scrapeRule) bool { return hasRuleKind(rules, ruleKindArchiveHist) }
+func archiveHistoryEnabled(rules []scrapeRule) bool  { return hasRuleKind(rules, ruleKindArchiveHist) }
 func twinDedupEnabled(rules []scrapeRule) bool       { return hasRuleKind(rules, ruleKindTwinDedup) }
 
 // ---------------------------------------------------------------------------
@@ -695,6 +701,12 @@ func runScrapeRules(doc *goquery.Document, html, base, category string, rules []
 				res.Found += n
 				added += n
 				out.Review = append(out.Review, review...)
+			case ruleKindNuxtData:
+				newProducts := scrapeNuxtDataProducts(html, base, category, seen)
+				out.Products = append(out.Products, newProducts...)
+				n := len(newProducts)
+				res.Found += n
+				added += n
 			case ruleKindHeading:
 				tags := []string{"h2", "h3"}
 				if strings.TrimSpace(rule.HeadingTags) != "" {

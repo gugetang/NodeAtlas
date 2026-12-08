@@ -9,6 +9,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -35,6 +36,86 @@ var knownCities = []string{"Los Angeles", "New York", "San Jose", "Seattle", "Ch
 	"London", "Frankfurt", "Amsterdam", "Paris", "Dusseldorf", "Sofia", "Moscow",
 	"Toronto", "Montreal", "Vancouver", "Melbourne", "Auckland", "Johannesburg",
 	"Worcestershire", "Roubaix", "Falkenstein", "Helsinki", "Stockholm", "Zurich", "Vienna"}
+
+// locCodes maps datacenter/airport codes to the city name in knownCities.
+// Provider pages often encode the location as a code, never as a full city
+// name: DMIT plan names ("LAX.AN5.Pro.MINI") and plan-group attributes
+// (data-loc="lax"). The code list mirrors knownCities so every code has
+// a city the storefront already displays.
+var locCodes = []struct{ code, city string }{
+	{"lax", "Los Angeles"}, {"nyc", "New York"}, {"sjc", "San Jose"}, {"sea", "Seattle"},
+	{"chi", "Chicago"}, {"dal", "Dallas"}, {"mia", "Miami"}, {"pdx", "Portland"},
+	{"slc", "Salt Lake"}, {"tpa", "Tampa"}, {"dtw", "Detroit"}, {"ash", "Ashburn"},
+	{"atl", "Atlanta"}, {"buf", "Buffalo"}, {"hkg", "Hong Kong"}, {"tyo", "Tokyo"},
+	{"sin", "Singapore"}, {"syd", "Sydney"}, {"seo", "Seoul"}, {"osa", "Osaka"},
+	{"tpe", "Taipei"}, {"bom", "Mumbai"}, {"lon", "London"}, {"fra", "Frankfurt"},
+	{"ams", "Amsterdam"}, {"par", "Paris"}, {"dus", "Dusseldorf"}, {"sof", "Sofia"},
+	{"mow", "Moscow"}, {"tor", "Toronto"}, {"mtl", "Montreal"}, {"van", "Vancouver"},
+	{"mel", "Melbourne"}, {"akl", "Auckland"}, {"jnb", "Johannesburg"},
+	{"hel", "Helsinki"}, {"sto", "Stockholm"}, {"zrh", "Zurich"}, {"vie", "Vienna"},
+	{"fks", "Falkenstein"},
+}
+
+var locCodeToCity = func() map[string]string {
+	m := make(map[string]string, len(locCodes))
+	for _, lc := range locCodes {
+		m[lc.code] = lc.city
+	}
+	return m
+}()
+
+// groupLocCode reads a plan group's data-loc attribute from the closest
+// ancestor that carries it (DMIT pricing groups:
+// <div class="plan-group" data-loc="lax" ...>). Unlike groupLabel it
+// returns only the raw location code, so the caller can map it to a city
+// without the series/network tokens. "" when the block has no group.
+func groupLocCode(el *goquery.Selection) string {
+	loc := ""
+	el.Parents().EachWithBreak(func(_ int, anc *goquery.Selection) bool {
+		if v, ok := anc.Attr("data-loc"); ok && strings.TrimSpace(v) != "" {
+			loc = strings.ToLower(strings.TrimSpace(v))
+			return false
+		}
+		return true
+	})
+	return loc
+}
+
+// extractLocations finds the cities a plan sells in. Sources, in order:
+// full city names in the plan text, datacenter codes in the plan name or
+// text (LAX/HKG/TYO, word-boundary matched so "LAX.AN5.Pro.MINI" hits),
+// and extra codes handed in by the caller (e.g. the plan-group data-loc
+// the block itself never mentions). Unknown codes are skipped, never
+// guessed: a code with no city mapping contributes nothing.
+func extractLocations(text, name string, extraCodes []string) []string {
+	locations := []string{}
+	add := func(city string) {
+		for _, c := range locations {
+			if c == city {
+				return
+			}
+		}
+		locations = append(locations, city)
+	}
+	for _, c := range knownCities {
+		re := regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(c) + `\b`)
+		if re.MatchString(text) {
+			add(c)
+		}
+	}
+	for _, lc := range locCodes {
+		re := regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(lc.code) + `\b`)
+		if re.MatchString(name) || re.MatchString(text) {
+			add(lc.city)
+		}
+	}
+	for _, code := range extraCodes {
+		if city, ok := locCodeToCity[strings.ToLower(strings.TrimSpace(code))]; ok {
+			add(city)
+		}
+	}
+	return locations
+}
 
 var outWordsRe = regexp.MustCompile(`(?i)out of stock|sold out|缺货|已售罄|no longer available|unavailable`)
 
@@ -159,6 +240,35 @@ type scrapeResult struct {
 	// ("archive: 35 history, 18 pages ok, 2 no snapshots, 1 unreachable"
 	// or "archive: off (rule disabled)").
 	ArchiveStatus string `json:"archive_status,omitempty"`
+}
+
+// extractProviderLogo finds a provider's logo on its homepage, best
+// signal first: og:image, twitter:image, the favicon link, then the first
+// image whose URL mentions "logo" (DMIT's logo is only that last one:
+// <img src="/templates/dmit_theme_2020/dmit/assets/images/
+// dmit_logo_with_text.svg">, no og:image anywhere). The live crawl and
+// the archive fallback share this helper — the archive path used to
+// check og:image only, which is why DMIT's logo was never captured
+// (its live site 403s, so every DMIT scrape goes through the archive).
+func extractProviderLogo(doc *goquery.Document, base string) *string {
+	if v, ok := doc.Find(`meta[property="og:image"]`).First().Attr("content"); ok && strings.TrimSpace(v) != "" {
+		return absURL(base, strings.TrimSpace(v))
+	}
+	if v, ok := doc.Find(`meta[name="twitter:image"]`).First().Attr("content"); ok && strings.TrimSpace(v) != "" {
+		return absURL(base, strings.TrimSpace(v))
+	}
+	if v, ok := doc.Find(`link[rel="icon"], link[rel="shortcut icon"]`).First().Attr("href"); ok && strings.TrimSpace(v) != "" {
+		return absURL(base, strings.TrimSpace(v))
+	}
+	var logo *string
+	doc.Find("img").EachWithBreak(func(_ int, img *goquery.Selection) bool {
+		if src, ok := img.Attr("src"); ok && strings.Contains(strings.ToLower(src), "logo") {
+			logo = absURL(base, src)
+			return false
+		}
+		return true
+	})
+	return logo
 }
 
 func absURL(base, href string) *string {
@@ -299,7 +409,64 @@ func parseBlockWithOpts(s *goquery.Selection, base string, opts *ruleParseOpts) 
 		}
 	}
 	labelFirst := opts != nil && opts.labelFirst
-	return parseProductTextWithOpts(text, name, buyURL, hints, labelFirst)
+	// Location inheritance: the plan block itself rarely names its city
+	// (DMIT groups carry data-loc="lax" on the ancestor, RackNerd KVM
+	// rows carry none at all), so the group's code is handed in as an
+	// extra location source. The page-title fallback in
+	// applyPageFallbacks covers what is still empty after this.
+	extraLocs := []string{}
+	if loc := groupLocCode(s); loc != "" {
+		extraLocs = []string{loc}
+	}
+	p := parseProductTextWithOpts(text, name, buyURL, hints, labelFirst, extraLocs)
+	if p != nil && blockSoldOut(s) {
+		// Explicit page feedback wins over the text match: a disabled
+		// buy button ("Out of Stock", "Notify me") means the plan is
+		// out of stock even when the block text says nothing about it.
+		p.Stock = "out"
+	}
+	return p
+}
+
+// soldOutControlRe matches buy-control labels that mean "cannot buy
+// right now": a waitlist/notify-me button is the same signal as a
+// sold-out one, just phrased as a queue.
+var soldOutControlRe = regexp.MustCompile(`(?i)notify(\s+me)?|waitlist|join\s+the\s+waitlist`)
+
+// blockSoldOut reports whether a plan block's own buy control says the
+// plan cannot be bought: a disabled order button, or a button whose
+// label is a sold-out / notify-me / waitlist text. It only looks at the
+// block's buttons and links — a disabled control elsewhere on the page
+// (pagination, filters) must not flip this plan.
+func blockSoldOut(s *goquery.Selection) bool {
+	soldOut := false
+	s.Find("button, a, input").EachWithBreak(func(_ int, el *goquery.Selection) bool {
+		disabled := false
+		if _, ok := el.Attr("disabled"); ok {
+			disabled = true
+		}
+		if cls, ok := el.Attr("class"); ok && strings.Contains(strings.ToLower(cls), "disabled") {
+			disabled = true
+		}
+		label := strings.TrimSpace(el.Text())
+		if label == "" {
+			if v, ok := el.Attr("value"); ok {
+				label = strings.TrimSpace(v)
+			}
+		}
+		if soldOutControlRe.MatchString(label) {
+			soldOut = true
+			return false
+		}
+		// A disabled buy/order button is the same signal with no words
+		// at all: the plan cannot be bought right now.
+		if disabled && buyLinkRe.MatchString(label) {
+			soldOut = true
+			return false
+		}
+		return true
+	})
+	return soldOut
 }
 
 // iconHints carries spec values read from icon-labelled spec items
@@ -353,14 +520,16 @@ func collectIconHints(s *goquery.Selection) *iconHints {
 // non-nil, fills spec fields the text itself did not provide. Returns
 // nil when the text has no price or no spec signal — it is not a plan.
 func parseProductText(text, name string, buyURL *string, hints *iconHints) *ScrapedProduct {
-	return parseProductTextWithOpts(text, name, buyURL, hints, false)
+	return parseProductTextWithOpts(text, name, buyURL, hints, false, nil)
 }
 
 // parseProductTextWithOpts is parseProductText with label-first price
 // parsing: when the label_prices rule applies (the page writes prices as
 // labels, "Monthly: $2.50", with no /mo suffix), label prices are tried
 // before suffixed ones; otherwise the original order stands.
-func parseProductTextWithOpts(text, name string, buyURL *string, hints *iconHints, labelFirst bool) *ScrapedProduct {
+// extraLocs carries location codes from outside the block text (the
+// plan-group data-loc); see extractLocations.
+func parseProductTextWithOpts(text, name string, buyURL *string, hints *iconHints, labelFirst bool, extraLocs []string) *ScrapedProduct {
 	var priceM []string
 	isMonth := false
 	isQuarterly := false
@@ -462,13 +631,7 @@ func parseProductTextWithOpts(text, name string, buyURL *string, hints *iconHint
 		}
 	}
 
-	locations := []string{}
-	for _, c := range knownCities {
-		re := regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(c) + `\b`)
-		if re.MatchString(text) {
-			locations = append(locations, c)
-		}
-	}
+	locations := extractLocations(text, name, extraLocs)
 
 	var ramMB *int64
 	if ramM != nil {
@@ -827,6 +990,251 @@ func groupToken(v string) string {
 	return strings.Join(parts, " ")
 }
 
+// ---- Nuxt __NUXT_DATA__ plans (vmrack.net) ----
+//
+// VMRack is a Nuxt SPA: its pricing page renders no plan text in static
+// HTML — the plans live in the <script id="__NUXT_DATA__"> payload as a
+// devalue array (values reference each other by index). The payload is
+// static HTML, so the scraper can read it without a browser: resolve the
+// references, then take every dict shaped like a plan
+// (name/cpu/mem/sys_disk_capacity/price/traffic/region_name).
+// Prices are integers in 1/10000 USD (56600 -> $5.66; the page's JSON-LD
+// AggregateOffer lowPrice/highPrice 5.66/49.99 confirms the scale).
+// region_name is a {"zh-CN": ..., "en": ...} JSON string — the English
+// city is the location, same format as everywhere else.
+
+var nuxtDataRe = regexp.MustCompile(`(?s)<script[^>]+id="__NUXT_DATA__"[^>]*>(.*?)</script>`)
+
+// scrapeNuxtDataProducts extracts plans from a page's __NUXT_DATA__
+// payload. It returns nothing when the page has no such payload.
+func scrapeNuxtDataProducts(html, base, category string, seen map[string]bool) []ScrapedProduct {
+	m := nuxtDataRe.FindStringSubmatch(html)
+	if m == nil {
+		return nil
+	}
+	var arr []any
+	if err := json.Unmarshal([]byte(strings.TrimSpace(m[1])), &arr); err != nil || len(arr) == 0 {
+		return nil
+	}
+	products := []ScrapedProduct{}
+	for i, v := range arr {
+		d, ok := v.(map[string]any)
+		if !ok {
+			continue
+		}
+		if _, hasName := d["name"]; !hasName {
+			continue
+		}
+		if _, hasPrice := d["price"]; !hasPrice {
+			continue
+		}
+		if _, hasCPU := d["cpu"]; !hasCPU {
+			continue
+		}
+		resolved := resolveNuxtRef(i, arr, 0)
+		dm, ok := resolved.(map[string]any)
+		if !ok {
+			continue
+		}
+		p := nuxtPlanToProduct(dm, base, category)
+		if p == nil {
+			continue
+		}
+		key := scrapeDedupKey(category, p)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		products = append(products, *p)
+	}
+	return products
+}
+
+// resolveNuxtRef resolves one devalue reference: index i into the payload
+// array. A number stored AS an array element is a literal value (the
+// number 2 lives at some index as the JSON number 2); a number stored as
+// a map value or list item is an index into the array. The two cases are
+// kept apart: resolveNuxtRef fetches by index, resolveNuxtValue walks a
+// fetched value and only interprets numbers found inside maps/lists as
+// further references. Depth is capped so a malformed payload cannot
+// recurse forever.
+func resolveNuxtRef(idx int, arr []any, depth int) any {
+	if depth > 10 || idx < 0 || idx >= len(arr) {
+		return nil
+	}
+	return resolveNuxtValue(arr[idx], arr, depth+1)
+}
+
+func resolveNuxtValue(v any, arr []any, depth int) any {
+	if depth > 10 {
+		return nil
+	}
+	switch t := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(t))
+		for k, x := range t {
+			out[k] = resolveNuxtChild(x, arr, depth+1)
+		}
+		return out
+	case []any:
+		out := make([]any, len(t))
+		for i, x := range t {
+			out[i] = resolveNuxtChild(x, arr, depth+1)
+		}
+		return out
+	default:
+		return v
+	}
+}
+
+// resolveNuxtChild resolves a value found inside a map or list: a whole
+// JSON number there is a devalue index, anything else is walked as a value.
+func resolveNuxtChild(v any, arr []any, depth int) any {
+	if f, ok := v.(float64); ok {
+		i := int(f)
+		if f == float64(i) {
+			return resolveNuxtRef(i, arr, depth)
+		}
+		return f
+	}
+	return resolveNuxtValue(v, arr, depth)
+}
+
+func nuxtStr(m map[string]any, key string) string {
+	if v, ok := m[key]; ok {
+		if s, ok := v.(string); ok {
+			return s
+		}
+	}
+	return ""
+}
+
+func nuxtFloat(m map[string]any, key string) (float64, bool) {
+	v, ok := m[key]
+	if !ok {
+		return 0, false
+	}
+	switch t := v.(type) {
+	case float64:
+		return t, true
+	case string:
+		f, err := strconv.ParseFloat(strings.TrimSpace(t), 64)
+		return f, err == nil
+	case int:
+		return float64(t), true
+	}
+	return 0, false
+}
+
+// nuxtLocalized reads a {"zh-CN": ..., "en": ...} JSON string and returns
+// the English value (falling back to zh-CN, then the raw string).
+func nuxtLocalized(s string) string {
+	var m map[string]string
+	if err := json.Unmarshal([]byte(s), &m); err == nil {
+		if v := strings.TrimSpace(m["en"]); v != "" {
+			return v
+		}
+		if v := strings.TrimSpace(m["zh-CN"]); v != "" {
+			return v
+		}
+	}
+	return strings.TrimSpace(s)
+}
+
+// nuxtPlanToProduct maps one resolved Nuxt plan dict to a ScrapedProduct.
+// The plan code ("L2.VPS.DC2.2C2G.Base") is line/specs/tier; the display
+// name is built from the product line + line + spec + tier
+// ("LAX-DC2 L2 2C2G Base") so two lines at the same spec stay distinct.
+// Traffic unit 1 is GB, unit 2 is TB; bandwidth is Mbps. Stock stays
+// "unknown": the payload's stock_status codes were not verified.
+func nuxtPlanToProduct(m map[string]any, base, category string) *ScrapedProduct {
+	nameCode := nuxtStr(m, "name")
+	if nameCode == "" {
+		return nil
+	}
+	priceRaw, ok := nuxtFloat(m, "price")
+	if !ok || priceRaw <= 0 {
+		return nil
+	}
+	priceMonth := priceRaw / 10000
+	cpuF, ok := nuxtFloat(m, "cpu")
+	if !ok || cpuF <= 0 {
+		return nil
+	}
+	cpu := int64(cpuF)
+	memF, ok := nuxtFloat(m, "mem")
+	if !ok || memF <= 0 {
+		return nil
+	}
+	ramMB := int64(memF * 1024)
+	storageF, ok := nuxtFloat(m, "sys_disk_capacity")
+	if !ok || storageF <= 0 {
+		return nil
+	}
+	storageGB := storageF
+	if dd, ok := m["data_disk"].([]any); ok {
+		for _, d := range dd {
+			if f, ok := d.(float64); ok {
+				storageGB += f
+			}
+		}
+	}
+	trafficGB := float64(0)
+	if tm, ok := m["traffic"].(map[string]any); ok {
+		if tf, ok := nuxtFloat(tm, "traffic"); ok {
+			unit, _ := nuxtFloat(tm, "unit")
+			if unit == 2 {
+				trafficGB = tf * 1024
+			} else {
+				trafficGB = tf
+			}
+		}
+	}
+	var port *string
+	if bwF, ok := nuxtFloat(m, "bandwidth"); ok && bwF > 0 {
+		var ps string
+		if bwF >= 1000 && math.Mod(bwF, 1000) == 0 {
+			ps = strconv.FormatFloat(bwF/1000, 'f', -1, 64) + "Gbps"
+		} else {
+			ps = strconv.FormatFloat(bwF, 'f', -1, 64) + "Mbps"
+		}
+		port = &ps
+	}
+	ipv4 := int64(1)
+	if ipF, ok := nuxtFloat(m, "ip_num"); ok && ipF > 0 {
+		ipv4 = int64(ipF)
+	}
+	product := nuxtLocalized(nuxtStr(m, "product"))
+	cat := category
+	if product != "" {
+		cat = product
+	}
+	// Display name: "LAX-DC2 L2 2C2G Base". The code is line/spec/tier
+	// with an optional datacenter segment ("L2.VPS.DC2.2C2G.Base" vs
+	// "L3.VPS.2C2G.Base"), so spec/tier are always the last two parts.
+	// Fall back to the raw code when it does not split the expected way.
+	name := nameCode
+	if parts := strings.Split(nameCode, "."); len(parts) >= 4 {
+		spec, tier := parts[len(parts)-2], parts[len(parts)-1]
+		if product != "" {
+			name = product + " " + parts[0] + " " + spec + " " + tier
+		} else {
+			name = parts[0] + " " + spec + " " + tier
+		}
+	}
+	locations := []string{}
+	if city := nuxtLocalized(nuxtStr(m, "region_name")); city != "" {
+		locations = []string{city}
+	}
+	return &ScrapedProduct{
+		Name: name, CPU: &cpu, RAMMB: &ramMB, StorageGB: &storageGB,
+		TrafficGB: &trafficGB, IPv4: ipv4, Locations: locations,
+		PriceMonth: &priceMonth, Currency: "USD", Stock: "unknown",
+		PortSpeed: port, SourceURL: base, Category: cat, Source: "live",
+		Tags: []string{},
+	}
+}
+
 // scrapeDedupKey identifies a plan across live and archive crawls:
 // category + name + prices. Two configs sharing a name at different
 // prices are different products; the same plan at an old price is a
@@ -978,7 +1386,7 @@ func scrapeHeadingProductsWithOpts(doc *goquery.Document, base string, seen map[
 		if len(text) < 20 || len(text) > 4000 {
 			continue
 		}
-		p := parseProductTextWithOpts(text, name, buyURL, nil, labelFirst)
+		p := parseProductTextWithOpts(text, name, buyURL, nil, labelFirst, nil)
 		if p == nil {
 			continue
 		}
@@ -1000,7 +1408,11 @@ func scrapeHeadingProductsWithOpts(doc *goquery.Document, base string, seen map[
 }
 
 // applyPageFallbacks fills virtualization/architecture from the page text
-// for plans whose own block did not name them (e.g. an "ARM VPS" category).
+// for plans whose own block did not name them (e.g. an "ARM VPS" category),
+// and locations from the page title for plans whose block named no city
+// (e.g. RackNerd KVM rows: the page is "KVM VPS Los Angeles ...", the
+// rows themselves carry no location). Only empty locations are filled —
+// a plan that already has a location keeps it.
 func applyPageFallbacks(doc *goquery.Document, products []ScrapedProduct) {
 	if len(products) == 0 {
 		return
@@ -1019,6 +1431,16 @@ func applyPageFallbacks(doc *goquery.Document, products []ScrapedProduct) {
 			if products[i].Arch == nil {
 				v := *a
 				products[i].Arch = &v
+			}
+		}
+	}
+	title := strings.TrimSpace(doc.Find("title").First().Text())
+	if title != "" {
+		if cities := extractLocations(title, "", nil); len(cities) > 0 {
+			for i := range products {
+				if len(products[i].Locations) == 0 {
+					products[i].Locations = cities
+				}
 			}
 		}
 	}
@@ -1082,22 +1504,7 @@ func scrapeProviderWithConfig(rawURL string, pc *scrapeConfig, rules []scrapeRul
 			name = strings.TrimPrefix(u.Hostname(), "www.")
 		}
 	}
-	var logo *string
-	if v, ok := doc.Find(`meta[property="og:image"]`).First().Attr("content"); ok && v != "" {
-		logo = absURL(base, v)
-	} else if v, ok := doc.Find(`meta[name="twitter:image"]`).First().Attr("content"); ok && v != "" {
-		logo = absURL(base, v)
-	} else if v, ok := doc.Find(`link[rel="icon"], link[rel="shortcut icon"]`).First().Attr("href"); ok && v != "" {
-		logo = absURL(base, v)
-	} else {
-		doc.Find("img").EachWithBreak(func(_ int, img *goquery.Selection) bool {
-			if src, ok := img.Attr("src"); ok && strings.Contains(strings.ToLower(src), "logo") {
-				logo = absURL(base, src)
-				return false
-			}
-			return true
-		})
-	}
+	logo := extractProviderLogo(doc, base)
 	description := ""
 	if v, ok := doc.Find(`meta[name="description"]`).First().Attr("content"); ok {
 		description = strings.TrimSpace(v)
@@ -1478,14 +1885,20 @@ func scrapeArchiveDoc(doc *goquery.Document, pageURL, category, snapDate string,
 }
 
 // scrapeArchiveDocWithRules is scrapeArchiveDoc with an explicit rule list.
+// A fallback snapshot is the current catalog as best known (the live site
+// is unreachable), so its plans are NOT delisted and their stock is the
+// stock the page itself shows: a plan the snapshot marks "Out of Stock"
+// is stock='out', not delisted. Delisted is reserved for plans that are
+// actually gone — the apply pass marks those (absent from a full crawl),
+// and the archive-history phase marks old-snapshot plans (see
+// fetchArchiveSnapshots). Source + snapshot date still mark the rows as
+// snapshot data, so the storefront can show the capture date.
 func scrapeArchiveDocWithRules(doc *goquery.Document, pageURL, category, snapDate string, seen map[string]bool, rules []scrapeRule) ruleRunOutput {
 	out := scrapePageProductsWithRules(doc, pageURL, seen, category, rules)
 	applyPageFallbacks(doc, out.Products)
 	for i := range out.Products {
 		out.Products[i].Source = "archive"
 		out.Products[i].SnapshotDate = snapDate
-		out.Products[i].Delisted = true
-		out.Products[i].Stock = "unknown"
 	}
 	return out
 }
@@ -1528,10 +1941,7 @@ func scrapeProviderArchiveWithConfig(entryURL string, rules []scrapeRule) (*scra
 			name = strings.TrimPrefix(u.Hostname(), "www.")
 		}
 	}
-	var logo *string
-	if v, ok := doc.Find(`meta[property="og:image"]`).First().Attr("content"); ok && v != "" {
-		logo = absURL(entryURL, v)
-	}
+	logo := extractProviderLogo(doc, entryURL)
 	description := ""
 	if v, ok := doc.Find(`meta[name="description"]`).First().Attr("content"); ok {
 		description = strings.TrimSpace(v)
@@ -1587,7 +1997,7 @@ func scrapeProviderArchiveWithConfig(entryURL string, rules []scrapeRule) (*scra
 	if twinDedupEnabled(rules) {
 		products, _ = dropLandingPageCopies(products)
 	}
-	note := fmt.Sprintf("官网直连被 Cloudflare 拦截（HTTP 403），以下为 web.archive.org 快照数据（首页快照 %s），价格为快照时价格、库存未知，入库前请核对。", snapDate)
+	note := fmt.Sprintf("官网直连被 Cloudflare 拦截（HTTP 403），以下为 web.archive.org 快照数据（首页快照 %s），价格、库存为快照时数据，入库前请核对。", snapDate)
 	return &scrapeResult{
 		Provider:      scrapedProvider{Name: name, Website: entryURL, LogoURL: logo, Description: description},
 		Products:      products,
@@ -1686,22 +2096,75 @@ func ptrFloat(f *float64) string {
 	return strconv.FormatFloat(*f, 'f', -1, 64)
 }
 
-// probeStock fetches a product source page and looks for out-of-stock
-// markers. Returns "in", "out", or "" (cannot determine).
-func probeStock(sourceURL, buyURL string) string {
-	u := sourceURL
-	if u == "" {
-		u = buyURL
+// probeStock judges a product's stock from the webpage's own feedback.
+// Returns "in", "out", or "" (cannot determine — never guess).
+//
+// The buy page is product-specific, so its whole text is the product's
+// feedback: any out-of-stock marker there means this product is out.
+// The source page is usually a shared category page, so whole-page
+// matching would blame this product for a sibling's "Out of Stock" —
+// instead the verdict is read from the window around this product's own
+// name on that page, and "" when the name is not found there at all.
+// A disabled buy button ("Out of Stock" / "Notify me") counts the same
+// as the words: it is the page saying the plan cannot be bought.
+func probeStock(name, sourceURL, buyURL string) string {
+	if buyURL != "" {
+		html, _, err := fetchHTML(buyURL, 15*time.Second)
+		if err != nil {
+			return ""
+		}
+		if outWordsRe.MatchString(html) || soldOutControlRe.MatchString(html) {
+			return "out"
+		}
+		return "in"
 	}
-	if u == "" {
+	if sourceURL == "" {
 		return ""
 	}
-	html, _, err := fetchHTML(u, 15*time.Second)
+	html, _, err := fetchHTML(sourceURL, 15*time.Second)
 	if err != nil {
 		return ""
 	}
-	if outWordsRe.MatchString(html) {
-		return "out"
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return ""
+	}
+	// Attribute the verdict to this product's own block: the smallest
+	// element containing the name (its heading/label) plus its parent
+	// (the plan card or table row, which holds the buy button). A whole
+	// page, or a window spanning neighbours, would blame this product
+	// for a sibling's "Out of Stock".
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+	if err != nil {
+		return ""
+	}
+	lower := strings.ToLower(name)
+	var target *goquery.Selection
+	targetLen := 0
+	doc.Find("body *").Each(func(_ int, el *goquery.Selection) {
+		txt := el.Text()
+		if len(txt) > 4000 || !strings.Contains(strings.ToLower(txt), lower) {
+			return
+		}
+		if target == nil || len(txt) < targetLen {
+			target = el
+			targetLen = len(txt)
+		}
+	})
+	if target == nil {
+		return ""
+	}
+	scopes := []*goquery.Selection{target}
+	if parent := target.Parent(); parent.Length() > 0 && len(parent.Text()) <= 4000 {
+		scopes = append(scopes, parent)
+	}
+	for _, sc := range scopes {
+		if outWordsRe.MatchString(sc.Text()) || soldOutControlRe.MatchString(sc.Text()) {
+			return "out"
+		}
+		if blockSoldOut(sc) {
+			return "out"
+		}
 	}
 	return "in"
 }

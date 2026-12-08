@@ -175,14 +175,17 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 60px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
 .card { position: relative; background: var(--glass); backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; }
 .card:hover { border-color: #c7d2fe; }
-.card-row1 { display: flex; align-items: center; gap: 10px; min-height: 60px; }
-.provider-logo { width: 36px; height: 36px; border-radius: 8px; object-fit: contain; background: #f3f4f6; border: 1px solid var(--border); flex: none; }
-.provider-logo-fallback { width: 36px; height: 36px; border-radius: 8px; background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; flex: none; }
+.card-row1 { display: flex; align-items: center; gap: 10px; min-height: 28px; }
+/* Merchant logo + name: the logo sits before the name, sized to the
+   name's text — logo height ≈ 1.5x the 14px name font, so the two read
+   as one balanced mark instead of a big icon over small text. */
+.provider-logo { width: 22px; height: 22px; border-radius: 6px; object-fit: contain; background: #f3f4f6; border: 1px solid var(--border); flex: none; }
+.provider-logo-fallback { width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; flex: none; }
 .provider-name { font-weight: 800; font-size: 16px; }
-/* merchant tag on a card: logo on top, name below; clicking it toggles
-   the card's detail popover (provider info + product details). */
-.provider-tag { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; border-radius: 8px; min-width: 0; }
-.provider-tag .provider-name { font-size: 14px; text-align: center; line-height: 1.2; }
+/* merchant tag on a card: logo before the name, on one line; clicking
+   it toggles the card's detail popover (provider info + product details). */
+.provider-tag { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; cursor: pointer; border-radius: 8px; min-width: 0; }
+.provider-tag .provider-name { font-size: 14px; text-align: start; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .provider-tag:hover .provider-name, .provider-tag:focus-visible .provider-name { text-decoration: underline; }
 .provider-tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .badge.region { background: #e0e7ff; color: #3730a3; }
@@ -272,7 +275,7 @@ table.list tr:hover td { background: var(--row-hover); }
 /* detail / ranking */
 .detail { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
 .detail .head { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-.detail .head img { width: 56px; height: 56px; object-fit: contain; border-radius: 12px; border: 1px solid var(--border); }
+.detail .head img { width: 40px; height: 40px; object-fit: contain; border-radius: 8px; border: 1px solid var(--border); }
 .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 24px; margin: 18px 0; font-size: 14.5px; }
 .kv div { display: flex; justify-content: space-between; border-bottom: 1px dashed #eee; padding: 4px 0; }
 .kv span:first-child { color: var(--muted); }

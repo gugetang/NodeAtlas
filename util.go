@@ -198,6 +198,20 @@ func floatPtr(f float64) *float64 { return &f }
 func intPtr(i int64) *int64       { return &i }
 func boolPtr(b bool) *bool        { return &b }
 
+// strSliceEq reports whether two string slices hold the same strings in
+// the same order. nil and empty count as equal: both mean "no values".
+func strSliceEq(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
 // nullStr returns nil for empty strings (Node stores ” as NULL in several places).
 func nullStr(s string) *string {
 	if s == "" {
