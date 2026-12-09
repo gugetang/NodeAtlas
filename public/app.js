@@ -1030,12 +1030,14 @@ function cardHtml(p, rank) {
     <div class="tags">${(p.tags || []).map(tg => `<span class="tag">${esc(tg)}</span>`).join('')}</div>
     <div class="specs">${specRowsHtml(p)}</div>
     <div class="locs">${esc(t('locations'))}: ${esc((p.locations || []).join(', ') || '—')}</div>
-    ${cardFieldVisible('price') ? `<div class="price">
+    <div class="card-footer">
+      ${cardFieldVisible('price') ? `<div class="price">
       <span class="m">${fmtPrice(monthlyOf(p), t('perMonth'))}</span>
       ${p.price_year != null ? `<span class="y">${fmtPrice(p.price_year, t('perYear'))}</span>` : ''}
       ${p.original_price != null ? `<span class="orig">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</span>` : ''}
     </div>` : ''}
-    <div class="card-actions">${buyButtonHtml(p, true)}${subscribeButtonHtml(p, true)}${tgButtonHtml(p, true)}</div>
+      <div class="card-actions">${buyButtonHtml(p, true)}${subscribeButtonHtml(p, true)}${tgButtonHtml(p, true)}</div>
+    </div>
     <label class="compare-check"><input type="checkbox" data-compare="${p.id}" ${inCompare ? 'checked' : ''}> ${esc(t('compareAdd'))}</label>
     <div class="popover" aria-hidden="true">
       <div class="pop-provider" data-provider-id="${p.provider_id}">
