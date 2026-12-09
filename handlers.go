@@ -275,6 +275,60 @@ var locAliases = [][2]string{
 	{"赫尔辛基", "Helsinki"}, {"斯德哥尔摩", "Stockholm"}, {"苏黎世", "Zurich"}, {"维也纳", "Vienna"},
 }
 
+// locCityInfo mirrors the frontend LOC_CITY map in public/app.js (plus state).
+// Each entry: stored English city name, country zh/en, state zh/en.
+// State is empty where there is no clear admin division. Used to expand a search
+// for a country or a state into the cities it contains, so searching "美国",
+// "加利福尼亚", "United States" or "California" finds the matching products,
+// and a city search is associated with its full hierarchy
+// (country -> state -> city). Keep in sync with LOC_CITY in public/app.js.
+var locCityInfo = []struct {
+	city, countryZh, countryEn, stateZh, stateEn string
+}{
+	{"Los Angeles", "美国", "United States", "加利福尼亚", "California"},
+	{"New York", "美国", "United States", "纽约州", "New York"},
+	{"San Jose", "美国", "United States", "加利福尼亚", "California"},
+	{"Seattle", "美国", "United States", "华盛顿州", "Washington"},
+	{"Chicago", "美国", "United States", "伊利诺伊州", "Illinois"},
+	{"Dallas", "美国", "United States", "得克萨斯州", "Texas"},
+	{"Miami", "美国", "United States", "佛罗里达州", "Florida"},
+	{"Portland", "美国", "United States", "俄勒冈州", "Oregon"},
+	{"Salt Lake", "美国", "United States", "犹他州", "Utah"},
+	{"Tampa", "美国", "United States", "佛罗里达州", "Florida"},
+	{"Detroit", "美国", "United States", "密歇根州", "Michigan"},
+	{"Ashburn", "美国", "United States", "弗吉尼亚州", "Virginia"},
+	{"Atlanta", "美国", "United States", "佐治亚州", "Georgia"},
+	{"Buffalo", "美国", "United States", "纽约州", "New York"},
+	{"Hong Kong", "香港", "Hong Kong", "", ""},
+	{"Tokyo", "日本", "Japan", "东京都", "Tokyo"},
+	{"Osaka", "日本", "Japan", "大阪府", "Osaka"},
+	{"Singapore", "新加坡", "Singapore", "", ""},
+	{"Sydney", "澳大利亚", "Australia", "新南威尔士州", "New South Wales"},
+	{"Melbourne", "澳大利亚", "Australia", "维多利亚州", "Victoria"},
+	{"Seoul", "韩国", "South Korea", "", ""},
+	{"Taipei", "台湾", "Taiwan", "", ""},
+	{"Mumbai", "印度", "India", "", ""},
+	{"London", "英国", "United Kingdom", "英格兰", "England"},
+	{"Worcestershire", "英国", "United Kingdom", "英格兰", "England"},
+	{"Frankfurt", "德国", "Germany", "", ""},
+	{"Dusseldorf", "德国", "Germany", "", ""},
+	{"Falkenstein", "德国", "Germany", "", ""},
+	{"Amsterdam", "荷兰", "Netherlands", "", ""},
+	{"Paris", "法国", "France", "", ""},
+	{"Roubaix", "法国", "France", "", ""},
+	{"Sofia", "保加利亚", "Bulgaria", "", ""},
+	{"Moscow", "俄罗斯", "Russia", "", ""},
+	{"Toronto", "加拿大", "Canada", "安大略省", "Ontario"},
+	{"Montreal", "加拿大", "Canada", "魁北克省", "Quebec"},
+	{"Vancouver", "加拿大", "Canada", "不列颠哥伦比亚省", "British Columbia"},
+	{"Auckland", "新西兰", "New Zealand", "", ""},
+	{"Johannesburg", "南非", "South Africa", "", ""},
+	{"Helsinki", "芬兰", "Finland", "", ""},
+	{"Stockholm", "瑞典", "Sweden", "", ""},
+	{"Zurich", "瑞士", "Switzerland", "", ""},
+	{"Vienna", "奥地利", "Austria", "", ""},
+}
+
 func expandSearchTerms(q string) []string {
 	terms := []string{q}
 	contains := func(list []string, s string) bool {
@@ -292,6 +346,29 @@ func expandSearchTerms(q string) []string {
 		}
 		if strings.Contains(strings.ToLower(q), strings.ToLower(en)) && !contains(terms, zh) {
 			terms = append(terms, zh)
+		}
+	}
+	// Country / state search: a query naming a country or a state expands to
+	// every city in it, so "美国" finds all US products, "加利福尼亚" finds
+	// Los Angeles and San Jose, and a city search is associated with its
+	// full hierarchy (country -> state -> city).
+	lowerQ := strings.ToLower(q)
+	for _, c := range locCityInfo {
+		hit := false
+		if c.countryZh != "" && strings.Contains(q, c.countryZh) {
+			hit = true
+		}
+		if !hit && c.countryEn != "" && strings.Contains(lowerQ, strings.ToLower(c.countryEn)) {
+			hit = true
+		}
+		if !hit && c.stateZh != "" && strings.Contains(q, c.stateZh) {
+			hit = true
+		}
+		if !hit && c.stateEn != "" && strings.Contains(lowerQ, strings.ToLower(c.stateEn)) {
+			hit = true
+		}
+		if hit && !contains(terms, c.city) {
+			terms = append(terms, c.city)
 		}
 	}
 	return terms

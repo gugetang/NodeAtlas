@@ -471,69 +471,73 @@ function monthlyOf(p) {
 // a city missing from the map is shown as-is, so a future scrape
 // with a new city never breaks the display.
 const LOC_CITY = {
+  // Each entry: [flag, country zh, country en, city zh, state zh, state en].
+  // State is '' where there is no clear admin division; the display then
+  // falls back to country + city. Keep in sync with locCityInfo in
+  // handlers.go (backend search expansion).
   // United States
-  'Los Angeles': ['🇺🇸', '美国', 'United States', '洛杉矶'],
-  'New York': ['🇺🇸', '美国', 'United States', '纽约'],
-  'San Jose': ['🇺🇸', '美国', 'United States', '圣何塞'],
-  'Seattle': ['🇺🇸', '美国', 'United States', '西雅图'],
-  'Chicago': ['🇺🇸', '美国', 'United States', '芝加哥'],
-  'Dallas': ['🇺🇸', '美国', 'United States', '达拉斯'],
-  'Miami': ['🇺🇸', '美国', 'United States', '迈阿密'],
-  'Portland': ['🇺🇸', '美国', 'United States', '波特兰'],
-  'Salt Lake': ['🇺🇸', '美国', 'United States', '盐湖城'],
-  'Tampa': ['🇺🇸', '美国', 'United States', '坦帕'],
-  'Detroit': ['🇺🇸', '美国', 'United States', '底特律'],
-  'Ashburn': ['🇺🇸', '美国', 'United States', '阿什本'],
-  'Atlanta': ['🇺🇸', '美国', 'United States', '亚特兰大'],
-  'Buffalo': ['🇺🇸', '美国', 'United States', '布法罗'],
+  'Los Angeles': ['🇺🇸', '美国', 'United States', '洛杉矶', '加利福尼亚', 'California'],
+  'New York': ['🇺🇸', '美国', 'United States', '纽约', '纽约州', 'New York'],
+  'San Jose': ['🇺🇸', '美国', 'United States', '圣何塞', '加利福尼亚', 'California'],
+  'Seattle': ['🇺🇸', '美国', 'United States', '西雅图', '华盛顿州', 'Washington'],
+  'Chicago': ['🇺🇸', '美国', 'United States', '芝加哥', '伊利诺伊州', 'Illinois'],
+  'Dallas': ['🇺🇸', '美国', 'United States', '达拉斯', '得克萨斯州', 'Texas'],
+  'Miami': ['🇺🇸', '美国', 'United States', '迈阿密', '佛罗里达州', 'Florida'],
+  'Portland': ['🇺🇸', '美国', 'United States', '波特兰', '俄勒冈州', 'Oregon'],
+  'Salt Lake': ['🇺🇸', '美国', 'United States', '盐湖城', '犹他州', 'Utah'],
+  'Tampa': ['🇺🇸', '美国', 'United States', '坦帕', '佛罗里达州', 'Florida'],
+  'Detroit': ['🇺🇸', '美国', 'United States', '底特律', '密歇根州', 'Michigan'],
+  'Ashburn': ['🇺🇸', '美国', 'United States', '阿什本', '弗吉尼亚州', 'Virginia'],
+  'Atlanta': ['🇺🇸', '美国', 'United States', '亚特兰大', '佐治亚州', 'Georgia'],
+  'Buffalo': ['🇺🇸', '美国', 'United States', '布法罗', '纽约州', 'New York'],
   // Hong Kong
-  'Hong Kong': ['🇭🇰', '香港', 'Hong Kong', '香港'],
+  'Hong Kong': ['🇭🇰', '香港', 'Hong Kong', '香港', '', ''],
   // Japan
-  'Tokyo': ['🇯🇵', '日本', 'Japan', '东京'],
-  'Osaka': ['🇯🇵', '日本', 'Japan', '大阪'],
+  'Tokyo': ['🇯🇵', '日本', 'Japan', '东京', '东京都', 'Tokyo'],
+  'Osaka': ['🇯🇵', '日本', 'Japan', '大阪', '大阪府', 'Osaka'],
   // Singapore
-  'Singapore': ['🇸🇬', '新加坡', 'Singapore', '新加坡'],
+  'Singapore': ['🇸🇬', '新加坡', 'Singapore', '新加坡', '', ''],
   // Australia
-  'Sydney': ['🇦🇺', '澳大利亚', 'Australia', '悉尼'],
-  'Melbourne': ['🇦🇺', '澳大利亚', 'Australia', '墨尔本'],
+  'Sydney': ['🇦🇺', '澳大利亚', 'Australia', '悉尼', '新南威尔士州', 'New South Wales'],
+  'Melbourne': ['🇦🇺', '澳大利亚', 'Australia', '墨尔本', '维多利亚州', 'Victoria'],
   // South Korea
-  'Seoul': ['🇰🇷', '韩国', 'South Korea', '首尔'],
+  'Seoul': ['🇰🇷', '韩国', 'South Korea', '首尔', '', ''],
   // Taiwan
-  'Taipei': ['🇹🇼', '台湾', 'Taiwan', '台北'],
+  'Taipei': ['🇹🇼', '台湾', 'Taiwan', '台北', '', ''],
   // India
-  'Mumbai': ['🇮🇳', '印度', 'India', '孟买'],
+  'Mumbai': ['🇮🇳', '印度', 'India', '孟买', '', ''],
   // United Kingdom
-  'London': ['🇬🇧', '英国', 'United Kingdom', '伦敦'],
-  'Worcestershire': ['🇬🇧', '英国', 'United Kingdom', '伍斯特郡'],
+  'London': ['🇬🇧', '英国', 'United Kingdom', '伦敦', '英格兰', 'England'],
+  'Worcestershire': ['🇬🇧', '英国', 'United Kingdom', '伍斯特郡', '英格兰', 'England'],
   // Germany
-  'Frankfurt': ['🇩🇪', '德国', 'Germany', '法兰克福'],
-  'Dusseldorf': ['🇩🇪', '德国', 'Germany', '杜塞尔多夫'],
-  'Falkenstein': ['🇩🇪', '德国', 'Germany', '法尔肯施泰因'],
+  'Frankfurt': ['🇩🇪', '德国', 'Germany', '法兰克福', '', ''],
+  'Dusseldorf': ['🇩🇪', '德国', 'Germany', '杜塞尔多夫', '', ''],
+  'Falkenstein': ['🇩🇪', '德国', 'Germany', '法尔肯施泰因', '', ''],
   // Netherlands
-  'Amsterdam': ['🇳🇱', '荷兰', 'Netherlands', '阿姆斯特丹'],
+  'Amsterdam': ['🇳🇱', '荷兰', 'Netherlands', '阿姆斯特丹', '', ''],
   // France
-  'Paris': ['🇫🇷', '法国', 'France', '巴黎'],
-  'Roubaix': ['🇫🇷', '法国', 'France', '鲁贝'],
+  'Paris': ['🇫🇷', '法国', 'France', '巴黎', '', ''],
+  'Roubaix': ['🇫🇷', '法国', 'France', '鲁贝', '', ''],
   // Bulgaria
-  'Sofia': ['🇧🇬', '保加利亚', 'Bulgaria', '索菲亚'],
+  'Sofia': ['🇧🇬', '保加利亚', 'Bulgaria', '索菲亚', '', ''],
   // Russia
-  'Moscow': ['🇷🇺', '俄罗斯', 'Russia', '莫斯科'],
+  'Moscow': ['🇷🇺', '俄罗斯', 'Russia', '莫斯科', '', ''],
   // Canada
-  'Toronto': ['🇨🇦', '加拿大', 'Canada', '多伦多'],
-  'Montreal': ['🇨🇦', '加拿大', 'Canada', '蒙特利尔'],
-  'Vancouver': ['🇨🇦', '加拿大', 'Canada', '温哥华'],
+  'Toronto': ['🇨🇦', '加拿大', 'Canada', '多伦多', '安大略省', 'Ontario'],
+  'Montreal': ['🇨🇦', '加拿大', 'Canada', '蒙特利尔', '魁北克省', 'Quebec'],
+  'Vancouver': ['🇨🇦', '加拿大', 'Canada', '温哥华', '不列颠哥伦比亚省', 'British Columbia'],
   // New Zealand
-  'Auckland': ['🇳🇿', '新西兰', 'New Zealand', '奥克兰'],
+  'Auckland': ['🇳🇿', '新西兰', 'New Zealand', '奥克兰', '', ''],
   // South Africa
-  'Johannesburg': ['🇿🇦', '南非', 'South Africa', '约翰内斯堡'],
+  'Johannesburg': ['🇿🇦', '南非', 'South Africa', '约翰内斯堡', '', ''],
   // Finland
-  'Helsinki': ['🇫🇮', '芬兰', 'Finland', '赫尔辛基'],
+  'Helsinki': ['🇫🇮', '芬兰', 'Finland', '赫尔辛基', '', ''],
   // Sweden
-  'Stockholm': ['🇸🇪', '瑞典', 'Sweden', '斯德哥尔摩'],
+  'Stockholm': ['🇸🇪', '瑞典', 'Sweden', '斯德哥尔摩', '', ''],
   // Switzerland
-  'Zurich': ['🇨🇭', '瑞士', 'Switzerland', '苏黎世'],
+  'Zurich': ['🇨🇭', '瑞士', 'Switzerland', '苏黎世', '', ''],
   // Austria
-  'Vienna': ['🇦🇹', '奥地利', 'Austria', '维也纳'],
+  'Vienna': ['🇦🇹', '奥地利', 'Austria', '维也纳', '', ''],
 };
 // One location with country + flag in the current UI language:
 // zh -> "🇺🇸美国 洛杉矶", other languages -> "🇺🇸 United States Los Angeles".
@@ -543,6 +547,16 @@ function formatLocation(city) {
   if (!e) return city;
   if (LANG === 'zh') return `${e[0]}${e[1]} ${e[3]}`;
   return `${e[0]} ${e[2]} ${city}`;
+}
+// Full hierarchy for the detail page: country + state + city.
+// zh -> "🇺🇸美国 加利福尼亚 洛杉矶", other languages ->
+// "🇺🇸 United States California Los Angeles". No state -> same as
+// formatLocation. Unknown city -> the city name as-is.
+function formatLocationFull(city) {
+  const e = LOC_CITY[city];
+  if (!e) return city;
+  if (LANG === 'zh') return e[4] ? `${e[0]}${e[1]} ${e[4]} ${e[3]}` : `${e[0]}${e[1]} ${e[3]}`;
+  return e[5] ? `${e[0]} ${e[2]} ${e[5]} ${city}` : `${e[0]} ${e[2]} ${city}`;
 }
 // Compact summary for cards/tables: first location + count of the rest,
 // because a whole row cannot fit several flag+country locations.
@@ -1655,7 +1669,7 @@ async function renderProductDetail(view, id) {
     </div>
     <div class="tags" style="margin-top:12px">${(p.tags || []).map(tg => `<span class="tag">${esc(tg)}</span>`).join('')}</div>
     <div class="kv">${specRowsHtml(p).replace(/<div>/g, '<div>').replace(/<\/div>/g, '</div>')}
-      <div><span>${esc(t('locations'))}</span><b>${(p.locations || []).length ? (p.locations || []).map(c => esc(formatLocation(c))).join('<br>') : '—'}</b></div>
+      <div><span>${esc(t('locations'))}</span><b>${(p.locations || []).length ? (p.locations || []).map(c => esc(formatLocationFull(c))).join('<br>') : '—'}</b></div>
       <div><span>${esc(t('testIp'))}</span><b>${esc(p.test_ip || '—')}</b></div>
       <div><span>${esc(t('views'))}</span><b>${p.views || 0}</b></div>
       <div><span>${esc(t('updatedAt'))}</span><b>${esc((p.updated_at || '').replace('T', ' ').slice(0, 19))}</b></div>
