@@ -795,7 +795,7 @@ func runFourSpecsRule(doc *goquery.Document, base, category string, selectors []
 	found := 0
 	var review []scrapeReviewItem
 	for _, el := range collectCandidateBlocks(doc, selectors) {
-		text := wsRe.ReplaceAllString(strings.TrimSpace(el.Text()), " ")
+		text := visibleText(el)
 		if len(text) < 20 || len(text) > 4000 {
 			continue
 		}
