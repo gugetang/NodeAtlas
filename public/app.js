@@ -18,7 +18,7 @@ const I18N = {
     cardView:'卡片', listView:'列表', searchPh:'搜索产品、商家、机房…', noResults:'没有找到符合条件的产品', noResultsHint:'试试换个关键词或清空筛选。',
     buy:'购买', outOfStock:'无货', delisted:'已下架', archiveSnapshot:'归档快照 {d}', buyOutOfStock:'缺货', unknownStock:'库存未知', subscribe:'订阅', subscribed:'已订阅',
     details:'详情', compare:'对比', compareAdd:'加入对比', compareRemove:'移除', clearCompare:'清空', compareTitle:'产品对比', compareEmpty:'还没有选择商品，勾选 2–4 个商品进行对比。',
-    perMonth:'/月', perYear:'/年', original:'原价', locations:'机房', testIp:'测试 IP', views:'浏览', clicks:'点击', sourcePage:'来源页',
+    perMonth:'/月', perYear:'/年', perQuarter:'/季', original:'原价', locations:'机房', testIp:'测试 IP', views:'浏览', clicks:'点击', sourcePage:'来源页',
     email:'邮箱', password:'密码', name:'昵称', telegram:'Telegram 用户名', loginTitle:'登录', registerTitle:'注册账号',
     googleLogin:'使用 Google 账号登录', turnstileNotConfigured:'管理员尚未配置人机验证，暂时无法注册', turnstileFailed:'人机验证未通过',
     invalidCredentials:'用户名/邮箱或密码不正确', passwordTooShort:'密码至少 8 位', emailTaken:'该邮箱已被注册', invalidEmail:'邮箱格式不正确', verifyEmailTitle:'验证邮箱', verificationCode:'验证码', verifyCode:'验证', resendCode:'重新发送验证码', codeSent:'验证码已发送到 {email}，15 分钟内有效', codeExpired:'验证码已过期，请重新发送', invalidCode:'验证码不正确', emailNotConfigured:'邮箱发送未配置，请联系管理员', emailSendFailed:'验证码发送失败，请稍后再试', alreadyVerified:'该邮箱已验证', emailNotVerified:'邮箱尚未验证，请先验证',
@@ -76,7 +76,7 @@ const I18N = {
     cardView:'Cards', listView:'List', searchPh:'Search products, providers, locations…', noResults:'No products match your filters', noResultsHint:'Try another keyword or clear the filters.',
     buy:'Buy', outOfStock:'Out of Stock', delisted:'Delisted', archiveSnapshot:'Archive snapshot {d}', buyOutOfStock:'Out of Stock', unknownStock:'Stock unknown', subscribe:'Subscribe', subscribed:'Subscribed',
     details:'Details', compare:'Compare', compareAdd:'Add to compare', compareRemove:'Remove', clearCompare:'Clear', compareTitle:'Product Comparison', compareEmpty:'No products selected yet. Pick 2–4 products to compare.',
-    perMonth:'/mo', perYear:'/yr', original:'Original', locations:'Locations', testIp:'Test IP', views:'views', clicks:'clicks', sourcePage:'Source page',
+    perMonth:'/mo', perYear:'/yr', perQuarter:'/quarter', original:'Original', locations:'Locations', testIp:'Test IP', views:'views', clicks:'clicks', sourcePage:'Source page',
     email:'Email', password:'Password', name:'Name', telegram:'Telegram username', loginTitle:'Log in', registerTitle:'Create account',
     googleLogin:'Continue with Google', turnstileNotConfigured:'The admin has not configured human verification, registration is unavailable for now', turnstileFailed:'Human verification failed',
     invalidCredentials:'Wrong username/email or password', passwordTooShort:'Password must be at least 8 characters', emailTaken:'This email is already registered', invalidEmail:'Invalid email format', verifyEmailTitle:'Verify Email', verificationCode:'Verification Code', verifyCode:'Verify', resendCode:'Resend Code', codeSent:'Verification code sent to {email}, valid for 15 minutes', codeExpired:'Code expired, please resend', invalidCode:'Invalid verification code', emailNotConfigured:'Email sending is not configured, please contact the admin', emailSendFailed:'Failed to send the code, please try again later', alreadyVerified:'This email is already verified', emailNotVerified:'Email not verified yet, please verify first',
@@ -134,7 +134,7 @@ const I18N = {
     cardView:'カード', listView:'リスト', searchPh:'商品・プロバイダ・地域を検索…', noResults:'条件に合う商品がありません', noResultsHint:'キーワードを変えるか、絞り込みをクリアしてください。',
     buy:'購入', outOfStock:'在庫なし', delisted:'販売終了', archiveSnapshot:'アーカイブ {d}', buyOutOfStock:'在庫なし', unknownStock:'在庫不明', subscribe:'通知登録', subscribed:'登録済み',
     details:'詳細', compare:'比較', compareAdd:'比較に追加', compareRemove:'削除', clearCompare:'クリア', compareTitle:'商品比較', compareEmpty:'まだ選択されていません。2〜4件選んで比較してください。',
-    perMonth:'/月', perYear:'/年', original:'元の価格', locations:'ロケーション', testIp:'テスト IP', views:'閲覧', clicks:'クリック', sourcePage:'ソースページ',
+    perMonth:'/月', perYear:'/年', perQuarter:'/四半期', original:'元の価格', locations:'ロケーション', testIp:'テスト IP', views:'閲覧', clicks:'クリック', sourcePage:'ソースページ',
     email:'メール', password:'パスワード', name:'名前', telegram:'Telegram ユーザー名', loginTitle:'ログイン', registerTitle:'アカウント作成',
     googleLogin:'Google でログイン', turnstileNotConfigured:'管理者が人間認証を設定していないため、登録は現在できません', turnstileFailed:'人間認証に失敗しました',
     invalidCredentials:'ユーザー名/メールまたはパスワードが正しくありません', passwordTooShort:'パスワードは 8 文字以上', emailTaken:'このメールは既に登録されています', invalidEmail:'メールの形式が正しくありません', verifyEmailTitle:'メール認証', verificationCode:'認証コード', verifyCode:'認証する', resendCode:'コードを再送', codeSent:'認証コードを {email} に送信しました。15 分以内にご利用ください', codeExpired:'コードの有効期限が切れました。再送してください', invalidCode:'認証コードが正しくありません', emailNotConfigured:'メール送信が設定されていません。管理者にご連絡ください', emailSendFailed:'コードの送信に失敗しました。しばらくしてからお試しください', alreadyVerified:'このメールは既に認証済みです', emailNotVerified:'メールがまだ認証されていません。先に認証してください',
@@ -192,7 +192,7 @@ const I18N = {
     cardView:'카드', listView:'목록', searchPh:'상품, 업체, 지역 검색…', noResults:'조건에 맞는 상품이 없습니다', noResultsHint:'키워드를 바꾸거나 필터를 초기화해 보세요.',
     buy:'구매', outOfStock:'품절', delisted:'판매 종료', archiveSnapshot:'아카이브 스냅샷 {d}', buyOutOfStock:'품절', unknownStock:'재고 알 수 없음', subscribe:'알림 구독', subscribed:'구독 중',
     details:'상세', compare:'비교', compareAdd:'비교에 추가', compareRemove:'제거', clearCompare:'지우기', compareTitle:'상품 비교', compareEmpty:'선택된 상품이 없습니다. 2~4개를 선택해 비교하세요.',
-    perMonth:'/월', perYear:'/년', original:'원가', locations:'지역', testIp:'테스트 IP', views:'조회', clicks:'클릭', sourcePage:'원본 페이지',
+    perMonth:'/월', perYear:'/년', perQuarter:'/분기', original:'원가', locations:'지역', testIp:'테스트 IP', views:'조회', clicks:'클릭', sourcePage:'원본 페이지',
     email:'이메일', password:'비밀번호', name:'이름', telegram:'Telegram 사용자 이름', loginTitle:'로그인', registerTitle:'계정 만들기',
     googleLogin:'Google로 로그인', turnstileNotConfigured:'관리자가 본인 인증을 설정하지 않아 현재 가입할 수 없습니다', turnstileFailed:'본인 인증에 실패했습니다',
     invalidCredentials:'사용자 이름/이메일 또는 비밀번호가 올바르지 않습니다', passwordTooShort:'비밀번호는 8자 이상이어야 합니다', emailTaken:'이미 등록된 이메일입니다', invalidEmail:'이메일 형식이 올바르지 않습니다', verifyEmailTitle:'이메일 인증', verificationCode:'인증 코드', verifyCode:'인증하기', resendCode:'코드 다시 보내기', codeSent:'인증 코드를 {email}로 보냈습니다. 15분 이내에 사용해 주세요', codeExpired:'코드가 만료되었습니다. 다시 보내 주세요', invalidCode:'인증 코드가 올바르지 않습니다', emailNotConfigured:'이메일 발송이 설정되지 않았습니다. 관리자에게 문의해 주세요', emailSendFailed:'코드 전송에 실패했습니다. 잠시 후 다시 시도해 주세요', alreadyVerified:'이 이메일은 이미 인증되었습니다', emailNotVerified:'이메일이 아직 인증되지 않았습니다. 먼저 인증해 주세요',
@@ -250,7 +250,7 @@ const I18N = {
     cardView:'Карточки', listView:'Список', searchPh:'Поиск товаров, провайдеров, локаций…', noResults:'По вашим фильтрам ничего не найдено', noResultsHint:'Попробуйте другой запрос или сбросьте фильтры.',
     buy:'Купить', outOfStock:'Нет в наличии', delisted:'Снято с продажи', archiveSnapshot:'Архивный снимок {d}', buyOutOfStock:'Нет в наличии', unknownStock:'Наличие неизвестно', subscribe:'Подписаться', subscribed:'Подписка оформлена',
     details:'Подробнее', compare:'Сравнить', compareAdd:'В сравнение', compareRemove:'Убрать', clearCompare:'Очистить', compareTitle:'Сравнение товаров', compareEmpty:'Ничего не выбрано. Отметьте 2–4 товара для сравнения.',
-    perMonth:'/мес', perYear:'/год', original:'Исходная цена', locations:'Локации', testIp:'Тестовый IP', views:'просмотров', clicks:'кликов', sourcePage:'Страница источника',
+    perMonth:'/мес', perYear:'/год', perQuarter:'/квартал', original:'Исходная цена', locations:'Локации', testIp:'Тестовый IP', views:'просмотров', clicks:'кликов', sourcePage:'Страница источника',
     email:'Email', password:'Пароль', name:'Имя', telegram:'Имя в Telegram', loginTitle:'Вход', registerTitle:'Создать аккаунт',
     googleLogin:'Войти через Google', turnstileNotConfigured:'Администратор не настроил проверку, регистрация временно недоступна', turnstileFailed:'Проверка не пройдена',
     invalidCredentials:'Неверное имя пользователя/email или пароль', passwordTooShort:'Пароль — минимум 8 символов', emailTaken:'Этот email уже зарегистрирован', invalidEmail:'Неверный формат email', verifyEmailTitle:'Подтверждение email', verificationCode:'Код подтверждения', verifyCode:'Подтвердить', resendCode:'Отправить код повторно', codeSent:'Код подтверждения отправлен на {email}, действует 15 минут', codeExpired:'Срок действия кода истёк, отправьте новый', invalidCode:'Неверный код подтверждения', emailNotConfigured:'Отправка email не настроена, обратитесь к администратору', emailSendFailed:'Не удалось отправить код, попробуйте позже', alreadyVerified:'Этот email уже подтверждён', emailNotVerified:'Email ещё не подтверждён, сначала подтвердите его',
@@ -308,7 +308,7 @@ const I18N = {
     cardView:'کارتی', listView:'فهرستی', searchPh:'جستجوی محصول، ارائه‌دهنده، مکان…', noResults:'محصولی مطابق فیلترها یافت نشد', noResultsHint:'کلیدواژه دیگری را امتحان کنید یا فیلترها را پاک کنید.',
     buy:'خرید', outOfStock:'ناموجود', delisted:'از فروش خارج شده', archiveSnapshot:'آرشیو {d}', buyOutOfStock:'ناموجود', unknownStock:'موجودی نامشخص', subscribe:'اشتراک', subscribed:'مشترک شدید',
     details:'جزئیات', compare:'مقایسه', compareAdd:'افزودن به مقایسه', compareRemove:'حذف', clearCompare:'پاک کردن', compareTitle:'مقایسه محصولات', compareEmpty:'هنوز چیزی انتخاب نشده است. ۲ تا ۴ محصول را برای مقایسه انتخاب کنید.',
-    perMonth:'/ماه', perYear:'/سال', original:'قیمت اصلی', locations:'مکان‌ها', testIp:'IP تست', views:'بازدید', clicks:'کلیک', sourcePage:'صفحه منبع',
+    perMonth:'/ماه', perYear:'/سال', perQuarter:'/فصل', original:'قیمت اصلی', locations:'مکان‌ها', testIp:'IP تست', views:'بازدید', clicks:'کلیک', sourcePage:'صفحه منبع',
     email:'ایمیل', password:'گذرواژه', name:'نام', telegram:'نام کاربری تلگرام', loginTitle:'ورود', registerTitle:'ایجاد حساب',
     googleLogin:'ادامه با Google', turnstileNotConfigured:'مدیر هنوز احراز هویت انسانی را پیکربندی نکرده است، ثبت‌نام فعلاً در دسترس نیست', turnstileFailed:'احراز هویت انسانی ناموفق بود',
     invalidCredentials:'نام کاربری/ایمیل یا گذرواژه نادرست است', passwordTooShort:'گذرواژه باید حداقل ۸ کاراکتر باشد', emailTaken:'این ایمیل قبلاً ثبت شده است', invalidEmail:'قالب ایمیل نادرست است', verifyEmailTitle:'تأیید ایمیل', verificationCode:'کد تأیید', verifyCode:'تأیید', resendCode:'ارسال دوباره کد', codeSent:'کد تأیید به {email} ارسال شد؛ ۱۵ دقیقه معتبر است', codeExpired:'کد منقضی شده است، لطفاً دوباره ارسال کنید', invalidCode:'کد تأیید نادرست است', emailNotConfigured:'ارسال ایمیل پیکربندی نشده است، با مدیر تماس بگیرید', emailSendFailed:'ارسال کد ناموفق بود، لطفاً بعداً تلاش کنید', alreadyVerified:'این ایمیل قبلاً تأیید شده است', emailNotVerified:'ایمیل هنوز تأیید نشده است، ابتدا آن را تأیید کنید',
@@ -461,6 +461,66 @@ function monthlyOf(p) {
   if (p.price_month != null) return p.price_month;
   if (p.price_year != null) return p.price_year / 12;
   return null;
+}
+// pricePeriod returns the product's real billing period: the recorded
+// original_period when present, else inferred from which price is set.
+// Legacy rows (scraped before original_period was recorded) fall back
+// to the stored price.
+function pricePeriod(p) {
+  if (p.original_period) return p.original_period;
+  if (p.price_month != null) return 'monthly';
+  if (p.price_year != null) return 'yearly';
+  return null;
+}
+function periodLabel(period) {
+  if (period === 'yearly') return t('perYear');
+  if (period === 'quarterly') return t('perQuarter');
+  if (period === 'monthly') return t('perMonth');
+  return period || '';
+}
+// priceDisplay returns the price as the provider bills it: a yearly
+// plan shows its annual price with /年, not a silent monthly
+// equivalent. The monthly equivalent is kept only as a secondary
+// figure for yearly plans (and as the sort key via monthlyOf).
+function priceDisplay(p) {
+  const period = pricePeriod(p);
+  if (period === 'yearly' && p.price_year != null) {
+    return { value: p.price_year, suffix: t('perYear'), equiv: monthlyOf(p), equivSuffix: t('perMonth') };
+  }
+  return { value: monthlyOf(p), suffix: t('perMonth'), equiv: null, equivSuffix: null };
+}
+function priceMainText(p) {
+  const d = priceDisplay(p);
+  if (d.value == null) return '—';
+  return fmtPrice(d.value, d.suffix);
+}
+function priceText(p) {
+  const d = priceDisplay(p);
+  if (d.value == null) return '—';
+  let s = fmtPrice(d.value, d.suffix);
+  if (d.equiv != null) s += ` (≈ ${fmtPrice(d.equiv, d.equivSuffix)})`;
+  return s;
+}
+function priceHtml(p) {
+  const d = priceDisplay(p);
+  if (d.value == null) return '—';
+  let h = `<span class="m">${fmtPrice(d.value, d.suffix)}</span>`;
+  if (d.equiv != null) h += ` <span class="y">≈ ${fmtPrice(d.equiv, d.equivSuffix)}</span>`;
+  return h;
+}
+// origPriceText returns the provider-stated price line, only when it
+// adds information beyond the main displayed price (quarterly plans,
+// whose main price is the monthly equivalent). For monthly/yearly plans
+// the main price already is the original price.
+function origPriceText(p) {
+  if (p.original_price == null) return '';
+  const d = priceDisplay(p);
+  if (d.value != null && p.original_price === d.value) return '';
+  return `${t('original')}: ${p.original_price} ${p.original_currency || ''}${periodLabel(p.original_period)}`;
+}
+function origPriceHtml(p) {
+  const s = origPriceText(p);
+  return s ? `<span class="orig">${esc(s)}</span>` : '';
 }
 
 // ---------------- api ----------------
@@ -1029,9 +1089,8 @@ function cardHtml(p, rank) {
     <div class="specs">${specRowsHtml(p)}</div>
     <div class="locs">${esc(t('locations'))}: ${esc((p.locations || []).join(', ') || '—')}</div>
     ${cardFieldVisible('price') ? `<div class="price">
-      <span class="m">${fmtPrice(monthlyOf(p), t('perMonth'))}</span>
-      ${p.price_year != null ? `<span class="y">${fmtPrice(p.price_year, t('perYear'))}</span>` : ''}
-      ${p.original_price != null ? `<span class="orig">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</span>` : ''}
+      ${priceHtml(p)}
+      ${origPriceHtml(p)}
     </div>` : ''}
     <div class="card-actions">${buyButtonHtml(p, true)}${subscribeButtonHtml(p, true)}${tgButtonHtml(p, true)}</div>
     <label class="compare-check"><input type="checkbox" data-compare="${p.id}" ${inCompare ? 'checked' : ''}> ${esc(t('compareAdd'))}</label>
@@ -1056,7 +1115,7 @@ function tableHtml(items) {
     <td>${fmtGB(p.storage_gb)}</td>
     <td>${p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)}</td>
     <td>${esc((p.locations || []).join(', '))}</td>
-    <td><b>${fmtPrice(monthlyOf(p), t('perMonth'))}</b></td>
+    <td><b>${priceMainText(p)}</b></td>
     <td>${stockBadge(p)}</td>
     <td style="white-space:nowrap">${buyButtonHtml(p, true)} ${subscribeButtonHtml(p, true)} ${tgButtonHtml(p, true)}</td>
     <td><input type="checkbox" data-compare="${p.id}" ${state.compare.has(p.id) ? 'checked' : ''}></td>
@@ -1554,9 +1613,8 @@ async function renderProductDetail(view, id) {
         <div><a href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a> ${p.provider_premium ? '★ ' + esc(t('premium')) : ''} ${stockBadge(p)}</div>
       </div>
       <div style="margin-inline-start:auto;text-align:end">
-        <div class="price"><span class="m">${fmtPrice(monthlyOf(p), t('perMonth'))}</span>
-        ${p.price_year != null ? `<span class="y">${fmtPrice(p.price_year, t('perYear'))}</span>` : ''}</div>
-        ${p.original_price != null ? `<div class="muted">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</div>` : ''}
+        <div class="price">${priceHtml(p)}</div>
+        ${origPriceText(p) ? `<div class="muted">${esc(origPriceText(p))}</div>` : ''}
       </div>
     </div>
     <div class="tags" style="margin-top:12px">${(p.tags || []).map(tg => `<span class="tag">${esc(tg)}</span>`).join('')}</div>
@@ -1634,7 +1692,7 @@ async function renderRanking(view) {
       <a href="#/product/${p.id}"><b>${esc(p.name)}</b></a><br>
       <span class="muted">${esc(p.provider_name)} · ${p.cpu != null ? p.cpu + ' vCPU' : ''} · ${fmtRam(p.ram_mb)} · ${fmtGB(p.storage_gb)} · ${p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)}</span>
     </div>
-    <div style="text-align:end;flex:none"><b>${fmtPrice(monthlyOf(p), t('perMonth'))}</b><br>
+    <div style="text-align:end;flex:none"><b>${priceMainText(p)}</b><br>
     <span class="muted">${p.hot_score || 0} 🔥</span></div>
     ${buyButtonHtml(p, true)}
   </div>`).join('')}`;
@@ -1653,7 +1711,7 @@ async function renderComparePage(view) {
   for (const id of ids) { try { items.push(await api('/api/products/' + id)); } catch {} }
   const rows = [
     [t('providers'), p => esc(p.provider_name)],
-    [t('priceLbl'), p => `${fmtPrice(monthlyOf(p), t('perMonth'))} / ${p.price_year != null ? fmtPrice(p.price_year, t('perYear')) : '—'}`],
+    [t('priceLbl'), p => priceText(p)],
     [t('stock'), p => p.stock === 'in' ? t('inStock') : p.stock === 'out' ? t('outOfStock') : t('unknownStock')],
     [t('cpuLbl'), p => p.cpu != null ? `${p.cpu} vCPU` : '—'],
     [t('ramLbl'), p => fmtRam(p.ram_mb)],

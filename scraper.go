@@ -123,7 +123,6 @@ var (
 	priceMoRe1 = regexp.MustCompile(`(?i)\$ ?([\d,]+(?:\.\d{1,2})?)\s*/\s*(mo|month)`)
 	priceMoRe2 = regexp.MustCompile(`(?i)([\d,]+(?:\.\d{1,2})?)\s*(USD|EUR|CNY|GBP)\s*/\s*(mo|month)`)
 	priceYrRe  = regexp.MustCompile(`(?i)\$ ?([\d,]+(?:\.\d{1,2})?)\s*/\s*(yr|year|annually|annual)`)
-	priceYr2Re = regexp.MustCompile(`(?i)\$ ?([\d,]+(?:\.\d{1,2})?)\s*/\s*(yr|year|annually|annual)`)
 	// priceMonthlyLabelRe / priceYearlyLabelRe / priceQuarterlyLabelRe:
 	// labelled bare prices ("Monthly: $2.50", "Yearly: $15.00") — no
 	// "/mo" or "/yr" suffix. Common on Elementor/WordPress pricing
@@ -164,7 +163,143 @@ var (
 	portRe     = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(Gbps|Mbps)\b`)
 	currencyRe = regexp.MustCompile(`(?i)\b(USD|EUR|CNY|GBP)\b`)
 	wsRe       = regexp.MustCompile(`\s+`)
+	// billingAnnualRe / billingMonthlyRe: explicit billing-cycle phrases.
+	// WHMCS cart/config pages state the cycle ("Billing Cycle: Annually",
+	// "Billed Annually"); when present it decides the product's period —
+	// a monthly equivalent shown next to an annual price must not become
+	// price_month.
+	billingAnnualRe  = regexp.MustCompile(`(?i)\b(billed annually|annually billed|billing cycle:?\s*annually|annual billing|pay annually)\b`)
+	billingMonthlyRe = regexp.MustCompile(`(?i)\b(billed monthly|monthly billed|billing cycle:?\s*monthly|monthly billing|pay monthly)\b`)
 )
+
+// priceCand is one period-priced figure found in a plan block.
+type priceCand struct {
+	value  float64
+	period string // "monthly", "yearly" or "quarterly"
+	pos    int    // byte offset of the match in the block text
+}
+
+// collectPeriodPrices returns every period-priced figure in the text, in
+// order of appearance. A figure matched by two patterns at the same
+// offset is reported once.
+func collectPeriodPrices(text string) []priceCand {
+	type priced struct {
+		re     *regexp.Regexp
+		period string
+	}
+	pats := []priced{
+		{priceMoRe1, "monthly"},
+		{priceMoRe2, "monthly"},
+		{priceYrRe, "yearly"},
+		{priceMonthlyLabelRe, "monthly"},
+		{priceYearlyLabelRe, "yearly"},
+		{priceQuarterlyLabelRe, "quarterly"},
+	}
+	cands := []priceCand{}
+	seen := map[int]bool{}
+	for _, p := range pats {
+		for _, loc := range p.re.FindAllStringSubmatchIndex(text, -1) {
+			if len(loc) < 4 || loc[0] < 0 || loc[2] < 0 || loc[3] < 0 {
+				continue
+			}
+			if seen[loc[0]] {
+				continue
+			}
+			seen[loc[0]] = true
+			v, err := strconv.ParseFloat(strings.ReplaceAll(text[loc[2]:loc[3]], ",", ""), 64)
+			if err != nil {
+				continue
+			}
+			cands = append(cands, priceCand{value: v, period: p.period, pos: loc[0]})
+		}
+	}
+	sort.Slice(cands, func(i, j int) bool { return cands[i].pos < cands[j].pos })
+	return cands
+}
+
+// pickBillingPrice chooses the product's price from the candidates and
+// returns the headline figure, the monthly/yearly prices to store, and
+// the billing period ("monthly", "yearly" or "quarterly").
+//
+// The first period-priced figure in the block is the product's headline
+// price; its period is the billing period. An explicit billing-cycle
+// phrase ("Billing Cycle: Annually") overrides position. The other
+// periods are stored only when they are genuine billing options, not
+// derived equivalents of the headline price: a monthly figure equal to
+// the yearly price / 12 (WHMCS monthly equivalent) is not stored as
+// price_month, and a yearly figure equal to the monthly price * 12 is
+// not stored as price_year.
+func pickBillingPrice(text string) (head priceCand, month, year *float64, period string) {
+	cands := collectPeriodPrices(text)
+	if len(cands) == 0 {
+		return priceCand{}, nil, nil, ""
+	}
+	head = cands[0]
+	if billingAnnualRe.MatchString(text) {
+		for _, c := range cands {
+			if c.period == "yearly" {
+				head = c
+				break
+			}
+		}
+	} else if billingMonthlyRe.MatchString(text) {
+		for _, c := range cands {
+			if c.period == "monthly" {
+				head = c
+				break
+			}
+		}
+	}
+	period = head.period
+	// Implied monthly/yearly rates of the headline price, for the
+	// derived-equivalent check below.
+	monthlyRate := head.value
+	yearlyRate := head.value
+	switch head.period {
+	case "monthly":
+		yearlyRate = head.value * 12
+	case "yearly":
+		monthlyRate = head.value / 12
+	case "quarterly":
+		monthlyRate = head.value / 3
+		yearlyRate = head.value * 4
+	}
+	switch head.period {
+	case "monthly":
+		month = &head.value
+	case "yearly":
+		year = &head.value
+	}
+	// Other periods are genuine billing options only, not derived
+	// equivalents of the headline price. Tolerance allows for the
+	// rounding of a displayed equivalent (26.99/12 = 2.249 ~ 2.25).
+	const equivTol = 0.02
+	for _, c := range cands {
+		if c.pos == head.pos {
+			continue
+		}
+		switch c.period {
+		case "monthly":
+			if month == nil && math.Abs(c.value-monthlyRate) > equivTol {
+				v := c.value
+				month = &v
+			}
+		case "yearly":
+			if year == nil && math.Abs(c.value-yearlyRate) > equivTol {
+				v := c.value
+				year = &v
+			}
+		}
+	}
+	// A quarterly headline has no monthly option of its own: the monthly
+	// equivalent (a third of the quarterly price) is the comparable
+	// figure, unless a genuine monthly option was found above.
+	if head.period == "quarterly" && month == nil {
+		m := head.value / 3
+		month = &m
+	}
+	return head, month, year, period
+}
 
 // ScrapedProduct is one recognized plan from a provider page.
 type ScrapedProduct struct {
@@ -180,6 +315,14 @@ type ScrapedProduct struct {
 	PriceMonth       *float64 `json:"price_month"`
 	PriceYear        *float64 `json:"price_year"`
 	Currency         string   `json:"currency"`
+	// OriginalPrice / OriginalCurrency / OriginalPeriod are the price as
+	// the provider states it: the headline figure and its billing period
+	// ("monthly", "yearly" or "quarterly"). PriceMonth/PriceYear are the
+	// normalized fields; the originals record what the page actually
+	// said, so a yearly-billed plan is never silently shown as monthly.
+	OriginalPrice    *float64 `json:"original_price"`
+	OriginalCurrency *string  `json:"original_currency"`
+	OriginalPeriod   *string  `json:"original_period"`
 	Stock            string   `json:"stock"`
 	Virtualization   *string  `json:"virtualization"`
 	CPUModel         *string  `json:"cpu_model"`
@@ -525,41 +668,20 @@ func parseProductText(text, name string, buyURL *string, hints *iconHints) *Scra
 
 // parseProductTextWithOpts is parseProductText with label-first price
 // parsing: when the label_prices rule applies (the page writes prices as
-// labels, "Monthly: $2.50", with no /mo suffix), label prices are tried
-// before suffixed ones; otherwise the original order stands.
+// labels, "Monthly: $2.50", with no /mo suffix), label prices are
+// recognised as candidates. Price selection itself is by billing-cycle
+// context, then by first appearance in the block (pickBillingPrice), so
+// a monthly equivalent shown next to an annual price does not become
+// the product's price_month.
 // extraLocs carries location codes from outside the block text (the
 // plan-group data-loc); see extractLocations.
 func parseProductTextWithOpts(text, name string, buyURL *string, hints *iconHints, labelFirst bool, extraLocs []string) *ScrapedProduct {
-	var priceM []string
-	isMonth := false
-	isQuarterly := false
-	if labelFirst {
-		if m := priceMonthlyLabelRe.FindStringSubmatch(text); m != nil {
-			priceM, isMonth = m, true
-		} else if m := priceYearlyLabelRe.FindStringSubmatch(text); m != nil {
-			priceM = m
-		} else if m := priceQuarterlyLabelRe.FindStringSubmatch(text); m != nil {
-			// Quarterly only: monthly equivalent is a third of it.
-			priceM, isMonth, isQuarterly = m, true, true
-		}
-	}
-	if priceM == nil {
-		if m := priceMoRe1.FindStringSubmatch(text); m != nil {
-			priceM, isMonth = m, true
-		} else if m := priceMoRe2.FindStringSubmatch(text); m != nil {
-			priceM, isMonth = m, true
-		} else if m := priceYrRe.FindStringSubmatch(text); m != nil {
-			priceM = m
-		} else if m := priceMonthlyLabelRe.FindStringSubmatch(text); m != nil {
-			priceM, isMonth = m, true
-		} else if m := priceYearlyLabelRe.FindStringSubmatch(text); m != nil {
-			priceM = m
-		} else if m := priceQuarterlyLabelRe.FindStringSubmatch(text); m != nil {
-			// Quarterly only: monthly equivalent is a third of it.
-			priceM, isMonth, isQuarterly = m, true, true
-		}
-	}
-	if priceM == nil {
+	// labelFirst is retained for the label_prices rule plumbing; price
+	// selection no longer depends on it (label prices are candidates
+	// like any other, ordered by position).
+	_ = labelFirst
+	head, priceMonth, priceYear, period := pickBillingPrice(text)
+	if period == "" {
 		return nil
 	}
 	cpuM := cpuRe.FindStringSubmatch(text)
@@ -660,21 +782,12 @@ func parseProductTextWithOpts(text, name string, buyURL *string, hints *iconHint
 	if m := currencyRe.FindStringSubmatch(text); m != nil {
 		currency = strings.ToUpper(m[1])
 	}
-	var priceMonth, priceYear *float64
-	if isMonth {
-		priceMonth = parseNum(priceM)
-		if isQuarterly && priceMonth != nil {
-			q := *priceMonth / 3
-			priceMonth = &q
-		}
-		if y := priceYr2Re.FindStringSubmatch(text); y != nil {
-			priceYear = parseNum(y)
-		} else if y := priceYearlyLabelRe.FindStringSubmatch(text); y != nil {
-			priceYear = parseNum(y)
-		}
-	} else {
-		priceYear = parseNum(priceM)
-	}
+	// Original price/period: the headline figure as the provider states
+	// it. pickBillingPrice already decided the period and the
+	// normalized monthly/yearly fields.
+	origPrice := head.value
+	origCurrency := currency
+	origPeriod := period
 
 	var cpu *int64
 	if cpuM != nil {
@@ -723,6 +836,7 @@ func parseProductTextWithOpts(text, name string, buyURL *string, hints *iconHint
 		TrafficUnlimited: trafficUnlimited,
 		IPv4:             ipv4, IPv6: ipv6, Locations: locations,
 		PriceMonth: priceMonth, PriceYear: priceYear, Currency: currency,
+		OriginalPrice: &origPrice, OriginalCurrency: &origCurrency, OriginalPeriod: &origPeriod,
 		Stock: stock, Virtualization: virt, CPUModel: cpuModel, Arch: arch, DiskType: disk,
 		PortSpeed: port, BuyURL: buyURL, Tags: []string{},
 	}
