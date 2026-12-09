@@ -1253,3 +1253,101 @@ func TestParseLabelledPrices(t *testing.T) {
 		t.Errorf("cpu_model = %v, want Xeon Gold 6152", d.CPUModel)
 	}
 }
+
+// Single-page scrape: a two-page fake site. The entry page has one plan
+// and links to a second page with another plan. Single mode must return
+// only the entry page's plan (no sitemap, no link following, no archive
+// history); the full crawl must return both.
+func TestScrapeSinglePage(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/vps", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<html><head><title>Test VPS Plans</title></head><body>
+<h2>Basic VPS</h2>
+<p>1 vCPU, 1 GB RAM, 20 GB SSD, 1 TB Traffic, $5.00/mo</p>
+<a href="/dedicated">Dedicated Servers</a>
+</body></html>`)
+	})
+	mux.HandleFunc("/dedicated", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<html><head><title>Test Dedicated Plans</title></head><body>
+<h2>Basic Dedicated</h2>
+<p>4 vCPU, 8 GB RAM, 100 GB SSD, 10 TB Traffic, $50.00/mo</p>
+</body></html>`)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	// Drop archive_history: the archive phase would reach out to
+	// web.archive.org; a single-page scrape has no archive phase anyway.
+	rules := []scrapeRule{}
+	for _, r := range defaultSeedRules() {
+		if r.Kind == ruleKindArchiveHist {
+			continue
+		}
+		rules = append(rules, r)
+	}
+
+	single, err := scrapeSinglePageWithConfig(srv.URL+"/vps", nil, rules)
+	if err != nil {
+		t.Fatalf("single scrape: %v", err)
+	}
+	if !single.Single {
+		t.Errorf("single result.Single = false, want true")
+	}
+	if single.Full {
+		t.Errorf("single result.Full = true, want false (must never delist on apply)")
+	}
+	if len(single.Products) != 1 {
+		t.Fatalf("single scrape: got %d products, want 1 (entry page only)", len(single.Products))
+	}
+	if single.Products[0].Name != "Basic VPS" {
+		t.Errorf("single product name = %q, want %q", single.Products[0].Name, "Basic VPS")
+	}
+
+	full, err := scrapeProviderWithConfig(srv.URL+"/vps", nil, rules)
+	if err != nil {
+		t.Fatalf("full scrape: %v", err)
+	}
+	if full.Single {
+		t.Errorf("full result.Single = true, want false")
+	}
+	if len(full.Products) != 2 {
+		t.Fatalf("full scrape: got %d products, want 2 (entry + linked page)", len(full.Products))
+	}
+	names := map[string]bool{}
+	for _, p := range full.Products {
+		names[p.Name] = true
+	}
+	if !names["Basic VPS"] || !names["Basic Dedicated"] {
+		t.Errorf("full scrape product names = %v, want Basic VPS + Basic Dedicated", names)
+	}
+}
+
+// Single-page scrape of a page with no products: an empty result, not
+// an error, so the admin sees the same "no products found" preview as
+// the full scrape.
+func TestScrapeSinglePageNoProducts(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<html><head><title>About Us</title></head><body>
+<p>We are a hosting company. Contact us for details.</p>
+</body></html>`)
+	}))
+	defer srv.Close()
+
+	rules := []scrapeRule{}
+	for _, r := range defaultSeedRules() {
+		if r.Kind == ruleKindArchiveHist {
+			continue
+		}
+		rules = append(rules, r)
+	}
+	res, err := scrapeSinglePageWithConfig(srv.URL+"/about", nil, rules)
+	if err != nil {
+		t.Fatalf("single scrape of a product-less page: unexpected error %v", err)
+	}
+	if !res.Single {
+		t.Errorf("result.Single = false, want true")
+	}
+	if len(res.Products) != 0 {
+		t.Errorf("got %d products, want 0", len(res.Products))
+	}
+}

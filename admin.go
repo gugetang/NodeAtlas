@@ -876,6 +876,11 @@ func handleAdminScrape(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid_url")
 		return
 	}
+	// Single-page mode (单个抓取): fetch and parse only the given URL —
+	// no sitemap discovery, no link following, no archive history. The
+	// result carries Single so it is recorded as single-page in the
+	// scrape-jobs history and never delists on apply.
+	single, _ := bodyBool(b, "single")
 	result, err := func() (*scrapeResult, error) {
 		// A provider whose website matches the URL gets its crawl
 		// config + rule overrides; everyone else uses the shared
@@ -887,6 +892,9 @@ func handleAdminScrape(w http.ResponseWriter, r *http.Request) {
 			if rs, rerr := loadRulesForScrape(providerID); rerr == nil {
 				rules = rs
 			}
+		}
+		if single {
+			return scrapeSinglePageWithConfig(u, pc, rules)
 		}
 		return scrapeProviderWithConfig(u, pc, rules)
 	}()

@@ -25,6 +25,7 @@ const I18N = {
     needsContact:'请先在账号页填写 Telegram 用户名或确认邮箱', accountSaved:'已保存', mySubscriptions:'我的订阅', subscriptionManage:'订阅管理', notifications:'通知记录',
     noSubscriptions:'还没有订阅任何商品', contactHint:'订阅后，补货通知会发到这里的联系方式。',
     scrape:'抓取商家', scrapeUrl:'商家网站地址', scrapeStart:'开始抓取', scrapePreview:'抓取预览', applyScrape:'确认入库', productsFound:'个商品',
+    scrapeModeFull:'整站抓取', scrapeModeSingle:'单个抓取', scrapeModeSingleHint:'只抓这一个页面，不跟进子链接', scrapeSingleBadge:'单个抓取 · 仅此一页',
     noProductsFound:'没有识别到商品，请检查网址或手动添加。', settings:'设置', stockInterval:'库存复查间隔（分钟，最小 1 分钟）', tgToken:'Telegram Bot Token',
     smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', changePassword:'修改密码', currentPassword:'当前密码', newPassword:'新密码', confirmPassword:'确认新密码', passwordChanged:'密码已修改', passwordMismatch:'两次输入的新密码不一致', wrongCurrentPassword:'当前密码不正确', siteSettings:'站点设置', siteName:'站点名称', siteLogo:'站点 Logo', siteLogoHint:'Logo 图片地址，留空则不显示 Logo（默认 /logo.png）', bannerSettings:'横幅设置', navSettings:'导航设置', tagSettings:'标签设置', backupRestore:'备份与恢复', systemInfo:'系统信息', downloadBackup:'下载备份', restoreBackup:'恢复备份', restoreConfirm:'恢复将替换当前数据库并重启服务器，确定继续吗？', restoreDone:'备份已恢复，服务器正在重启', enableBanner:'启用横幅', autoplay:'自动播放', carouselInterval:'轮播间隔（秒）', slide:'轮播图', bannerImage:'图片地址', bannerTitle:'标题', bannerLink:'链接', bannerEmptyHint:'列表为空时显示默认的 5 张内置横幅；要隐藏横幅请关闭“启用横幅”。', tagLibrary:'标签库', tagAdd:'添加标签', tagOrphans:'未入库标签', tagOrphansHint:'这些标签正被产品使用，但不在标签库里；加入后即可在产品编辑时勾选。', tagAdopt:'加入标签库', tagDeleteConfirm:'删除后将自动从已使用它的产品和专题中去掉，确定删除吗？', tagUsage:'{p} 个产品，{t} 个专题正在使用', tagSyncDone:'已同步：{p} 个产品，{t} 个专题', tagLibraryEmpty:'标签库还是空的，请先在后台菜单的标签库里添加标签。', tagType:'类型', tagTypeNav:'跟随导航', tagTypeCustom:'自定义', tagFollowNav:'跟随导航标签', tagSelectNav:'选择导航标签', tagNavBound:'已绑定导航', tagFollowsNavNote:'该标签跟随导航标签，改名请去导航设置', tagNavAlreadyBound:'该导航标签已有跟随标签', tagGroupNav:'跟随导航', tagGroupCustom:'自定义', continent:'洲', country:'国家', region:'地区', tagUnclassified:'未分类', deleteSelected:'删除选中', tagChipHint:'点击选中，再次点击取消；双击可改名', tagBatchDeleteConfirm:'确定删除选中的 {n} 个标签吗？删除后将自动从已使用它们的产品和专题中去掉。', tagBatchDeleteFailed:'{n} 个标签删除失败：{names}', tagTypeLocation:'位置', tagNavHiddenNote:'跟随导航的标签不在此显示，在导航设置里管理。', tagOrphanLocations:'未入库机房', tagOrphanLocationsHint:'这些机房名正被产品使用，但不在位置库里；加入后即可在设置商品时勾选。', locationInputPh:'输入机房，回车添加…', locationInputHint:'输入时自动匹配位置库；没有匹配也可以直接按输入值添加。', cardDisplay:'卡片显示', cardDragHint:'拖动可调整卡片参数行的显示顺序（价格、库存位置固定）', seconds:'秒', accountSecurity:'账号安全', notifySettings:'通知设置', loginSettings:'登录设置', users:'用户', subscriptions:'订阅', dbSize:'数据库大小', uptime:'运行时间', selectBackupFile:'选择备份文件', restore:'恢复', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
     confirmDelete:'确定删除吗？', stockCheckNow:'立即检查库存', scrapeJobs:'抓取记录', website:'网站', logo:'Logo', description:'简介', company:'公司',
@@ -83,6 +84,7 @@ const I18N = {
     needsContact:'Please add your Telegram username or confirm your email on the Account page first', accountSaved:'Saved', mySubscriptions:'My Subscriptions', subscriptionManage:'Manage Subscriptions', notifications:'Notification Log',
     noSubscriptions:'No subscriptions yet', contactHint:'Restock alerts will be sent to the contact info here.',
     scrape:'Scrape Provider', scrapeUrl:'Provider website URL', scrapeStart:'Start scraping', scrapePreview:'Scrape preview', applyScrape:'Save to catalog', productsFound:'products',
+    scrapeModeFull:'Full site', scrapeModeSingle:'Single page', scrapeModeSingleHint:'Only this page — sub-links are not followed', scrapeSingleBadge:'Single page · this page only',
     noProductsFound:'No products recognized. Check the URL or add products manually.', settings:'Settings', stockInterval:'Stock recheck interval (minutes, min 1)', tgToken:'Telegram Bot Token',
     smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', changePassword:'Change Password', currentPassword:'Current Password', newPassword:'New Password', confirmPassword:'Confirm New Password', passwordChanged:'Password changed', passwordMismatch:'New passwords do not match', wrongCurrentPassword:'Current password is incorrect', siteSettings:'Site Settings', siteName:'Site Name', siteLogo:'Site Logo', siteLogoHint:'Logo image URL — leave empty to hide the logo (default /logo.png)', bannerSettings:'Banner Settings', navSettings:'Navigation Settings', tagSettings:'Tag Settings', backupRestore:'Backup & Restore', systemInfo:'System Info', downloadBackup:'Download Backup', restoreBackup:'Restore Backup', restoreConfirm:'Restoring will replace the current database and restart the server. Continue?', restoreDone:'Backup restored, server is restarting', enableBanner:'Enable Banner', autoplay:'Autoplay', carouselInterval:'Carousel Interval (seconds)', slide:'Slide', bannerImage:'Image URL', bannerTitle:'Title', bannerLink:'Link', bannerEmptyHint:'When the list is empty, the 5 built-in banners are shown. Turn off “Enable Banner” to hide the carousel.', tagLibrary:'Tag Library', tagAdd:'Add tag', tagOrphans:'Tags not in the library', tagOrphansHint:'These tags are used by products but are not in the library yet. Add them to make them selectable when editing products.', tagAdopt:'Add to library', tagDeleteConfirm:'It will be removed automatically from products and topics using it. Delete?', tagUsage:'{p} products, {t} topics use it', tagSyncDone:'Synced: {p} products, {t} topics', tagLibraryEmpty:'The tag library is empty. Add tags in Tag Library in the admin menu first.', tagType:'Type', tagTypeNav:'Follows nav', tagTypeCustom:'Custom', tagFollowNav:'Follow nav tag', tagSelectNav:'Choose nav tag', tagNavBound:'Bound to nav', tagFollowsNavNote:'This tag follows a nav tag; rename it in Navigation settings', tagNavAlreadyBound:'This nav tag already has a following tag', tagGroupNav:'Follows nav', tagGroupCustom:'Custom', continent:'Continent', country:'Country', region:'Region', tagUnclassified:'Uncategorized', deleteSelected:'Delete selected', tagChipHint:'Click to select, click again to deselect; double-click to rename', tagBatchDeleteConfirm:'Delete the {n} selected tags? They will be removed automatically from products and topics using them.', tagBatchDeleteFailed:'Failed to delete {n} tags: {names}', tagTypeLocation:'Location', tagNavHiddenNote:'Tags that follow nav topics are hidden here; manage them in Navigation settings.', tagOrphanLocations:'Locations not in the library', tagOrphanLocationsHint:'These location names are used by products but are not in the location library yet. Add them to make them selectable when editing products.', locationInputPh:'Type a location, Enter to add…', locationInputHint:'Matches the location library as you type; unmatched input can still be added as-is.', cardDisplay:'Card Display', cardDragHint:'Drag to reorder the card spec rows (price and stock stay in place)', seconds:'seconds', accountSecurity:'Account Security', notifySettings:'Notification Settings', loginSettings:'Login Settings', users:'Users', subscriptions:'Subscriptions', dbSize:'Database size', uptime:'Uptime', selectBackupFile:'Choose backup file', restore:'Restore', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
     confirmDelete:'Are you sure you want to delete it?', stockCheckNow:'Check stock now', scrapeJobs:'Scrape Jobs', website:'Website', logo:'Logo', description:'Description', company:'Company',
@@ -2360,6 +2362,7 @@ function scrapeResultHtml(d, showApply) {
   const live = (d.products || []).filter(p => p.source !== 'archive');
   const hist = (d.products || []).filter(p => p.source === 'archive');
   let h = `<h3>${esc(t('scrapePreview'))}: ${esc(d.provider.name)} — ${d.products.length} ${esc(t('productsFound'))}</h3>
+  ${d.single ? `<p class="muted">${esc(t('scrapeSingleBadge'))}</p>` : ''}
   <p class="muted">${esc(d.provider.description || '')} · ${esc(d.provider.website || '')}</p>
   <p>${esc(t('liveCount'))}: ${live.length} · ${esc(t('historyCount'))}: ${hist.length}${d.archive_status ? ' · ' + esc(t('archiveStatus')) + ': ' + esc(d.archive_status) : ''}</p>`;
   if ((d.rule_results || []).length) {
@@ -2407,6 +2410,10 @@ async function renderAdminScrape(body) {
     <form id="scrapeForm">
       <label>${esc(t('scrapeUrl'))} *</label>
       <input name="url" type="url" required placeholder="https://example.com">
+      <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-weight:normal"><input type="radio" name="mode" value="full" checked> ${esc(t('scrapeModeFull'))}</label>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-weight:normal"><input type="radio" name="mode" value="single"> ${esc(t('scrapeModeSingle'))} <span class="muted">(${esc(t('scrapeModeSingleHint'))})</span></label>
+      </div>
       <button class="btn primary" type="submit" style="margin-top:10px">${esc(t('scrapeStart'))}</button>
     </form>
     <div id="scrapeMsg"></div>
@@ -2419,8 +2426,9 @@ async function renderAdminScrape(body) {
     msg.innerHTML = `<p>${esc(t('loading'))}</p>`;
     result.innerHTML = '';
     const url = new FormData(e.target).get('url');
+    const single = new FormData(e.target).get('mode') === 'single';
     try {
-      const d = await api('/api/admin/scrape', { method: 'POST', body: JSON.stringify({ url }) });
+      const d = await api('/api/admin/scrape', { method: 'POST', body: JSON.stringify({ url, single }) });
       msg.innerHTML = '';
       window.__scrapePreview = d;
       result.innerHTML = scrapeResultHtml(d, true);
@@ -3824,8 +3832,11 @@ async function renderAdminJobs(body) {
   const d = await api('/api/admin/scrape-jobs');
   body.innerHTML = `<div class="panel"><h3>${esc(t('adminJobs'))}</h3>
   ${d.items.length ? `<table class="admin"><thead><tr><th>${esc(t('url'))}</th><th>${esc(t('status'))}</th><th>${esc(t('products'))}</th><th>${esc(t('createdAt'))}</th><th>${esc(t('result'))}</th></tr></thead>
-  <tbody>${d.items.map(j => `<tr><td class="mono">${esc(j.url)}</td><td>${esc(j.status)}</td><td>${j.products_found}</td>
-  <td>${esc((j.created_at || '').replace('T', ' ').slice(0, 19))}</td><td class="mono">${esc((j.result_json || '').slice(0, 120))}</td></tr>`).join('')}</tbody></table>`
+  <tbody>${d.items.map(j => {
+    let singleMark = '';
+    try { if (JSON.parse(j.result_json || '').single === true) singleMark = esc(t('scrapeModeSingle')) + ' · '; } catch (e) {}
+    return `<tr><td class="mono">${esc(j.url)}</td><td>${esc(j.status)}</td><td>${j.products_found}</td>
+  <td>${esc((j.created_at || '').replace('T', ' ').slice(0, 19))}</td><td class="mono">${singleMark}${esc((j.result_json || '').slice(0, 120))}</td></tr>`; }).join('')}</tbody></table>`
   : `<p class="muted">${esc(t('noJobs'))}</p>`}</div>`;
 }
 
