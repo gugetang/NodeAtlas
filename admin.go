@@ -972,8 +972,13 @@ func handleAdminScrapeApply(w http.ResponseWriter, r *http.Request) {
 		if desc == "" {
 			desc = prowDesc
 		}
+		// An existing provider keeps its stored name: the scraped name
+		// comes from a page title, and a WHMCS store page titles
+		// itself "Shopping Cart - RackNerd" — applying that would
+		// rename the provider to "Shopping Cart". Renaming belongs
+		// in provider management, not in a scrape apply.
 		_, _ = db.Exec(`UPDATE providers SET name=?, website=?, logo_url=?, description=? WHERE id=?`,
-			body.Provider.Name, website, nullStrVal(logo), desc, prowID)
+			prowName, website, nullStrVal(logo), desc, prowID)
 		providerID = prowID
 	} else {
 		res, err := db.Exec(`INSERT INTO providers(name, slug, website, logo_url, description, verified, is_default)

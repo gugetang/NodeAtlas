@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/PuerkitoBio/goquery"
 )
@@ -1349,5 +1350,265 @@ func TestScrapeSinglePageNoProducts(t *testing.T) {
 	}
 	if len(res.Products) != 0 {
 		t.Errorf("got %d products, want 0", len(res.Products))
+	}
+}
+
+// ---------------------------------------------------------------------------
+// WHMCS "Server Location" config options (PR: whmcs-location-select)
+// ---------------------------------------------------------------------------
+
+// whmcsConfigPageHTML is a WHMCS cart config page: a "Server Location"
+// dropdown lists every datacenter the product sells in, next to an
+// unrelated "Operating System" dropdown whose options must be ignored.
+const whmcsConfigPageHTML = `<html><head><title>Configure - KVM VPS</title></head><body>
+<form action="/cart.php" method="post">
+<div class="form-group">
+<label class="control-label" for="inputConfigOption1">Server Location</label>
+<select name="configoption[1]" id="inputConfigOption1" class="form-control">
+<option value="">Please select</option>
+<option value="1">Los Angeles</option>
+<option value="2">New York</option>
+<option value="3">Dallas, TX</option>
+<option value="4">Singapore</option>
+<option value="lax">LAX DC-02</option>
+</select>
+</div>
+<div class="form-group">
+<label class="control-label" for="inputConfigOption2">Operating System</label>
+<select name="configoption[2]" id="inputConfigOption2" class="form-control">
+<option value="1">Ubuntu 22.04</option>
+<option value="2">Debian 12</option>
+</select>
+</div>
+</form>
+</body></html>`
+
+// whmcsTestServer is a fake WHMCS store: add-to-cart sets a session
+// cookie, and the confproduct page requires it back (403 without).
+func whmcsTestServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	mux := http.NewServeMux()
+	mux.HandleFunc("/cart.php", func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Query().Get("a") {
+		case "add":
+			http.SetCookie(w, &http.Cookie{Name: "WHMCSSESSION", Value: "test-session", Path: "/"})
+			fmt.Fprint(w, `<html><body>Added to cart</body></html>`)
+		case "confproduct":
+			c, err := r.Cookie("WHMCSSESSION")
+			if err != nil || c.Value != "test-session" {
+				http.Error(w, "forbidden", http.StatusForbidden)
+				return
+			}
+			fmt.Fprint(w, whmcsConfigPageHTML)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+// The "Server Location" dropdown is the product's full location list:
+// every option city is extracted, the placeholder is skipped, the
+// "Operating System" dropdown is ignored, and a code in the option
+// value (lax) maps to its city.
+func TestWHMCSConfigLocations(t *testing.T) {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(whmcsConfigPageHTML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := extractWHMCSConfigLocations(doc)
+	want := []string{"Los Angeles", "New York", "Dallas", "Singapore"}
+	if !strSliceEq(got, want) {
+		t.Errorf("config locations = %v, want %v", got, want)
+	}
+	doc2, _ := goquery.NewDocumentFromReader(strings.NewReader(
+		`<html><body><form><label>Operating System</label><select name="configoption[2]">
+		<option>Ubuntu 22.04</option></select></form></body></html>`))
+	if got := extractWHMCSConfigLocations(doc2); got != nil {
+		t.Errorf("no location select: got %v, want nil", got)
+	}
+}
+
+// The add-to-cart flow: the config page 403s without the session
+// cookie, and fetchWHMCSConfigLocations establishes it (add, then
+// confproduct with the jar) and returns the dropdown cities. A
+// non-cart buy URL and a cart URL without a product id return nil.
+func TestFetchWHMCSConfigLocations(t *testing.T) {
+	srv := whmcsTestServer(t)
+	if _, _, err := fetchHTML(srv.URL+"/cart.php?a=confproduct&i=0", 10*time.Second); err == nil {
+		t.Errorf("confproduct without a session should fail, got no error")
+	}
+	buy := srv.URL + "/cart.php?a=add&pid=5"
+	got := fetchWHMCSConfigLocations(buy)
+	want := []string{"Los Angeles", "New York", "Dallas", "Singapore"}
+	if !strSliceEq(got, want) {
+		t.Errorf("config locations via cart flow = %v, want %v", got, want)
+	}
+	if got := fetchWHMCSConfigLocations("https://example.com/buy/5"); got != nil {
+		t.Errorf("non-cart buy URL: got %v, want nil", got)
+	}
+	if got := fetchWHMCSConfigLocations(srv.URL + "/cart.php?a=add"); got != nil {
+		t.Errorf("cart URL without pid: got %v, want nil", got)
+	}
+}
+
+// A city named only in invisible content — a <script>, a <nav>, a
+// display:none node — is page chrome, not a location of the plan.
+// The same city in the plan's own visible spec text still counts.
+func TestLocationsInvisibleContentIgnored(t *testing.T) {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(
+		`<html><body><div class="plan-card">
+		<script>var dc = "Seoul"; var note = "Los Angeles";</script>
+		<nav class="main-nav"><a href="/seoul">Seoul</a><a href="/la">Los Angeles</a></nav>
+		<div style="display:none">Seoul datacenter</div>
+		<h3 class="plan-card-name">Test VPS</h3>
+		<div>2 vCPU 4GB RAM 80GB SSD $10/mo</div>
+		</div></body></html>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := parseBlock(doc.Find(".plan-card").First(), "https://example.com/pricing")
+	if p == nil {
+		t.Fatal("parseBlock returned nil")
+	}
+	if len(p.Locations) != 0 {
+		t.Errorf("invisible-only cities: locations = %v, want []", p.Locations)
+	}
+	doc2, _ := goquery.NewDocumentFromReader(strings.NewReader(
+		`<html><body><div class="plan-card">
+		<h3 class="plan-card-name">Test VPS</h3>
+		<div>2 vCPU 4GB RAM 80GB SSD $10/mo Seoul datacenter</div>
+		</div></body></html>`))
+	q := parseBlock(doc2.Find(".plan-card").First(), "https://example.com/pricing")
+	if q == nil {
+		t.Fatal("parseBlock returned nil")
+	}
+	if got := q.Locations; len(got) != 1 || got[0] != "Seoul" {
+		t.Errorf("visible city: locations = %v, want [Seoul]", got)
+	}
+}
+
+// A WHMCS store page's breadcrumb ("Index.php Actions") is page
+// chrome: the product name is the plan heading, never the breadcrumb.
+// Without a heading, the name fallback uses the cleaned block text,
+// so the breadcrumb words cannot leak into it either.
+func TestWHMCSStorePageName(t *testing.T) {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(
+		`<html><body><div class="product-item">
+		<nav class="breadcrumb"><a href="index.php">Index.php</a><span>Actions</span></nav>
+		<h3>512 MB RAM VPS</h3>
+		<div>1 vCPU 512MB RAM 10GB SSD $10/mo</div>
+		<a href="/cart.php?a=add&amp;pid=1">Order Now</a>
+		</div></body></html>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := parseBlock(doc.Find(".product-item").First(), "https://my.racknerd.com/store/kvm-vps")
+	if p == nil {
+		t.Fatal("parseBlock returned nil")
+	}
+	if p.Name != "512 MB RAM VPS" {
+		t.Errorf("product name = %q, want %q", p.Name, "512 MB RAM VPS")
+	}
+	doc2, _ := goquery.NewDocumentFromReader(strings.NewReader(
+		`<html><body><div class="product-item">
+		<nav class="breadcrumb"><a href="index.php">Index.php</a><span>Actions</span></nav>
+		<div>512 MB RAM VPS 1 vCPU 512MB RAM 10GB SSD $10/mo</div>
+		<a href="/cart.php?a=add&amp;pid=1">Order Now</a>
+		</div></body></html>`))
+	q := parseBlock(doc2.Find(".product-item").First(), "https://my.racknerd.com/store/kvm-vps")
+	if q == nil {
+		t.Fatal("parseBlock returned nil")
+	}
+	if strings.Contains(q.Name, "Index.php") || strings.Contains(q.Name, "Actions") {
+		t.Errorf("name fallback leaked breadcrumb: name = %q", q.Name)
+	}
+}
+
+// cart.php is a cart page, not a product page: the scraper refuses it
+// outright instead of producing garbage (wrong names, phantom
+// locations) from the store homepage it redirects to.
+func TestCartEntryRejected(t *testing.T) {
+	_, err := scrapeProviderWithConfig("https://my.racknerd.com/cart.php?a=confproduct&i=0", nil, defaultSeedRules())
+	if err == nil {
+		t.Fatal("cart.php entry should be rejected, got no error")
+	}
+	if !strings.Contains(err.Error(), "cart.php") {
+		t.Errorf("cart.php error = %q, want it to name cart.php", err.Error())
+	}
+}
+
+// The provider name comes from the title's first non-generic segment:
+// a WHMCS store page titled "Shopping Cart - RackNerd" names the
+// merchant RackNerd, never "Shopping Cart".
+func TestProviderNameFromTitle(t *testing.T) {
+	cases := []struct{ title, want string }{
+		{"Shopping Cart - RackNerd", "RackNerd"},
+		{"Client Area - RackNerd", "RackNerd"},
+		{"RackNerd - Cheap VPS Hosting", "RackNerd"},
+		{"DMIT - Premium Cloud", "DMIT"},
+		{"Shopping Cart", ""},
+		{"", ""},
+	}
+	for _, c := range cases {
+		if got := providerNameFromTitle(c.title); got != c.want {
+			t.Errorf("providerNameFromTitle(%q) = %q, want %q", c.title, got, c.want)
+		}
+	}
+}
+
+// Applying a scrape must not rename an existing provider with the
+// scraped page title: a WHMCS store scrape reports "Shopping Cart",
+// the stored record stays "RackNerd".
+func TestApplyKeepsStoredProviderName(t *testing.T) {
+	openTestDB(t)
+	token := createTagsAdmin(t)
+	if _, err := db.Exec(`INSERT INTO providers(id, name, slug, website, verified) VALUES (1, 'RackNerd', 'racknerd', 'https://www.racknerd.com/', 1)`); err != nil {
+		t.Fatalf("seed provider: %v", err)
+	}
+	body := `{"provider":{"name":"Shopping Cart","website":"https://www.racknerd.com/"},"full":false,"products":[
+		{"name":"KVM 512 MB RAM VPS","price_year":26.99,"currency":"USD","stock":"in","source_url":"https://www.racknerd.com/kvm-vps"}
+	]}`
+	req := httptest.NewRequest(http.MethodPost, "/api/admin/scrape/apply", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	handleAdminScrapeApply(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("apply status %d: %s", rec.Code, rec.Body.String())
+	}
+	var name string
+	if err := db.QueryRow(`SELECT name FROM providers WHERE id=1`).Scan(&name); err != nil {
+		t.Fatalf("read provider: %v", err)
+	}
+	if name != "RackNerd" {
+		t.Errorf("provider name after apply = %q, want stored RackNerd", name)
+	}
+}
+
+// The enrichment fills locations from WHMCS config pages (products
+// with no locations first), leaves non-WHMCS buy URLs alone, and
+// keeps existing locations when the config page cannot be reached.
+func TestEnrichWHMCSConfigLocations(t *testing.T) {
+	srv := whmcsTestServer(t)
+	buy := srv.URL + "/cart.php?a=add&pid=5"
+	other := "https://example.com/buy"
+	products := []ScrapedProduct{
+		{Name: "KVM 512 MB RAM VPS", BuyURL: &buy},
+		{Name: "Tokyo VPS", Locations: []string{"Tokyo"}, BuyURL: &other},
+		{Name: "Unreachable VPS", BuyURL: strPtr("http://127.0.0.1:1/cart.php?a=add&pid=1")},
+	}
+	enrichWHMCSConfigLocations(&products)
+	want := []string{"Los Angeles", "New York", "Dallas", "Singapore"}
+	if !strSliceEq(products[0].Locations, want) {
+		t.Errorf("enriched locations = %v, want %v", products[0].Locations, want)
+	}
+	if got := products[1].Locations; len(got) != 1 || got[0] != "Tokyo" {
+		t.Errorf("non-WHMCS product locations = %v, want [Tokyo]", got)
+	}
+	if len(products[2].Locations) != 0 {
+		t.Errorf("unreachable config page: locations = %v, want []", products[2].Locations)
 	}
 }
