@@ -223,6 +223,10 @@ type scrapeResult struct {
 	// crawl may mark absent products delisted on apply: a scrape of one
 	// category page must not delist the other categories.
 	Full bool `json:"full"`
+	// Single is true when the scrape covered one page only (no sitemap
+	// discovery, no link following, no archive history). A single-page
+	// scrape must never delist on apply, so Full is always false with it.
+	Single bool `json:"single,omitempty"`
 	// RuleResults is the per-rule breakdown (test-scrape): how many
 	// products each rule recognized, and which rules did not run.
 	RuleResults []scrapeRuleResult `json:"rule_results,omitempty"`
@@ -1461,6 +1465,19 @@ func scrapeProvider(rawURL string) (*scrapeResult, error) {
 // library (shared + provider-specific, with the provider's overrides
 // applied); when rules is nil the in-memory seed library is used.
 func scrapeProviderWithConfig(rawURL string, pc *scrapeConfig, rules []scrapeRule) (*scrapeResult, error) {
+	return scrapeProviderWithConfigMode(rawURL, pc, rules, false)
+}
+
+// scrapeSinglePageWithConfig scrapes one page only: no sitemap discovery,
+// no link following, no archive history. It reuses the same parsing,
+// rule engine, preview shape and apply path as the full crawl, so the
+// preview and Apply button behave identically; the result is marked
+// Single so the apply step never delists products missing from it.
+func scrapeSinglePageWithConfig(rawURL string, pc *scrapeConfig, rules []scrapeRule) (*scrapeResult, error) {
+	return scrapeProviderWithConfigMode(rawURL, pc, rules, true)
+}
+
+func scrapeProviderWithConfigMode(rawURL string, pc *scrapeConfig, rules []scrapeRule, single bool) (*scrapeResult, error) {
 	if rules == nil {
 		rules = defaultSeedRules()
 	}
@@ -1476,7 +1493,7 @@ func scrapeProviderWithConfig(rawURL string, pc *scrapeConfig, rules []scrapeRul
 		// any provider whose live site blocks automated fetching gets
 		// archive data instead of a bare 403.
 		if strings.Contains(err.Error(), "HTTP 403") && archiveFallbackEnabled(rules) {
-			if arch, aerr := scrapeProviderArchiveWithConfig(rawURL, rules); aerr == nil && len(arch.Products) > 0 {
+			if arch, aerr := scrapeProviderArchiveWithConfigMode(rawURL, rules, single); aerr == nil && len(arch.Products) > 0 {
 				return arch, nil
 			}
 			return nil, fmt.Errorf("对方网站拦截了自动抓取（Cloudflare，HTTP 403），归档快照也无可用数据：%s。请手动录入商品，或稍后再试。", rawURL)
@@ -1517,6 +1534,13 @@ func scrapeProviderWithConfig(rawURL string, pc *scrapeConfig, rules []scrapeRul
 
 	entryURL, _ := url.Parse(base)
 	full := entryURL != nil && strings.Trim(entryURL.Path, "/") == ""
+	if single {
+		// A single-page scrape covers one page only, so it is never a
+		// full crawl — even when the URL is a homepage. Keeping Full
+		// false is what stops the apply step from delisting products
+		// that simply were not on this one page.
+		full = false
+	}
 	seen := map[string]bool{}
 	category := ""
 	if entryURL != nil {
@@ -1534,27 +1558,30 @@ func scrapeProviderWithConfig(rawURL string, pc *scrapeConfig, rules []scrapeRul
 	// Discover sub-pages: sitemap first (full crawls), then same-domain
 	// product links from the entry page. The provider config can turn
 	// either off and can include/exclude paths (e.g. soutarmc skips
-	// /vps-hosting/, a landing-page copy of /vps/).
+	// /vps-hosting/, a landing-page copy of /vps/). Single-page mode
+	// skips discovery entirely: only the given URL is fetched.
 	discovered := []string{}
-	seenURL := map[string]bool{base: true}
-	addLink := func(u string) {
-		if u == "" || seenURL[u] {
-			return
+	if !single {
+		seenURL := map[string]bool{base: true}
+		addLink := func(u string) {
+			if u == "" || seenURL[u] {
+				return
+			}
+			seenURL[u] = true
+			if !pc.urlAllowed(u) {
+				return
+			}
+			discovered = append(discovered, u)
 		}
-		seenURL[u] = true
-		if !pc.urlAllowed(u) {
-			return
+		if full && pc.useSitemap() {
+			for _, u := range fetchSitemapURLs(base) {
+				addLink(u)
+			}
 		}
-		discovered = append(discovered, u)
-	}
-	if full && pc.useSitemap() {
-		for _, u := range fetchSitemapURLs(base) {
-			addLink(u)
-		}
-	}
-	if pc.followLinks() {
-		for _, link := range extractProductLinks(doc, base) {
-			addLink(link)
+		if pc.followLinks() {
+			for _, link := range extractProductLinks(doc, base) {
+				addLink(link)
+			}
 		}
 	}
 	// Crawl every discovered line (caps only as a safety net).
@@ -1626,7 +1653,11 @@ func scrapeProviderWithConfig(rawURL string, pc *scrapeConfig, rules []scrapeRul
 	// page never fails the live crawl, and the status below says so.
 	archiveStatus := ""
 	histAdded := 0
-	if !archiveHistoryEnabled(rules) {
+	if single {
+		// Single-page mode fetches only the given URL: no archive
+		// snapshots of other pages.
+		archiveStatus = "archive: off (single page)"
+	} else if !archiveHistoryEnabled(rules) {
 		archiveStatus = "archive: off (rule disabled)"
 	} else {
 		deadline := time.Now().Add(90 * time.Second)
@@ -1697,6 +1728,7 @@ func scrapeProviderWithConfig(rawURL string, pc *scrapeConfig, rules []scrapeRul
 		FetchedAt:     time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
 		Note:          note,
 		Full:          full,
+		Single:        single,
 		RuleResults:   agg.list(),
 		ConfigApplied: pc != nil,
 		PageChecks:    pageChecks,
@@ -1915,6 +1947,13 @@ func scrapeProviderArchive(entryURL string) (*scrapeResult, error) {
 // scrapeProviderArchiveWithConfig is scrapeProviderArchive with an
 // explicit rule list.
 func scrapeProviderArchiveWithConfig(entryURL string, rules []scrapeRule) (*scrapeResult, error) {
+	return scrapeProviderArchiveWithConfigMode(entryURL, rules, false)
+}
+
+// scrapeProviderArchiveWithConfigMode is the archive fallback with a
+// single-page flag: in single mode only the entry URL's snapshot is
+// parsed, no linked pages are followed.
+func scrapeProviderArchiveWithConfigMode(entryURL string, rules []scrapeRule, single bool) (*scrapeResult, error) {
 	deadline := time.Now().Add(120 * time.Second)
 	entryHTML, snapDate, err := fetchArchiveLatest(entryURL, deadline)
 	if err != nil {
@@ -1948,6 +1987,9 @@ func scrapeProviderArchiveWithConfig(entryURL string, rules []scrapeRule) (*scra
 	}
 	entryParsed, _ := url.Parse(entryURL)
 	full := entryParsed != nil && strings.Trim(entryParsed.Path, "/") == ""
+	if single {
+		full = false
+	}
 	category := ""
 	if entryParsed != nil {
 		category = categoryLabel(entryParsed.Path)
@@ -1966,30 +2008,34 @@ func scrapeProviderArchiveWithConfig(entryURL string, rules []scrapeRule) (*scra
 	const maxArchivePages = 20
 	const maxProducts = 500
 	tried := 0
-	for _, link := range extractProductLinks(doc, entryURL) {
-		if tried >= maxArchivePages || len(products) >= maxProducts || time.Now().After(deadline) {
-			break
+	// Single-page mode parses only the entry URL's snapshot: linked
+	// pages are not followed, even from the archive.
+	if !single {
+		for _, link := range extractProductLinks(doc, entryURL) {
+			if tried >= maxArchivePages || len(products) >= maxProducts || time.Now().After(deadline) {
+				break
+			}
+			tried++
+			subHTML, subDate, err := fetchArchiveLatest(link, deadline)
+			if err != nil {
+				continue
+			}
+			subDoc, err := goquery.NewDocumentFromReader(strings.NewReader(subHTML))
+			if err != nil {
+				continue
+			}
+			subCat := ""
+			if u, err := url.Parse(link); err == nil {
+				subCat = categoryLabel(u.Path)
+			}
+			subOut := scrapeArchiveDocWithRules(subDoc, link, subCat, subDate, seen, rules)
+			agg.merge(subOut.Results)
+			if subOut.PageCheck.Checked {
+				pageChecks = append(pageChecks, subOut.PageCheck)
+			}
+			review = append(review, subOut.Review...)
+			products = append(products, subOut.Products...)
 		}
-		tried++
-		subHTML, subDate, err := fetchArchiveLatest(link, deadline)
-		if err != nil {
-			continue
-		}
-		subDoc, err := goquery.NewDocumentFromReader(strings.NewReader(subHTML))
-		if err != nil {
-			continue
-		}
-		subCat := ""
-		if u, err := url.Parse(link); err == nil {
-			subCat = categoryLabel(u.Path)
-		}
-		subOut := scrapeArchiveDocWithRules(subDoc, link, subCat, subDate, seen, rules)
-		agg.merge(subOut.Results)
-		if subOut.PageCheck.Checked {
-			pageChecks = append(pageChecks, subOut.PageCheck)
-		}
-		review = append(review, subOut.Review...)
-		products = append(products, subOut.Products...)
 	}
 	// Same landing-page rule as the live crawl: a snapshot twin of a
 	// plan that is also sold from a store-backed snapshot adds nothing.
@@ -2004,6 +2050,7 @@ func scrapeProviderArchiveWithConfig(entryURL string, rules []scrapeRule) (*scra
 		FetchedAt:     time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
 		Note:          note,
 		Full:          full,
+		Single:        single,
 		RuleResults:   agg.list(),
 		PageChecks:    pageChecks,
 		Review:        review,
