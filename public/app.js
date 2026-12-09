@@ -18,7 +18,7 @@ const I18N = {
     cardView:'卡片', listView:'列表', searchPh:'搜索产品、商家、机房…', noResults:'没有找到符合条件的产品', noResultsHint:'试试换个关键词或清空筛选。',
     buy:'购买', outOfStock:'无货', delisted:'已下架', archiveSnapshot:'归档快照 {d}', buyOutOfStock:'缺货', unknownStock:'库存未知', subscribe:'订阅', subscribed:'已订阅',
     details:'详情', compare:'对比', compareAdd:'加入对比', compareRemove:'移除', clearCompare:'清空', compareTitle:'产品对比', compareEmpty:'还没有选择商品，勾选 2–4 个商品进行对比。',
-    perMonth:'/月', perYear:'/年', original:'原价', locations:'机房', testIp:'测试 IP', views:'浏览', clicks:'点击', sourcePage:'来源页',
+    perMonth:'/月', perYear:'/年', original:'原价', locations:'机房', locMore:'等 {n} 个', testIp:'测试 IP', views:'浏览', clicks:'点击', sourcePage:'来源页',
     email:'邮箱', password:'密码', name:'昵称', telegram:'Telegram 用户名', loginTitle:'登录', registerTitle:'注册账号',
     googleLogin:'使用 Google 账号登录', turnstileNotConfigured:'管理员尚未配置人机验证，暂时无法注册', turnstileFailed:'人机验证未通过',
     invalidCredentials:'用户名/邮箱或密码不正确', passwordTooShort:'密码至少 8 位', emailTaken:'该邮箱已被注册', invalidEmail:'邮箱格式不正确', verifyEmailTitle:'验证邮箱', verificationCode:'验证码', verifyCode:'验证', resendCode:'重新发送验证码', codeSent:'验证码已发送到 {email}，15 分钟内有效', codeExpired:'验证码已过期，请重新发送', invalidCode:'验证码不正确', emailNotConfigured:'邮箱发送未配置，请联系管理员', emailSendFailed:'验证码发送失败，请稍后再试', alreadyVerified:'该邮箱已验证', emailNotVerified:'邮箱尚未验证，请先验证',
@@ -77,7 +77,7 @@ const I18N = {
     cardView:'Cards', listView:'List', searchPh:'Search products, providers, locations…', noResults:'No products match your filters', noResultsHint:'Try another keyword or clear the filters.',
     buy:'Buy', outOfStock:'Out of Stock', delisted:'Delisted', archiveSnapshot:'Archive snapshot {d}', buyOutOfStock:'Out of Stock', unknownStock:'Stock unknown', subscribe:'Subscribe', subscribed:'Subscribed',
     details:'Details', compare:'Compare', compareAdd:'Add to compare', compareRemove:'Remove', clearCompare:'Clear', compareTitle:'Product Comparison', compareEmpty:'No products selected yet. Pick 2–4 products to compare.',
-    perMonth:'/mo', perYear:'/yr', original:'Original', locations:'Locations', testIp:'Test IP', views:'views', clicks:'clicks', sourcePage:'Source page',
+    perMonth:'/mo', perYear:'/yr', original:'Original', locations:'Locations', locMore:'+{n}', testIp:'Test IP', views:'views', clicks:'clicks', sourcePage:'Source page',
     email:'Email', password:'Password', name:'Name', telegram:'Telegram username', loginTitle:'Log in', registerTitle:'Create account',
     googleLogin:'Continue with Google', turnstileNotConfigured:'The admin has not configured human verification, registration is unavailable for now', turnstileFailed:'Human verification failed',
     invalidCredentials:'Wrong username/email or password', passwordTooShort:'Password must be at least 8 characters', emailTaken:'This email is already registered', invalidEmail:'Invalid email format', verifyEmailTitle:'Verify Email', verificationCode:'Verification Code', verifyCode:'Verify', resendCode:'Resend Code', codeSent:'Verification code sent to {email}, valid for 15 minutes', codeExpired:'Code expired, please resend', invalidCode:'Invalid verification code', emailNotConfigured:'Email sending is not configured, please contact the admin', emailSendFailed:'Failed to send the code, please try again later', alreadyVerified:'This email is already verified', emailNotVerified:'Email not verified yet, please verify first',
@@ -463,6 +463,110 @@ function monthlyOf(p) {
   if (p.price_month != null) return p.price_month;
   if (p.price_year != null) return p.price_year / 12;
   return null;
+}
+
+// City -> [flag, country (zh), country (en), city name (zh)].
+// Display only: the backend still stores English city names (see
+// scraper.go knownCities). Every city in knownCities is listed here;
+// a city missing from the map is shown as-is, so a future scrape
+// with a new city never breaks the display.
+const LOC_CITY = {
+  // Each entry: [flag, country zh, country en, city zh, state zh, state en].
+  // State is '' where there is no clear admin division; the display then
+  // falls back to country + city. Keep in sync with locCityInfo in
+  // handlers.go (backend search expansion).
+  // United States
+  'Los Angeles': ['🇺🇸', '美国', 'United States', '洛杉矶', '加利福尼亚', 'California'],
+  'New York': ['🇺🇸', '美国', 'United States', '纽约', '纽约州', 'New York'],
+  'San Jose': ['🇺🇸', '美国', 'United States', '圣何塞', '加利福尼亚', 'California'],
+  'Seattle': ['🇺🇸', '美国', 'United States', '西雅图', '华盛顿州', 'Washington'],
+  'Chicago': ['🇺🇸', '美国', 'United States', '芝加哥', '伊利诺伊州', 'Illinois'],
+  'Dallas': ['🇺🇸', '美国', 'United States', '达拉斯', '得克萨斯州', 'Texas'],
+  'Miami': ['🇺🇸', '美国', 'United States', '迈阿密', '佛罗里达州', 'Florida'],
+  'Portland': ['🇺🇸', '美国', 'United States', '波特兰', '俄勒冈州', 'Oregon'],
+  'Salt Lake': ['🇺🇸', '美国', 'United States', '盐湖城', '犹他州', 'Utah'],
+  'Tampa': ['🇺🇸', '美国', 'United States', '坦帕', '佛罗里达州', 'Florida'],
+  'Detroit': ['🇺🇸', '美国', 'United States', '底特律', '密歇根州', 'Michigan'],
+  'Ashburn': ['🇺🇸', '美国', 'United States', '阿什本', '弗吉尼亚州', 'Virginia'],
+  'Atlanta': ['🇺🇸', '美国', 'United States', '亚特兰大', '佐治亚州', 'Georgia'],
+  'Buffalo': ['🇺🇸', '美国', 'United States', '布法罗', '纽约州', 'New York'],
+  // Hong Kong
+  'Hong Kong': ['🇭🇰', '香港', 'Hong Kong', '香港', '', ''],
+  // Japan
+  'Tokyo': ['🇯🇵', '日本', 'Japan', '东京', '东京都', 'Tokyo'],
+  'Osaka': ['🇯🇵', '日本', 'Japan', '大阪', '大阪府', 'Osaka'],
+  // Singapore
+  'Singapore': ['🇸🇬', '新加坡', 'Singapore', '新加坡', '', ''],
+  // Australia
+  'Sydney': ['🇦🇺', '澳大利亚', 'Australia', '悉尼', '新南威尔士州', 'New South Wales'],
+  'Melbourne': ['🇦🇺', '澳大利亚', 'Australia', '墨尔本', '维多利亚州', 'Victoria'],
+  // South Korea
+  'Seoul': ['🇰🇷', '韩国', 'South Korea', '首尔', '', ''],
+  // Taiwan
+  'Taipei': ['🇹🇼', '台湾', 'Taiwan', '台北', '', ''],
+  // India
+  'Mumbai': ['🇮🇳', '印度', 'India', '孟买', '', ''],
+  // United Kingdom
+  'London': ['🇬🇧', '英国', 'United Kingdom', '伦敦', '英格兰', 'England'],
+  'Worcestershire': ['🇬🇧', '英国', 'United Kingdom', '伍斯特郡', '英格兰', 'England'],
+  // Germany
+  'Frankfurt': ['🇩🇪', '德国', 'Germany', '法兰克福', '', ''],
+  'Dusseldorf': ['🇩🇪', '德国', 'Germany', '杜塞尔多夫', '', ''],
+  'Falkenstein': ['🇩🇪', '德国', 'Germany', '法尔肯施泰因', '', ''],
+  // Netherlands
+  'Amsterdam': ['🇳🇱', '荷兰', 'Netherlands', '阿姆斯特丹', '', ''],
+  // France
+  'Paris': ['🇫🇷', '法国', 'France', '巴黎', '', ''],
+  'Roubaix': ['🇫🇷', '法国', 'France', '鲁贝', '', ''],
+  // Bulgaria
+  'Sofia': ['🇧🇬', '保加利亚', 'Bulgaria', '索菲亚', '', ''],
+  // Russia
+  'Moscow': ['🇷🇺', '俄罗斯', 'Russia', '莫斯科', '', ''],
+  // Canada
+  'Toronto': ['🇨🇦', '加拿大', 'Canada', '多伦多', '安大略省', 'Ontario'],
+  'Montreal': ['🇨🇦', '加拿大', 'Canada', '蒙特利尔', '魁北克省', 'Quebec'],
+  'Vancouver': ['🇨🇦', '加拿大', 'Canada', '温哥华', '不列颠哥伦比亚省', 'British Columbia'],
+  // New Zealand
+  'Auckland': ['🇳🇿', '新西兰', 'New Zealand', '奥克兰', '', ''],
+  // South Africa
+  'Johannesburg': ['🇿🇦', '南非', 'South Africa', '约翰内斯堡', '', ''],
+  // Finland
+  'Helsinki': ['🇫🇮', '芬兰', 'Finland', '赫尔辛基', '', ''],
+  // Sweden
+  'Stockholm': ['🇸🇪', '瑞典', 'Sweden', '斯德哥尔摩', '', ''],
+  // Switzerland
+  'Zurich': ['🇨🇭', '瑞士', 'Switzerland', '苏黎世', '', ''],
+  // Austria
+  'Vienna': ['🇦🇹', '奥地利', 'Austria', '维也纳', '', ''],
+};
+// One location with country + flag in the current UI language:
+// zh -> "🇺🇸美国 洛杉矶", other languages -> "🇺🇸 United States Los Angeles".
+// Unknown city -> the city name as-is.
+function formatLocation(city) {
+  const e = LOC_CITY[city];
+  if (!e) return city;
+  if (LANG === 'zh') return `${e[0]}${e[1]} ${e[3]}`;
+  return `${e[0]} ${e[2]} ${city}`;
+}
+// Full hierarchy for the detail page: country + state + city.
+// zh -> "🇺🇸美国 加利福尼亚 洛杉矶", other languages ->
+// "🇺🇸 United States California Los Angeles". No state -> same as
+// formatLocation. Unknown city -> the city name as-is.
+function formatLocationFull(city) {
+  const e = LOC_CITY[city];
+  if (!e) return city;
+  if (LANG === 'zh') return e[4] ? `${e[0]}${e[1]} ${e[4]} ${e[3]}` : `${e[0]}${e[1]} ${e[3]}`;
+  return e[5] ? `${e[0]} ${e[2]} ${e[5]} ${city}` : `${e[0]} ${e[2]} ${city}`;
+}
+// Compact summary for cards/tables: first location + count of the rest,
+// because a whole row cannot fit several flag+country locations.
+// zh: "🇺🇸美国 洛杉矶 等 2 个" / en: "🇺🇸 United States Los Angeles +2".
+function locSummary(locs) {
+  const list = locs || [];
+  if (!list.length) return '—';
+  const first = formatLocation(list[0]);
+  if (list.length === 1) return first;
+  return `${first} ${t('locMore').replace('{n}', String(list.length - 1))}`;
 }
 
 // ---------------- api ----------------
@@ -1029,7 +1133,7 @@ function cardHtml(p, rank) {
     <h3><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
     <div class="tags">${(p.tags || []).map(tg => `<span class="tag">${esc(tg)}</span>`).join('')}</div>
     <div class="specs">${specRowsHtml(p)}</div>
-    <div class="locs">${esc(t('locations'))}: ${esc((p.locations || []).join(', ') || '—')}</div>
+    <div class="locs">${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>
     <div class="card-footer">
       ${cardFieldVisible('price') ? `<div class="price">
       <span class="m">${fmtPrice(monthlyOf(p), t('perMonth'))}</span>
@@ -1046,7 +1150,7 @@ function cardHtml(p, rank) {
       </div>
       <h4>${esc(t('details'))} — ${esc(p.name)}</h4>
       <div class="specs">${specRowsHtml(p)}</div>
-      <div class="locs">${esc(t('locations'))}: ${esc((p.locations || []).join(', ') || '—')}</div>
+      <div class="locs">${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>
       <div class="locs">${esc(t('testIp'))}: ${esc(p.test_ip || '—')} · ${esc(t('views'))}: ${p.views || 0} · ${esc(t('clicks'))}: ${p.hot_score || 0}</div>
       <div class="locs">${esc(t('updatedAt'))}: ${esc((p.updated_at || '').replace('T', ' ').slice(0, 19))}</div>
     </div>
@@ -1059,7 +1163,7 @@ function tableHtml(items) {
     <td>${fmtRam(p.ram_mb)}</td>
     <td>${fmtGB(p.storage_gb)}</td>
     <td>${p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)}</td>
-    <td>${esc((p.locations || []).join(', '))}</td>
+    <td>${esc(locSummary(p.locations))}</td>
     <td><b>${fmtPrice(monthlyOf(p), t('perMonth'))}</b></td>
     <td>${stockBadge(p)}</td>
     <td style="white-space:nowrap">${buyButtonHtml(p, true)} ${subscribeButtonHtml(p, true)} ${tgButtonHtml(p, true)}</td>
@@ -1565,7 +1669,7 @@ async function renderProductDetail(view, id) {
     </div>
     <div class="tags" style="margin-top:12px">${(p.tags || []).map(tg => `<span class="tag">${esc(tg)}</span>`).join('')}</div>
     <div class="kv">${specRowsHtml(p).replace(/<div>/g, '<div>').replace(/<\/div>/g, '</div>')}
-      <div><span>${esc(t('locations'))}</span><b>${esc((p.locations || []).join(', ') || '—')}</b></div>
+      <div><span>${esc(t('locations'))}</span><b>${(p.locations || []).length ? (p.locations || []).map(c => esc(formatLocationFull(c))).join('<br>') : '—'}</b></div>
       <div><span>${esc(t('testIp'))}</span><b>${esc(p.test_ip || '—')}</b></div>
       <div><span>${esc(t('views'))}</span><b>${p.views || 0}</b></div>
       <div><span>${esc(t('updatedAt'))}</span><b>${esc((p.updated_at || '').replace('T', ' ').slice(0, 19))}</b></div>
@@ -1669,7 +1773,7 @@ async function renderComparePage(view) {
     [t('cpuModelLbl'), p => p.cpu_model || '—'],
     [t('diskLbl'), p => p.disk_type || '—'],
     [t('portLbl'), p => p.port_speed || '—'],
-    [t('locations'), p => (p.locations || []).join(', ') || '—'],
+    [t('locations'), p => esc(locSummary(p.locations))],
     [t('tags'), p => (p.tags || []).join(', ') || '—'],
   ];
   const header = items.map(p => `<th><a href="#/product/${p.id}">${esc(p.name)}</a><br>
@@ -2383,7 +2487,7 @@ function scrapeResultHtml(d, showApply) {
         <td>${esc(p.name)}</td><td>${p.cpu ?? '—'}</td><td>${fmtRam(p.ram_mb)}</td><td>${fmtGB(p.storage_gb)}</td>
         <td>${p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)}</td>
         <td>${p.price_month != null ? '$' + p.price_month + t('perMonth') : ''} ${p.price_year != null ? '$' + p.price_year + t('perYear') : ''}</td>
-        <td>${esc(p.stock)}${p.source === 'archive' && p.snapshot_date ? ' · ' + esc(t('archiveSnapshot').replace('{d}', p.snapshot_date)) : ''}</td><td>${esc((p.locations || []).join(', '))}</td>
+        <td>${esc(p.stock)}${p.source === 'archive' && p.snapshot_date ? ' · ' + esc(t('archiveSnapshot').replace('{d}', p.snapshot_date)) : ''}</td><td>${esc(locSummary(p.locations))}</td>
       </tr>`).join('')}</tbody></table></div>
       <p class="muted">${esc(d.note || '')}</p>`;
   }
