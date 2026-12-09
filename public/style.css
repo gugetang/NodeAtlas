@@ -368,6 +368,24 @@ footer.site { border-top: 1px solid var(--border); background: var(--surface); p
 .tag-chip:hover { border-color: var(--accent); }
 .tag-chip.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
 .tag-chip input { width: 120px; padding: 2px 6px; }
+/* Location cascade browser (tag settings): country | state | city panels.
+   Panels flow to the right; hovering a country opens its states, hovering
+   a state opens its cities. On touch, tapping a row opens its child panel. */
+.loc-cascade-search { max-width: 420px; margin-bottom: 10px; }
+.loc-cascade { display: flex; gap: 8px; align-items: flex-start; overflow-x: auto; padding-bottom: 4px; }
+.loc-cascade-panel { min-width: 190px; max-width: 260px; flex: 0 0 auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; animation: locCascadeIn .15s ease-out; }
+@keyframes locCascadeIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+.loc-cascade-panel h4 { margin: 0; padding: 8px 12px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loc-cascade-row { display: flex; align-items: center; gap: 6px; width: 100%; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--border); background: none; color: var(--text); font: inherit; font-size: 14px; text-align: start; cursor: pointer; }
+.loc-cascade-row:last-child { border-bottom: 0; }
+.loc-cascade-row:hover { background: var(--row-hover); }
+.loc-cascade-row.active { background: var(--chip); font-weight: 700; }
+.loc-cascade-row.selected { background: var(--accent); color: #fff; }
+.loc-cascade-row.selected .count, .loc-cascade-row.selected .arrow { color: #fff; }
+.loc-cascade-row.highlight { outline: 2px solid var(--accent); outline-offset: -2px; }
+.loc-cascade-row .lbl { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.loc-cascade-row .count { flex: 0 0 auto; color: var(--muted); font-size: 12px; }
+.loc-cascade-row .arrow { flex: 0 0 auto; color: var(--muted); }
 /* card display settings: draggable field rows (drag on desktop,
    ↑/↓ buttons on touch). The row order is the card spec-row order. */
 #cardFieldsList { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }

@@ -27,7 +27,7 @@ const I18N = {
     scrape:'抓取商家', scrapeUrl:'商家网站地址', scrapeStart:'开始抓取', scrapePreview:'抓取预览', applyScrape:'确认入库', productsFound:'个商品',
     scrapeModeFull:'整站抓取', scrapeModeSingle:'单个抓取', scrapeModeSingleHint:'只抓这一个页面，不跟进子链接', scrapeSingleBadge:'单个抓取 · 仅此一页',
     noProductsFound:'没有识别到商品，请检查网址或手动添加。', settings:'设置', stockInterval:'库存复查间隔（分钟，最小 1 分钟）', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', changePassword:'修改密码', currentPassword:'当前密码', newPassword:'新密码', confirmPassword:'确认新密码', passwordChanged:'密码已修改', passwordMismatch:'两次输入的新密码不一致', wrongCurrentPassword:'当前密码不正确', siteSettings:'站点设置', siteName:'站点名称', siteLogo:'站点 Logo', siteLogoHint:'Logo 图片地址，留空则不显示 Logo（默认 /logo.png）', bannerSettings:'横幅设置', navSettings:'导航设置', tagSettings:'标签设置', backupRestore:'备份与恢复', systemInfo:'系统信息', downloadBackup:'下载备份', restoreBackup:'恢复备份', restoreConfirm:'恢复将替换当前数据库并重启服务器，确定继续吗？', restoreDone:'备份已恢复，服务器正在重启', enableBanner:'启用横幅', autoplay:'自动播放', carouselInterval:'轮播间隔（秒）', slide:'轮播图', bannerImage:'图片地址', bannerTitle:'标题', bannerLink:'链接', bannerEmptyHint:'列表为空时显示默认的 5 张内置横幅；要隐藏横幅请关闭“启用横幅”。', tagLibrary:'标签库', tagAdd:'添加标签', tagOrphans:'未入库标签', tagOrphansHint:'这些标签正被产品使用，但不在标签库里；加入后即可在产品编辑时勾选。', tagAdopt:'加入标签库', tagDeleteConfirm:'删除后将自动从已使用它的产品和专题中去掉，确定删除吗？', tagUsage:'{p} 个产品，{t} 个专题正在使用', tagSyncDone:'已同步：{p} 个产品，{t} 个专题', tagLibraryEmpty:'标签库还是空的，请先在后台菜单的标签库里添加标签。', tagType:'类型', tagTypeNav:'跟随导航', tagTypeCustom:'自定义', tagFollowNav:'跟随导航标签', tagSelectNav:'选择导航标签', tagNavBound:'已绑定导航', tagFollowsNavNote:'该标签跟随导航标签，改名请去导航设置', tagNavAlreadyBound:'该导航标签已有跟随标签', tagGroupNav:'跟随导航', tagGroupCustom:'自定义', continent:'洲', country:'国家', region:'地区', tagUnclassified:'未分类', deleteSelected:'删除选中', tagChipHint:'点击选中，再次点击取消；双击可改名', tagBatchDeleteConfirm:'确定删除选中的 {n} 个标签吗？删除后将自动从已使用它们的产品和专题中去掉。', tagBatchDeleteFailed:'{n} 个标签删除失败：{names}', tagTypeLocation:'位置', tagNavHiddenNote:'跟随导航的标签不在此显示，在导航设置里管理。', tagOrphanLocations:'未入库机房', tagOrphanLocationsHint:'这些机房名正被产品使用，但不在位置库里；加入后即可在设置商品时勾选。', locationInputPh:'输入机房，回车添加…', locationInputHint:'输入时自动匹配位置库；没有匹配也可以直接按输入值添加。', cardDisplay:'卡片显示', cardDragHint:'拖动可调整卡片参数行的显示顺序（价格、库存位置固定）', seconds:'秒', accountSecurity:'账号安全', notifySettings:'通知设置', loginSettings:'登录设置', users:'用户', subscriptions:'订阅', dbSize:'数据库大小', uptime:'运行时间', selectBackupFile:'选择备份文件', restore:'恢复', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
+    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', changePassword:'修改密码', currentPassword:'当前密码', newPassword:'新密码', confirmPassword:'确认新密码', passwordChanged:'密码已修改', passwordMismatch:'两次输入的新密码不一致', wrongCurrentPassword:'当前密码不正确', siteSettings:'站点设置', siteName:'站点名称', siteLogo:'站点 Logo', siteLogoHint:'Logo 图片地址，留空则不显示 Logo（默认 /logo.png）', bannerSettings:'横幅设置', navSettings:'导航设置', tagSettings:'标签设置', backupRestore:'备份与恢复', systemInfo:'系统信息', downloadBackup:'下载备份', restoreBackup:'恢复备份', restoreConfirm:'恢复将替换当前数据库并重启服务器，确定继续吗？', restoreDone:'备份已恢复，服务器正在重启', enableBanner:'启用横幅', autoplay:'自动播放', carouselInterval:'轮播间隔（秒）', slide:'轮播图', bannerImage:'图片地址', bannerTitle:'标题', bannerLink:'链接', bannerEmptyHint:'列表为空时显示默认的 5 张内置横幅；要隐藏横幅请关闭“启用横幅”。', tagLibrary:'标签库', tagAdd:'添加标签', tagOrphans:'未入库标签', tagOrphansHint:'这些标签正被产品使用，但不在标签库里；加入后即可在产品编辑时勾选。', tagAdopt:'加入标签库', tagDeleteConfirm:'删除后将自动从已使用它的产品和专题中去掉，确定删除吗？', tagUsage:'{p} 个产品，{t} 个专题正在使用', tagSyncDone:'已同步：{p} 个产品，{t} 个专题', tagLibraryEmpty:'标签库还是空的，请先在后台菜单的标签库里添加标签。', tagType:'类型', tagTypeNav:'跟随导航', tagTypeCustom:'自定义', tagFollowNav:'跟随导航标签', tagSelectNav:'选择导航标签', tagNavBound:'已绑定导航', tagFollowsNavNote:'该标签跟随导航标签，改名请去导航设置', tagNavAlreadyBound:'该导航标签已有跟随标签', tagGroupNav:'跟随导航', tagGroupCustom:'自定义', continent:'洲', country:'国家', region:'地区', tagUnclassified:'未分类', deleteSelected:'删除选中', tagChipHint:'点击选中，再次点击取消；双击可改名', tagBatchDeleteConfirm:'确定删除选中的 {n} 个标签吗？删除后将自动从已使用它们的产品和专题中去掉。', tagBatchDeleteFailed:'{n} 个标签删除失败：{names}', tagTypeLocation:'位置', tagNavHiddenNote:'跟随导航的标签不在此显示，在导航设置里管理。', tagOrphanLocations:'未入库机房', tagOrphanLocationsHint:'这些机房名正被产品使用，但不在位置库里；加入后即可在设置商品时勾选。', locationInputPh:'输入机房，回车添加…', locationInputHint:'输入时自动匹配位置库；没有匹配也可以直接按输入值添加。', locCascadeSearchPh:'搜索国家、州或城市…', locCascadeHint:'悬停国家查看州，悬停州查看城市；点击城市可编辑', locCascadeNoMatch:'没有匹配的位置', locCascadeEditHint:'点击一个城市来编辑它', cardDisplay:'卡片显示', cardDragHint:'拖动可调整卡片参数行的显示顺序（价格、库存位置固定）', seconds:'秒', accountSecurity:'账号安全', notifySettings:'通知设置', loginSettings:'登录设置', users:'用户', subscriptions:'订阅', dbSize:'数据库大小', uptime:'运行时间', selectBackupFile:'选择备份文件', restore:'恢复', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
     confirmDelete:'确定删除吗？', stockCheckNow:'立即检查库存', scrapeJobs:'抓取记录', website:'网站', logo:'Logo', description:'简介', company:'公司',
     founded:'成立年份', rating:'评分', premium:'推荐', verified:'已验证', stock:'库存', actions:'操作', back:'返回', loading:'加载中…',
     prev:'上一页', next:'下一页', page:'第', of:'页，共', loginRequired:'请先登录', adminRequired:'需要管理员权限', goLogin:'去登录',
@@ -86,7 +86,7 @@ const I18N = {
     scrape:'Scrape Provider', scrapeUrl:'Provider website URL', scrapeStart:'Start scraping', scrapePreview:'Scrape preview', applyScrape:'Save to catalog', productsFound:'products',
     scrapeModeFull:'Full site', scrapeModeSingle:'Single page', scrapeModeSingleHint:'Only this page — sub-links are not followed', scrapeSingleBadge:'Single page · this page only',
     noProductsFound:'No products recognized. Check the URL or add products manually.', settings:'Settings', stockInterval:'Stock recheck interval (minutes, min 1)', tgToken:'Telegram Bot Token',
-    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', changePassword:'Change Password', currentPassword:'Current Password', newPassword:'New Password', confirmPassword:'Confirm New Password', passwordChanged:'Password changed', passwordMismatch:'New passwords do not match', wrongCurrentPassword:'Current password is incorrect', siteSettings:'Site Settings', siteName:'Site Name', siteLogo:'Site Logo', siteLogoHint:'Logo image URL — leave empty to hide the logo (default /logo.png)', bannerSettings:'Banner Settings', navSettings:'Navigation Settings', tagSettings:'Tag Settings', backupRestore:'Backup & Restore', systemInfo:'System Info', downloadBackup:'Download Backup', restoreBackup:'Restore Backup', restoreConfirm:'Restoring will replace the current database and restart the server. Continue?', restoreDone:'Backup restored, server is restarting', enableBanner:'Enable Banner', autoplay:'Autoplay', carouselInterval:'Carousel Interval (seconds)', slide:'Slide', bannerImage:'Image URL', bannerTitle:'Title', bannerLink:'Link', bannerEmptyHint:'When the list is empty, the 5 built-in banners are shown. Turn off “Enable Banner” to hide the carousel.', tagLibrary:'Tag Library', tagAdd:'Add tag', tagOrphans:'Tags not in the library', tagOrphansHint:'These tags are used by products but are not in the library yet. Add them to make them selectable when editing products.', tagAdopt:'Add to library', tagDeleteConfirm:'It will be removed automatically from products and topics using it. Delete?', tagUsage:'{p} products, {t} topics use it', tagSyncDone:'Synced: {p} products, {t} topics', tagLibraryEmpty:'The tag library is empty. Add tags in Tag Library in the admin menu first.', tagType:'Type', tagTypeNav:'Follows nav', tagTypeCustom:'Custom', tagFollowNav:'Follow nav tag', tagSelectNav:'Choose nav tag', tagNavBound:'Bound to nav', tagFollowsNavNote:'This tag follows a nav tag; rename it in Navigation settings', tagNavAlreadyBound:'This nav tag already has a following tag', tagGroupNav:'Follows nav', tagGroupCustom:'Custom', continent:'Continent', country:'Country', region:'Region', tagUnclassified:'Uncategorized', deleteSelected:'Delete selected', tagChipHint:'Click to select, click again to deselect; double-click to rename', tagBatchDeleteConfirm:'Delete the {n} selected tags? They will be removed automatically from products and topics using them.', tagBatchDeleteFailed:'Failed to delete {n} tags: {names}', tagTypeLocation:'Location', tagNavHiddenNote:'Tags that follow nav topics are hidden here; manage them in Navigation settings.', tagOrphanLocations:'Locations not in the library', tagOrphanLocationsHint:'These location names are used by products but are not in the location library yet. Add them to make them selectable when editing products.', locationInputPh:'Type a location, Enter to add…', locationInputHint:'Matches the location library as you type; unmatched input can still be added as-is.', cardDisplay:'Card Display', cardDragHint:'Drag to reorder the card spec rows (price and stock stay in place)', seconds:'seconds', accountSecurity:'Account Security', notifySettings:'Notification Settings', loginSettings:'Login Settings', users:'Users', subscriptions:'Subscriptions', dbSize:'Database size', uptime:'Uptime', selectBackupFile:'Choose backup file', restore:'Restore', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
+    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', changePassword:'Change Password', currentPassword:'Current Password', newPassword:'New Password', confirmPassword:'Confirm New Password', passwordChanged:'Password changed', passwordMismatch:'New passwords do not match', wrongCurrentPassword:'Current password is incorrect', siteSettings:'Site Settings', siteName:'Site Name', siteLogo:'Site Logo', siteLogoHint:'Logo image URL — leave empty to hide the logo (default /logo.png)', bannerSettings:'Banner Settings', navSettings:'Navigation Settings', tagSettings:'Tag Settings', backupRestore:'Backup & Restore', systemInfo:'System Info', downloadBackup:'Download Backup', restoreBackup:'Restore Backup', restoreConfirm:'Restoring will replace the current database and restart the server. Continue?', restoreDone:'Backup restored, server is restarting', enableBanner:'Enable Banner', autoplay:'Autoplay', carouselInterval:'Carousel Interval (seconds)', slide:'Slide', bannerImage:'Image URL', bannerTitle:'Title', bannerLink:'Link', bannerEmptyHint:'When the list is empty, the 5 built-in banners are shown. Turn off “Enable Banner” to hide the carousel.', tagLibrary:'Tag Library', tagAdd:'Add tag', tagOrphans:'Tags not in the library', tagOrphansHint:'These tags are used by products but are not in the library yet. Add them to make them selectable when editing products.', tagAdopt:'Add to library', tagDeleteConfirm:'It will be removed automatically from products and topics using it. Delete?', tagUsage:'{p} products, {t} topics use it', tagSyncDone:'Synced: {p} products, {t} topics', tagLibraryEmpty:'The tag library is empty. Add tags in Tag Library in the admin menu first.', tagType:'Type', tagTypeNav:'Follows nav', tagTypeCustom:'Custom', tagFollowNav:'Follow nav tag', tagSelectNav:'Choose nav tag', tagNavBound:'Bound to nav', tagFollowsNavNote:'This tag follows a nav tag; rename it in Navigation settings', tagNavAlreadyBound:'This nav tag already has a following tag', tagGroupNav:'Follows nav', tagGroupCustom:'Custom', continent:'Continent', country:'Country', region:'Region', tagUnclassified:'Uncategorized', deleteSelected:'Delete selected', tagChipHint:'Click to select, click again to deselect; double-click to rename', tagBatchDeleteConfirm:'Delete the {n} selected tags? They will be removed automatically from products and topics using them.', tagBatchDeleteFailed:'Failed to delete {n} tags: {names}', tagTypeLocation:'Location', tagNavHiddenNote:'Tags that follow nav topics are hidden here; manage them in Navigation settings.', tagOrphanLocations:'Locations not in the library', tagOrphanLocationsHint:'These location names are used by products but are not in the location library yet. Add them to make them selectable when editing products.', locationInputPh:'Type a location, Enter to add…', locationInputHint:'Matches the location library as you type; unmatched input can still be added as-is.', locCascadeSearchPh:'Search countries, states or cities…', locCascadeHint:'Hover a country to see its states, hover a state to see its cities; click a city to edit it', locCascadeNoMatch:'No matching locations', locCascadeEditHint:'Click a city to edit it', cardDisplay:'Card Display', cardDragHint:'Drag to reorder the card spec rows (price and stock stay in place)', seconds:'seconds', accountSecurity:'Account Security', notifySettings:'Notification Settings', loginSettings:'Login Settings', users:'Users', subscriptions:'Subscriptions', dbSize:'Database size', uptime:'Uptime', selectBackupFile:'Choose backup file', restore:'Restore', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
     confirmDelete:'Are you sure you want to delete it?', stockCheckNow:'Check stock now', scrapeJobs:'Scrape Jobs', website:'Website', logo:'Logo', description:'Description', company:'Company',
     founded:'Founded', rating:'Rating', premium:'Premium', verified:'Verified', stock:'Stock', actions:'Actions', back:'Back', loading:'Loading…',
     prev:'Previous', next:'Next', page:'Page', of:'of', loginRequired:'Please log in first', adminRequired:'Admin access required', goLogin:'Go to login',
@@ -2961,6 +2961,342 @@ function locPath(e) {
   return [e.name, e.country || '', e.continent || ''].filter(Boolean).join(' · ');
 }
 
+// ---- Location cascade browser (tag settings) ----
+// The location library is browsed as Country → State → City panels.
+// Data comes from the DB location entries, organized via LOC_CITY
+// (city -> flag/country/state). A DB location not in LOC_CITY falls
+// back to its stored country, then to 未分类. Only countries/states
+// that actually contain library entries are shown.
+
+// Resolve one DB location entry to its cascade position.
+// Returns { flag, countryKey, countryZh, countryEn, stateZh, stateEn }.
+// countryKey '' means 未分类 (no country known).
+function locCascadePos(e) {
+  const info = LOC_CITY[e.name];
+  if (info) {
+    return { flag: info[0], countryKey: info[2], countryZh: info[1], countryEn: info[2], stateZh: info[4], stateEn: info[5] };
+  }
+  const c = (e.country || '').trim();
+  if (c) return { flag: '', countryKey: c, countryZh: c, countryEn: c, stateZh: '', stateEn: '' };
+  return { flag: '', countryKey: '', countryZh: '', countryEn: '', stateZh: '', stateEn: '' };
+}
+
+// Build the cascade tree from DB location entries.
+// [{ key, flag, labelZh, labelEn,
+//    states: [{ key, labelZh, labelEn, cities: [entry] }],
+//    cities: [entry] }] — cities directly under a country have no state.
+function buildLocCascade(locEntries) {
+  const countries = [];
+  const byCountry = new Map();
+  const getCountry = (pos) => {
+    let c = byCountry.get(pos.countryKey);
+    if (!c) {
+      c = { key: pos.countryKey, flag: pos.flag, labelZh: pos.countryZh, labelEn: pos.countryEn, states: [], cities: [] };
+      byCountry.set(pos.countryKey, c);
+      countries.push(c);
+    }
+    return c;
+  };
+  for (const e of locEntries || []) {
+    const pos = locCascadePos(e);
+    const c = getCountry(pos);
+    if (pos.stateZh || pos.stateEn) {
+      const sKey = pos.stateEn || pos.stateZh;
+      let s = c.states.find(x => x.key === sKey);
+      if (!s) {
+        s = { key: sKey, labelZh: pos.stateZh, labelEn: pos.stateEn, cities: [] };
+        c.states.push(s);
+      }
+      s.cities.push(e);
+    } else {
+      c.cities.push(e);
+    }
+  }
+  // Sort: classified countries first (by label), 未分类 last; states and
+  // cities alphabetically by display name.
+  const labelOf = (x) => (LANG === 'zh' && x.labelZh) ? x.labelZh : (x.labelEn || x.labelZh);
+  const cityLabel = (e) => {
+    const info = LOC_CITY[e.name];
+    if (info && LANG === 'zh' && info[3]) return info[3];
+    return e.name;
+  };
+  countries.sort((a, b) => {
+    if (!a.key && b.key) return 1;
+    if (a.key && !b.key) return -1;
+    return labelOf(a).localeCompare(labelOf(b));
+  });
+  for (const c of countries) {
+    c.states.sort((a, b) => labelOf(a).localeCompare(labelOf(b)));
+    c.states.forEach(s => s.cities.sort((a, b) => cityLabel(a).localeCompare(cityLabel(b))));
+    c.cities.sort((a, b) => cityLabel(a).localeCompare(cityLabel(b)));
+  }
+  return countries;
+}
+
+// What level of one location entry does the query match?
+// 'city' | 'state' | 'country' | null. Matches on Chinese or English
+// names (city, state, country) via LOC_CITY, plus the DB entry's own
+// stored country for cities not in LOC_CITY.
+function locMatchKind(e, q) {
+  const ql = (q || '').trim().toLowerCase();
+  if (!ql) return null;
+  const has = (s) => s && String(s).toLowerCase().includes(ql);
+  const info = LOC_CITY[e.name];
+  if (info) {
+    if (has(e.name) || has(info[3])) return 'city';
+    if (has(info[4]) || has(info[5])) return 'state';
+    if (has(info[1]) || has(info[2])) return 'country';
+    return null;
+  }
+  if (has(e.name)) return 'city';
+  if (has(e.country)) return 'country';
+  if (has(e.continent)) return 'country';
+  return null;
+}
+
+// Filter the cascade tree to branches containing a match for q.
+// A country/state is kept if it has a matching entry; a city is kept
+// only if it matches itself.
+function filterLocCascade(tree, q) {
+  const out = [];
+  for (const c of tree) {
+    const states = [];
+    for (const s of c.states) {
+      const cities = s.cities.filter(e => locMatchKind(e, q));
+      if (cities.length) states.push({ ...s, cities });
+    }
+    const cities = c.cities.filter(e => locMatchKind(e, q));
+    if (states.length || cities.length) out.push({ ...c, states, cities });
+  }
+  return out;
+}
+
+// Best match path for q: the most specific match wins (city > state >
+// country). Returns { countryKey, stateKey, cityName, kind } or null.
+function locBestMatch(tree, q) {
+  let stateMatch = null, countryMatch = null;
+  for (const c of tree) {
+    for (const s of c.states) {
+      for (const e of s.cities) {
+        const k = locMatchKind(e, q);
+        if (k === 'city') return { countryKey: c.key, stateKey: s.key, cityName: e.name, kind: 'city' };
+        if (k === 'state' && !stateMatch) stateMatch = { countryKey: c.key, stateKey: s.key, cityName: null, kind: 'state' };
+        if (k === 'country' && !countryMatch) countryMatch = { countryKey: c.key, stateKey: null, cityName: null, kind: 'country' };
+      }
+    }
+    for (const e of c.cities) {
+      const k = locMatchKind(e, q);
+      if (k === 'city') return { countryKey: c.key, stateKey: null, cityName: e.name, kind: 'city' };
+      if (k === 'country' && !countryMatch) countryMatch = { countryKey: c.key, stateKey: null, cityName: null, kind: 'country' };
+    }
+  }
+  return stateMatch || countryMatch;
+}
+
+// Bind the cascading location browser into `box` (the [data-loc-cascade]
+// container in the tag settings page). `opts` carries the pieces the
+// cascade needs from renderSettingsTagLibrary: editBox, tags, idxByName,
+// rowHtml, countUsage, usageText, reload, msg.
+// Panels: country | state | city. Hovering (mouseenter) a country/state
+// opens its child panel to the right; tapping works the same via click.
+// Clicking a city selects it (like the custom tag chips: click again to
+// deselect) and shows its edit row (name/continent/country + save/delete)
+// in the edit container below the cascade.
+function bindLocCascade(box, locEntries, opts) {
+  const fullTree = buildLocCascade(locEntries);
+  const editBox = opts.editBox;
+  const st = { q: '', activeCountry: null, activeState: null, selected: null };
+  const labelOf = (x) => (LANG === 'zh' && x.labelZh) ? x.labelZh : (x.labelEn || x.labelZh);
+  const countryLabel = (c) => c.key ? labelOf(c) : t('tagUnclassified');
+  const cityCount = (c) => c.states.reduce((n, s) => n + s.cities.length, 0) + c.cities.length;
+  const curTree = () => st.q ? filterLocCascade(fullTree, st.q) : fullTree;
+  const findCountry = (tree, key) => tree.find(c => c.key === key);
+  const findState = (c, key) => c ? c.states.find(s => s.key === key) : null;
+
+  box.innerHTML = `<div class="loc-cascade-search"><input data-loc-search placeholder="${esc(t('locCascadeSearchPh'))}" autocomplete="off"></div>
+    <div class="muted" style="margin-bottom:10px">${esc(t('locCascadeHint'))}</div>
+    <div class="loc-cascade" data-panels></div>`;
+  const panelsEl = box.querySelector('[data-panels]');
+  const searchInput = box.querySelector('[data-loc-search]');
+
+  const countryRow = (c) => `<button type="button" class="loc-cascade-row" data-country="${esc(c.key)}"><span class="lbl">${c.flag ? esc(c.flag) + ' ' : ''}${esc(countryLabel(c))}</span><span class="count">${cityCount(c)}</span><span class="arrow">›</span></button>`;
+  const stateRow = (s) => `<button type="button" class="loc-cascade-row" data-state="${esc(s.key)}"><span class="lbl">${esc(labelOf(s))}</span><span class="count">${s.cities.length}</span><span class="arrow">›</span></button>`;
+  const cityRow = (e) => {
+    const u = opts.countUsage(e);
+    return `<button type="button" class="loc-cascade-row${st.selected === e.name ? ' selected' : ''}" data-city="${esc(e.name)}"><span class="lbl">${esc(formatLocationFull(e.name))}</span><span class="count" title="${esc(opts.usageText(e))}">${u.products}</span></button>`;
+  };
+  const makePanel = (titleHtml, innerHtml) => {
+    const p = document.createElement('div');
+    p.className = 'loc-cascade-panel';
+    p.innerHTML = `<h4>${titleHtml}</h4>${innerHtml}`;
+    return p;
+  };
+  const setPanel = (slot, el) => {
+    const existing = panelsEl.querySelector(`[data-slot="${slot}"]`);
+    if (el) el.dataset.slot = slot;
+    if (existing) {
+      if (el) existing.replaceWith(el);
+      else existing.remove();
+    } else if (el) {
+      panelsEl.appendChild(el);
+    }
+  };
+  const setActiveRow = (container, attr, key) => {
+    container.querySelectorAll('.loc-cascade-row').forEach(r => r.classList.toggle('active', r.dataset[attr] === key));
+  };
+  const bindCountryRows = (panel) => {
+    panel.querySelectorAll('[data-country]').forEach(r => {
+      const key = r.dataset.country;
+      r.addEventListener('mouseenter', () => activateCountry(key));
+      r.addEventListener('click', () => activateCountry(key));
+    });
+  };
+  const bindStateRows = (panel) => {
+    panel.querySelectorAll('[data-state]').forEach(r => {
+      const key = r.dataset.state;
+      r.addEventListener('mouseenter', () => activateState(key));
+      r.addEventListener('click', () => activateState(key));
+    });
+    panel.querySelectorAll('[data-city]').forEach(r => {
+      r.addEventListener('click', () => selectCity(r.dataset.city));
+    });
+  };
+  const bindCityRows = (panel) => {
+    panel.querySelectorAll('[data-city]').forEach(r => {
+      r.addEventListener('click', () => selectCity(r.dataset.city));
+    });
+  };
+
+  function renderCountryPanel() {
+    const tree = curTree();
+    const inner = tree.length ? tree.map(countryRow).join('') : `<div class="muted" style="padding:10px 12px">${esc(t('locCascadeNoMatch'))}</div>`;
+    const p = makePanel(esc(t('country')), inner);
+    setPanel('country', p);
+    bindCountryRows(p);
+    if (st.activeCountry) setActiveRow(p, 'country', st.activeCountry);
+  }
+
+  function activateCountry(key) {
+    if (st.activeCountry === key && panelsEl.querySelector('[data-slot="state"]')) return;
+    st.activeCountry = key;
+    st.activeState = null;
+    const c = findCountry(curTree(), key);
+    const countryPanel = panelsEl.querySelector('[data-slot="country"]');
+    if (countryPanel) setActiveRow(countryPanel, 'country', key);
+    if (!c) { setPanel('state', null); setPanel('city', null); return; }
+    const inner = c.states.map(stateRow).join('') + c.cities.map(cityRow).join('');
+    const p = makePanel((c.flag ? esc(c.flag) + ' ' : '') + esc(countryLabel(c)), inner);
+    setPanel('state', p);
+    bindStateRows(p);
+    setPanel('city', null);
+  }
+
+  function activateState(key) {
+    if (st.activeState === key && panelsEl.querySelector('[data-slot="city"]')) return;
+    st.activeState = key;
+    const c = st.activeCountry ? findCountry(curTree(), st.activeCountry) : null;
+    const s = findState(c, key);
+    const statePanel = panelsEl.querySelector('[data-slot="state"]');
+    if (statePanel) setActiveRow(statePanel, 'state', key);
+    if (!s) { setPanel('city', null); return; }
+    const p = makePanel(esc(labelOf(s)), s.cities.map(cityRow).join(''));
+    setPanel('city', p);
+    bindCityRows(p);
+  }
+
+  function selectCity(name) {
+    st.selected = (st.selected === name) ? null : name;
+    panelsEl.querySelectorAll('[data-city]').forEach(r => r.classList.toggle('selected', r.dataset.city === st.selected));
+    renderEdit();
+  }
+
+  // Save/delete binding for the selected city's edit row — the same
+  // actions the old flat location rows offered, now shown on demand.
+  function bindEditRow(container, idx) {
+    const saveBtn = container.querySelector('[data-save]');
+    const delBtn = container.querySelector('[data-del]');
+    if (saveBtn) saveBtn.onclick = async () => {
+      const row = container.querySelector(`[data-row="${saveBtn.dataset.save}"]`);
+      const name = row.querySelector('[data-f="name"]').value.trim();
+      const ent = opts.tags[Number(saveBtn.dataset.save)];
+      const old = ent.name;
+      if (!name) return;
+      const body = { old, name };
+      const contEl = row.querySelector('[data-f="continent"]');
+      const countryEl = row.querySelector('[data-f="country"]');
+      if (contEl && countryEl) {
+        body.continent = contEl.value.trim();
+        body.country = countryEl.value.trim();
+        if (name === old && body.continent === (ent.continent || '') && body.country === (ent.country || '')) return;
+      } else if (name === old) {
+        return;
+      }
+      try {
+        const r = await api('/api/admin/tags', { method: 'PUT', body: JSON.stringify(body) });
+        await opts.reload();
+        opts.msg(`<span class="success">${esc(t('tagSyncDone').replace('{p}', r.products_updated).replace('{t}', r.topics_updated))}</span>`);
+      } catch (err) {
+        opts.msg(`<span class="error">${esc(err.code || err.message)}</span>`);
+      }
+    };
+    if (delBtn) delBtn.onclick = async () => {
+      const ent = opts.tags[Number(delBtn.dataset.del)];
+      if (!confirm(opts.usageText(ent) + '\n' + t('tagDeleteConfirm'))) return;
+      try {
+        await api('/api/admin/tags?name=' + encodeURIComponent(ent.name), { method: 'DELETE' });
+        await opts.reload();
+      } catch (err) {
+        opts.msg(`<span class="error">${esc(err.code || err.message)}</span>`);
+      }
+    };
+  }
+
+  function renderEdit() {
+    if (!st.selected) {
+      editBox.innerHTML = `<div class="muted">${esc(t('locCascadeEditHint'))}</div>`;
+      return;
+    }
+    const entry = (locEntries || []).find(e => e.name === st.selected);
+    if (!entry) { editBox.innerHTML = ''; return; }
+    const idx = opts.idxByName.get(entry.name);
+    editBox.innerHTML = opts.rowHtml(entry, idx);
+    bindEditRow(editBox, idx);
+  }
+
+  function highlightMatch(m) {
+    let row = null;
+    if (m.kind === 'city' && m.cityName) {
+      row = panelsEl.querySelector(`[data-city="${CSS.escape(m.cityName)}"]`);
+    } else if (m.kind === 'state' && m.stateKey) {
+      row = panelsEl.querySelector(`[data-state="${CSS.escape(m.stateKey)}"]`);
+    } else if (m.kind === 'country') {
+      row = panelsEl.querySelector(`[data-country="${CSS.escape(m.countryKey)}"]`);
+    }
+    if (row) {
+      row.classList.add('highlight');
+      try { row.scrollIntoView({ block: 'nearest' }); } catch (_) {}
+    }
+  }
+
+  searchInput.addEventListener('input', () => {
+    st.q = searchInput.value.trim();
+    st.activeCountry = null;
+    st.activeState = null;
+    renderCountryPanel();
+    setPanel('state', null);
+    setPanel('city', null);
+    if (!st.q) return;
+    const m = locBestMatch(curTree(), st.q);
+    if (!m) return;
+    activateCountry(m.countryKey);
+    if (m.stateKey) activateState(m.stateKey);
+    highlightMatch(m);
+  });
+
+  renderCountryPanel();
+  renderEdit();
+}
+
 // Custom tags are shown as selectable chips in one box (not one panel
 // per tag): click toggles selection (multi), the delete button removes
 // all selected at once, double-click renames inline. The selection set
@@ -3104,9 +3440,11 @@ async function renderSettingsTagLibrary(sb) {
     const locGroups = groupLocations(locEntries);
     const continents = [...new Set(locEntries.filter(e => e.continent).map(e => e.continent))];
     const countries = [...new Set(locEntries.filter(e => e.country).map(e => e.country))];
-    // Location rows stay as inline-edit rows (they need continent /
-    // country inputs). Custom rows are rendered as chips instead —
-    // see customChipBoxHtml below.
+    // Location rows are inline-edit rows (they need continent /
+    // country inputs). They are shown on demand: clicking a city in
+    // the cascade browser below renders its row in [data-loc-edit]
+    // and bindLocCascade binds its save/delete buttons.
+    // Custom rows are rendered as chips instead — see customChipBoxHtml.
     const rowHtml = (entry, i) => {
       return `<div class="panel" data-row="${i}" style="margin-bottom:12px">
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
@@ -3122,10 +3460,6 @@ async function renderSettingsTagLibrary(sb) {
           </div>
         </div>`;
     };
-    const locTreeHtml = locGroups.map(g => {
-      const unclassified = !g.continent && !g.country;
-      return `${unclassified ? `<div style="font-weight:700;margin:10px 0 4px">${esc(t('tagUnclassified'))}</div>` : `${g.continent ? `<div style="font-weight:700;margin:10px 0 4px">${esc(g.continent)}</div>` : ''}${g.country ? `<div class="muted" style="margin:6px 0 4px 12px">${esc(g.country)}</div>` : ''}`}${g.entries.map(e => rowHtml(e, idxByName.get(e.name))).join('')}`;
-    }).join('');
     sb.innerHTML = `<div class="panel">
       <h3>${esc(t('tagLibrary'))}</h3>
       <p class="muted">${esc(t('tagNavHiddenNote'))}</p>
@@ -3145,7 +3479,7 @@ async function renderSettingsTagLibrary(sb) {
       <div style="margin-top:16px">
         <div class="muted" style="margin-bottom:8px">${esc(t('tagGroupCustom'))}</div>
         <div data-chip-section>${customChipBoxHtml(customRows)}</div>
-        ${locGroups.length ? `<div class="muted" style="margin:16px 0 8px">${esc(t('tagTypeLocation'))}</div>` + locTreeHtml : ''}
+        ${locGroups.length ? `<div class="muted" style="margin:16px 0 8px">${esc(t('tagTypeLocation'))}</div><div data-loc-cascade></div><div data-loc-edit style="margin-top:12px"></div>` : ''}
       </div>
       ${orphans.length ? `<h3 style="margin-top:20px">${esc(t('tagOrphans'))}</h3>
       <p class="muted">${esc(t('tagOrphansHint'))}</p>
@@ -3170,6 +3504,16 @@ async function renderSettingsTagLibrary(sb) {
     syncAddForm();
     const chipSection = sb.querySelector('[data-chip-section]');
     if (chipSection) bindCustomChipBox(chipSection, api, reload, msg);
+    // Cascading location browser (country | state | city) replaces the
+    // old flat grouped location list. Its save/delete binding lives in
+    // bindLocCascade (bindEditRow) for the selected city's edit row.
+    const cascadeBox = sb.querySelector('[data-loc-cascade]');
+    if (cascadeBox) {
+      bindLocCascade(cascadeBox, locEntries, {
+        editBox: sb.querySelector('[data-loc-edit]'),
+        tags, idxByName, rowHtml, countUsage, usageText, reload, msg,
+      });
+    }
     document.getElementById('addTagForm').onsubmit = async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -3185,46 +3529,6 @@ async function renderSettingsTagLibrary(sb) {
         msg(`<span class="error">${esc(err.code || err.message)}</span>`);
       }
     };
-    sb.querySelectorAll('[data-save]').forEach(b => {
-      b.onclick = async () => {
-        const row = sb.querySelector(`[data-row="${b.dataset.save}"]`);
-        const name = row.querySelector('[data-f="name"]').value.trim();
-        const ent = tags[Number(b.dataset.save)];
-        const old = ent.name;
-        if (!name) return;
-        const body = { old, name };
-        const contEl = row.querySelector('[data-f="continent"]');
-        const countryEl = row.querySelector('[data-f="country"]');
-        if (contEl && countryEl) {
-          // Location rows also edit the grouping; skip only when
-          // neither the name nor the grouping changed.
-          body.continent = contEl.value.trim();
-          body.country = countryEl.value.trim();
-          if (name === old && body.continent === (ent.continent || '') && body.country === (ent.country || '')) return;
-        } else if (name === old) {
-          return;
-        }
-        try {
-          const r = await api('/api/admin/tags', { method: 'PUT', body: JSON.stringify(body) });
-          await reload();
-          msg(`<span class="success">${esc(t('tagSyncDone').replace('{p}', r.products_updated).replace('{t}', r.topics_updated))}</span>`);
-        } catch (err) {
-          msg(`<span class="error">${esc(err.code || err.message)}</span>`);
-        }
-      };
-    });
-    sb.querySelectorAll('[data-del]').forEach(b => {
-      b.onclick = async () => {
-        const entry = tags[Number(b.dataset.del)];
-        if (!confirm(usageText(entry) + '\n' + t('tagDeleteConfirm'))) return;
-        try {
-          await api('/api/admin/tags?name=' + encodeURIComponent(entry.name), { method: 'DELETE' });
-          await reload();
-        } catch (err) {
-          msg(`<span class="error">${esc(err.code || err.message)}</span>`);
-        }
-      };
-    });
     sb.querySelectorAll('[data-adopt]').forEach(b => {
       b.onclick = async () => {
         try {
