@@ -252,7 +252,7 @@ func TestApplyUpsertDelisted(t *testing.T) {
 	seed("KVM 1 GB RAM VPS", 17.99, nil)   // unchanged -> skipped
 	seed("KVM 2 GB RAM VPS", 20.59, nil)   // absent from apply -> delisted
 	apply := `{"provider":{"name":"RackNerd","website":"https://www.racknerd.com/"},"full":true,"products":[
-		{"name":"KVM 512 MB RAM VPS","price_year":29.99,"currency":"USD","stock":"in","source_url":"https://www.racknerd.com/kvm-vps"},
+		{"name":"KVM 512 MB RAM VPS","price_year":29.99,"currency":"USD","original_price":29.99,"original_currency":"USD","original_period":"yearly","stock":"in","source_url":"https://www.racknerd.com/kvm-vps"},
 		{"name":"KVM 1 GB RAM VPS","price_month":17.99,"currency":"USD","stock":"in","source_url":"https://www.racknerd.com/kvm-vps"},
 		{"name":"KVM 4 GB RAM VPS","price_month":24.59,"currency":"USD","stock":"in","source_url":"https://www.racknerd.com/kvm-vps"}
 	]}`
@@ -268,6 +268,11 @@ func TestApplyUpsertDelisted(t *testing.T) {
 	}
 	if err := db.QueryRow(`SELECT price_year, delisted FROM products WHERE name = 'KVM 512 MB RAM VPS' AND price_year = 29.99`).Scan(&price, &del); err != nil || price != 29.99 || del != 0 {
 		t.Errorf("new-price row: price_year=%v delisted=%v err=%v", price, del, err)
+	}
+	var op float64
+	var oc, oper string
+	if err := db.QueryRow(`SELECT original_price, original_currency, original_period FROM products WHERE name = 'KVM 512 MB RAM VPS' AND price_year = 29.99`).Scan(&op, &oc, &oper); err != nil || op != 29.99 || oc != "USD" || oper != "yearly" {
+		t.Errorf("new-price row originals = %v %q %q, want 29.99 USD yearly (err=%v)", op, oc, oper, err)
 	}
 	if err := db.QueryRow(`SELECT delisted FROM products WHERE name = 'KVM 2 GB RAM VPS'`).Scan(&del); err != nil || del != 1 {
 		t.Errorf("missing plan should be delisted=1, got %v err=%v", del, err)
@@ -1211,6 +1216,119 @@ func TestDropLandingPageCopiesKeepsOrphans(t *testing.T) {
 	}
 	if len(dropped) != 0 {
 		t.Errorf("no page should be reported dropped, got %v", dropped)
+	}
+}
+
+// Billing period: the price's own period suffix/label decides its field,
+// and a monthly equivalent shown next to an annual price must not become
+// the product's price_month. The original period is recorded, so a
+// yearly-billed plan is never silently shown as monthly.
+func TestBillingPeriod(t *testing.T) {
+	// Yearly price with a monthly equivalent in the same block: the
+	// $2.25/mo is 26.99/12, a derived figure, not a billing option.
+	y := parseProductText("KVM 512 MB RAM VPS 1 vCPU 512MB RAM 30GB SSD 1000GB Traffic $26.99/year (only $2.25/mo) Buy Now", "KVM 512 MB RAM VPS", nil, nil)
+	if y == nil {
+		t.Fatal("expected a yearly plan, got nil")
+	}
+	if got := floatVal(t, y.PriceYear); got != 26.99 {
+		t.Errorf("yearly plan price_year = %v, want 26.99", got)
+	}
+	if y.PriceMonth != nil {
+		t.Errorf("yearly plan price_month = %v, want nil (monthly equivalent, not a billing option)", *y.PriceMonth)
+	}
+	if y.OriginalPeriod == nil || *y.OriginalPeriod != "yearly" {
+		t.Errorf("yearly plan original_period = %v, want yearly", y.OriginalPeriod)
+	}
+	if y.OriginalPrice == nil || *y.OriginalPrice != 26.99 {
+		t.Errorf("yearly plan original_price = %v, want 26.99", y.OriginalPrice)
+	}
+	// Billing-cycle context overrides position: the monthly equivalent
+	// comes first in the text, but "Billing Cycle: Annually" decides.
+	c := parseProductText("KVM VPS 1 vCPU 1GB RAM 30GB SSD $2.25/mo Billing Cycle: Annually $26.99/year Buy Now", "KVM VPS", nil, nil)
+	if c == nil {
+		t.Fatal("expected a yearly plan (billing-cycle context), got nil")
+	}
+	if got := floatVal(t, c.PriceYear); got != 26.99 {
+		t.Errorf("context yearly plan price_year = %v, want 26.99", got)
+	}
+	if c.PriceMonth != nil {
+		t.Errorf("context yearly plan price_month = %v, want nil", *c.PriceMonth)
+	}
+	if c.OriginalPeriod == nil || *c.OriginalPeriod != "yearly" {
+		t.Errorf("context yearly plan original_period = %v, want yearly", c.OriginalPeriod)
+	}
+	// Yearly label price.
+	l := parseProductText("Ryzen VPS 2 vCPU 4GB RAM 80GB NVMe 2000GB Traffic Yearly: $26.99 Buy Now", "Ryzen VPS", nil, nil)
+	if l == nil {
+		t.Fatal("expected a yearly-label plan, got nil")
+	}
+	if got := floatVal(t, l.PriceYear); got != 26.99 {
+		t.Errorf("yearly-label plan price_year = %v, want 26.99", got)
+	}
+	if l.PriceMonth != nil {
+		t.Errorf("yearly-label plan price_month = %v, want nil", *l.PriceMonth)
+	}
+	// Genuinely monthly price stays monthly.
+	m := parseProductText("KVM 1 GB RAM VPS 1 vCPU 1GB RAM 30GB SSD 1000GB Traffic $17.99/month Buy Now", "KVM 1 GB RAM VPS", nil, nil)
+	if m == nil {
+		t.Fatal("expected a monthly plan, got nil")
+	}
+	if got := floatVal(t, m.PriceMonth); got != 17.99 {
+		t.Errorf("monthly plan price_month = %v, want 17.99", got)
+	}
+	if m.PriceYear != nil {
+		t.Errorf("monthly plan price_year = %v, want nil", *m.PriceYear)
+	}
+	if m.OriginalPeriod == nil || *m.OriginalPeriod != "monthly" {
+		t.Errorf("monthly plan original_period = %v, want monthly", m.OriginalPeriod)
+	}
+	// Monthly price with a derived annual total: the $215.88/year is
+	// 17.99*12, not a separate yearly billing option.
+	a := parseProductText("KVM VPS 1 vCPU 2GB RAM 50GB SSD 2000GB Traffic $17.99/mo ($215.88/year) Buy Now", "KVM VPS", nil, nil)
+	if a == nil {
+		t.Fatal("expected a monthly plan (annual total), got nil")
+	}
+	if got := floatVal(t, a.PriceMonth); got != 17.99 {
+		t.Errorf("monthly plan price_month = %v, want 17.99", got)
+	}
+	if a.PriceYear != nil {
+		t.Errorf("monthly plan price_year = %v, want nil (derived annual total)", *a.PriceYear)
+	}
+	// Genuine multi-option block: monthly and yearly are not equivalents
+	// (2.50*12 = 30, not 15), so both are stored; the first price
+	// (monthly) is the original period.
+	k := parseProductText("Knight VPS 1 vCore 1gb Ram 10gb Storage 1tb Bandwidth Monthly: $2.50 Quarterly: $5.00 Yearly: $15.00 Buy Now", "Knight VPS", nil, nil)
+	if k == nil {
+		t.Fatal("expected a multi-option plan, got nil")
+	}
+	if got := floatVal(t, k.PriceMonth); got != 2.50 {
+		t.Errorf("multi-option plan price_month = %v, want 2.50", got)
+	}
+	if got := floatVal(t, k.PriceYear); got != 15 {
+		t.Errorf("multi-option plan price_year = %v, want 15", got)
+	}
+	if k.OriginalPeriod == nil || *k.OriginalPeriod != "monthly" {
+		t.Errorf("multi-option plan original_period = %v, want monthly", k.OriginalPeriod)
+	}
+	if k.OriginalPrice == nil || *k.OriginalPrice != 2.50 {
+		t.Errorf("multi-option plan original_price = %v, want 2.50", k.OriginalPrice)
+	}
+	// Quarterly-only: monthly equivalent is a third, period recorded.
+	q := parseProductText("Starter 1 vCore 1gb Ram 10gb Storage Quarterly: $9.00", "Starter", nil, nil)
+	if q == nil {
+		t.Fatal("expected a quarterly-only plan, got nil")
+	}
+	if got := floatVal(t, q.PriceMonth); got != 3 {
+		t.Errorf("quarterly-only price_month = %v, want 3", got)
+	}
+	if q.PriceYear != nil {
+		t.Errorf("quarterly-only price_year = %v, want nil", *q.PriceYear)
+	}
+	if q.OriginalPeriod == nil || *q.OriginalPeriod != "quarterly" {
+		t.Errorf("quarterly-only original_period = %v, want quarterly", q.OriginalPeriod)
+	}
+	if q.OriginalPrice == nil || *q.OriginalPrice != 9 {
+		t.Errorf("quarterly-only original_price = %v, want 9", q.OriginalPrice)
 	}
 }
 
