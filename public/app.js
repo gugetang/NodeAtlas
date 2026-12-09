@@ -3463,12 +3463,28 @@ function tagPickerHtml(library, productTags, productLocations) {
   return html;
 }
 
+// Location-library matcher for the product editor input: a query
+// matches an entry by its English city name, or (via LOC_CITY) by its
+// Chinese city/state/country name or its English state/country name.
+// Typing "洛杉矶", "加利福尼亚" or "美国" therefore surfaces
+// "Los Angeles"; entries not in LOC_CITY match by English name only.
+function locEntryMatches(e, q) {
+  if (e.name.toLowerCase().includes(q)) return true;
+  const info = LOC_CITY[e.name];
+  if (!info) return false;
+  return [info[1], info[2], info[3], info[4], info[5]].some(v => v && v.toLowerCase().includes(q));
+}
+
 // Location input inside one product picker row: typing filters the
 // location library by substring and offers matches; Enter or a click
 // adds the value. A value with no library match is still added as a
 // free-form location (scraped location names are arbitrary, the library
 // must not restrict them). Added values become checked boxes, so the
 // row's save button submits them with the rest.
+// When the typed text matches a library entry (e.g. Chinese "洛杉矶"
+// matching "Los Angeles"), the ENTRY's English city name is added, so
+// the card display can resolve its flag + country; the raw typed text
+// is only added when nothing matches.
 function bindLocationPicker(row, library) {
   const input = row.querySelector('[data-location-input]');
   const suggest = row.querySelector('[data-location-suggest]');
@@ -3494,10 +3510,11 @@ function bindLocationPicker(row, library) {
     boxes.appendChild(label);
   };
   const hideSuggest = () => { suggest.style.display = 'none'; suggest.innerHTML = ''; };
+  const matchesFor = (q) => locEntries.filter(e => locEntryMatches(e, q));
   input.addEventListener('input', () => {
     const q = input.value.trim().toLowerCase();
     if (!q) { hideSuggest(); return; }
-    const matches = locEntries.filter(e => e.name.toLowerCase().includes(q));
+    const matches = matchesFor(q);
     if (!matches.length) { hideSuggest(); return; }
     suggest.innerHTML = '';
     matches.slice(0, 8).forEach(e => {
@@ -3505,9 +3522,10 @@ function bindLocationPicker(row, library) {
       b.type = 'button';
       b.className = 'btn small';
       b.style.margin = '0 6px 6px 0';
-      // Full path ("香港 · 中国 · 亚洲") so same-named regions in
-      // different countries stay distinguishable.
-      b.textContent = locPath(e);
+      // Full hierarchy ("🇺🇸美国 加利福尼亚 洛杉矶") so the user sees
+      // the country association before adding it; entries not in
+      // LOC_CITY keep the old "city · country · continent" path.
+      b.textContent = LOC_CITY[e.name] ? formatLocationFull(e.name) : locPath(e);
       b.onclick = () => { addLocation(e.name); input.value = ''; hideSuggest(); input.focus(); };
       suggest.appendChild(b);
     });
@@ -3516,7 +3534,11 @@ function bindLocationPicker(row, library) {
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      addLocation(input.value);
+      // Resolve to the matched library entry's English city name
+      // ("洛杉矶" -> "Los Angeles") so the card shows flag + country;
+      // with no match, keep adding the typed value as-is.
+      const matches = matchesFor(input.value.trim().toLowerCase());
+      addLocation(matches.length ? matches[0].name : input.value);
       input.value = '';
       hideSuggest();
     }
