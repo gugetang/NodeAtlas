@@ -219,6 +219,15 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 60px; }
    bottom even when the price block is hidden by card-field settings. */
 .card .card-actions { justify-content: flex-end; flex-wrap: wrap; margin-top: auto; }
 .card .card-actions .btn { flex: 0 0 auto; }
+/* Card footer: price bottom-left, action buttons bottom-right on the
+   same row. margin-top:auto pins the row to the card bottom (also when
+   the price is hidden by card-field settings, the buttons stay at the
+   bottom-right). The price takes the free space; margin-inline-start:
+   auto keeps the buttons right even when the row wraps on narrow
+   cards — then the price sits above the buttons, still left-aligned. */
+.card-footer { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 12px; margin-top: auto; }
+.card-footer .price { margin-top: 0; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
+.card-footer .card-actions { margin-top: 0; margin-inline-start: auto; }
 .rank-chip { font-weight: 800; color: var(--accent); font-size: 15px; flex: none; }
 .compare-check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .compare-check input { width: auto; }
