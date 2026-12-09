@@ -11,6 +11,7 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"net/http/cookiejar"
 	"net/url"
 	"regexp"
 	"sort"
@@ -63,6 +64,53 @@ var locCodeToCity = func() map[string]string {
 	}
 	return m
 }()
+
+// visibleText returns a selection's text with non-product chrome removed:
+// <script>/<style>/<noscript> (invisible code), page navigation and
+// chrome (<nav>/<header>/<footer>, .breadcrumb, .navbar), hidden
+// elements and display:none nodes. goquery's .Text() includes all of
+// it, so a city named only in page chrome — a "Seoul" in a footer link
+// list, a "Los Angeles" in the header nav, an <option> in a hidden
+// form — would otherwise be matched as a location of every plan on
+// the page. The clone is cleaned, the original selection untouched.
+func visibleText(s *goquery.Selection) string {
+	if s == nil || s.Length() == 0 {
+		return ""
+	}
+	clone := s.Clone()
+	clone.Find("script, style, noscript, nav, header, footer, .breadcrumb, .navbar, [hidden]").Remove()
+	clone.Find("[style]").Each(func(_ int, el *goquery.Selection) {
+		if st, ok := el.Attr("style"); ok && strings.Contains(strings.ToLower(st), "display:none") {
+			el.Remove()
+		}
+	})
+	return wsRe.ReplaceAllString(strings.TrimSpace(clone.Text()), " ")
+}
+
+// inChrome reports whether el sits inside page chrome (nav/header/
+// footer/breadcrumb/navbar): headings there name the page, not a
+// product — a WHMCS store page's breadcrumb ("Index.php") must never
+// become a product name.
+func inChrome(el *goquery.Selection) bool {
+	chrome := false
+	el.Parents().EachWithBreak(func(_ int, anc *goquery.Selection) bool {
+		switch goquery.NodeName(anc) {
+		case "nav", "header", "footer":
+			chrome = true
+			return false
+		}
+		if cls, ok := anc.Attr("class"); ok {
+			lc := strings.ToLower(cls)
+			if strings.Contains(lc, "breadcrumb") || strings.Contains(lc, "navbar") ||
+				strings.Contains(lc, "site-header") || strings.Contains(lc, "site-footer") {
+				chrome = true
+				return false
+			}
+		}
+		return true
+	})
+	return chrome
+}
 
 // groupLocCode reads a plan group's data-loc attribute from the closest
 // ancestor that carries it (DMIT pricing groups:
@@ -242,6 +290,41 @@ type scrapeResult struct {
 	ArchiveStatus string `json:"archive_status,omitempty"`
 }
 
+// whmcsGenericTitleParts are page-title segments that name the page,
+// not the merchant: WHMCS store titles read "Shopping Cart - RackNerd"
+// or "Client Area - RackNerd", and the first segment ("Shopping Cart")
+// must never become the provider name.
+var whmcsGenericTitleParts = []string{
+	"shopping cart", "cart", "checkout", "client area", "store",
+	"login", "sign in", "register", "support", "knowledgebase",
+	"announcements", "affiliates",
+}
+
+// providerNameFromTitle derives a provider name from a page title: the
+// first title segment (split on - | – —) that is not a generic page
+// word. "RackNerd - Cheap VPS" -> "RackNerd"; "Shopping Cart -
+// RackNerd" -> "RackNerd". "" when no segment qualifies — the caller
+// falls back to the hostname.
+func providerNameFromTitle(title string) string {
+	for _, part := range regexp.MustCompile(`[-|–—]`).Split(title, -1) {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		generic := false
+		for _, g := range whmcsGenericTitleParts {
+			if strings.EqualFold(part, g) {
+				generic = true
+				break
+			}
+		}
+		if !generic {
+			return part
+		}
+	}
+	return ""
+}
+
 // extractProviderLogo finds a provider's logo on its homepage, best
 // signal first: og:image, twitter:image, the favicon link, then the first
 // image whose URL mentions "logo" (DMIT's logo is only that last one:
@@ -334,7 +417,10 @@ func parseBlock(s *goquery.Selection, base string) *ScrapedProduct {
 // label-first price parsing, and icon-spec hints gated on the icon_specs
 // rule. opts == nil keeps today's behaviour (hints on, label prices last).
 func parseBlockWithOpts(s *goquery.Selection, base string, opts *ruleParseOpts) *ScrapedProduct {
-	text := wsRe.ReplaceAllString(strings.TrimSpace(s.Text()), " ")
+	// Only the product's own visible text: script/style/nav/header/
+	// footer words are page chrome, not this plan's specs or locations
+	// (a "Seoul" hiding in a footer link list is not a datacenter).
+	text := visibleText(s)
 	if len(text) < 20 || len(text) > 4000 {
 		return nil
 	}
@@ -345,10 +431,20 @@ func parseBlockWithOpts(s *goquery.Selection, base string, opts *ruleParseOpts) 
 		}
 	}
 	if name == "" {
-		if h := s.Find("h1,h2,h3,h4,.plan-name,.plan-title,.package-name,.product-name,.plan-card-name,.title,.name").First(); h.Length() > 0 {
-			// Titles may contain newlines/tabs ("Single Server\n\tColocation").
-			name = wsRe.ReplaceAllString(strings.TrimSpace(h.Text()), " ")
-		}
+		// First heading that names the product, not the page: skip
+		// headings inside nav/header/footer/breadcrumb, and anything
+		// that is really a URL fragment ("Index.php Actions" from a
+		// WHMCS store breadcrumb). A rule's explicit name selector
+		// above wins over this filter.
+		s.Find("h1,h2,h3,h4,.plan-name,.plan-title,.package-name,.product-name,.plan-card-name,.title,.name").EachWithBreak(func(_ int, h *goquery.Selection) bool {
+			cand := wsRe.ReplaceAllString(strings.TrimSpace(h.Text()), " ")
+			if cand == "" || utf8.RuneCountInString(cand) > 80 || inChrome(h) ||
+				strings.Contains(strings.ToLower(cand), ".php") {
+				return true
+			}
+			name = cand
+			return false
+		})
 	}
 	tagName := ""
 	if n := s.Get(0); n != nil {
@@ -743,6 +839,15 @@ var archiveBase = "https://web.archive.org"
 var archiveAvailabilityBase = "https://archive.org"
 
 func fetchHTML(urlStr string, timeout time.Duration) (string, string, error) {
+	return fetchHTMLWithClient(http.DefaultClient, urlStr, timeout)
+}
+
+// fetchHTMLWithClient is fetchHTML on an explicit client: the WHMCS
+// add-to-cart flow needs a cookie jar (the cart sets a session cookie
+// on cart.php?a=add, and the confproduct page needs it back), while
+// the normal crawl stays on the shared jar-less client so a cart
+// session can never leak into it.
+func fetchHTMLWithClient(client *http.Client, urlStr string, timeout time.Duration) (string, string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, urlStr, nil)
@@ -751,7 +856,7 @@ func fetchHTML(urlStr string, timeout time.Duration) (string, string, error) {
 	}
 	req.Header.Set("User-Agent", scraperUA)
 	req.Header.Set("Accept", "text/html,application/xhtml+xml")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return "", "", err
 	}
@@ -768,6 +873,218 @@ func fetchHTML(urlStr string, timeout time.Duration) (string, string, error) {
 		finalURL = resp.Request.URL.String()
 	}
 	return string(body), finalURL, nil
+}
+
+// ---- WHMCS configurable options ("Server Location") ----
+//
+// WHMCS is the standard storefront for most VPS merchants, and its
+// configurable-options form is the only authoritative source for a
+// plan's FULL location list: the "Server Location" dropdown lists
+// every datacenter the plan can be deployed in, while the product
+// page itself usually names at most one city (page title) or none.
+// The parsing below is WHMCS-wide, not tied to any one merchant:
+// any WHMCS store's location dropdown is read the same way.
+
+// whmcsLocLabelRe matches the label of a location-choosing select:
+// "Server Location", "Location", "Datacenter", "Data Center/Centre".
+var whmcsLocLabelRe = regexp.MustCompile(`(?i)\b(server\s+location|datacenter|data\s*cent(er|re)|location)\b`)
+
+// whmcsPlaceholderOptionRe matches dropdown placeholder options that
+// are not a location ("Select...", "Choose...", "Please select").
+var whmcsPlaceholderOptionRe = regexp.MustCompile(`(?i)^\s*(select|choose|please|—|-|none)\b`)
+
+// isWHMCSLocationSelect reports whether a <select> chooses the
+// datacenter. The label is the signal: WHMCS renders each config
+// option as label + select (label[for=id], or a label in the same
+// form group), and the select's own name/id/aria-label as backup.
+func isWHMCSLocationSelect(sel *goquery.Selection) bool {
+	if id, ok := sel.Attr("id"); ok && id != "" {
+		if lab := sel.Closest("form").Find(`label[for="` + id + `"]`).First(); lab.Length() > 0 {
+			if whmcsLocLabelRe.MatchString(lab.Text()) {
+				return true
+			}
+		}
+	}
+	// Label in the same form group / row / panel as the select.
+	found := false
+	sel.Parents().EachWithBreak(func(_ int, anc *goquery.Selection) bool {
+		if cls, ok := anc.Attr("class"); ok {
+			lc := strings.ToLower(cls)
+			if strings.Contains(lc, "form-group") || strings.Contains(lc, "form-row") ||
+				strings.Contains(lc, "configoption") || strings.Contains(lc, "panel") {
+				if lab := anc.Find("label").First(); lab.Length() > 0 && whmcsLocLabelRe.MatchString(lab.Text()) {
+					found = true
+					return false
+				}
+			}
+		}
+		return true
+	})
+	if found {
+		return true
+	}
+	// The select's own attributes name the option ("Server Location").
+	for _, attr := range []string{"name", "id", "aria-label"} {
+		if v, ok := sel.Attr(attr); ok && whmcsLocLabelRe.MatchString(v) {
+			return true
+		}
+	}
+	return false
+}
+
+// extractWHMCSConfigLocations reads a WHMCS configurable-options form:
+// the <select> labelled "Server Location" lists every datacenter the
+// product sells in. Each <option> text (and its value, which may carry
+// a datacenter code) is run through the city/code map; placeholders
+// and unmapped values are skipped, never guessed. nil when the page
+// has no such select.
+func extractWHMCSConfigLocations(doc *goquery.Document) []string {
+	var locs []string
+	add := func(city string) {
+		for _, c := range locs {
+			if c == city {
+				return
+			}
+		}
+		locs = append(locs, city)
+	}
+	doc.Find("select").Each(func(_ int, sel *goquery.Selection) {
+		if !isWHMCSLocationSelect(sel) {
+			return
+		}
+		sel.Find("option").Each(func(_ int, opt *goquery.Selection) {
+			text := strings.TrimSpace(opt.Text())
+			val, _ := opt.Attr("value")
+			if text == "" || whmcsPlaceholderOptionRe.MatchString(text) {
+				return
+			}
+			for _, city := range extractLocations(text+" "+val, text, nil) {
+				add(city)
+			}
+		})
+	})
+	if len(locs) == 0 {
+		return nil
+	}
+	return locs
+}
+
+// maxWHMCSConfigFetches caps the config-page enrichment per crawl, and
+// whmcsConfigDeadline caps its total time: each product costs an
+// add-to-cart request plus a config-page request against a storefront
+// that may be behind Cloudflare, so the pass must stay bounded and
+// never fail the crawl.
+const maxWHMCSConfigFetches = 15
+
+var whmcsConfigDeadline = 60 * time.Second
+
+// fetchWHMCSConfigLocations fetches a WHMCS product's config page and
+// returns its "Server Location" option cities. buyURL is the product's
+// add-to-cart link (cart.php?a=add&pid=N). The flow is the standard
+// WHMCS one: add the product to a fresh cart — a new cookie jar per
+// product, so the cart holds only this product and confproduct i=0 is
+// it — then open cart.php?a=confproduct&i=0 and read the location
+// select. Any failure returns nil: the caller keeps the locations it
+// already has (block text / page title). Cloudflare or a missing
+// session therefore degrades to the old behaviour, never an error.
+func fetchWHMCSConfigLocations(buyURL string) []string {
+	u, err := url.Parse(buyURL)
+	if err != nil || u == nil {
+		return nil
+	}
+	if !strings.Contains(strings.ToLower(u.Path), "cart.php") {
+		return nil
+	}
+	q := u.Query()
+	if q.Get("a") != "add" || q.Get("pid") == "" {
+		return nil
+	}
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		return nil
+	}
+	client := &http.Client{Jar: jar}
+	if _, _, err := fetchHTMLWithClient(client, buyURL, 10*time.Second); err != nil {
+		return nil
+	}
+	confURL := *u
+	confQ := url.Values{}
+	confQ.Set("a", "confproduct")
+	confQ.Set("i", "0")
+	confURL.RawQuery = confQ.Encode()
+	html, _, err := fetchHTMLWithClient(client, confURL.String(), 10*time.Second)
+	if err != nil {
+		return nil
+	}
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+	if err != nil {
+		return nil
+	}
+	return extractWHMCSConfigLocations(doc)
+}
+
+// mergeConfigLocations unions a config-page location list with the
+// locations a plan already has: the dropdown is authoritative and
+// keeps its page order first, existing cities not in it are appended
+// (a dropdown parse that missed one must not lose a correct city).
+func mergeConfigLocations(config, existing []string) []string {
+	out := append([]string{}, config...)
+	for _, c := range existing {
+		found := false
+		for _, o := range out {
+			if o == c {
+				found = true
+				break
+			}
+		}
+		if !found {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// enrichWHMCSConfigLocations fills product locations from WHMCS config
+// pages: for products whose buy link is a WHMCS add-to-cart URL, the
+// "Server Location" dropdown is the full location list. Products with
+// no locations go first (they need it most), then the rest, until the
+// fetch cap or the overall deadline. Failures are silent — a product
+// keeps whatever locations it already had.
+func enrichWHMCSConfigLocations(products *[]ScrapedProduct) {
+	if products == nil || len(*products) == 0 {
+		return
+	}
+	deadline := time.Now().Add(whmcsConfigDeadline)
+	ordered := make([]int, 0, len(*products))
+	for i := range *products {
+		if len((*products)[i].Locations) == 0 {
+			ordered = append(ordered, i)
+		}
+	}
+	for i := range *products {
+		if len((*products)[i].Locations) > 0 {
+			ordered = append(ordered, i)
+		}
+	}
+	fetched := 0
+	for _, i := range ordered {
+		if fetched >= maxWHMCSConfigFetches || time.Now().After(deadline) {
+			return
+		}
+		p := &(*products)[i]
+		if p.BuyURL == nil || *p.BuyURL == "" {
+			continue
+		}
+		// The cap counts attempts, not just successes: a storefront
+		// that 403s every config fetch must not trigger an unbounded
+		// run of fast-failing requests up to the deadline.
+		fetched++
+		locs := fetchWHMCSConfigLocations(*p.BuyURL)
+		if len(locs) == 0 {
+			continue
+		}
+		p.Locations = mergeConfigLocations(locs, p.Locations)
+	}
 }
 
 // productLinkKeywords scores a link as a likely product/plans page.
@@ -1361,8 +1678,15 @@ func scrapeHeadingProductsWithOpts(doc *goquery.Document, base string, seen map[
 		var buyURL *string
 		for j := idx; j < end; j++ {
 			el := all.Eq(j)
-			if tag := goquery.NodeName(el); tag == "script" || tag == "style" || tag == "noscript" {
+			if tag := goquery.NodeName(el); tag == "script" || tag == "style" || tag == "noscript" ||
+				tag == "nav" || tag == "header" || tag == "footer" {
 				continue
+			}
+			if cls, ok := el.Attr("class"); ok {
+				lc := strings.ToLower(cls)
+				if strings.Contains(lc, "breadcrumb") || strings.Contains(lc, "navbar") {
+					continue
+				}
 			}
 			el.Contents().Each(func(_ int, c *goquery.Selection) {
 				if goquery.NodeName(c) == "#text" {
@@ -1464,6 +1788,18 @@ func scrapeProviderWithConfig(rawURL string, pc *scrapeConfig, rules []scrapeRul
 	if rules == nil {
 		rules = defaultSeedRules()
 	}
+	// cart.php is a cart page, not a product page: without a cart
+	// session it shows no product and no config form (a bare GET lands
+	// on the store homepage), so scraping it can only produce garbage
+	// (wrong names, phantom locations). Refuse it outright and point
+	// the admin at a real entry: the provider homepage or a product
+	// page. The WHMCS config page itself is reached per product by
+	// the add-to-cart flow in enrichWHMCSConfigLocations, never by
+	// crawling cart.php.
+	if u, err := url.Parse(rawURL); err == nil && u != nil &&
+		strings.Contains(strings.ToLower(u.Path), "cart.php") {
+		return nil, fmt.Errorf("cart.php 是购物车配置页（需要购物车会话），不是商品页，不能直接抓取；请用商家首页或商品页作为抓取入口（例如商家官网首页）")
+	}
 	agg := newRuleResultsAgg()
 	var pageChecks []scrapePageCheck
 	var review []scrapeReviewItem
@@ -1494,11 +1830,10 @@ func scrapeProviderWithConfig(rawURL string, pc *scrapeConfig, rules []scrapeRul
 	if title == "" {
 		title = strings.TrimSpace(doc.Find("title").First().Text())
 	}
-	name := ""
-	if title != "" {
-		parts := regexp.MustCompile(`[-|–—]`).Split(title, -1)
-		name = strings.TrimSpace(parts[0])
-	}
+	// The name comes from the title's first non-generic segment: a
+	// WHMCS store page is titled "Shopping Cart - RackNerd", and the
+	// page word must never become the provider name.
+	name := providerNameFromTitle(title)
 	if name == "" {
 		if u, err := url.Parse(base); err == nil {
 			name = strings.TrimPrefix(u.Hostname(), "www.")
@@ -1614,6 +1949,12 @@ func scrapeProviderWithConfig(rawURL string, pc *scrapeConfig, rules []scrapeRul
 			crawledCats = keptCats
 		}
 	}
+	// WHMCS config pages: the "Server Location" dropdown is the
+	// authoritative full location list for a plan. Runs on the live
+	// products only, before the archive phase merges in history
+	// (a snapshot's locations are historical and must not be
+	// overwritten with today's config page).
+	enrichWHMCSConfigLocations(&products)
 	// Archived snapshots: two old captures per crawled line, best effort.
 	// A missed archive (no captures, timeout, non-200) never fails the
 	// live crawl; the whole phase is bounded by one deadline. Archive
