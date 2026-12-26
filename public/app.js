@@ -3980,6 +3980,9 @@ async function renderAdminProviderProducts(body, providerId) {
       <input name="cpu" type="number" placeholder="CPU" style="width:70px">
       <input name="ram_mb" type="number" placeholder="RAM MB" style="width:90px">
       <input name="price_month" type="number" step="0.01" placeholder="$/mo" style="width:90px">
+      <input name="storage_gb" type="number" placeholder="硬盘GB" style="width:90px">
+      <input name="traffic_gb" type="number" placeholder="流量GB" style="width:90px">
+      <input name="buy_url" placeholder="购买链接" style="flex:2">
       <button class="btn primary" type="submit">${esc(t('add'))}</button>
     </form>
     <div id="prodMsg"></div>
@@ -4041,6 +4044,9 @@ async function renderAdminProviderProducts(body, providerId) {
       provider_id: providerId, name: fd.get('name'),
       cpu: fd.get('cpu') ? Number(fd.get('cpu')) : null, ram_mb: fd.get('ram_mb') ? Number(fd.get('ram_mb')) : null,
       price_month: fd.get('price_month') ? Number(fd.get('price_month')) : null,
+      storage_gb: fd.get('storage_gb') ? Number(fd.get('storage_gb')) : null,
+      traffic_gb: fd.get('traffic_gb') ? Number(fd.get('traffic_gb')) : null,
+      buy_url: fd.get('buy_url') || null, stock: 'in',
     }) });
     route(true);
   };
