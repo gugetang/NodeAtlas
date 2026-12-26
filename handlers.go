@@ -280,7 +280,7 @@ var locAliases = [][2]string{
 	{"台北", "Taipei"}, {"孟买", "Mumbai"}, {"巴黎", "Paris"}, {"多伦多", "Toronto"},
 	{"蒙特利尔", "Montreal"}, {"温哥华", "Vancouver"}, {"墨尔本", "Melbourne"}, {"奥克兰", "Auckland"},
 	{"约翰内斯堡", "Johannesburg"}, {"鲁贝", "Roubaix"}, {"法尔肯施泰因", "Falkenstein"},
-	{"艾登", "Aydin"}, {"伊斯坦布尔", "Istanbul"}, {"赫尔辛基", "Helsinki"}, {"斯德哥尔摩", "Stockholm"}, {"苏黎世", "Zurich"}, {"维也纳", "Vienna"},
+	{"卡拉奇", "Karachi"}, {"都柏林", "Dublin"}, {"博阿努瓦", "Beauharnois"}, {"艾登", "Aydin"}, {"伊斯坦布尔", "Istanbul"}, {"赫尔辛基", "Helsinki"}, {"斯德哥尔摩", "Stockholm"}, {"苏黎世", "Zurich"}, {"维也纳", "Vienna"},
 }
 
 // locCityInfo mirrors the frontend LOC_CITY map in public/app.js (plus state).
@@ -337,6 +337,9 @@ var locCityInfo = []struct {
 	{"Vienna", "奥地利", "Austria", "", ""},
 	{"Aydin", "土耳其", "Turkey", "艾登省", "Aydin"},
 	{"Istanbul", "土耳其", "Turkey", "伊斯坦布尔省", "Istanbul"},
+	{"Karachi", "巴基斯坦", "Pakistan", "信德省", "Sindh"},
+	{"Dublin", "爱尔兰", "Ireland", "", ""},
+	{"Beauharnois", "加拿大", "Canada", "魁北克省", "Quebec"},
 }
 
 // Continent by Chinese country name, for auto-classifying a location
@@ -345,11 +348,11 @@ var locCityInfo = []struct {
 var continentByCountryZh = map[string]string{
 	"美国": "美洲", "加拿大": "美洲",
 	"香港": "亚洲", "日本": "亚洲", "新加坡": "亚洲", "韩国": "亚洲",
-	"台湾": "亚洲", "印度": "亚洲",
+	"台湾": "亚洲", "印度": "亚洲", "巴基斯坦": "亚洲",
 	"澳大利亚": "大洋洲", "新西兰": "大洋洲",
 	"英国": "欧洲", "德国": "欧洲", "荷兰": "欧洲", "法国": "欧洲",
 	"保加利亚": "欧洲", "俄罗斯": "欧洲", "芬兰": "欧洲", "瑞典": "欧洲",
-	"瑞士": "欧洲", "奥地利": "欧洲", "土耳其": "亚洲",
+	"瑞士": "欧洲", "奥地利": "欧洲", "土耳其": "亚洲", "爱尔兰": "欧洲",
 	"南非": "非洲",
 }
 

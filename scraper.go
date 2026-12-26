@@ -36,7 +36,7 @@ var knownCities = []string{"Los Angeles", "New York", "San Jose", "Seattle", "Ch
 	"Hong Kong", "Tokyo", "Singapore", "Sydney", "Seoul", "Osaka", "Taipei", "Mumbai",
 	"London", "Frankfurt", "Amsterdam", "Paris", "Dusseldorf", "Sofia", "Moscow",
 	"Toronto", "Montreal", "Vancouver", "Melbourne", "Auckland", "Johannesburg",
-	"Worcestershire", "Roubaix", "Falkenstein", "Helsinki", "Stockholm", "Zurich", "Vienna", "Aydin", "Istanbul"}
+	"Worcestershire", "Roubaix", "Falkenstein", "Helsinki", "Stockholm", "Zurich", "Vienna", "Aydin", "Istanbul", "Karachi", "Dublin", "Beauharnois"}
 
 // locCodes maps datacenter/airport codes to the city name in knownCities.
 // Provider pages often encode the location as a code, never as a full city

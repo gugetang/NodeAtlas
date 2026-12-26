@@ -545,6 +545,9 @@ const LOC_CITY = {
   // Turkey
   'Aydin': ['🇹🇷', '土耳其', 'Turkey', '艾登', '艾登省', 'Aydin'],
   'Istanbul': ['🇹🇷', '土耳其', 'Turkey', '伊斯坦布尔', '伊斯坦布尔省', 'Istanbul'],
+  'Karachi': ['🇵🇰', '巴基斯坦', 'Pakistan', '卡拉奇', '信德省', 'Sindh'],
+  'Dublin': ['🇮🇪', '爱尔兰', 'Ireland', '都柏林', '', ''],
+  'Beauharnois': ['🇨🇦', '加拿大', 'Canada', '博阿努瓦', '魁北克省', 'Quebec'],
   // Finland
   'Helsinki': ['🇫🇮', '芬兰', 'Finland', '赫尔辛基', '', ''],
   // Sweden

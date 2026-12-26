@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -377,12 +378,7 @@ func scrapeRabisu(rawURL string, rules []scrapeRule) (*scrapeResult, error) {
 		p.SourceURL = page
 		p.Category = it.Group.Name
 		if len(p.Locations) == 0 {
-			locText := it.Group.Name + " " + it.Name
-			if strings.Contains(locText, "Aydın") || strings.Contains(locText, "Aydin") {
-				p.Locations = []string{"Aydin"}
-			} else if strings.Contains(locText, "Istanbul") || strings.Contains(locText, "İstanbul") {
-				p.Locations = []string{"Istanbul"}
-			}
+			p.Locations = rabisuLocations(html)
 		}
 		p.Source = "live"
 		products = append(products, *p)
@@ -401,6 +397,24 @@ func scrapeRabisu(rawURL string, rules []scrapeRule) (*scrapeResult, error) {
 		Note:      fmt.Sprintf("%d plan(s) recognized via Rabisu adapter. Review and edit before saving.", len(products)),
 		Full:      false,
 	}, nil
+}
+
+var rabisuCityRe = regexp.MustCompile(`<span class="city">([^<]+)</span>`)
+
+func rabisuLocations(html string) []string {
+	seen := map[string]bool{}
+	out := []string{}
+	for _, m := range rabisuCityRe.FindAllStringSubmatch(html, -1) {
+		city := strings.TrimSpace(m[1])
+		if city == "Aydın" {
+			city = "Aydin"
+		}
+		if city != "" && !seen[city] {
+			seen[city] = true
+			out = append(out, city)
+		}
+	}
+	return out
 }
 
 func parseAmount(s string) (float64, error) {
