@@ -1413,8 +1413,10 @@ func applyStockProbe(p *productJSON) (int, int) {
 	changed := 0
 	if next != prev {
 		changed = 1
-		_, _ = db.Exec(`UPDATE products SET stock = ?, updated_at = datetime('now') WHERE id = ?`, next, p.ID)
 	}
+	// Always stamp the check time so the UI shows the last probe,
+	// not the last stock change.
+	_, _ = db.Exec(`UPDATE products SET stock = ?, updated_at = datetime('now') WHERE id = ?`, next, p.ID)
 	// Location-level restock: the WHMCS config page lists exactly the
 	// datacenters orderable now. A location appearing that was not
 	// there before is a restock for that location even when the plan
