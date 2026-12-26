@@ -309,6 +309,7 @@ func registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/admin/scrape/apply", method("POST", handleAdminScrapeApply))
 	mux.HandleFunc("/api/admin/scrape-jobs", method("GET", handleAdminScrapeJobs))
 	mux.HandleFunc("/api/admin/scrape-rules", handleAdminScrapeRules)
+	mux.HandleFunc("/api/admin/scrape-library", method("GET", handleAdminScrapeLibrary))
 	mux.HandleFunc("/api/admin/scrape-rules/", handleAdminScrapeRuleByID)
 	mux.HandleFunc("/api/admin/stock-check", method("POST", handleAdminStockCheck))
 	mux.HandleFunc("/api/rule-subscriptions", handleRuleSubscriptions)

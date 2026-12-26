@@ -2533,7 +2533,7 @@ async function renderBindings(box) {
 
 // ---------------- admin ----------------
 function adminTabs(view, tab) {
-  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['tags', 'tagLibrary'], ['navigation', 'navSettings'], ['rules', 'scrapeRules'], ['jobs', 'adminJobs'], ['users', 'userManagement'], ['settings', 'adminSettings']];
+  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['tags', 'tagLibrary'], ['navigation', 'navSettings'], ['rules', 'scrapeRules'], ['library', '适配器库'], ['jobs', 'adminJobs'], ['users', 'userManagement'], ['settings', 'adminSettings']];
   const visibleTabs = tabs.filter(([k]) => k !== 'rules' || (state.config && state.config.showRulesMenu));
   return `<nav class="admin-sidebar">${visibleTabs.map(([k, label]) =>
     `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</nav>`;
@@ -2563,6 +2563,7 @@ async function renderAdmin(view, tab, query) {
   try {
     if (tab === 'scrape') await renderAdminScrape(body);
     else if (tab === 'rules') await renderAdminScrapeRules(body);
+    else if (tab === 'library') await renderAdminScrapeLibrary(body);
     else if (tab === 'providers') {
       const providerId = query ? Number(query.get('provider') || 0) : 0;
       if (providerId && query && query.get('scrapeConfig')) await renderAdminProviderScrapeConfig(body, providerId);
@@ -2708,6 +2709,13 @@ function ruleFormHtml(r) {
   </form>`;
 }
 
+async function renderAdminScrapeLibrary(body) {
+  const d = await api('/api/admin/scrape-library');
+  const row = (a) => `<div class="card" style="padding:12px"><b>${esc(a.name)}</b> <span class="muted">${esc(a.host || a.kind)}</span><p class="muted" style="margin:6px 0 0">${esc(a.desc)}</p></div>`;
+  body.innerHTML = `<h2>商家适配器</h2><div class="grid">${(d.adapters||[]).map(row).join('')}</div>
+    <h2 style="margin-top:20px">通用模板</h2><div class="grid">${(d.templates||[]).map(row).join('')}</div>
+    <h2 style="margin-top:20px">城市 / Logo 库</h2><p class="muted">已知城市 ${d.cities} 个（洲/国家/州自动识别）；Logo：${esc(d.logoRule||'')}</p>`;
+}
 async function renderAdminScrapeRules(body) {
   const d = await api('/api/admin/scrape-rules');
   const rules = d.rules || [];
