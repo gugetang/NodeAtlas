@@ -118,9 +118,8 @@ func probeRakSmartStock(buyURL string) string {
 	if err != nil || len(html) < 1000 {
 		return ""
 	}
-	if strings.Contains(html, "该项目缺货") || strings.Contains(html, "订购已被暂停") {
-		return "out"
-	}
+	// Sold-out phrases live in the i18n bundle on every page, so they
+	// cannot signal stock; buy controls are the only reliable marker.
 	if strings.Contains(html, "立即购买") || strings.Contains(html, "加入购物车") {
 		return "in"
 	}
