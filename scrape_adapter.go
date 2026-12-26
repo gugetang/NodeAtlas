@@ -45,6 +45,12 @@ var rakSmartLinePages = []string{
 }
 
 func scrapeRakSmart(rawURL string, rules []scrapeRule) (*scrapeResult, error) {
+	// Billing product-list page: plans load via productsAjax.php
+	// (same query), returning a table the generic rules cannot read
+	// (bare "$59.00 USD" prices, no billing-period suffix).
+	if strings.Contains(rawURL, "billing.raksmart.com") && strings.Contains(rawURL, "products.php") {
+		return scrapeRakSmartBilling(rawURL)
+	}
 	seen := map[string]bool{}
 	products := []ScrapedProduct{}
 	var pageChecks []scrapePageCheck
@@ -193,5 +199,69 @@ func scrapeBandwagonHost(rawURL string, rules []scrapeRule) (*scrapeResult, erro
 		FetchedAt: time.Now().UTC().Format(time.RFC3339),
 		Note:      fmt.Sprintf("%d plan(s) recognized via BandwagonHost catalog adapter. Review and edit before saving.", len(products)),
 		Full:      true,
+	}, nil
+}
+
+func scrapeRakSmartBilling(rawURL string) (*scrapeResult, error) {
+	ajaxURL := strings.Replace(rawURL, "products.php", "productsAjax.php", 1)
+	html, _, err := fetchHTML(ajaxURL, 20*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+	if err != nil {
+		return nil, err
+	}
+	products := []ScrapedProduct{}
+	doc.Find("tbody tr").Each(func(_ int, tr *goquery.Selection) {
+		tds := tr.Find("td")
+		if tds.Length() < 8 {
+			return
+		}
+		name := strings.TrimSpace(tds.Eq(0).Text())
+		if name == "" {
+			return
+		}
+		specText := ""
+		tds.Each(func(_ int, td *goquery.Selection) {
+			specText += " " + strings.TrimSpace(td.Text())
+		})
+		// Discount price is the last price cell; dedicated/bare-metal
+		// list prices are monthly.
+		priceText := strings.TrimSpace(tds.Eq(tds.Length() - 2).Text())
+		buyURL := ""
+		if a := tr.Find("a[href]").First(); a.Length() > 0 {
+			if href, ok := a.Attr("href"); ok {
+				if abs := absURL("https://billing.raksmart.com/whmcs/", href); abs != nil {
+					buyURL = *abs
+				}
+			}
+		}
+		var buy *string
+		if buyURL != "" {
+			buy = &buyURL
+		}
+		p := parseProductText(specText+" $"+strings.TrimPrefix(priceText, "$")+"/mo", name, buy, nil)
+		if p == nil {
+			return
+		}
+		p.SourceURL = rawURL
+		p.Category = "Dedicated"
+		p.Source = "live"
+		products = append(products, *p)
+	})
+	if len(products) == 0 {
+		return nil, fmt.Errorf("RakSmart billing 列表未识别到套餐")
+	}
+	return &scrapeResult{
+		Provider: scrapedProvider{
+			Name:    "RakSmart",
+			Website: "https://www.raksmart.com/",
+			LogoURL: strPtr("https://www.raksmart.com/static/images/logo3.png"),
+		},
+		Products:  products,
+		FetchedAt: time.Now().UTC().Format(time.RFC3339),
+		Note:      fmt.Sprintf("%d plan(s) recognized via RakSmart billing adapter. Review and edit before saving.", len(products)),
+		Full:      false,
 	}, nil
 }

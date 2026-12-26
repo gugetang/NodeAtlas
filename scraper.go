@@ -180,8 +180,8 @@ var (
 	priceQuarterlyLabelRe = regexp.MustCompile(`(?i)\bquarterly:?\s*\$ ?([\d,]+(?:\.\d{1,2})?)`)
 	priceYearlyLabelRe    = regexp.MustCompile(`(?i)\b(?:yearly|annually|annual):?\s*\$ ?([\d,]+(?:\.\d{1,2})?)`)
 	cpuRe                 = regexp.MustCompile(`(?i)(\d+)\s*(?:vCPU|Virtual Cores?|vCores?|CPU|Cores?)\b`)
-	ramRe                 = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(GB|MB)\s*(?:RAM|Memory|DDR\d?)`)
-	storageRe             = regexp.MustCompile(`(?i)(\d[\d,]*(?:\.\d+)?)\s*(TB|GB|G)\b\s*(?:PURE\s*)?(?:RAID-?\d*\s*)?(?:SSD|NVMe|HDD|Disk|Storage)`)
+	ramRe                 = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(GB|G|MB)\b\s*(?:RAM|Memory|DDR\d?)`)
+	storageRe             = regexp.MustCompile(`(?i)(\d[\d,]*(?:\.\d+)?)\s*(TB|T|GB|G)\b\s*(?:PURE\s*)?(?:RAID-?\d*\s*)?(?:SSD|NVMe|HDD|Disk|Storage)`)
 	trafficRe1            = regexp.MustCompile(`(?i)(\d[\d,]*(?:\.\d+)?)\s*(TB|GB)\s*(?:Monthly\s*)?(?:Premium\s*)?(?:Traffic|Bandwidth|Transfer)`)
 	trafficRe2            = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*@`)
 	// trafficRe3: "1000GB Max" — a bare cap with no Traffic/Bandwidth
@@ -406,7 +406,7 @@ func toGB(v *float64, unit string) *float64 {
 	if v == nil {
 		return nil
 	}
-	if strings.ToUpper(unit) == "TB" {
+	if u := strings.ToUpper(unit); u == "TB" || u == "T" {
 		f := *v * 1024
 		return &f
 	}
@@ -747,7 +747,7 @@ func parseProductTextWithOpts(text, name string, buyURL *string, hints *iconHint
 	var ramMB *int64
 	if ramM != nil {
 		v, _ := strconv.ParseFloat(ramM[1], 64)
-		if strings.ToUpper(ramM[2]) == "GB" {
+		if u := strings.ToUpper(ramM[2]); u == "GB" || u == "G" {
 			v *= 1024
 		}
 		ramMB = intPtr(int64(v))
