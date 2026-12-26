@@ -23,6 +23,9 @@ type navMatch struct {
 	Virtualizations []string `json:"virtualizations"`
 	CPUModels       []string `json:"cpuModels"`
 	DiskTypes       []string `json:"diskTypes"`
+	Locations       []string `json:"locations,omitempty"`
+	MinRAMMB        *int64   `json:"minRamMb,omitempty"`
+	MinCPU          *int64   `json:"minCpu,omitempty"`
 	MinPrice        *float64 `json:"minPrice"`
 	MaxPrice        *float64 `json:"maxPrice"`
 }
@@ -68,26 +71,45 @@ func defaultNavTags() []navTag {
 	return tags
 }
 
-// defaultPlaceholderNavTags are 5 placeholder topic tags shipped as
-// defaults. The names are placeholders ("标签 1".."标签 5" — only the first
-// two were given as examples, the rest follow the same pattern); the admin
-// can rename, delete or reorder them in Settings -> Navigation like any
-// custom topic tag. They carry an empty match (no filter): a placeholder
-// topic lists only products carrying a library tag bound to it, so it
-// starts empty until the admin binds a tag in the tag library and checks
-// that tag on products.
+// defaultPlaceholderNavTags are the 5 default topic tags. They carry
+// real match rules so a fresh install's nav menu lists products
+// immediately (the previous empty-match placeholders showed an empty
+// page until an admin bound library tags by hand). The admin can
+// rename, delete or reorder them in Settings -> Navigation.
 func defaultPlaceholderNavTags() []navTag {
-	tags := make([]navTag, 0, 5)
-	for i := 1; i <= 5; i++ {
-		label := "标签 " + strconv.Itoa(i)
-		tags = append(tags, navTag{
-			ID:    "default-tag-" + strconv.Itoa(i),
-			Label: strPtr(label),
-			Kind:  "topic",
-			Match: emptyMatch(),
-		})
+	mk := func(id, label string, m *navMatch) navTag {
+		if m.Keywords == nil {
+			m.Keywords = []string{}
+		}
+		if m.Tags == nil {
+			m.Tags = []string{}
+		}
+		if m.Virtualizations == nil {
+			m.Virtualizations = []string{}
+		}
+		if m.CPUModels == nil {
+			m.CPUModels = []string{}
+		}
+		if m.DiskTypes == nil {
+			m.DiskTypes = []string{}
+		}
+		return navTag{ID: id, Label: strPtr(label), Kind: "topic", Match: m}
 	}
-	return tags
+	ram4096 := int64(4096)
+	cpu4 := int64(4)
+	return []navTag{
+		mk("default-tag-1", "特价优惠", &navMatch{Keywords: []string{"Special", "特价", "优惠"}, Tags: []string{"special", "restock-watch"}}),
+		mk("default-tag-2", "KVM VPS", &navMatch{Virtualizations: []string{"KVM"}}),
+		mk("default-tag-3", "大内存", &navMatch{MinRAMMB: &ram4096}),
+		mk("default-tag-4", "高性能", &navMatch{MinCPU: &cpu4}),
+		mk("default-tag-5", "洛杉矶", &navMatch{Locations: []string{"Los Angeles"}}),
+	}
+}
+
+func navMatchEmpty(m *navMatch) bool {
+	return m == nil || (len(m.Keywords) == 0 && len(m.Tags) == 0 && len(m.Virtualizations) == 0 &&
+		len(m.CPUModels) == 0 && len(m.DiskTypes) == 0 && len(m.Locations) == 0 &&
+		m.MinRAMMB == nil && m.MinCPU == nil && m.MinPrice == nil && m.MaxPrice == nil)
 }
 
 // ensureDefaultNavTags appends the 5 placeholder tags to a stored nav_tags
@@ -98,6 +120,37 @@ func defaultPlaceholderNavTags() []navTag {
 // is not resurrected by the next restart; an explicit admin save of the nav
 // list sets the same flag.
 func ensureDefaultNavTags() {
+	// Upgrade stored empty-match placeholder topics to the real default
+	// rules once: a nav item that lists nothing is a bug from the
+	// user's seat. Custom labels are kept; only the match is filled.
+	if v, ok := getSettingRaw("nav_topics_v2"); !ok || v != "1" {
+		if raw, ok := getSettingRaw("nav_tags"); ok && strings.TrimSpace(raw) != "" {
+			var tags []navTag
+			if err := json.Unmarshal([]byte(raw), &tags); err == nil {
+				defaults := map[string]navTag{}
+				for _, d := range defaultPlaceholderNavTags() {
+					defaults[d.ID] = d
+				}
+				changed := false
+				for i := range tags {
+					d, isDefault := defaults[tags[i].ID]
+					if !isDefault || tags[i].Kind != "topic" || !navMatchEmpty(tags[i].Match) {
+						continue
+					}
+					tags[i].Match = d.Match
+					if tags[i].Label == nil || strings.TrimSpace(*tags[i].Label) == "" ||
+						strings.HasPrefix(*tags[i].Label, "标签 ") {
+						tags[i].Label = d.Label
+					}
+					changed = true
+				}
+				if changed {
+					setSetting("nav_tags", tags)
+				}
+			}
+		}
+		setSetting("nav_topics_v2", "1")
+	}
 	if v, ok := getSettingRaw("nav_default_tags_seeded"); ok && v == "1" {
 		return
 	}
@@ -196,8 +249,7 @@ func applyTopicFilter(topicID string, where *[]string, params *[]any) {
 	}
 	m := tag.Match
 	bound := navBoundTagNames(topicID)
-	hasLegacy := len(m.Keywords) > 0 || len(m.Tags) > 0 || len(m.Virtualizations) > 0 ||
-		len(m.CPUModels) > 0 || len(m.DiskTypes) > 0 || m.MinPrice != nil || m.MaxPrice != nil
+	hasLegacy := !navMatchEmpty(m)
 	if len(bound) == 0 && !hasLegacy {
 		*where = append(*where, "1 = 0")
 		return
@@ -215,7 +267,7 @@ func applyTopicFilter(topicID string, where *[]string, params *[]any) {
 	}
 	if hasLegacy {
 		if cond, lp := legacyTopicCondition(m); cond != "" {
-			clauses = append(clauses, `(json_array_length(COALESCE(p.tags,'[]')) = 0 AND `+cond+`)`)
+			clauses = append(clauses, `(`+cond+`)`)
 			*params = append(*params, lp...)
 		}
 	}
@@ -231,7 +283,10 @@ func legacyTopicCondition(m *navMatch) (string, []any) {
 	params := []any{}
 	kwFields := `(p.name LIKE ? OR p.tags LIKE ? OR p.cpu_model LIKE ? OR p.disk_type LIKE ? OR p.virtualization LIKE ?)`
 	for _, kw := range m.Keywords {
-		ors = append(ors, kwFields)
+		// Keywords only classify untagged products (tags win on
+		// conflict); spec/location/tag criteria below apply to every
+		// product, tagged or not.
+		ors = append(ors, `(json_array_length(COALESCE(p.tags,'[]')) = 0 AND `+kwFields+`)`)
 		v := "%" + kw + "%"
 		params = append(params, v, v, v, v, v)
 	}
@@ -275,9 +330,27 @@ func legacyTopicCondition(m *navMatch) (string, []any) {
 			params = append(params, t)
 		}
 	}
+	if len(m.Locations) > 0 {
+		parts := []string{}
+		for range m.Locations {
+			parts = append(parts, `EXISTS (SELECT 1 FROM json_each(p.locations) WHERE value = ?)`)
+		}
+		ors = append(ors, "("+strings.Join(parts, " OR ")+")")
+		for _, t := range m.Locations {
+			params = append(params, t)
+		}
+	}
 	conds := []string{}
 	if len(ors) > 0 {
 		conds = append(conds, "("+strings.Join(ors, " OR ")+")")
+	}
+	if m.MinRAMMB != nil {
+		conds = append(conds, "p.ram_mb >= ?")
+		params = append(params, *m.MinRAMMB)
+	}
+	if m.MinCPU != nil {
+		conds = append(conds, "p.cpu >= ?")
+		params = append(params, *m.MinCPU)
 	}
 	monthly := `COALESCE(p.price_month, p.price_year / 12.0)`
 	if m.MinPrice != nil {

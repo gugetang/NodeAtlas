@@ -1503,8 +1503,10 @@ function filtersToQuery(f) {
   if (f.q) p.set('q', f.q);
   if (f.locations.length) p.set('locations', f.locations.join(','));
   if (f.tags.length) p.set('tags', f.tags.join(','));
-  if (f.minPrice !== '') p.set('minPrice', f.minPrice);
-  if (f.maxPrice !== '') p.set('maxPrice', f.maxPrice);
+  // Price inputs are in the selected display currency; the API filters
+  // in USD monthly, so convert before sending.
+  if (f.minPrice !== '') p.set('minPrice', (Number(f.minPrice) / fxRate(state.currency)).toFixed(4));
+  if (f.maxPrice !== '') p.set('maxPrice', (Number(f.maxPrice) / fxRate(state.currency)).toFixed(4));
   if (f.cpu) p.set('cpu', f.cpu);
   if (f.ram) p.set('ram', f.ram);
   if (f.storage) p.set('storage', f.storage);
@@ -1633,9 +1635,10 @@ async function renderProducts(view, query) {
   </div>`;
   bindProductButtons(view);
 
+  const listHash = () => (f.topic ? '#/topic/' + encodeURIComponent(f.topic) : '#/products') + '?' + filtersToQuery(f).toString();
   const apply = () => {
     f.page = 1;
-    location.hash = '#/products?' + filtersToQuery(f).toString();
+    location.hash = listHash();
   };
   view.querySelectorAll('[data-fgroup]').forEach(c => {
     c.onchange = () => {
@@ -1660,14 +1663,14 @@ async function renderProducts(view, query) {
   if (inStock) inStock.onchange = () => { f.inStockOnly = inStock.checked; apply(); };
   const ipv6 = document.getElementById('fIpv6');
   if (ipv6) ipv6.onchange = () => { f.ipv6 = ipv6.checked; apply(); };
-  document.getElementById('clearFilters').onclick = () => { location.hash = '#/products'; };
+  document.getElementById('clearFilters').onclick = () => { location.hash = f.topic ? '#/topic/' + encodeURIComponent(f.topic) : '#/products'; };
   document.getElementById('sortSel').onchange = (e) => { f.sort = e.target.value; apply(); };
   document.getElementById('viewCard').onclick = () => { state.view = 'card'; localStorage.setItem('sim_view', 'card'); route(true); };
   document.getElementById('viewList').onclick = () => { state.view = 'list'; localStorage.setItem('sim_view', 'list'); route(true); };
   const prev = document.getElementById('prevPage');
-  if (prev) prev.onclick = () => { f.page = Math.max(1, f.page - 1); location.hash = '#/products?' + filtersToQuery(f).toString(); };
+  if (prev) prev.onclick = () => { f.page = Math.max(1, f.page - 1); location.hash = listHash(); };
   const next = document.getElementById('nextPage');
-  if (next) next.onclick = () => { f.page = f.page + 1; location.hash = '#/products?' + filtersToQuery(f).toString(); };
+  if (next) next.onclick = () => { f.page = f.page + 1; location.hash = listHash(); };
 }
 
 // ---------------- product detail ----------------

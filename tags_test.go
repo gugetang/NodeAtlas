@@ -85,14 +85,14 @@ func TestTagLibraryNavFollowCreate(t *testing.T) {
 	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "nav_not_topic" {
 		t.Fatalf("non-topic nav: status %d body %s, want 400 nav_not_topic", rec.Code, rec.Body.String())
 	}
-	// Bind to placeholder 标签 1: name comes from the topic label.
+	// Bind to placeholder 特价优惠: name comes from the topic label.
 	rec = callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"type":"nav","navId":"default-tag-1"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("nav create: status %d body %s", rec.Code, rec.Body.String())
 	}
 	lib := getTagLibrary()
-	if len(lib) != 1 || lib[0].Name != "标签 1" || lib[0].Type != tagTypeNav || lib[0].NavID != "default-tag-1" {
-		t.Fatalf("library after nav create = %+v, want one nav tag 标签 1 bound to default-tag-1", lib)
+	if len(lib) != 1 || lib[0].Name != "特价优惠" || lib[0].Type != tagTypeNav || lib[0].NavID != "default-tag-1" {
+		t.Fatalf("library after nav create = %+v, want one nav tag 特价优惠 bound to default-tag-1", lib)
 	}
 	// Same topic again: already bound.
 	rec = callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"type":"nav","navId":"default-tag-1"}`)
@@ -100,12 +100,12 @@ func TestTagLibraryNavFollowCreate(t *testing.T) {
 		t.Fatalf("second bind: status %d body %s, want 400 nav_already_bound", rec.Code, rec.Body.String())
 	}
 	// Custom tag with the same name: taken.
-	rec = callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"name":"标签 1","type":"custom"}`)
+	rec = callTagsHandler(t, handleAdminTagCreate, "POST", "/", token, `{"name":"特价优惠","type":"custom"}`)
 	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "tag_exists" {
 		t.Fatalf("duplicate name: status %d body %s, want 400 tag_exists", rec.Code, rec.Body.String())
 	}
 	// A "nav" tag cannot be renamed in the library.
-	rec = callTagsHandler(t, handleAdminTagRename, "PUT", "/", token, `{"old":"标签 1","name":"新名"}`)
+	rec = callTagsHandler(t, handleAdminTagRename, "PUT", "/", token, `{"old":"特价优惠","name":"新名"}`)
 	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "tag_follows_nav" {
 		t.Fatalf("rename nav tag: status %d body %s, want 400 tag_follows_nav", rec.Code, rec.Body.String())
 	}
@@ -119,7 +119,7 @@ func TestTagLibraryNavFollowCreate(t *testing.T) {
 		t.Fatalf("custom rename: status %d body %s", rec.Code, rec.Body.String())
 	}
 	if got := libNames(getTagLibrary()); len(got) != 2 || got[1] != "自定义B" {
-		t.Fatalf("library after custom rename = %v, want [标签 1 自定义B]", got)
+		t.Fatalf("library after custom rename = %v, want [特价优惠 自定义B]", got)
 	}
 }
 
@@ -385,7 +385,7 @@ func TestNavTopicRenameDeleteSyncsLibrary(t *testing.T) {
 	if _, err := db.Exec(`INSERT INTO providers(id, name, slug) VALUES(1, 'P', 'p')`); err != nil {
 		t.Fatalf("insert provider: %v", err)
 	}
-	if _, err := db.Exec(`INSERT INTO products(provider_id, name, slug, tags) VALUES(1, '机', 'm', '["标签 1"]')`); err != nil {
+	if _, err := db.Exec(`INSERT INTO products(provider_id, name, slug, tags) VALUES(1, '机', 'm', '["特价优惠"]')`); err != nil {
 		t.Fatalf("insert product: %v", err)
 	}
 
@@ -403,8 +403,8 @@ func TestNavTopicRenameDeleteSyncsLibrary(t *testing.T) {
 	}
 	// The renamed tag follows the new label; the other four placeholder
 	// topics had no following tag, so sync auto-creates theirs too.
-	if got := libNames(getTagLibrary()); len(got) != 5 || got[0] != "超值专区" || got[1] != "标签 2" || got[4] != "标签 5" {
-		t.Fatalf("library after topic rename = %v, want [超值专区 标签 2 标签 3 标签 4 标签 5]", got)
+	if got := libNames(getTagLibrary()); len(got) != 5 || got[0] != "超值专区" || got[1] != "KVM VPS" || got[4] != "洛杉矶" {
+		t.Fatalf("library after topic rename = %v, want [超值专区 KVM VPS 大内存 高性能 洛杉矶]", got)
 	}
 	var tags string
 	if err := db.QueryRow(`SELECT tags FROM products WHERE id = 1`).Scan(&tags); err != nil || tags != `["超值专区"]` {
@@ -426,8 +426,8 @@ func TestNavTopicRenameDeleteSyncsLibrary(t *testing.T) {
 	}
 	// The deleted topic's following tag is gone; the auto-created tags
 	// for the other four placeholders stay.
-	if got := libNames(getTagLibrary()); len(got) != 4 || got[0] != "标签 2" || got[3] != "标签 5" {
-		t.Fatalf("library after topic delete = %v, want [标签 2 标签 3 标签 4 标签 5]", got)
+	if got := libNames(getTagLibrary()); len(got) != 4 || got[0] != "KVM VPS" || got[3] != "洛杉矶" {
+		t.Fatalf("library after topic delete = %v, want [KVM VPS 大内存 高性能 洛杉矶]", got)
 	}
 	if err := db.QueryRow(`SELECT tags FROM products WHERE id = 1`).Scan(&tags); err != nil || tags != `[]` {
 		t.Fatalf("product tags after topic delete = %q (err %v), want []", tags, err)

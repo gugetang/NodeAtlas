@@ -45,7 +45,7 @@ func TestDefaultNavTagsIncludePlaceholders(t *testing.T) {
 	if got := countPlaceholders(tags); got != 5 {
 		t.Fatalf("defaults have %d placeholders, want 5", got)
 	}
-	want := []string{"标签 1", "标签 2", "标签 3", "标签 4", "标签 5"}
+	want := []string{"特价优惠", "KVM VPS", "大内存", "高性能", "洛杉矶"}
 	got := placeholderLabels(tags)
 	if len(got) != 5 {
 		t.Fatalf("placeholder labels = %v, want %v", got, want)
@@ -97,22 +97,22 @@ func TestEnsureDefaultNavTagsSkipsSameName(t *testing.T) {
 	openTestDB(t)
 	stored := []navTag{
 		{ID: "home", LabelKey: strPtr("home"), Kind: "home"},
-		{ID: "my-tag-1", Label: strPtr("标签 1"), Kind: "topic", Match: emptyMatch()},
+		{ID: "my-tag-1", Label: strPtr("特价优惠"), Kind: "topic", Match: emptyMatch()},
 	}
 	setSetting("nav_tags", stored)
 	ensureDefaultNavTags()
 	tags := getNavTags()
 	if got := countPlaceholders(tags); got != 4 {
-		t.Fatalf("placeholders = %d, want 4 (标签 1 already exists by name)", got)
+		t.Fatalf("placeholders = %d, want 4 (特价优惠 already exists by name)", got)
 	}
 	n := 0
 	for _, tg := range tags {
-		if tg.Label != nil && *tg.Label == "标签 1" {
+		if tg.Label != nil && *tg.Label == "特价优惠" {
 			n++
 		}
 	}
 	if n != 1 {
-		t.Fatalf("tags named 标签 1 = %d, want 1", n)
+		t.Fatalf("tags named 特价优惠 = %d, want 1", n)
 	}
 }
 
