@@ -1596,9 +1596,12 @@ async function renderProducts(view, query) {
   const pageTitle = tag ? (tag.titleKey ? t(tag.titleKey) : (tag.title || tagLabel(tag))) : t('products');
   const pageDesc = tag ? (tag.descKey ? t(tag.descKey) : (tag.desc || '')) : '';
   view.innerHTML = `<h1>${esc(pageTitle)}</h1>${pageDesc ? `<p class="muted">${esc(pageDesc)}</p>` : ''}
-  <div class="layout">
-    <aside class="filters">
-      <h3>${esc(t('filters'))}</h3>
+  <div style="display:flex;gap:10px;align-items:center;margin:12px 0">
+    <input type="search" id="listSearch" placeholder="${esc(t('searchPh'))}" value="${esc(f.q)}" style="flex:1;padding:10px 14px;border:1px solid var(--border);border-radius:10px">
+    <button class="btn primary" id="toggleFilters" type="button">${esc(t('filters'))}</button>
+  </div>
+  <div class="layout" style="flex-direction:column">
+    <aside class="filters" id="filterPanel" hidden style="width:100%;position:static;max-height:none">
       <button class="btn small" id="clearFilters">${esc(t('clearAll'))}</button>
       <div class="filter-group"><b>${esc(t('price'))} (${state.currency})</b>
         <input type="number" id="fMinPrice" placeholder="${esc(t('min'))}" value="${esc(f.minPrice)}" style="width:80px">
@@ -1680,6 +1683,9 @@ async function renderProducts(view, query) {
   if (inStock) inStock.onchange = () => { f.inStockOnly = inStock.checked; apply(); };
   const ipv6 = document.getElementById('fIpv6');
   if (ipv6) ipv6.onchange = () => { f.ipv6 = ipv6.checked; apply(); };
+  document.getElementById('toggleFilters').onclick = () => { const p = document.getElementById('filterPanel'); p.hidden = !p.hidden; };
+  const listSearch = document.getElementById('listSearch');
+  listSearch.onchange = () => { f.q = listSearch.value.trim(); apply(); };
   document.getElementById('clearFilters').onclick = () => { location.hash = f.topic ? '#/topic/' + encodeURIComponent(f.topic) : '#/products'; };
   document.getElementById('sortSel').onchange = (e) => { f.sort = e.target.value; apply(); };
   document.getElementById('viewCard').onclick = () => { state.view = 'card'; localStorage.setItem('sim_view', 'card'); route(true); };
