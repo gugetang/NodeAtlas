@@ -70,7 +70,26 @@ func scrapeWHMCSStoreProducts(doc *goquery.Document, base, category string, seen
 		buyURL := origin + "/cart.php?a=add&pid=" + pid
 		p := parseProductText(text, name, &buyURL, nil)
 		if p == nil {
-			return
+			// Configurable WHMCS plans (SmartHost) carry no spec
+			// figures on the store card — price + pid is enough;
+			// specs are chosen on the config page.
+			if priceText == "" {
+				return
+			}
+			p = &ScrapedProduct{Name: name, BuyURL: &buyURL, Currency: "USD",
+				Stock: "in", Locations: []string{}, Tags: []string{}, IPv4: 1}
+			if pm := whmcsPriceRe.FindStringSubmatch(pricing); pm != nil {
+				if v, err := strconv.ParseFloat(pm[2], 64); err == nil {
+					if strings.HasSuffix(priceText, "/yr") {
+						p.PriceYear = &v
+					} else {
+						p.PriceMonth = &v
+					}
+				}
+			}
+			if strings.Contains(strings.ToUpper(name), "KVM") {
+				p.Virtualization = strPtr("KVM")
+			}
 		}
 		// Sold-out WHMCS plans disable the order button / say so.
 		btn := el.Find("a.btn-order-now, a[id$='-order-button']").First()
