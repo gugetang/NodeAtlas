@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -27,6 +28,7 @@ type scrapeAdapter func(rawURL string, rules []scrapeRule) (*scrapeResult, error
 var providerAdapters = map[string]scrapeAdapter{
 	"raksmart.com":      scrapeRakSmart,
 	"bandwagonhost.com": scrapeBandwagonHost,
+	"rabisu.com":        scrapeRabisu,
 }
 
 func adapterForURL(rawURL string) scrapeAdapter {
@@ -264,4 +266,134 @@ func scrapeRakSmartBilling(rawURL string) (*scrapeResult, error) {
 		Note:      fmt.Sprintf("%d plan(s) recognized via RakSmart billing adapter. Review and edit before saving.", len(products)),
 		Full:      false,
 	}, nil
+}
+
+// Rabisu's order page embeds the full product list as JSON in the
+// page (escaped quotes inside a script payload); the visible cards
+// are rendered from it. Generic rules only see one merged block, so
+// the adapter reads the embedded JSON directly.
+func scrapeRabisu(rawURL string, rules []scrapeRule) (*scrapeResult, error) {
+	page := rawURL
+	if !strings.Contains(page, "/client/siparis") {
+		page = "https://www.rabisu.com/client/siparis"
+	}
+	html, _, err := fetchHTML(page, 25*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	unescaped := strings.ReplaceAll(html, `\"`, `"`)
+	idx := strings.Index(unescaped, `"products":[{`)
+	if idx < 0 {
+		return nil, fmt.Errorf("Rabisu 页面未找到内嵌商品数据")
+	}
+	start := strings.Index(unescaped[idx:], "[") + idx
+	depth := 0
+	end := -1
+	inStr := false
+	esc := false
+	for i := start; i < len(unescaped); i++ {
+		c := unescaped[i]
+		if esc {
+			esc = false
+			continue
+		}
+		if c == '\\' && inStr {
+			esc = true
+			continue
+		}
+		if c == '"' {
+			inStr = !inStr
+			continue
+		}
+		if inStr {
+			continue
+		}
+		if c == '[' {
+			depth++
+		} else if c == ']' {
+			depth--
+			if depth == 0 {
+				end = i
+				break
+			}
+		}
+	}
+	if end < 0 {
+		return nil, fmt.Errorf("Rabisu 内嵌商品数据不完整")
+	}
+	var items []struct {
+		Name     string   `json:"name"`
+		Features []string `json:"features"`
+		Cycles   []struct {
+			Cycle string `json:"cycle"`
+			Price struct {
+				Amount string `json:"amount"`
+			} `json:"price"`
+		} `json:"cycles"`
+		Stock *struct {
+			Status string `json:"status"`
+		} `json:"stock"`
+		Group struct {
+			Name string `json:"name"`
+		} `json:"group"`
+	}
+	if err := json.Unmarshal([]byte(unescaped[start:end+1]), &items); err != nil {
+		return nil, err
+	}
+	products := []ScrapedProduct{}
+	for _, it := range items {
+		var priceMonth, priceYear *float64
+		for _, cy := range it.Cycles {
+			v, err := parseAmount(cy.Price.Amount)
+			if err != nil {
+				continue
+			}
+			switch cy.Cycle {
+			case "monthly":
+				priceMonth = &v
+			case "annually":
+				priceYear = &v
+			}
+		}
+		if priceMonth == nil && priceYear == nil {
+			continue
+		}
+		text := strings.Join(it.Features, " ")
+		if priceMonth != nil {
+			text += fmt.Sprintf(" $%.2f/mo", *priceMonth)
+		}
+		buy := page
+		p := parseProductText(text, it.Name, &buy, nil)
+		if p == nil {
+			p = &ScrapedProduct{Name: it.Name, BuyURL: &buy, Currency: "USD",
+				Locations: []string{}, Tags: []string{}, IPv4: 1}
+		}
+		p.PriceMonth = priceMonth
+		p.PriceYear = priceYear
+		p.Stock = "in"
+		if it.Stock != nil && it.Stock.Status != "" && it.Stock.Status != "in_stock" {
+			p.Stock = "out"
+		}
+		p.SourceURL = page
+		p.Category = it.Group.Name
+		p.Source = "live"
+		products = append(products, *p)
+	}
+	if len(products) == 0 {
+		return nil, fmt.Errorf("Rabisu 未识别到套餐")
+	}
+	return &scrapeResult{
+		Provider: scrapedProvider{
+			Name:    "Rabisu",
+			Website: "https://www.rabisu.com/",
+		},
+		Products:  products,
+		FetchedAt: time.Now().UTC().Format(time.RFC3339),
+		Note:      fmt.Sprintf("%d plan(s) recognized via Rabisu adapter. Review and edit before saving.", len(products)),
+		Full:      false,
+	}, nil
+}
+
+func parseAmount(s string) (float64, error) {
+	return strconv.ParseFloat(strings.TrimSpace(s), 64)
 }
