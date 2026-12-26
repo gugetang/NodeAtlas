@@ -1096,21 +1096,6 @@ function subscribeButtonHtml(p, small) {
   const label = state.user && p.subscribed ? t('subscribed') : t('subscribe');
   return `<button class="${cls} ${p.subscribed ? 'active' : ''}" data-sub="${p.id}">${esc(label)}</button>`;
 }
-// Product-card field visibility, from public /api/config (cardFields).
-// Absent means all fields (existing display unchanged); the admin can
-// toggle them in Settings -> Card Display. 'ip' controls both the IPv4
-// and IPv6 rows; 'arch' is the CPU architecture row; 'cpu_model' is the
-// CPU model row; 'virtualization' is the container type row (KVM / LXC ...).
-// The spec rows below render in cardFields order (the admin's drag order
-// in Card Display). Price and stock keep their fixed spots (price block
-// below the specs, stock badge in the card header), so dragging those two
-// rows in the list does not move them on the card.
-const CARD_FIELDS = ['cpu', 'ram', 'storage', 'traffic', 'ip', 'port_speed', 'virtualization', 'locations', 'custom_tags', 'price', 'stock', 'cpu_model', 'arch'];
-function cardFieldVisible(f) {
-  const c = state.config || {};
-  if (!Array.isArray(c.cardFields)) return true;
-  return c.cardFields.includes(f);
-}
 function specRowsHtml(p, all) {
   // Fixed card order (admin toggles visibility only, never order):
   // CPU/内存, 硬盘/流量, IPv4/IPv6, 端口/容器类型, then the optional
@@ -1161,17 +1146,17 @@ function cardHtml(p, rank) {
       ${rank != null ? `<span class="rank-chip">#${rank}</span>` : ''}
       <span class="provider-tag" role="button" tabindex="0" data-provider-tag="${p.provider_id}" title="${esc(p.provider_name)}">${providerLogoHtml(p)}
       <span class="provider-name">${esc(p.provider_name)}</span></span>
-      ${cardFieldVisible('stock') ? stockBadge(p) : ''}
+      ${stockBadge(p)}
     </div>
     <h3 class="card-name"><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
     <div class="specs">${specRowsHtml(p)}</div>
-    ${cardFieldVisible('locations') ? `<div class="locs">${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>` : ''}
-    ${cardFieldVisible('custom_tags') ? customTagsHtml(p) : ''}
+    <div class="locs">${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>
+    ${customTagsHtml(p)}
     <div class="card-footer">
-      ${cardFieldVisible('price') ? `<div class="price">
+      <div class="price">
       ${priceHtml(p)}
       ${p.original_price != null ? `<span class="orig">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</span>` : ''}
-    </div>` : ''}
+    </div>
       <div class="card-actions">${buyButtonHtml(p, true)}${subscribeButtonHtml(p, true)}${tgButtonHtml(p, true)}</div>
     </div>
     <label class="compare-check"><input type="checkbox" data-compare="${p.id}" ${inCompare ? 'checked' : ''}> ${esc(t('compareAdd'))}</label>
@@ -2493,7 +2478,7 @@ async function renderBindings(box) {
 
 // ---------------- admin ----------------
 function adminTabs(view, tab) {
-  const tabs = [['scrape', 'adminScrape'], ['rules', 'scrapeRules'], ['providers', 'adminProviders'], ['settings', 'adminSettings'], ['tags', 'tagLibrary'], ['cards', 'cardDisplay'], ['jobs', 'adminJobs'], ['users', 'userManagement']];
+  const tabs = [['scrape', 'adminScrape'], ['rules', 'scrapeRules'], ['providers', 'adminProviders'], ['settings', 'adminSettings'], ['tags', 'tagLibrary'], ['jobs', 'adminJobs'], ['users', 'userManagement']];
   return `<nav class="admin-sidebar">${tabs.map(([k, label]) =>
     `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</nav>`;
 }
@@ -2531,7 +2516,6 @@ async function renderAdmin(view, tab, query) {
     }
     else if (tab === 'settings') await renderAdminSettings(body, query ? query.get('sub') : null);
     else if (tab === 'tags') await renderSettingsTagLibrary(body);
-    else if (tab === 'cards') await renderAdminCards(body);
     else if (tab === 'jobs') await renderAdminJobs(body);
     else if (tab === 'users') await renderAdminUsers(body);
   } catch (e) {
@@ -3649,100 +3633,6 @@ async function renderSettingsTagLibrary(sb) {
     });
   };
   render();
-}
-
-// 卡片显示：产品卡片上显示哪些字段，复选框列表，默认全选。
-// 存设置键 card_fields（启用字段数组），前台 cardHtml / specRowsHtml
-// 按 /api/config 的 cardFields 实时显示/隐藏，并按其顺序排列参数行；
-// 列表视图（表格）不受影响。已从系统设置子页提为后台主菜单（与系统
-// 设置平级）。行可拖动排序（桌面端 HTML5 拖拽，触屏用 ↑/↓ 按钮）；
-// 保存时按当前列表顺序写入 card_fields，未勾选的字段下次打开时排在
-// 列表末尾。价格、库存的位置在卡片上是固定的，拖动不影响它们。
-async function renderAdminCards(body) {
-  const d = await api('/api/admin/settings');
-  const st = d.settings || {};
-  const allFields = [
-    ['cpu', 'cpuLbl'], ['ram', 'ramLbl'], ['storage', 'storageLbl'],
-    ['traffic', 'trafficLbl'], ['ip', 'ipLbl'], ['port_speed', 'portLbl'],
-    ['virtualization', 'containerTypeLbl'], ['locations', 'locations'],
-    ['custom_tags', 'tagGroupCustom'], ['price', 'price'], ['stock', 'stock'],
-    ['cpu_model', 'cpuModelLbl'], ['arch', 'archLbl'],
-  ];
-  // List order: the saved order first, then any field missing from the
-  // saved list (e.g. cpu_model unchecked in an older saved setting)
-  // appended in canonical order.
-  const saved = Array.isArray(st.card_fields) ? st.card_fields : allFields.map(([f]) => f);
-  const ordered = allFields.map(([f]) => f);
-  const enabled = new Set(saved);
-  body.innerHTML = `<div class="panel"><form id="cardFieldsForm">
-    <h3>${esc(t('cardDisplay'))}</h3>
-    <p class="muted">${esc(t('cardDragHint'))}</p>
-    <div id="cardFieldsList">
-    ${ordered.map(f => {
-      const [, label] = allFields.find(([x]) => x === f);
-      return `<div class="card-field-row" draggable="true" data-field="${f}">
-      <span class="drag-handle" title="${esc(t('cardDragHint'))}">⋮⋮</span>
-      <label><input name="field_${f}" type="checkbox" style="width:auto" ${enabled.has(f) ? 'checked' : ''}> ${esc(t(label))}</label>
-      <span class="row-movers"><button type="button" class="btn small" data-up="${f}" title="${esc(t('moveUp'))}">↑</button><button type="button" class="btn small" data-down="${f}" title="${esc(t('moveDown'))}">↓</button></span>
-    </div>`;
-    }).join('')}
-    </div>
-    <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
-    <span id="cardMsg"></span>
-  </form></div>`;
-  const list = document.getElementById('cardFieldsList');
-  // Drag-and-drop reorder (desktop): the row follows the pointer live,
-  // dropping just ends the drag. The ↑/↓ buttons do the same move and
-  // are the touch-friendly path (HTML5 drag does not work on touch).
-  let dragEl = null;
-  const clearDragStyles = () => list.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
-  list.querySelectorAll('.card-field-row').forEach(row => {
-    row.addEventListener('dragstart', (e) => {
-      dragEl = row;
-      row.classList.add('dragging');
-      e.dataTransfer.effectAllowed = 'move';
-      try { e.dataTransfer.setData('text/plain', row.dataset.field); } catch (_) {}
-    });
-    row.addEventListener('dragend', () => {
-      dragEl = null;
-      row.classList.remove('dragging');
-      clearDragStyles();
-    });
-    row.addEventListener('dragover', (e) => {
-      if (!dragEl || dragEl === row) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-      const rect = row.getBoundingClientRect();
-      const after = (e.clientY - rect.top) > rect.height / 2;
-      if (after) list.insertBefore(dragEl, row.nextSibling);
-      else list.insertBefore(dragEl, row);
-      clearDragStyles();
-      row.classList.add('drag-over');
-    });
-    row.addEventListener('drop', (e) => { e.preventDefault(); clearDragStyles(); });
-  });
-  list.addEventListener('dragover', (e) => {
-    if (dragEl && e.target === list) { e.preventDefault(); list.appendChild(dragEl); }
-  });
-  list.querySelectorAll('[data-up]').forEach(b => { b.onclick = () => { const row = b.closest('.card-field-row'); if (row && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling); }; });
-  list.querySelectorAll('[data-down]').forEach(b => { b.onclick = () => { const row = b.closest('.card-field-row'); if (row && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row); }; });
-  document.getElementById('cardFieldsForm').onsubmit = async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const fields = Array.from(list.querySelectorAll('.card-field-row'))
-      .map(r => r.dataset.field)
-      .filter(f => fd.get('field_' + f) === 'on');
-    const msgEl = document.getElementById('cardMsg');
-    try {
-      await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify({ card_fields: fields }) });
-      state.config = null;
-      msgEl.innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
-    } catch (err) {
-      msgEl.innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
-    }
-    st.card_fields = fields;
-    await loadConfig();
-  };
 }
 
 async function renderAdminProviders(body) {
