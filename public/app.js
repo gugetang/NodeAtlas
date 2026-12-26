@@ -11,7 +11,7 @@ const I18N = {
   zh: { home:'首页', products:'产品', providers:'商家', ranking:'排行', admin:'管理', account:'账号', login:'登录', register:'注册', logout:'退出',
     heroTitle:'便宜 VPS 优惠与实时库存监控', heroSub:'实时监控各家 VPS 商家的库存，帮你第一时间抢到好价。',
     inStock:'在售产品', totalProviders:'商家总数', totalProducts:'产品总数',
-    featured:'精选产品', recent:'最新产品', viewAll:'查看全部',
+    featured:'推荐产品', recent:'最新产品', viewAll:'查看全部',
     filters:'筛选', location:'机房位置', price:'价格（月付）', cpu:'CPU', ram:'内存', storage:'硬盘', traffic:'流量', tags:'标签',
     virt:'虚拟化架构', cpuModel:'CPU 型号', disk:'硬盘类型', port:'端口速度', inStockOnly:'仅看有货', clearAll:'清空筛选', results:'个结果',
     sortBy:'排序', priceAsc:'价格从低到高', priceDesc:'价格从高到低', hot:'热度', newest:'最新上架', region:'按地区',
@@ -43,7 +43,7 @@ const I18N = {
     total:'总计', hotScore:'热度', pendingConfig:'未配置', pendingLink:'需先给机器人发消息', sent:'已发送', failed:'发送失败',
     selectLang:'语言', followSystem:'跟随系统', followSystemLang:'跟随系统语言', theme:'主题', themeLight:'浅色', themeDark:'深色', currency:'货币', searchSuggest:'建议', all:'全部', min:'最小', max:'最大',
     status:'状态', createdAt:'创建时间', url:'地址', result:'结果', noJobs:'暂无记录', editProduct:'编辑产品', editProvider:'编辑商家',
-    buyUrl:'购买链接', sourceUrl:'来源链接', featuredLbl:'精选', hotLbl:'热度值', slug:'标识', required:'必填', optional:'可选',
+    buyUrl:'购买链接', sourceUrl:'来源链接', featuredLbl:'推荐', hotLbl:'热度值', slug:'标识', required:'必填', optional:'可选',
     scrapeNote:'抓取是启发式识别，不同商家版式差异大，结果请核对后再入库。',
     scrapeRules:'规则库', ruleName:'规则名称', ruleKind:'规则类型', rulePriority:'优先级', ruleEnabled:'启用', ruleUrlPatterns:'URL 特征（每行一个，含则适用）', rulePagePatterns:'页面特征（每行一个，页面含则适用）', ruleSelectors:'选择器（每行一个）', ruleOnlyWhenFew:'仅在已认出商品很少时运行', ruleHeadingTags:'标题标签', ruleAdd:'添加规则', ruleEdit:'编辑规则', ruleFound:'认出', ruleSkipped:'跳过', ruleApplied:'已应用', ruleMoveUp:'上移', ruleMoveDown:'下移', ruleDeleteConfirm:'确定删除这条规则吗？', ruleShared:'共享规则', ruleProviderOnly:'专属规则', ruleSaved:'规则已保存', ruleDeleted:'规则已删除',
     kindSelector:'选择器', kindHeading:'标题分段', kindLabelPrices:'标签式价格', kindIconSpecs:'图标规格', kindArchive:'归档兜底', kindArchiveHistory:'归档历史', kindTwinDedup:'孪生去重', kindFourSpecs:'四项齐全',
@@ -1146,7 +1146,7 @@ function cardHtml(p, rank) {
       ${rank != null ? `<span class="rank-chip">#${rank}</span>` : ''}
       <span class="provider-tag" role="button" tabindex="0" data-provider-tag="${p.provider_id}" title="${esc(p.provider_name)}">${providerLogoHtml(p)}
       <span class="provider-name">${esc(p.provider_name)}</span></span>
-      ${stockBadge(p)}
+      ${p.featured ? `<span class="tag" style="background:#fef3c7;color:#92400e">★ 推荐</span>` : ''}${stockBadge(p)}
     </div>
     <h3 class="card-name"><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
     <div class="specs">${specRowsHtml(p)}</div>
@@ -1162,7 +1162,7 @@ function cardHtml(p, rank) {
     <label class="compare-check"><input type="checkbox" data-compare="${p.id}" ${inCompare ? 'checked' : ''}> ${esc(t('compareAdd'))}</label>
     <div class="popover" aria-hidden="true">
       <div class="pop-provider" data-provider-id="${p.provider_id}">
-        <div class="pop-provider-head">${p.provider_slug ? `<a href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>` : esc(p.provider_name || '')}${p.provider_premium ? ` ★ ${esc(t('premium'))}` : ''}</div>
+        <div class="pop-provider-head">${p.provider_slug ? `<a href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>` : esc(p.provider_name || '')}${p.provider_premium ? ` ★ 推荐` : ''}</div>
         <div class="pop-provider-body"></div>
       </div>
       <h4>${esc(t('details'))} — ${esc(p.name)}</h4>
@@ -1697,12 +1697,24 @@ async function renderProducts(view, query) {
 async function renderProductDetail(view, id) {
   const p = await api('/api/products/' + id);
   const others = await api(`/api/products?provider=${encodeURIComponent(p.provider_slug)}&limit=6&sort=hot`).catch(() => ({ items: [] }));
+  const basePrice = p.price_monthly ?? (p.price_yearly != null ? p.price_yearly / 12 : null);
+  const [samePrice, sameRegion, sameSpec] = await Promise.all([
+    basePrice ? api(`/api/products?minPrice=${(basePrice * 0.7).toFixed(2)}&maxPrice=${(basePrice * 1.3).toFixed(2)}&limit=8&sort=price_asc`).catch(() => ({ items: [] })) : { items: [] },
+    (p.locations || []).length ? api(`/api/products?locations=${encodeURIComponent(p.locations[0])}&limit=8&sort=hot`).catch(() => ({ items: [] })) : { items: [] },
+    (p.cpu || p.ram_mb) ? api(`/api/products?${p.cpu ? 'cpu=' + p.cpu + '&' : ''}${p.ram_mb ? 'ram=' + p.ram_mb + '&' : ''}limit=8&sort=price_asc`).catch(() => ({ items: [] })) : { items: [] },
+  ]);
+  const relTabs = [
+    [t('providerProducts'), others],
+    ['同价位套餐', samePrice],
+    ['同地区套餐', sameRegion],
+    ['同配置套餐', sameSpec],
+  ].map(([title, list]) => [title, (list.items || []).filter(o => o.id !== p.id).slice(0, 4)]).filter(([, items]) => items.length);
   const cell = (label, value) => `<div style="background:#f8fafc;border-radius:10px;padding:10px 12px"><div class="muted" style="font-size:12px">${esc(label)}</div><b>${value}</b></div>`;
   const locChip = (c) => { const e = LOC_CITY[c]; return `<span class="tag" style="background:#f3f4f6;color:#374151">${e ? esc(e[0]) + ' ' + esc(LANG === 'zh' ? e[3] : c) : esc(c)}</span>`; };
   view.innerHTML = `<p><a href="#/products">← ${esc(t('products'))}</a></p>
   <div class="detail">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <span>${p.featured ? `<span class="tag" style="background:#fef3c7;color:#92400e">★ ${esc(t('premium'))}</span>` : ''}</span>
+      <span>${p.featured ? `<span class="tag" style="background:#fef3c7;color:#92400e">★ 推荐</span>` : ''}</span>
       ${stockBadge(p)}
     </div>
     <h1 style="margin:10px 0 6px">${esc(p.name)}</h1>
@@ -1740,9 +1752,18 @@ async function renderProductDetail(view, id) {
     <b>${esc(t('providers'))}</b>
     <a href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)} →</a>
   </div>
-  <div class="section"><h2>${esc(t('providerProducts'))}</h2></div>
-  <div class="grid">${others.items.filter(o => o.id !== p.id).slice(0, 4).map(cardHtml).join('')}</div>`;
+  ${relTabs.length ? `<div style="display:flex;gap:22px;border-bottom:1px solid var(--border);margin:20px 0 14px;flex-wrap:wrap">
+    ${relTabs.map(([title], i) => `<button type="button" data-rel-tab="${i}" style="border:0;background:none;cursor:pointer;font-size:16px;padding:8px 2px;${i === 0 ? 'color:#059669;font-weight:700;border-bottom:2px solid #059669' : 'color:#6b7280'}">${esc(title)}</button>`).join('')}
+  </div>
+  ${relTabs.map(([, items], i) => `<div class="grid" data-rel-panel="${i}" ${i ? 'hidden' : ''}>${items.map(cardHtml).join('')}</div>`).join('')}` : ''}`;
   bindProductButtons(view);
+  view.querySelectorAll('[data-rel-tab]').forEach(btn => {
+    btn.onclick = () => {
+      view.querySelectorAll('[data-rel-tab]').forEach(b => { b.style.color = '#6b7280'; b.style.fontWeight = ''; b.style.borderBottom = ''; });
+      btn.style.color = '#059669'; btn.style.fontWeight = '700'; btn.style.borderBottom = '2px solid #059669';
+      view.querySelectorAll('[data-rel-panel]').forEach(panel => { panel.hidden = panel.dataset.relPanel !== btn.dataset.relTab; });
+    };
+  });
 }
 
 // ---------------- providers ----------------
@@ -1760,7 +1781,7 @@ async function renderProviders(view) {
     return `<div class="provider-card">
       <div class="head">
         ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="">` : `<span class="provider-logo-fallback">${esc((pr.name || '?')[0])}</span>`}
-        <div><b>${esc(pr.name)}</b> ${pr.premium ? `<span class="badge premium">★ ${esc(t('premium'))}</span>` : ''} ${regionBadge(pr.region)}<br>
+        <div><b>${esc(pr.name)}</b> ${pr.premium ? `<span class="badge premium">★ 推荐</span>` : ''} ${regionBadge(pr.region)}<br>
         <span class="stars">${stars}</span> <span class="muted">${pr.rating ? pr.rating.toFixed(1) : ''}</span></div>
       </div>
       <p class="muted">${esc(pr.description || '')}</p>

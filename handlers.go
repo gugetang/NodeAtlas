@@ -583,7 +583,7 @@ func handleProducts(w http.ResponseWriter, r *http.Request) {
 	rows, err := db.Query(`SELECT `+productCols+`, pr.name AS provider_name, pr.slug AS provider_slug,
 		pr.logo_url AS provider_logo, pr.premium AS provider_premium, pr.telegram AS provider_telegram
 		FROM products p JOIN providers pr ON pr.id = p.provider_id
-		`+where+` ORDER BY `+sort+` LIMIT ? OFFSET ?`, append(params, limit, offset)...)
+		`+where+` ORDER BY p.featured DESC, `+sort+` LIMIT ? OFFSET ?`, append(params, limit, offset)...)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
