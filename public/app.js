@@ -607,7 +607,8 @@ function applySiteBrand() {
     else { img.style.display = 'none'; }
   }
   const nameEl = document.getElementById('siteNameText');
-  if (nameEl) nameEl.textContent = name;
+  if (nameEl) { nameEl.textContent = name; if (c.siteNameSize) nameEl.style.fontSize = c.siteNameSize + 'px'; }
+  if (img && c.siteLogoSize) img.style.height = c.siteLogoSize + 'px';
   document.title = name + ' — VPS Deals & Stock Monitor';
 }
 
@@ -4163,6 +4164,10 @@ async function renderAdminSettings(body, initialSub) {
         <label>${esc(t('siteLogo'))}</label>
         <input name="site_logo" value="${esc(val('site_logo') || '/logo.png')}" placeholder="/logo.png">
         <p class="muted">${esc(t('siteLogoHint'))}</p>
+        <label>站点名称大小（px）</label>
+        <input name="site_name_size" type="number" min="10" max="80" value="${esc(val('site_name_size') || 28)}">
+        <label>Logo 大小（px）</label>
+        <input name="site_logo_size" type="number" min="10" max="80" value="${esc(val('site_logo_size') || 38)}">
         <label>${esc(t('timezone'))}</label>
         <select name="timezone" id="tzSelect"><option value="Asia/Shanghai">Asia/Shanghai</option><option value="Asia/Hong_Kong">Asia/Hong_Kong</option><option value="Asia/Taipei">Asia/Taipei</option><option value="Asia/Tokyo">Asia/Tokyo</option><option value="Asia/Singapore">Asia/Singapore</option><option value="Asia/Seoul">Asia/Seoul</option><option value="Europe/London">Europe/London</option><option value="Europe/Berlin">Europe/Berlin</option><option value="America/New_York">America/New_York</option><option value="America/Chicago">America/Chicago</option><option value="America/Denver">America/Denver</option><option value="America/Los_Angeles">America/Los_Angeles</option><option value="Australia/Sydney">Australia/Sydney</option><option value="UTC">UTC</option></select>
         <p class="muted">${esc(t('timezoneHint'))}</p>
@@ -4185,13 +4190,15 @@ async function renderAdminSettings(body, initialSub) {
         await saveSettings({
           site_name: String(fd.get('site_name') || '').trim() || 'NodeAtlas',
           site_logo: String(fd.get('site_logo') || '').trim(),
+          site_name_size: String(fd.get('site_name_size') || 28),
+          site_logo_size: String(fd.get('site_logo_size') || 38),
           timezone: fd.get('timezone'),
           stock_check_interval_seconds: Math.max(60, Math.round(Number(fd.get('stock_check_interval_seconds') || 5) * 60)),
           footer_email: fd.get('footer_email'),
           footer_telegram: fd.get('footer_telegram'),
           show_rules_menu: fd.get('show_rules_menu') === 'on' ? 'true' : 'false',
         }, document.getElementById('siteMsg'));
-        await loadConfig();
+        state.config = null; await loadConfig();
         applySiteBrand();
       };
       // 横幅设置：已从独立管理页挪到这里，与站点设置统一管理。

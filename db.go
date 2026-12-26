@@ -645,6 +645,15 @@ var cardFieldKeys = []string{"cpu", "ram", "storage", "traffic", "ip", "port_spe
 // means none.
 // showRulesMenu: rule library menu hidden by default; admin can
 // enable it in Site Settings. Position in the menu is unchanged.
+func settingInt(key string, def int) int {
+	v, _ := getSettingString(key)
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 10 || n > 80 {
+		return def
+	}
+	return n
+}
+
 func showRulesMenu() bool {
 	v, _ := getSettingString("show_rules_menu")
 	return v == "true" || v == "1"

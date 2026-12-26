@@ -172,6 +172,8 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		"tagLibrary":             getTagLibrary(),
 		"siteName":               envOrSetting("SITE_NAME", "site_name", "NodeAtlas"),
 		"siteLogo":               envOrSetting("SITE_LOGO", "site_logo", "/logo.png"),
+		"siteNameSize":           settingInt("site_name_size", 28),
+		"siteLogoSize":           settingInt("site_logo_size", 38),
 	})
 }
 
