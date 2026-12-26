@@ -1153,6 +1153,7 @@ function cardHtml(p) {
       ${priceHtml(p)}
       ${p.original_price != null ? `<span class="orig">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</span>` : ''}
     </div>
+      <div class="muted" style="font-size:12px;margin-top:6px">订阅 ${p.sub_count || 0} · 浏览 ${p.views || 0}</div>
       <div class="card-actions">${buyButtonHtml(p, true)}${subscribeButtonHtml(p, true)}${tgButtonHtml(p, true)}</div>
     </div>
     <label class="compare-check"><input type="checkbox" data-compare="${p.id}" ${inCompare ? 'checked' : ''}> ${esc(t('compareAdd'))}</label>
@@ -1738,6 +1739,8 @@ async function renderProductDetail(view, id) {
       ${cell(t('archLbl'), p.arch ? esc(p.arch) : '—')}
       ${cell(t('diskLbl'), p.disk_type ? esc(p.disk_type) : '—')}
       ${cell(t('testIp'), esc(p.test_ip || '—'))}
+      ${cell('订阅统计', String(p.sub_count || 0))}
+      ${cell('浏览统计', String(p.views || 0))}
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px">
       <span class="muted">${esc(t('locations'))}</span>

@@ -7,7 +7,7 @@
   --amber: #d97706; --amber-bg: #fef3c7; --chip: #eef2ff;
   --glass: rgba(255, 255, 255, .72); --glass-border: rgba(229, 231, 235, .7);
   --th-bg: #f9fafb; --row-hover: #f9fafb;
-  --radius: 12px; --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.05);
+  --radius: 14px; --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.05);
   --font-sans: 'Roboto', -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-display: 'Roboto Serif', Georgia, "Times New Roman", serif;
 }
@@ -401,3 +401,13 @@ footer.site { border-top: 1px solid var(--border); background: var(--surface); p
 /* merchant-grouped products: breadcrumb above a provider product group */
 .admin-crumb { margin: 0 0 10px; font-size: 13.5px; color: var(--muted, #6b7280); }
 .admin-crumb a { font-weight: 600; }
+
+/* UI polish 2026-12-26 */
+.grid { gap: 18px; }
+.card { padding: 18px; transition: transform .15s ease, box-shadow .15s ease; }
+.card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.10); }
+.stats { gap: 16px; }
+.stat { padding: 18px; border-radius: var(--radius); }
+.section { margin-top: 28px; }
+.toolbar { gap: 12px; padding: 10px 0; }
+.filter-group { display: inline-block; vertical-align: top; margin: 0 18px 12px 0; }
