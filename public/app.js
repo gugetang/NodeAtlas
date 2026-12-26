@@ -597,6 +597,11 @@ async function api(path, opts = {}) {
   return data;
 }
 // applySiteBrand: header logo + site name from /api/config (admin-editable).
+function syncHeaderHeight() {
+  const h = document.querySelector('header.site');
+  if (h) document.documentElement.style.setProperty('--header-h', h.offsetHeight + 'px');
+}
+window.addEventListener('resize', syncHeaderHeight);
 function applySiteBrand() {
   const c = state.config || {};
   const name = c.siteName || 'NodeAtlas';
@@ -612,6 +617,7 @@ function applySiteBrand() {
   const introEl = document.getElementById('siteIntroText');
   if (introEl) introEl.textContent = c.siteIntro || '';
   document.title = name + ' — VPS Deals & Stock Monitor';
+  syncHeaderHeight();
 }
 
 async function loadConfig() {

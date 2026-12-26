@@ -151,7 +151,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 60px; }
 /* homepage order: header (logo) / banner / nav menu + search + account / cards / footer */
 .hero-wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 16px; }
 .hero-wrap .hero { margin-bottom: 0; }
-.nav-bar { background: var(--surface); border-bottom: 1px solid var(--border); }
+.nav-bar { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: var(--header-h, 64px); z-index: 49; }
 /* nav row: tags on the left, account area on the right, same row. The
    logged-in account name (with its dropdown) lives here, not in the
    header; the logged-out login button stays in the header. */
