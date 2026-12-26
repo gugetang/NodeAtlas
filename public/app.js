@@ -3555,6 +3555,7 @@ async function renderSettingsTagLibrary(sb) {
         <button class="btn primary" type="submit">${esc(t('add'))}</button>
         <span id="tagMsg"></span>
       </form>
+      <p class="muted" id="locPreview" style="margin:8px 0 0"></p>
       <datalist id="locContinents">${continents.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
       <datalist id="locCountries">${countries.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
       <div style="margin-top:16px;display:grid;gap:16px">
@@ -3590,6 +3591,15 @@ async function renderSettingsTagLibrary(sb) {
     };
     typeSel.onchange = syncAddForm;
     syncAddForm();
+    // Live recognition: 洛杉矶 -> 美洲 / 美国 / 加利福尼亚 / Los Angeles.
+    const CONTINENT = { '美国': '美洲', '加拿大': '美洲', '香港': '亚洲', '日本': '亚洲', '新加坡': '亚洲', '韩国': '亚洲', '台湾': '亚洲', '印度': '亚洲', '澳大利亚': '大洋洲', '新西兰': '大洋洲', '英国': '欧洲', '德国': '欧洲', '荷兰': '欧洲', '法国': '欧洲', '保加利亚': '欧洲', '俄罗斯': '欧洲', '芬兰': '欧洲', '瑞典': '欧洲', '瑞士': '欧洲', '奥地利': '欧洲', '南非': '非洲' };
+    const preview = document.getElementById('locPreview');
+    nameInput.addEventListener('input', () => {
+      if (typeSel.value !== 'location' || !preview) { if (preview) preview.textContent = ''; return; }
+      const v = nameInput.value.trim();
+      const hit = Object.entries(LOC_CITY).find(([en, e]) => en.toLowerCase() === v.toLowerCase() || e[3] === v);
+      preview.textContent = hit ? [CONTINENT[hit[1][1]], hit[1][1], hit[1][4], hit[0]].filter(Boolean).join(' / ') : '';
+    });
     const chipSection = sb.querySelector('[data-chip-section]');
     if (chipSection) bindCustomChipBox(chipSection, api, reload, msg);
     // Cascading location browser (country | state | city) replaces the

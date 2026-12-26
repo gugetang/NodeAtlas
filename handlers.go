@@ -331,6 +331,40 @@ var locCityInfo = []struct {
 	{"Vienna", "奥地利", "Austria", "", ""},
 }
 
+// Continent by Chinese country name, for auto-classifying a location
+// input like 洛杉矶 -> 美洲 / 美国 / 加利福尼亚 / Los Angeles or
+// 东京 -> 亚洲 / 日本 / 东京都 / Tokyo.
+var continentByCountryZh = map[string]string{
+	"美国": "美洲", "加拿大": "美洲",
+	"香港": "亚洲", "日本": "亚洲", "新加坡": "亚洲", "韩国": "亚洲",
+	"台湾": "亚洲", "印度": "亚洲",
+	"澳大利亚": "大洋洲", "新西兰": "大洋洲",
+	"英国": "欧洲", "德国": "欧洲", "荷兰": "欧洲", "法国": "欧洲",
+	"保加利亚": "欧洲", "俄罗斯": "欧洲", "芬兰": "欧洲", "瑞典": "欧洲",
+	"瑞士": "欧洲", "奥地利": "欧洲",
+	"南非": "非洲",
+}
+
+// resolveLocationInput recognizes a city input (Chinese or English)
+// and returns its canonical stored name plus continent/country/state
+// in Chinese. ok=false when the city is unknown.
+func resolveLocationInput(input string) (name, continent, country, state string, ok bool) {
+	input = strings.TrimSpace(input)
+	cityEn := input
+	for _, pair := range locAliases {
+		if input == pair[0] {
+			cityEn = pair[1]
+			break
+		}
+	}
+	for _, c := range locCityInfo {
+		if strings.EqualFold(c.city, cityEn) {
+			return c.city, continentByCountryZh[c.countryZh], c.countryZh, c.stateZh, true
+		}
+	}
+	return "", "", "", "", false
+}
+
 func expandSearchTerms(q string) []string {
 	terms := []string{q}
 	contains := func(list []string, s string) bool {

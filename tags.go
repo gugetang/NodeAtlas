@@ -61,6 +61,7 @@ type tagEntry struct {
 	NavID     string `json:"navId,omitempty"`
 	Continent string `json:"continent,omitempty"`
 	Country   string `json:"country,omitempty"`
+	State     string `json:"state,omitempty"`
 }
 
 // getTagLibrary returns the canonical tag list, trimmed, de-duplicated,
@@ -88,7 +89,8 @@ func getTagLibrary() []tagEntry {
 			navID, _ := t["navId"].(string)
 			continent, _ := t["continent"].(string)
 			country, _ := t["country"].(string)
-			ent = tagEntry{Name: strings.TrimSpace(name), Type: typ, NavID: strings.TrimSpace(navID), Continent: strings.TrimSpace(continent), Country: strings.TrimSpace(country)}
+			state, _ := t["state"].(string)
+			ent = tagEntry{Name: strings.TrimSpace(name), Type: typ, NavID: strings.TrimSpace(navID), Continent: strings.TrimSpace(continent), Country: strings.TrimSpace(country), State: strings.TrimSpace(state)}
 			if ent.Type != tagTypeNav && ent.Type != tagTypeCustom && ent.Type != tagTypeLocation {
 				ent.Type = tagTypeCustom
 			}
@@ -100,6 +102,7 @@ func getTagLibrary() []tagEntry {
 			if ent.Type != tagTypeLocation {
 				ent.Continent = ""
 				ent.Country = ""
+				ent.State = ""
 			}
 		default:
 			continue
@@ -345,15 +348,26 @@ func createTagEntry(name, typ, navID, continent, country string) (string, string
 			return "", "name_required"
 		}
 	}
+	state := ""
 	if typ != tagTypeLocation {
 		continent = ""
 		country = ""
+	} else if canon, cont, ctry, st, ok := resolveLocationInput(name); ok {
+		// 洛杉矶 -> Los Angeles, 美洲/美国/加利福尼亚; 东京 -> Tokyo, 亚洲/日本/东京都.
+		name = canon
+		if strings.TrimSpace(continent) == "" {
+			continent = cont
+		}
+		if strings.TrimSpace(country) == "" {
+			country = ctry
+		}
+		state = st
 	}
 	tags := getTagLibrary()
 	if findTagEntry(tags, name) != nil {
 		return "", "tag_exists"
 	}
-	tags = append(tags, tagEntry{Name: name, Type: typ, NavID: navID, Continent: strings.TrimSpace(continent), Country: strings.TrimSpace(country)})
+	tags = append(tags, tagEntry{Name: name, Type: typ, NavID: navID, Continent: strings.TrimSpace(continent), Country: strings.TrimSpace(country), State: state})
 	setTagLibrary(tags)
 	return name, ""
 }
