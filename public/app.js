@@ -63,7 +63,7 @@ const I18N = {
     navTagsAdmin:'导航标签管理', navTagName:'标签名称', navTagMatch:'匹配规则', matchKeywords:'关键词', matchTags:'标签',
     moveUp:'上移', moveDown:'下移', navTagTitle:'页面标题', navTagDesc:'页面简介', addNavTag:'新增标签',
     matchMode:'匹配方式', matchByKeyword:'按关键词', matchByTag:'按标签', matchPrice:'价格区间', minPrice:'最低价', maxPrice:'最高价',
-    quickLinks:'快速链接', about:'关于', footerDesc:'NodeAtlas 收录各家 VPS 商家的套餐与实时库存，帮你快速找到合适又便宜的服务器。',
+    quickLinks:'快速链接', about:'关于', footerDesc:'NodeAtlas 是 VPS 优惠与补货监控站：收录各家商家的套餐、价格与实时库存，热门特价自动发现，缺货套餐可订阅补货通知（不用注册，填邮箱或 TG 即可）。支持按商家、机房、配置、价格、线路标签筛选对比，价格只显示商家实际计费周期，不折算。库存与价格由程序定时探测商家页面，下单前请以商家官网为准。', aboutBody:'NodeAtlas 是 VPS 优惠与补货监控站：收录各家商家的套餐、价格与实时库存，热门特价自动发现，缺货套餐可订阅补货通知（不用注册，填邮箱或 TG 即可）。支持按商家、机房、配置、价格、线路标签筛选对比，价格只显示商家实际计费周期，不折算。库存与价格由程序定时探测商家页面，下单前请以商家官网为准。',
     contactBody:'如果你是商家，想上架产品或纠正信息，欢迎联系站长；普通访客反馈问题也可以通过以下方式联系我们。',
     coopBody:'我们欢迎 VPS 商家合作：产品收录、促销推广、库存监控对接。合作请先联系站长，说明商家名称、官网和合作方式。',
     copyrightBody:'本站收录的商家名称、Logo 与产品信息版权归各商家所有；本站内容仅供选购参考，价格与库存以商家官网为准。发现侵权内容请联系站长处理。' , bindMethods:'绑定登录方式', bindGoogle:'绑定谷歌', bindTelegram:'绑定 TG', bindAction:'绑定', unbind:'解绑', bound:'已绑定', notBound:'未绑定', sendBindCode:'发送验证码', bindCodeSent:'绑定验证码已发送到 {email}，5 分钟内有效', needBindCode:'请先发送并填写邮箱验证码', confirmBind:'确认绑定', confirmUnbind:'确认解绑', bindSuccess:'绑定成功', unbindSuccess:'解绑成功', alreadyBound:'该登录方式已绑定', alreadyBoundOther:'该账号已绑定其他本站账号', notBoundError:'该登录方式尚未绑定', codeLocked:'验证码错误次数过多，请重新发送验证码', tgBindHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“确认绑定”', tgLoginHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“我已发送，登录”', tgNotConfigured:'管理员尚未配置 Telegram Bot，暂时无法绑定 TG', telegramProofNotFound:'未收到您发送给机器人的验证码，请先在 Telegram 里发送再确认', telegramProofInvalid:'Telegram 验证码不正确或已过期', telegramProofExpired:'Telegram 验证码已过期，请重新获取', googleNotBound:'该谷歌账号已解绑，请重新绑定后再登录', telegramNotBound:'该 TG 账号未绑定本站账号，无法登录', bindHistory:'绑定记录', telegramLogin:'使用 Telegram 登录', tgSentLogin:'我已发送，登录', getTgCode:'获取 TG 验证码', loginId:'用户名或邮箱', username:'用户名', usernameReadonly:'用户名不可修改', changeEmail:'修改邮箱', newEmail:'新邮箱', sendCode:'发送验证码', codeTooFrequent:'验证码发送太频繁，请稍后再试', changeCodeSent:'验证码已发送到 {email}，5 分钟内有效', needChangeCode:'请先发送并填写验证码', adminNoCode:'管理员修改无需验证码', usernameTaken:'该用户名已被占用', usernameRequired:'用户名不能为空', invalidUsername:'用户名不能包含空格或 @，长度不超过 64 个字符', emailChanged:'邮箱已修改', success:'成功', forgotPassword:'忘记密码', forgotHint:'输入用户名或邮箱，我们会把验证码发送到注册邮箱', resetCodeSent:'找回验证码已发送到 {email}，5 分钟内有效', resetPassword:'重置密码', passwordReset:'密码已重置，请使用新密码登录', accountNotFound:'账号不存在', backToLogin:'返回登录' },
@@ -847,6 +847,7 @@ function renderFooter() {
     <div>
       <h3>${esc(t('about'))}</h3>
       <ul>
+        <li><a href="#/about">站点介绍</a></li>
         <li><a href="#/contact">${esc(t('contactUs'))}</a></li>
         <li><a href="#/cooperation">${esc(t('cooperation'))}</a></li>
         <li><a href="#/copyright">${esc(t('copyrightNotice'))}</a></li>
@@ -994,6 +995,7 @@ async function route(rerender) {
     if (page === '') { await renderHome(view); }
     else if (page === 'products') { await renderProducts(view, query); }
     else if (page === 'topic' && seg[1]) { await renderTopic(view, seg[1], query); }
+    else if (page === 'about') { await renderInfoPage(view, 'about'); }
     else if (page === 'contact') { await renderInfoPage(view, 'contact'); }
     else if (page === 'cooperation') { await renderInfoPage(view, 'cooperation'); }
     else if (page === 'copyright') { await renderInfoPage(view, 'copyright'); }
@@ -1519,8 +1521,8 @@ async function renderTopic(view, id, query) {
 }
 
 async function renderInfoPage(view, page) {
-  const titles = { contact: 'contactUs', cooperation: 'cooperation', copyright: 'copyrightNotice' };
-  const bodies = { contact: 'contactBody', cooperation: 'coopBody', copyright: 'copyrightBody' };
+  const titles = { about: 'about', contact: 'contactUs', cooperation: 'cooperation', copyright: 'copyrightNotice' };
+  const bodies = { about: 'aboutBody', contact: 'contactBody', cooperation: 'coopBody', copyright: 'copyrightBody' };
   let extra = '';
   if (page === 'contact') {
     try {
