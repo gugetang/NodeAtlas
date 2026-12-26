@@ -194,8 +194,9 @@ func TestLocationGroupingCreateAndRead(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("plain location create: status %d body %s", rec.Code, rec.Body.String())
 	}
-	if ent := findTagEntry(getTagLibrary(), "东京"); ent == nil || ent.Continent != "" || ent.Country != "" {
-		t.Fatalf("ungrouped entry = %+v, want empty continent/country", ent)
+	// 东京 auto-recognizes 亚洲/日本/东京都.
+	if ent := findTagEntry(getTagLibrary(), "东京"); ent == nil || ent.Continent != "亚洲" || ent.Country != "日本" || ent.State != "东京都" {
+		t.Fatalf("auto-grouped entry = %+v, want 亚洲/日本/东京都", ent)
 	}
 	// Old data (no grouping fields) reads as empty; stray grouping on
 	// nav/custom entries is dropped on read.

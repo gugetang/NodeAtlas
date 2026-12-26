@@ -352,9 +352,9 @@ func createTagEntry(name, typ, navID, continent, country string) (string, string
 	if typ != tagTypeLocation {
 		continent = ""
 		country = ""
-	} else if canon, cont, ctry, st, ok := resolveLocationInput(name); ok {
-		// 洛杉矶 -> Los Angeles, 美洲/美国/加利福尼亚; 东京 -> Tokyo, 亚洲/日本/东京都.
-		name = canon
+	} else if _, cont, ctry, st, ok := resolveLocationInput(name); ok {
+		// 洛杉矶 -> 美洲/美国/加利福尼亚; 东京 -> 亚洲/日本/东京都.
+		// The entered name is kept as-is.
 		if strings.TrimSpace(continent) == "" {
 			continent = cont
 		}
