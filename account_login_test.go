@@ -542,7 +542,7 @@ func TestSiteStatsInsideSettings(t *testing.T) {
 	// Settings must accept stats as a sub page and render stats into it.
 	// (Tags/cards are top-level admin tabs now, so they are no longer in
 	// the settings sub-page whitelist.)
-	if !strings.Contains(js, `'navigation', 'stats'].includes(initialSub)`) {
+	if !strings.Contains(js, `'login', 'stats'].includes(initialSub)`) {
 		t.Fatalf("settings does not accept 'stats' as a sub page")
 	}
 	if !strings.Contains(js, `} else if (sub === 'stats') {`) {

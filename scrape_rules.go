@@ -33,21 +33,25 @@ import (
 
 // scrapeRuleKind 是规则的类型。
 const (
-	ruleKindSelector    = "selector"         // 用 CSS 选择器找商品块
-	ruleKindHeading     = "heading"          // 按标题（h2/h3）分段解析
-	ruleKindLabelPrices = "label_prices"     // 标签式价格：优先用 "Monthly: $x" 这类写法
-	ruleKindIconSpecs   = "icon_specs"       // 图标规格：用 .plan-spec 等图标项补规格
-	ruleKindArchive     = "archive_fallback" // 403 时走归档快照
-	ruleKindArchiveHist = "archive_history"  // 每类取 2 个旧快照，补历史/下架商品
-	ruleKindTwinDedup   = "twin_dedup"       // 孪生去重：无购买链接的落地页副本丢弃
-	ruleKindFourSpecs   = "four_specs"       // 四项齐全即商品：CPU+内存+硬盘+IP
-	ruleKindNuxtData    = "nuxt_data"        // Nuxt 数据：解析 __NUXT_DATA__ 里的商品（vmrack）
+	ruleKindSelector     = "selector"         // 用 CSS 选择器找商品块
+	ruleKindHeading      = "heading"          // 按标题（h2/h3）分段解析
+	ruleKindLabelPrices  = "label_prices"     // 标签式价格：优先用 "Monthly: $x" 这类写法
+	ruleKindIconSpecs    = "icon_specs"       // 图标规格：用 .plan-spec 等图标项补规格
+	ruleKindArchive      = "archive_fallback" // 403 时走归档快照
+	ruleKindArchiveHist  = "archive_history"  // 每类取 2 个旧快照，补历史/下架商品
+	ruleKindTwinDedup    = "twin_dedup"       // 孪生去重：无购买链接的落地页副本丢弃
+	ruleKindFourSpecs    = "four_specs"       // 四项齐全即商品：CPU+内存+硬盘+IP
+	ruleKindNuxtData     = "nuxt_data"        // Nuxt 数据：解析 __NUXT_DATA__ 里的商品（vmrack）
+	ruleKindJSONLD       = "json_ld"          // JSON-LD：Product/Offer 结构化数据
+	ruleKindNextData     = "next_data"        // Next.js：__NEXT_DATA__ 内嵌套餐
+	ruleKindEmbeddedJSON = "embedded_json"    // 内嵌 JSON：script 里的套餐 JSON
 )
 
 var validRuleKinds = map[string]bool{
 	ruleKindSelector: true, ruleKindHeading: true, ruleKindLabelPrices: true,
 	ruleKindIconSpecs: true, ruleKindArchive: true, ruleKindArchiveHist: true,
 	ruleKindTwinDedup: true, ruleKindFourSpecs: true, ruleKindNuxtData: true,
+	ruleKindJSONLD: true, ruleKindNextData: true, ruleKindEmbeddedJSON: true,
 }
 
 // scrapeRule 是一条抓取规则。
@@ -275,6 +279,13 @@ func seedRuleDefs() []scrapeRule {
 		{Name: "Nuxt 数据", Kind: ruleKindNuxtData, Enabled: true, Priority: 15,
 			PagePatterns: []string{"__NUXT_DATA__"}},
 		// 标题分段：仅在前面规则认出 <3 个商品时跑（与原来行为一致）。
+		{Name: "JSON-LD 结构化数据", Kind: ruleKindJSONLD, Enabled: true, Priority: 8,
+			PagePatterns: []string{"application/ld+json"}},
+		{Name: "Next.js 数据", Kind: ruleKindNextData, Enabled: true, Priority: 9,
+			PagePatterns: []string{"__NEXT_DATA__"}},
+		{Name: "内嵌 JSON 套餐", Kind: ruleKindEmbeddedJSON, Enabled: true, Priority: 11, OnlyWhenFew: true},
+		{Name: "表格定价行", Kind: ruleKindSelector, Enabled: true, Priority: 13,
+			Selectors: []string{"table tbody tr, .pricing-table tr, [class*=\"comparison\"] tr"}},
 		{Name: "标题分段", Kind: ruleKindHeading, Enabled: true, Priority: 20, OnlyWhenFew: true,
 			HeadingTags: "h2,h3"},
 	}
@@ -703,6 +714,12 @@ func runScrapeRules(doc *goquery.Document, html, base, category string, rules []
 				out.Review = append(out.Review, review...)
 			case ruleKindNuxtData:
 				newProducts := scrapeNuxtDataProducts(html, base, category, seen)
+				out.Products = append(out.Products, newProducts...)
+				n := len(newProducts)
+				res.Found += n
+				added += n
+			case ruleKindJSONLD, ruleKindNextData, ruleKindEmbeddedJSON:
+				newProducts := scrapeJSONRuleProducts(html, base, category, rule.Kind, seen)
 				out.Products = append(out.Products, newProducts...)
 				n := len(newProducts)
 				res.Found += n

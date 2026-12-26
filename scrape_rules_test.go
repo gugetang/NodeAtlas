@@ -62,8 +62,8 @@ func TestSeedScrapeRules(t *testing.T) {
 	if err != nil {
 		t.Fatalf("listScrapeRules: %v", err)
 	}
-	if len(rules) != 14 {
-		t.Fatalf("seed rules = %d, want 14", len(rules))
+	if len(rules) != 18 {
+		t.Fatalf("seed rules = %d, want 18", len(rules))
 	}
 	want := []struct {
 		name string
@@ -76,8 +76,12 @@ func TestSeedScrapeRules(t *testing.T) {
 		{"归档历史", ruleKindArchiveHist, 3, false},
 		{"标签式价格", ruleKindLabelPrices, 5, false},
 		{"图标规格", ruleKindIconSpecs, 6, false},
+		{"JSON-LD 结构化数据", ruleKindJSONLD, 8, false},
+		{"Next.js 数据", ruleKindNextData, 9, false},
 		{"定价卡片", ruleKindSelector, 10, false},
+		{"内嵌 JSON 套餐", ruleKindEmbeddedJSON, 11, true},
 		{"价格套餐", ruleKindSelector, 12, true},
+		{"表格定价行", ruleKindSelector, 13, false},
 		{"定价表", ruleKindSelector, 14, false},
 		{"Nuxt 数据", ruleKindNuxtData, 15, false},
 		{"商品块", ruleKindSelector, 16, false},
@@ -104,8 +108,8 @@ func TestSeedScrapeRules(t *testing.T) {
 		t.Fatalf("reseed: %v", err)
 	}
 	rules2, _ := listScrapeRules()
-	if len(rules2) != 14 {
-		t.Fatalf("after reseed rules = %d, want 14", len(rules2))
+	if len(rules2) != 18 {
+		t.Fatalf("after reseed rules = %d, want 18", len(rules2))
 	}
 }
 
@@ -428,8 +432,8 @@ func TestRuleCRUDAPI(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &listed); err != nil {
 		t.Fatalf("list decode: %v", err)
 	}
-	if len(listed.Rules) != 14 {
-		t.Fatalf("list = %d rules, want 14", len(listed.Rules))
+	if len(listed.Rules) != 18 {
+		t.Fatalf("list = %d rules, want 18", len(listed.Rules))
 	}
 
 	// Create a shared rule (priority 11, right after 定价卡片 at 10).
@@ -459,15 +463,15 @@ func TestRuleCRUDAPI(t *testing.T) {
 		}
 	}
 
-	// Move: created rule (priority 11) up swaps with 定价卡片 (10).
+	// Move: created rule (priority 11) up swaps with 内嵌 JSON 套餐 (11).
 	rec = callAdmin(t, handleAdminScrapeRuleByID, http.MethodPost,
 		fmt.Sprintf("/api/admin/scrape-rules/%d/move", created.ID), token, `{"direction":"up"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("move: %d %s", rec.Code, rec.Body.String())
 	}
 	after, _, _ := getScrapeRule(created.ID)
-	if after.Priority != 10 {
-		t.Errorf("after move up priority = %d, want 10", after.Priority)
+	if after.Priority != 11 {
+		t.Errorf("after move up priority = %d, want 11", after.Priority)
 	}
 
 	// Update + delete.

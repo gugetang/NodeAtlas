@@ -635,6 +635,13 @@ var cardFieldKeys = []string{"cpu", "ram", "storage", "traffic", "ip", "port_spe
 // cardFields returns the enabled product-card fields. Unset means all
 // fields (existing display unchanged); an explicitly saved empty list
 // means none.
+// showRulesMenu: rule library menu hidden by default; admin can
+// enable it in Site Settings. Position in the menu is unchanged.
+func showRulesMenu() bool {
+	v, _ := getSettingString("show_rules_menu")
+	return v == "true" || v == "1"
+}
+
 func cardFields() []string {
 	v := getSetting("card_fields", nil)
 	if v == nil {
