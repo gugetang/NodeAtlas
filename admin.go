@@ -1055,6 +1055,7 @@ func handleAdminScrapeApply(w http.ResponseWriter, r *http.Request) {
 			} else {
 				skipped++
 			}
+			recordPriceHistory(dupID, p.PriceMonth, p.PriceYear)
 			seenIDs = append(seenIDs, dupID)
 			continue
 		}
@@ -1074,6 +1075,7 @@ func handleAdminScrapeApply(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if id, err := res.LastInsertId(); err == nil {
+			recordPriceHistory(id, p.PriceMonth, p.PriceYear)
 			seenIDs = append(seenIDs, id)
 		}
 		inserted++

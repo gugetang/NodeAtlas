@@ -122,6 +122,7 @@ func main() {
 	log.Printf("[stock] recheck every %ds (min 60s)", stockCheckIntervalSeconds())
 	go fastStockLoop()
 	go notifyRetryLoop()
+	go dailyMaintenanceLoop()
 	log.Printf("[stock] WHMCS fast lane every %ds (min 15s), RackNerd specials discovery every 10 cycles", fastStockIntervalSeconds())
 
 	mux := http.NewServeMux()

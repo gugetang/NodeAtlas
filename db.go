@@ -246,6 +246,17 @@ CREATE TABLE IF NOT EXISTS provider_scrape_configs (
   updated_at TEXT DEFAULT (datetime('now'))
 );
 
+-- Price observations over time (recorded on scrape apply / rescrape
+-- when the price actually changes).
+CREATE TABLE IF NOT EXISTS price_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  price_month REAL,
+  price_year REAL,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_price_history_product ON price_history(product_id, id);
+
 -- Every stock probe result, for observability and backoff decisions.
 CREATE TABLE IF NOT EXISTS probe_history (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
