@@ -8,7 +8,7 @@ const LANGS = [
   { code: 'ru', label: 'Русский' }, { code: 'fa', label: 'فارسی' },
 ];
 const I18N = {
-  zh: { home:'首页', products:'产品', providers:'商家', ranking:'排行', admin:'管理', account:'账号', login:'登录', register:'注册', logout:'退出',
+  zh: { home:'首页', products:'产品', providers:'全部商家', ranking:'排行', admin:'管理', account:'账号', login:'登录', register:'注册', logout:'退出',
     heroTitle:'便宜 VPS 优惠与实时库存监控', heroSub:'实时监控各家 VPS 商家的库存，帮你第一时间抢到好价。',
     inStock:'在售产品', totalProviders:'商家总数', totalProducts:'产品总数',
     featured:'推荐产品', recent:'最新产品', viewAll:'查看全部',
