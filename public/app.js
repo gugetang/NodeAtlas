@@ -609,6 +609,8 @@ function applySiteBrand() {
   const nameEl = document.getElementById('siteNameText');
   if (nameEl) { nameEl.textContent = name; if (c.siteNameSize) nameEl.style.fontSize = c.siteNameSize + 'px'; }
   if (img && c.siteLogoSize) img.style.height = c.siteLogoSize + 'px';
+  const introEl = document.getElementById('siteIntroText');
+  if (introEl) introEl.textContent = c.siteIntro || '';
   document.title = name + ' — VPS Deals & Stock Monitor';
 }
 
@@ -1535,7 +1537,8 @@ async function renderInfoPage(view, page) {
       }
     } catch { extra = ''; }
   }
-  view.innerHTML = `<h1>${esc(t(titles[page]))}</h1><div class="detail"><p>${esc(t(bodies[page]))}</p>${extra}</div>`;
+  const bodyText = page === 'about' && state.config && state.config.siteIntro ? state.config.siteIntro : t(bodies[page]);
+  view.innerHTML = `<h1>${esc(t(titles[page]))}</h1><div class="detail"><p>${esc(bodyText)}</p>${extra}</div>`;
 }
 
 // ---------------- products list ----------------
@@ -4166,6 +4169,8 @@ async function renderAdminSettings(body, initialSub) {
         <p class="muted">${esc(t('siteLogoHint'))}</p>
         <label>站点名称大小（px）</label>
         <input name="site_name_size" type="number" min="10" max="80" value="${esc(val('site_name_size') || 28)}">
+        <label>站点介绍（显示在名称下面）</label>
+        <textarea name="site_intro" rows="3" style="width:100%">${esc(val('site_intro') || '')}</textarea>
         <label>Logo 大小（px）</label>
         <input name="site_logo_size" type="number" min="10" max="80" value="${esc(val('site_logo_size') || 38)}">
         <label>${esc(t('timezone'))}</label>
@@ -4192,6 +4197,7 @@ async function renderAdminSettings(body, initialSub) {
           site_logo: String(fd.get('site_logo') || '').trim(),
           site_name_size: String(fd.get('site_name_size') || 28),
           site_logo_size: String(fd.get('site_logo_size') || 38),
+          site_intro: String(fd.get('site_intro') || '').trim(),
           timezone: fd.get('timezone'),
           stock_check_interval_seconds: Math.max(60, Math.round(Number(fd.get('stock_check_interval_seconds') || 5) * 60)),
           footer_email: fd.get('footer_email'),

@@ -174,6 +174,7 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		"siteLogo":               envOrSetting("SITE_LOGO", "site_logo", "/logo.png"),
 		"siteNameSize":           settingInt("site_name_size", 28),
 		"siteLogoSize":           settingInt("site_logo_size", 38),
+		"siteIntro":              envOrSetting("SITE_INTRO", "site_intro", ""),
 	})
 }
 
