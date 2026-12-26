@@ -3558,11 +3558,6 @@ async function renderSettingsTagLibrary(sb) {
       <datalist id="locContinents">${continents.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
       <datalist id="locCountries">${countries.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
       <div style="margin-top:16px;display:grid;gap:16px">
-        <section style="border:1px solid #bfdbfe;background:#eff6ff;border-radius:12px;padding:14px">
-          <h4 style="margin:0 0 4px;color:#1d4ed8">${esc(t('tagGroupNav'))}</h4>
-          <p class="muted" style="margin:0 0 10px">产品设置里勾选后，套餐进入对应导航页面；卡片上不显示。改名去导航设置。</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">${systemRows.length ? systemRows.map(e => `<span class="tag" style="background:#dbeafe;color:#1d4ed8">${esc(e.name)} <span class="muted">(${countUsage(e).products})</span></span>`).join('') : `<span class="muted">${esc(t('noResults'))}</span>`}</div>
-        </section>
         <section style="border:1px solid #a7f3d0;background:#ecfdf5;border-radius:12px;padding:14px">
           <h4 style="margin:0 0 4px;color:#047857">${esc(t('tagTypeLocation'))}</h4>
           <p class="muted" style="margin:0 0 10px">产品设置里勾选后，卡片机房行显示所选机房；也可用于地区筛选与补货判断。</p>
