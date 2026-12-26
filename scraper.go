@@ -181,8 +181,8 @@ var (
 	priceYearlyLabelRe    = regexp.MustCompile(`(?i)\b(?:yearly|annually|annual):?\s*\$ ?([\d,]+(?:\.\d{1,2})?)`)
 	cpuRe                 = regexp.MustCompile(`(?i)(\d+)\s*(?:vCPU|Virtual Cores?|vCores?|CPU|Cores?)\b`)
 	ramRe                 = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(GB|MB)\s*(?:RAM|Memory|DDR\d?)`)
-	storageRe             = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:RAID-?\d*\s*)?(?:SSD|NVMe|HDD|Disk|Storage)`)
-	trafficRe1            = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:Monthly\s*)?(?:Traffic|Bandwidth|Transfer)`)
+	storageRe             = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:PURE\s*)?(?:RAID-?\d*\s*)?(?:SSD|NVMe|HDD|Disk|Storage)`)
+	trafficRe1            = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:Monthly\s*)?(?:Premium\s*)?(?:Traffic|Bandwidth|Transfer)`)
 	trafficRe2            = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*@`)
 	// trafficRe3: "1000GB Max" — a bare cap with no Traffic/Bandwidth
 	// word (DMIT pricing cards). Only used when the two patterns above

@@ -255,7 +255,7 @@ func discoverRackNerdSpecials() int {
 	// Placeholder rows from earlier discoveries (name still carries the
 	// pid) get backfilled from the store cards below.
 	placeholder := map[string]int64{}
-	prows, perr := db.Query(`SELECT id, COALESCE(buy_url,'') FROM products WHERE provider_id = ? AND name LIKE 'RackNerd Special (pid %'`, providerID)
+	prows, perr := db.Query(`SELECT id, COALESCE(buy_url,'') FROM products WHERE provider_id = ? AND (name LIKE 'RackNerd Special (pid %' OR price_year IS NULL OR ram_mb IS NULL OR storage_gb IS NULL OR traffic_gb IS NULL)`, providerID)
 	if perr == nil {
 		for prows.Next() {
 			var id int64

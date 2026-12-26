@@ -15,7 +15,7 @@ func TestScrapeWHMCSStoreProducts(t *testing.T) {
 	<div class="product clearfix" id="product952">
 	  <header><span id="product952-name">1 GB KVM VPS Special</span></header>
 	  <div class="product-desc"><p id="product952-description">
-	    1 vCPU Core<br/>20 GB PURE SSD RAID-10 Storage<br/>1 GB RAM<br/>3000GB Bandwidth<br/>1 IPv4
+	    1 vCPU Core<br/>20 GB PURE SSD RAID-10 Storage<br/>1 GB RAM<br/>3000GB Monthly Premium Bandwidth<br/>1 IPv4
 	  </p></div>
 	  <footer><div class="product-pricing" id="product952-price">
 	    Starting from <br/><span class="price">$21.99 USD</span><br/>Annually
@@ -51,6 +51,12 @@ func TestScrapeWHMCSStoreProducts(t *testing.T) {
 	}
 	if p.RAMMB == nil || *p.RAMMB != 1024 {
 		t.Fatalf("ram_mb = %v", p.RAMMB)
+	}
+	if p.StorageGB == nil || *p.StorageGB != 20 {
+		t.Fatalf("storage_gb = %v", p.StorageGB)
+	}
+	if p.TrafficGB == nil || *p.TrafficGB != 3000 {
+		t.Fatalf("traffic_gb = %v", p.TrafficGB)
 	}
 	if p.Stock != "in" || products[1].Stock != "out" {
 		t.Fatalf("stock = %q / %q, want in/out", p.Stock, products[1].Stock)
