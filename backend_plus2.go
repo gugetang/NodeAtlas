@@ -29,7 +29,7 @@ func buyIdentity(providerID int64, buyURL string) string {
 		host := hostOf(buyURL)
 		return fmt.Sprintf("%d|%s|pid=%s", providerID, host, m[1])
 	}
-	return fmt.Sprintf("%d|%s", providerID, buyURL)
+	return "" // shared order-page URL is not a plan identity (Rabisu)
 }
 
 // dedupeProductsByBuyURL merges rows that are the same plan imported
