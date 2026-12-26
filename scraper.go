@@ -1853,18 +1853,16 @@ func scrapeProviderWithConfigMode(rawURL string, pc *scrapeConfig, rules []scrap
 		strings.Contains(strings.ToLower(u.Path), "cart.php") {
 		return nil, fmt.Errorf("cart.php 是购物车配置页（需要购物车会话），不是商品页，不能直接抓取；请用商家首页或商品页作为抓取入口（例如商家官网首页）")
 	}
-	// Provider-specific adapter first: some merchants cannot be
-	// scraped the generic way (RakSmart's billing store returns an
-	// empty page to automated fetches; its plans live on marketing
-	// product-line pages). Adapter failure/empty falls back to the
-	// generic crawl below.
-	if !single {
-		if ad := adapterForURL(rawURL); ad != nil {
-			if res, err := ad(rawURL, rules); err == nil && len(res.Products) > 0 {
-				return res, nil
-			}
+	// Whole-site crawling is removed: it produced garbage names,
+	// phantom locations and duplicates. Scraping is now adapter
+	// import (provider-specific, structured) or single-page only.
+	// Adapter first; failure/empty falls back to the single page.
+	if ad := adapterForURL(rawURL); ad != nil {
+		if res, err := ad(rawURL, rules); err == nil && len(res.Products) > 0 {
+			return res, nil
 		}
 	}
+	single = true
 	agg := newRuleResultsAgg()
 	var pageChecks []scrapePageCheck
 	var review []scrapeReviewItem

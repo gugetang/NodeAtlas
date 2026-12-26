@@ -804,104 +804,6 @@ func TestParseTrafficMax(t *testing.T) {
 	}
 }
 
-// Archive fallback end to end, fully offline: the live entry answers
-// 403 and both archive endpoints are served by the test server.
-func TestScrapeDMITArchiveFallback(t *testing.T) {
-	fixtures := map[string]struct {
-		file string
-		ts   string
-	}{
-		"pricing":        {"dmit-pricing.html", "20261117042350"},
-		"cloud-instance": {"dmit-cloud-instance.html", "20260429065328"},
-		"home":           {"dmit-home.html", "20260128115745"},
-	}
-	var srv *httptest.Server
-	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/" {
-			http.Error(w, "Forbidden", http.StatusForbidden)
-			return
-		}
-		if r.URL.Path == "/wayback/available" {
-			reqURL := r.URL.Query().Get("url")
-			key := "home"
-			if strings.Contains(reqURL, "cloud-instance") {
-				key = "cloud-instance"
-			} else if strings.Contains(reqURL, "pricing") {
-				key = "pricing"
-			}
-			fx := fixtures[key]
-			closest := srv.URL + "/web/" + fx.ts + reqURL[strings.Index(reqURL, "://")+3:]
-			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(map[string]any{"archived_snapshots": map[string]any{"closest": map[string]any{
-				"status": "200", "available": true, "url": closest, "timestamp": fx.ts,
-			}}})
-			return
-		}
-		if strings.HasPrefix(r.URL.Path, "/web/") {
-			key := "home"
-			if strings.Contains(r.URL.Path, "cloud-instance") {
-				key = "cloud-instance"
-			} else if strings.Contains(r.URL.Path, "pricing") {
-				key = "pricing"
-			}
-			b, err := os.ReadFile("testdata/" + fixtures[key].file)
-			if err != nil {
-				t.Errorf("read fixture: %v", err)
-				http.NotFound(w, r)
-				return
-			}
-			w.Write(b)
-			return
-		}
-		http.NotFound(w, r)
-	}))
-	defer srv.Close()
-
-	oldBase, oldAvail := archiveBase, archiveAvailabilityBase
-	archiveBase, archiveAvailabilityBase = srv.URL, srv.URL
-	defer func() { archiveBase, archiveAvailabilityBase = oldBase, oldAvail }()
-
-	res, err := scrapeProvider(srv.URL + "/")
-	if err != nil {
-		t.Fatalf("scrapeProvider with 403 entry: %v", err)
-	}
-	if len(res.Products) != 118 {
-		t.Fatalf("expected 118 archive products (91 pricing + 27 cloud-instance), got %d", len(res.Products))
-	}
-	if !strings.Contains(res.Note, "Cloudflare") || !strings.Contains(res.Note, "快照") {
-		t.Errorf("note should explain the Cloudflare block and the snapshot source, got %q", res.Note)
-	}
-	byName := map[string]ScrapedProduct{}
-	outs := 0
-	for _, p := range res.Products {
-		byName[p.Name] = p
-		// A fallback snapshot is the current catalog as best known, not
-		// history: its plans are source=archive with a snapshot date,
-		// but NOT delisted, and their stock is the stock the page itself
-		// shows (a plan the snapshot marks "Out of Stock" is out, not
-		// delisted). Only the archive-history phase marks plans delisted.
-		if p.Source != "archive" || p.SnapshotDate == "" || p.Delisted {
-			t.Errorf("plan %q not marked as archive data: source=%q date=%q delisted=%v stock=%q",
-				p.Name, p.Source, p.SnapshotDate, p.Delisted, p.Stock)
-			break
-		}
-		if p.Stock == "out" {
-			outs++
-		}
-	}
-	// The pricing snapshot marks 10 plans "Out of Stock" (disabled
-	// buttons); they must stay visible as out-of-stock, not delisted.
-	if outs != 10 {
-		t.Errorf("out-of-stock plans = %d, want 10", outs)
-	}
-	if mini, ok := byName["LAX Premium AN5 MINI"]; !ok || mini.SnapshotDate != "2026-11-17" {
-		t.Errorf("MINI snapshot_date = %v, want 2026-11-17", mini.SnapshotDate)
-	}
-	if st, ok := byName["LAX.AN5.Pro.STARTER"]; !ok || st.SnapshotDate != "2026-04-29" {
-		t.Errorf("STARTER snapshot_date = %v, want 2026-04-29", st.SnapshotDate)
-	}
-}
-
 // Live 403 + no archive snapshots: the error must say Cloudflare, not
 // a bare HTTP 403.
 func TestScrapeDMITArchiveFallbackEmpty(t *testing.T) {
@@ -1304,22 +1206,17 @@ func TestScrapeSinglePage(t *testing.T) {
 		t.Errorf("single product name = %q, want %q", single.Products[0].Name, "Basic VPS")
 	}
 
+	// Whole-site crawling is removed: the provider entry point is
+	// single-page too (adapters aside), so linked pages are not followed.
 	full, err := scrapeProviderWithConfig(srv.URL+"/vps", nil, rules)
 	if err != nil {
-		t.Fatalf("full scrape: %v", err)
+		t.Fatalf("provider scrape: %v", err)
 	}
-	if full.Single {
-		t.Errorf("full result.Single = true, want false")
+	if !full.Single {
+		t.Errorf("provider result.Single = false, want true (no whole-site crawl)")
 	}
-	if len(full.Products) != 2 {
-		t.Fatalf("full scrape: got %d products, want 2 (entry + linked page)", len(full.Products))
-	}
-	names := map[string]bool{}
-	for _, p := range full.Products {
-		names[p.Name] = true
-	}
-	if !names["Basic VPS"] || !names["Basic Dedicated"] {
-		t.Errorf("full scrape product names = %v, want Basic VPS + Basic Dedicated", names)
+	if len(full.Products) != 1 {
+		t.Fatalf("provider scrape: got %d products, want 1 (entry page only)", len(full.Products))
 	}
 }
 
