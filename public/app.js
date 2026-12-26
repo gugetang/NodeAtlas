@@ -1771,9 +1771,9 @@ async function renderProviders(view) {
   const d = await api('/api/providers');
   view.innerHTML = `<h1>${esc(t('providers'))}</h1>
   ${!d.items.length ? `<p>${esc(t('noProviders'))}</p>` : `<div class="provider-grid">${d.items.map(pr => `
-    <a class="provider-card" href="#/provider/${esc(pr.slug)}" style="text-align:center;text-decoration:none;color:inherit">
-      ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" style="width:56px;height:56px;object-fit:contain;border-radius:10px">` : `<span class="provider-logo-fallback" style="width:56px;height:56px;font-size:24px">${esc((pr.name || '?')[0])}</span>`}
-      <div style="margin-top:8px"><b>${esc(pr.name)}</b></div>
+    <a class="provider-card" href="#/provider/${esc(pr.slug)}" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit">
+      ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" style="width:48px;height:48px;object-fit:contain;border-radius:10px;flex:none">` : `<span class="provider-logo-fallback" style="width:48px;height:48px;font-size:20px;flex:none">${esc((pr.name || '?')[0])}</span>`}
+      <b>${esc(pr.name)}</b>
     </a>`).join('')}</div>`}`;
 }
 async function renderProviderDetail(view, slug) {
