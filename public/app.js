@@ -459,10 +459,23 @@ function fmtGB(gb) {
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-function monthlyOf(p) {
-  if (p.price_month != null) return p.price_month;
-  if (p.price_year != null) return p.price_year / 12;
-  return null;
+// Display price: only billing periods the merchant actually offers.
+// A yearly-only plan shows the yearly price alone — never a derived
+// monthly figure the merchant does not sell.
+function priceParts(p) {
+  const parts = [];
+  if (p.price_month != null) parts.push({ cls: 'm', text: fmtPrice(p.price_month, t('perMonth')) });
+  if (p.price_year != null) parts.push({ cls: 'y', text: fmtPrice(p.price_year, t('perYear')) });
+  return parts;
+}
+function priceHtml(p) {
+  const parts = priceParts(p);
+  if (!parts.length) return '<span class="m">—</span>';
+  return parts.map((x, i) => `<span class="${i === 0 ? 'm' : x.cls}">${x.text}</span>`).join(' ');
+}
+function priceText(p) {
+  const parts = priceParts(p);
+  return parts.length ? parts.map(x => x.text).join(' / ') : '—';
 }
 
 // City -> [flag, country (zh), country (en), city name (zh)].
@@ -1136,8 +1149,7 @@ function cardHtml(p, rank) {
     <div class="locs">${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>
     <div class="card-footer">
       ${cardFieldVisible('price') ? `<div class="price">
-      <span class="m">${fmtPrice(monthlyOf(p), t('perMonth'))}</span>
-      ${p.price_year != null ? `<span class="y">${fmtPrice(p.price_year, t('perYear'))}</span>` : ''}
+      ${priceHtml(p)}
       ${p.original_price != null ? `<span class="orig">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</span>` : ''}
     </div>` : ''}
       <div class="card-actions">${buyButtonHtml(p, true)}${subscribeButtonHtml(p, true)}${tgButtonHtml(p, true)}</div>
@@ -1164,7 +1176,7 @@ function tableHtml(items) {
     <td>${fmtGB(p.storage_gb)}</td>
     <td>${p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)}</td>
     <td>${esc(locSummary(p.locations))}</td>
-    <td><b>${fmtPrice(monthlyOf(p), t('perMonth'))}</b></td>
+    <td><b>${priceText(p)}</b></td>
     <td>${stockBadge(p)}</td>
     <td style="white-space:nowrap">${buyButtonHtml(p, true)} ${subscribeButtonHtml(p, true)} ${tgButtonHtml(p, true)}</td>
     <td><input type="checkbox" data-compare="${p.id}" ${state.compare.has(p.id) ? 'checked' : ''}></td>
@@ -1686,8 +1698,7 @@ async function renderProductDetail(view, id) {
         <div><a href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a> ${p.provider_premium ? '★ ' + esc(t('premium')) : ''} ${stockBadge(p)}</div>
       </div>
       <div style="margin-inline-start:auto;text-align:end">
-        <div class="price"><span class="m">${fmtPrice(monthlyOf(p), t('perMonth'))}</span>
-        ${p.price_year != null ? `<span class="y">${fmtPrice(p.price_year, t('perYear'))}</span>` : ''}</div>
+        <div class="price">${priceHtml(p)}</div>
         ${p.original_price != null ? `<div class="muted">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</div>` : ''}
       </div>
     </div>
@@ -1766,7 +1777,7 @@ async function renderRanking(view) {
       <a href="#/product/${p.id}"><b>${esc(p.name)}</b></a><br>
       <span class="muted">${esc(p.provider_name)} · ${p.cpu != null ? p.cpu + ' vCPU' : ''} · ${fmtRam(p.ram_mb)} · ${fmtGB(p.storage_gb)} · ${p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)}</span>
     </div>
-    <div style="text-align:end;flex:none"><b>${fmtPrice(monthlyOf(p), t('perMonth'))}</b><br>
+    <div style="text-align:end;flex:none"><b>${priceText(p)}</b><br>
     <span class="muted">${p.hot_score || 0} 🔥</span></div>
     ${buyButtonHtml(p, true)}
   </div>`).join('')}`;
@@ -1785,7 +1796,7 @@ async function renderComparePage(view) {
   for (const id of ids) { try { items.push(await api('/api/products/' + id)); } catch {} }
   const rows = [
     [t('providers'), p => esc(p.provider_name)],
-    [t('priceLbl'), p => `${fmtPrice(monthlyOf(p), t('perMonth'))} / ${p.price_year != null ? fmtPrice(p.price_year, t('perYear')) : '—'}`],
+    [t('priceLbl'), p => priceText(p)],
     [t('stock'), p => p.stock === 'in' ? t('inStock') : p.stock === 'out' ? t('outOfStock') : t('unknownStock')],
     [t('cpuLbl'), p => p.cpu != null ? `${p.cpu} vCPU` : '—'],
     [t('ramLbl'), p => fmtRam(p.ram_mb)],
