@@ -1697,28 +1697,48 @@ async function renderProducts(view, query) {
 async function renderProductDetail(view, id) {
   const p = await api('/api/products/' + id);
   const others = await api(`/api/products?provider=${encodeURIComponent(p.provider_slug)}&limit=6&sort=hot`).catch(() => ({ items: [] }));
+  const cell = (label, value) => `<div style="background:#f8fafc;border-radius:10px;padding:10px 12px"><div class="muted" style="font-size:12px">${esc(label)}</div><b>${value}</b></div>`;
+  const locChip = (c) => { const e = LOC_CITY[c]; return `<span class="tag" style="background:#f3f4f6;color:#374151">${e ? esc(e[0]) + ' ' + esc(LANG === 'zh' ? e[3] : c) : esc(c)}</span>`; };
   view.innerHTML = `<p><a href="#/products">← ${esc(t('products'))}</a></p>
   <div class="detail">
-    <div class="head">
-      ${p.provider_logo ? `<img src="${esc(p.provider_logo)}" alt="">` : ''}
-      <div>
-        <h1 style="margin:0">${esc(p.name)}</h1>
-        <div><a href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a> ${p.provider_premium ? '★ ' + esc(t('premium')) : ''} ${stockBadge(p)}</div>
-      </div>
-      <div style="margin-inline-start:auto;text-align:end">
-        <div class="price">${priceHtml(p)}</div>
-        ${p.original_price != null ? `<div class="muted">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</div>` : ''}
-      </div>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span>${p.featured ? `<span class="tag" style="background:#fef3c7;color:#92400e">★ ${esc(t('premium'))}</span>` : ''}</span>
+      ${stockBadge(p)}
     </div>
-    <div class="tags" style="margin-top:12px">${(p.tags || []).map(tg => `<span class="tag">${esc(tg)}</span>`).join('')}</div>
-    <div class="kv">${specRowsHtml(p).replace(/<div>/g, '<div>').replace(/<\/div>/g, '</div>')}
-      <div><span>${esc(t('locations'))}</span><b>${(p.locations || []).length ? (p.locations || []).map(c => esc(formatLocationFull(c))).join('<br>') : '—'}</b></div>
-      <div><span>${esc(t('testIp'))}</span><b>${esc(p.test_ip || '—')}</b></div>
-      <div><span>${esc(t('views'))}</span><b>${p.views || 0}</b></div>
-      <div><span>${esc(t('updatedAt'))}</span><b>${esc(fmtProjectTime(p.updated_at))}</b></div>
+    <h1 style="margin:10px 0 6px">${esc(p.name)}</h1>
+    <a class="tag" style="background:#ccfbf1;color:#0f766e" href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>
+    <h3 style="margin:20px 0 4px">${esc(t('priceLbl'))}</h3>
+    <div class="price">${priceHtml(p)}${p.original_price != null ? `<span class="orig">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</span>` : ''}</div>
+    <h3 style="margin:20px 0 10px">${esc(t('details'))}</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">
+      ${cell(t('cpuLbl'), p.cpu ? p.cpu + ' vCPU' : '—')}
+      ${cell(t('ramLbl'), fmtRam(p.ram_mb))}
+      ${cell(t('storageLbl'), fmtGB(p.storage_gb) + (p.disk_type ? ' ' + esc(p.disk_type) : ''))}
+      ${cell(t('portLbl'), p.port_speed ? esc(p.port_speed) : '—')}
+      ${cell(t('trafficLbl'), p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb))}
+      ${cell(t('ipv4Lbl'), p.ipv4 != null ? String(p.ipv4) : '—')}
+      ${cell(t('ipv6Lbl'), p.ipv6 != null ? String(p.ipv6) : '—')}
+      ${cell(t('containerTypeLbl'), p.virtualization ? esc(p.virtualization) : '—')}
+      ${cell(t('cpuModelLbl'), p.cpu_model ? esc(p.cpu_model) : '—')}
+      ${cell(t('archLbl'), p.arch ? esc(p.arch) : '—')}
+      ${cell(t('diskLbl'), p.disk_type ? esc(p.disk_type) : '—')}
+      ${cell(t('testIp'), esc(p.test_ip || '—'))}
+      ${cell(t('views'), String(p.views || 0))}
     </div>
-    <div class="card-actions" style="max-width:420px">${buyButtonHtml(p)}${subscribeButtonHtml(p)}${tgButtonHtml(p)}</div>
-    <p class="muted" style="margin-top:12px">${esc(p.provider_description || '')}</p>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px">
+      <span class="muted">${esc(t('locations'))}</span>
+      ${(p.locations || []).length ? (p.locations || []).map(locChip).join('') : '—'}
+    </div>
+    ${customTagsHtml(p)}
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:18px;border-top:1px solid var(--border);padding-top:14px">
+      <span class="muted">${esc(t('updatedAt'))} ${esc(fmtProjectTime(p.updated_at))}</span>
+      <div class="card-actions">${buyButtonHtml(p)}${subscribeButtonHtml(p)}${tgButtonHtml(p)}</div>
+    </div>
+    ${p.provider_description ? `<p class="muted" style="margin-top:12px">${esc(p.provider_description)}</p>` : ''}
+  </div>
+  <div class="detail" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center">
+    <b>${esc(t('providers'))}</b>
+    <a href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)} →</a>
   </div>
   <div class="section"><h2>${esc(t('providerProducts'))}</h2></div>
   <div class="grid">${others.items.filter(o => o.id !== p.id).slice(0, 4).map(cardHtml).join('')}</div>`;
