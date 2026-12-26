@@ -376,18 +376,18 @@ func notifyAdminsNewSpecial(productID int64, name, buyURL, stock string) {
 	if stockStr == "" {
 		stockStr = "unknown"
 	}
-	text := "🆕 New RackNerd special discovered: " + name + "\nStock: " + stockStr
+	text := "🆕 RackNerd 新特价上架：" + name + "\n库存：" + stockStr
 	if prows, perr := db.Query(`SELECT `+productCols+` FROM products p WHERE p.id=?`, productID); perr == nil {
 		if prows.Next() {
 			if prod, serr := scanProductRow(prows); serr == nil && prod != nil {
 				if cfg := productConfigLines(prod); cfg != "" {
-					text += "\n" + cfg
+					text += "\n商品配置\n" + cfg
 				}
 			}
 		}
 		prows.Close()
 	}
-	text += "\nOrder: " + buyURL
+	text += "\n时间：" + projectNow().Format("2006-01-02 15:04:05") + " (" + projectTimezone() + ")\n订购链接：" + buyURL
 	for _, u := range users {
 		if u.TelegramUsername != nil && *u.TelegramUsername != "" && tgToken() != "" {
 			chatID := ""

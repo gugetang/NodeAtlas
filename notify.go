@@ -205,29 +205,29 @@ type notifyOutcome struct {
 func productConfigLines(p *productJSON) string {
 	lines := []string{}
 	if p.CPU != nil {
-		cpu := fmt.Sprintf("CPU: %d vCPU", *p.CPU)
+		cpu := fmt.Sprintf("CPU：%d核", *p.CPU)
 		if p.CPUModel != nil && *p.CPUModel != "" {
 			cpu += " (" + *p.CPUModel + ")"
 		}
 		lines = append(lines, cpu)
 	}
 	if p.RAMMB != nil {
-		lines = append(lines, "RAM: "+strconv.FormatFloat(jsRound(float64(*p.RAMMB)/102.4)/10, 'f', -1, 64)+" GB")
+		lines = append(lines, "内存："+strconv.FormatFloat(jsRound(float64(*p.RAMMB)/102.4)/10, 'f', -1, 64)+" GB")
 	}
 	if p.StorageGB != nil {
-		st := "Storage: " + strconv.FormatFloat(*p.StorageGB, 'f', -1, 64) + " GB"
+		st := "硬盘：" + strconv.FormatFloat(*p.StorageGB, 'f', -1, 64) + " GB"
 		if p.DiskType != nil && *p.DiskType != "" {
 			st += " " + *p.DiskType
 		}
 		lines = append(lines, st)
 	}
 	if p.TrafficUnlimited {
-		lines = append(lines, "Traffic: Unlimited")
+		lines = append(lines, "流量：不限")
 	} else if p.TrafficGB != nil {
-		lines = append(lines, "Traffic: "+strconv.FormatFloat(*p.TrafficGB, 'f', -1, 64)+" GB/mo")
+		lines = append(lines, "流量："+strconv.FormatFloat(*p.TrafficGB, 'f', -1, 64)+" GB/月")
 	}
 	if p.PortSpeed != nil && *p.PortSpeed != "" {
-		lines = append(lines, "Port: "+*p.PortSpeed)
+		lines = append(lines, "端口："+*p.PortSpeed)
 	}
 	ip := []string{}
 	if p.IPv4 != nil && *p.IPv4 > 0 {
@@ -237,13 +237,13 @@ func productConfigLines(p *productJSON) string {
 		ip = append(ip, "IPv6")
 	}
 	if len(ip) > 0 {
-		lines = append(lines, "IP: "+strings.Join(ip, " · "))
+		lines = append(lines, "IP："+strings.Join(ip, " · "))
 	}
 	if p.Virtualization != nil && *p.Virtualization != "" {
-		lines = append(lines, "Virtualization: "+*p.Virtualization)
+		lines = append(lines, "虚拟化："+*p.Virtualization)
 	}
 	if len(p.Locations) > 0 {
-		lines = append(lines, "Locations: "+strings.Join(p.Locations, ", "))
+		lines = append(lines, "机房："+strings.Join(p.Locations, ", "))
 	}
 	price := []string{}
 	if p.PriceMonth != nil {
@@ -253,7 +253,7 @@ func productConfigLines(p *productJSON) string {
 		price = append(price, "$"+strconv.FormatFloat(*p.PriceYear, 'f', -1, 64)+"/yr")
 	}
 	if len(price) > 0 {
-		lines = append(lines, "Price: "+strings.Join(price, " · "))
+		lines = append(lines, "价格："+strings.Join(price, " · "))
 	}
 	return strings.Join(lines, "\n")
 }
@@ -294,16 +294,17 @@ func notifySubscriberLoc(user *userRow, product *productJSON, newLocs []string) 
 	_ = ramStr
 	_ = priceStr
 	_ = cpuStr
-	text := fmt.Sprintf("✅ Back in stock: %s (%s)", product.Name, providerName)
-	if cfg := productConfigLines(product); cfg != "" {
-		text += "\n" + cfg
-	}
+	text := fmt.Sprintf("✅ %s 补货：%s", providerName, product.Name)
 	if len(newLocs) > 0 {
-		text += "\n📍 New location(s): " + strings.Join(newLocs, ", ")
+		text += "\n📍 新增机房：" + strings.Join(newLocs, ", ")
 	}
-	text += "\n" + productURL
+	if cfg := productConfigLines(product); cfg != "" {
+		text += "\n商品配置\n" + cfg
+	}
+	text += "\n时间：" + projectNow().Format("2006-01-02 15:04:05") + " (" + projectTimezone() + ")"
+	text += "\n详情：" + productURL
 	if product.BuyURL != nil && *product.BuyURL != "" {
-		text += "\n🛒 Order: " + *product.BuyURL
+		text += "\n订购链接：" + *product.BuyURL
 	}
 
 	record := func(channel, status, message string) {

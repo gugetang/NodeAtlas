@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	_ "modernc.org/sqlite"
 )
@@ -395,6 +396,30 @@ func ensureColumn(table, column, ddl string) error {
 	_, err = db.Exec(fmt.Sprintf(`ALTER TABLE %s ADD COLUMN %s %s`, table, column, ddl))
 	return err
 }
+
+// ---- project timezone ----
+
+// projectTimezone is the admin-selected IANA timezone (settings key
+// "timezone", default Asia/Shanghai). It drives notification
+// timestamps, the daily maintenance hour and frontend date display.
+func projectTimezone() string {
+	if v, ok := getSettingString("timezone"); ok && v != "" {
+		if _, err := time.LoadLocation(v); err == nil {
+			return v
+		}
+	}
+	return "Asia/Shanghai"
+}
+
+func projectLocation() *time.Location {
+	loc, err := time.LoadLocation(projectTimezone())
+	if err != nil {
+		return time.UTC
+	}
+	return loc
+}
+
+func projectNow() time.Time { return time.Now().In(projectLocation()) }
 
 // ---- settings helpers ----
 

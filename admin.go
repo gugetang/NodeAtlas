@@ -46,6 +46,7 @@ func handleAdminSettingsGet(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	out["stock_check_interval_seconds"] = stockCheckIntervalSeconds()
+	out["timezone"] = projectTimezone()
 	writeJSON(w, http.StatusOK, map[string]any{"settings": out})
 }
 
@@ -63,6 +64,16 @@ func handleAdminSettingsPut(w http.ResponseWriter, r *http.Request) {
 			if s, ok := v.(string); ok && s == "********" {
 				continue // keep existing secret
 			}
+		}
+		if k == "timezone" {
+			// Only accept real IANA names; anything else keeps the
+			// current value instead of breaking time handling.
+			if s, ok := v.(string); ok {
+				if _, err := time.LoadLocation(s); err == nil {
+					setSetting(k, s)
+				}
+			}
+			continue
 		}
 		if k == "stock_check_interval_seconds" {
 			f := 0.0

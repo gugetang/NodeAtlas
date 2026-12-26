@@ -126,7 +126,13 @@ func dailyMaintenanceLoop() {
 		autoBackup()
 		dedupeProductsByBuyURL()
 		rescrapeKnownSources()
-		time.Sleep(24 * time.Hour)
+		// Next run at 03:00 project timezone.
+		now := projectNow()
+		next := time.Date(now.Year(), now.Month(), now.Day(), 3, 0, 0, 0, now.Location())
+		if !next.After(now) {
+			next = next.AddDate(0, 0, 1)
+		}
+		time.Sleep(time.Until(next))
 	}
 }
 
@@ -135,7 +141,7 @@ func autoBackup() {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return
 	}
-	name := filepath.Join(dir, "nodeatlas-"+time.Now().UTC().Format("20060102")+".db")
+	name := filepath.Join(dir, "nodeatlas-"+projectNow().Format("20060102")+".db")
 	if _, err := os.Stat(name); err == nil {
 		return
 	}
@@ -263,13 +269,14 @@ func notifyPriceDrop(productID int64, oldMonth, oldYear, newMonth, newYear *floa
 		}
 		return "?"
 	}
-	msg := fmt.Sprintf("📉 Price drop: %s\n%s → %s", prod.Name,
+	msg := fmt.Sprintf("📉 降价：%s\n%s → %s", prod.Name,
 		priceStr(oldMonth, oldYear), priceStr(newMonth, newYear))
 	if cfg := productConfigLines(prod); cfg != "" {
-		msg += "\n" + cfg
+		msg += "\n商品配置\n" + cfg
 	}
+	msg += "\n时间：" + projectNow().Format("2006-01-02 15:04:05") + " (" + projectTimezone() + ")"
 	if prod.BuyURL != nil && *prod.BuyURL != "" {
-		msg += "\n🛒 Order: " + *prod.BuyURL
+		msg += "\n订购链接：" + *prod.BuyURL
 	}
 	urows, err := db.Query(`SELECT u.id, COALESCE(u.tg_chat_id,'') FROM subscriptions s
 		JOIN users u ON u.id = s.user_id WHERE s.product_id=?`, productID)
