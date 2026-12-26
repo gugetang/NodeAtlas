@@ -1153,7 +1153,6 @@ function cardHtml(p) {
       ${priceHtml(p)}
       ${p.original_price != null ? `<span class="orig">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</span>` : ''}
     </div>
-      <div class="muted" style="font-size:12px;margin-top:6px">订阅 ${p.sub_count || 0} · 浏览 ${p.views || 0}</div>
       <div class="card-actions">${buyButtonHtml(p, true)}${subscribeButtonHtml(p, true)}${tgButtonHtml(p, true)}</div>
     </div>
     <label class="compare-check"><input type="checkbox" data-compare="${p.id}" ${inCompare ? 'checked' : ''}> ${esc(t('compareAdd'))}</label>
