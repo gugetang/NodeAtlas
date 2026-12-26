@@ -22,7 +22,7 @@ const I18N = {
     email:'邮箱', password:'密码', name:'昵称', telegram:'Telegram 用户名', loginTitle:'登录', registerTitle:'注册账号',
     googleLogin:'使用 Google 账号登录', turnstileNotConfigured:'管理员尚未配置人机验证，暂时无法注册', turnstileFailed:'人机验证未通过',
     invalidCredentials:'用户名/邮箱或密码不正确', passwordTooShort:'密码至少 8 位', emailTaken:'该邮箱已被注册', invalidEmail:'邮箱格式不正确', verifyEmailTitle:'验证邮箱', verificationCode:'验证码', verifyCode:'验证', resendCode:'重新发送验证码', codeSent:'验证码已发送到 {email}，15 分钟内有效', codeExpired:'验证码已过期，请重新发送', invalidCode:'验证码不正确', emailNotConfigured:'邮箱发送未配置，请联系管理员', emailSendFailed:'验证码发送失败，请稍后再试', alreadyVerified:'该邮箱已验证', emailNotVerified:'邮箱尚未验证，请先验证',
-    needsContact:'请先在账号页填写 Telegram 用户名或确认邮箱', accountSaved:'已保存', mySubscriptions:'我的订阅', subscriptionManage:'订阅管理', notifications:'通知记录',
+    needsContact:'请先在账号页填写 Telegram 用户名或确认邮箱', accountSaved:'已保存', mySubscriptions:'我的订阅', ruleSubscriptions:'规则订阅', ruleHint:'补货或新品命中规则时通知你，留空表示不限。', ruleName:'规则名', ruleLocation:'地区（如 Los Angeles）', ruleMaxYear:'年付上限（USD）', ruleMaxMonth:'月付上限（USD）', ruleMinRam:'内存下限（MB）', ruleMinCpu:'CPU 下限（核）', ruleKeyword:'名称关键词', ruleAdd:'添加规则', noRules:'还没有规则订阅', ruleAny:'不限', subscriptionManage:'订阅管理', notifications:'通知记录',
     noSubscriptions:'还没有订阅任何商品', contactHint:'订阅后，补货通知会发到这里的联系方式。',
     scrape:'抓取商家', scrapeUrl:'商家网站地址', scrapeStart:'开始抓取', scrapePreview:'抓取预览', applyScrape:'确认入库', productsFound:'个商品',
     scrapeModeFull:'整站抓取', scrapeModeSingle:'单个抓取', scrapeModeSingleHint:'只抓这一个页面，不跟进子链接', scrapeSingleBadge:'单个抓取 · 仅此一页',
@@ -81,7 +81,7 @@ const I18N = {
     email:'Email', password:'Password', name:'Name', telegram:'Telegram username', loginTitle:'Log in', registerTitle:'Create account',
     googleLogin:'Continue with Google', turnstileNotConfigured:'The admin has not configured human verification, registration is unavailable for now', turnstileFailed:'Human verification failed',
     invalidCredentials:'Wrong username/email or password', passwordTooShort:'Password must be at least 8 characters', emailTaken:'This email is already registered', invalidEmail:'Invalid email format', verifyEmailTitle:'Verify Email', verificationCode:'Verification Code', verifyCode:'Verify', resendCode:'Resend Code', codeSent:'Verification code sent to {email}, valid for 15 minutes', codeExpired:'Code expired, please resend', invalidCode:'Invalid verification code', emailNotConfigured:'Email sending is not configured, please contact the admin', emailSendFailed:'Failed to send the code, please try again later', alreadyVerified:'This email is already verified', emailNotVerified:'Email not verified yet, please verify first',
-    needsContact:'Please add your Telegram username or confirm your email on the Account page first', accountSaved:'Saved', mySubscriptions:'My Subscriptions', subscriptionManage:'Manage Subscriptions', notifications:'Notification Log',
+    needsContact:'Please add your Telegram username or confirm your email on the Account page first', accountSaved:'Saved', mySubscriptions:'My Subscriptions', ruleSubscriptions:'Rule Subscriptions', ruleHint:'Get notified when a restock or new product matches. Empty means no limit.', ruleName:'Rule name', ruleLocation:'Location (e.g. Los Angeles)', ruleMaxYear:'Max yearly price (USD)', ruleMaxMonth:'Max monthly price (USD)', ruleMinRam:'Min RAM (MB)', ruleMinCpu:'Min CPU cores', ruleKeyword:'Name keyword', ruleAdd:'Add rule', noRules:'No rule subscriptions yet', ruleAny:'any', subscriptionManage:'Manage Subscriptions', notifications:'Notification Log',
     noSubscriptions:'No subscriptions yet', contactHint:'Restock alerts will be sent to the contact info here.',
     scrape:'Scrape Provider', scrapeUrl:'Provider website URL', scrapeStart:'Start scraping', scrapePreview:'Scrape preview', applyScrape:'Save to catalog', productsFound:'products',
     scrapeModeFull:'Full site', scrapeModeSingle:'Single page', scrapeModeSingleHint:'Only this page — sub-links are not followed', scrapeSingleBadge:'Single page · this page only',
@@ -1437,6 +1437,27 @@ async function renderHome(view) {
     ${section('⭐', 'featured', d.featured || [], '#/products?featured=1')}
     ${section('🆕', 'recent', d.recent || [], '#/products?sort=newest')}`;
   bindProductButtons(view);
+  view.querySelectorAll('[data-del-rule]').forEach(btn => {
+    btn.onclick = async () => {
+      try { await api('/api/rule-subscriptions/' + btn.dataset.delRule, { method: 'DELETE' }); route(); } catch (e) {}
+    };
+  });
+  const ruleForm = document.getElementById('ruleForm');
+  if (ruleForm) ruleForm.onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const body = { name: fd.get('name'), location: fd.get('location'), keyword: fd.get('keyword') };
+    for (const k of ['max_price_year', 'max_price_month', 'min_ram_mb', 'min_cpu']) {
+      const v = String(fd.get(k) || '').trim();
+      if (v !== '') body[k] = Number(v);
+    }
+    try {
+      await api('/api/rule-subscriptions', { method: 'POST', body: JSON.stringify(body) });
+      route();
+    } catch (err) {
+      document.getElementById('ruleMsg').innerHTML = `<span class="error">${esc(errorText(err.code || err.message))}</span>`;
+    }
+  };
 }
 
 async function renderTopic(view, id, query) {
@@ -2101,10 +2122,19 @@ async function renderAccount(view, query) {
     view.innerHTML = `<div class="notice">${esc(t('loginRequired'))}</div><p><a class="btn primary" href="#/login">${esc(t('goLogin'))}</a></p>`;
     return;
   }
-  const [subs, notes] = await Promise.all([
+  const [subs, notes, rules] = await Promise.all([
     api('/api/subscriptions').catch(() => ({ items: [] })),
     api('/api/notifications').catch(() => ({ items: [] })),
+    api('/api/rule-subscriptions').catch(() => ({ items: [] })),
   ]);
+  const ruleSummary = (r) => [
+    r.location || null,
+    r.max_price_year != null ? ('≤$' + r.max_price_year + t('perYear')) : null,
+    r.max_price_month != null ? ('≤$' + r.max_price_month + t('perMonth')) : null,
+    r.min_ram_mb != null ? ('RAM≥' + r.min_ram_mb + 'MB') : null,
+    r.min_cpu != null ? ('CPU≥' + r.min_cpu) : null,
+    r.keyword ? ('“' + r.keyword + '”') : null,
+  ].filter(Boolean).join(' · ') || t('ruleAny');
   view.innerHTML = `<h1>${esc(t('myAccount'))}</h1>
   <div class="form" id="acct-profile" style="margin:0 0 20px;max-width:640px">
     <div id="acctMsg"></div>
@@ -2126,6 +2156,22 @@ async function renderAccount(view, query) {
   </div>
   <h2 id="acct-subscriptions">${esc(t('mySubscriptions'))}</h2>
   ${subs.items.length ? `<div class="grid">${subs.items.map(cardHtml).join('')}</div>` : `<p class="muted">${esc(t('noSubscriptions'))}</p>`}
+  <h2 id="acct-rules" style="margin-top:28px">${esc(t('ruleSubscriptions'))}</h2>
+  <p class="muted">${esc(t('ruleHint'))}</p>
+  ${rules.items.length ? `<table class="list"><tbody>${rules.items.map(r => `<tr><td>${esc(r.name || ('#' + r.id))}</td><td>${esc(ruleSummary(r))}</td><td><button class="btn" data-del-rule="${r.id}">${esc(t('delete'))}</button></td></tr>`).join('')}</tbody></table>` : `<p class="muted">${esc(t('noRules'))}</p>`}
+  <div class="form" style="margin:12px 0 20px;max-width:640px">
+    <form id="ruleForm">
+      <label>${esc(t('ruleName'))}</label><input name="name" placeholder="LA cheap">
+      <label>${esc(t('ruleLocation'))}</label><input name="location" placeholder="Los Angeles">
+      <label>${esc(t('ruleMaxYear'))}</label><input name="max_price_year" type="number" step="0.01" min="0">
+      <label>${esc(t('ruleMaxMonth'))}</label><input name="max_price_month" type="number" step="0.01" min="0">
+      <label>${esc(t('ruleMinRam'))}</label><input name="min_ram_mb" type="number" step="1" min="0">
+      <label>${esc(t('ruleMinCpu'))}</label><input name="min_cpu" type="number" step="1" min="0">
+      <label>${esc(t('ruleKeyword'))}</label><input name="keyword">
+      <button class="btn primary" type="submit" style="margin-top:12px">${esc(t('ruleAdd'))}</button>
+      <span id="ruleMsg"></span>
+    </form>
+  </div>
   <h2 id="acct-notifications" style="margin-top:28px">${esc(t('notifications'))}</h2>
   ${notes.items.length ? `<table class="list"><thead><tr><th>${esc(t('status'))}</th><th>${esc(t('products'))}</th><th>${esc(t('createdAt'))}</th></tr></thead>
   <tbody>${notes.items.map(n => `<tr><td>${esc(t(n.status) || n.status)}</td><td>${esc(n.product_name)}</td><td>${esc((n.created_at || '').replace('T', ' ').slice(0, 19))}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">—</p>`}
