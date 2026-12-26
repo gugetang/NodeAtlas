@@ -17,6 +17,7 @@ package main
 // watch list without manual entry.
 
 import (
+	"log"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
@@ -175,7 +176,9 @@ func fastStockCycle() (checked, changed, notified int) {
 }
 
 // fastStockLoop runs the WHMCS fast lane forever; RackNerd specials
-// discovery runs every 10th cycle (~5min at the default interval).
+// discovery runs on the first cycle (so a restart backfills placeholder
+// rows immediately) and then every 10th cycle (~5min at the default
+// interval).
 func fastStockLoop() {
 	cycle := 0
 	for {
@@ -184,8 +187,10 @@ func fastStockLoop() {
 			defer func() { _ = recover() }()
 			cycle++
 			fastStockCycle()
-			if cycle%10 == 0 {
-				discoverRackNerdSpecials()
+			if cycle == 1 || cycle%10 == 0 {
+				if added := discoverRackNerdSpecials(); added > 0 {
+					log.Printf("[stock] RackNerd specials discovery added %d products", added)
+				}
 			}
 		}()
 	}
