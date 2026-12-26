@@ -247,21 +247,58 @@ func discoverRackNerdSpecials() int {
 			fresh = append(fresh, pid)
 		}
 	}
-	if len(fresh) == 0 {
+	// Placeholder rows from earlier discoveries (name still carries the
+	// pid) get backfilled from the store cards below.
+	placeholder := map[string]int64{}
+	prows, perr := db.Query(`SELECT id, COALESCE(buy_url,'') FROM products WHERE provider_id = ? AND name LIKE 'RackNerd Special (pid %'`, providerID)
+	if perr == nil {
+		for prows.Next() {
+			var id int64
+			var buy string
+			if err := prows.Scan(&id, &buy); err == nil {
+				if pid := whmcsPID(buy); pid != "" {
+					placeholder[pid] = id
+				}
+			}
+		}
+		prows.Close()
+	}
+	if len(fresh) == 0 && len(placeholder) == 0 {
 		return 0
 	}
 	// Scrape the specials page for named/priced cards so new rows are
 	// real products, not placeholders; fall back to a minimal row for
 	// any pid the card parser missed.
 	byPID := map[string]*ScrapedProduct{}
-	if res, err := scrapeSinglePageWithConfig(rackNerdSpecialsURL, nil, nil); err == nil && res != nil {
+	// The WHMCS store group page carries authoritative cards (name,
+	// specs, price, pid); the marketing specials page is the fallback.
+	for _, page := range []string{
+		"https://my.racknerd.com/index.php?rp=/store/special-promos",
+		rackNerdSpecialsURL,
+	} {
+		res, err := scrapeSinglePageWithConfig(page, nil, nil)
+		if err != nil || res == nil {
+			continue
+		}
 		for i := range res.Products {
 			p := &res.Products[i]
 			if p.BuyURL != nil {
 				if pid := whmcsPID(*p.BuyURL); pid != "" {
-					byPID[pid] = p
+					if _, exists := byPID[pid]; !exists {
+						byPID[pid] = p
+					}
 				}
 			}
+		}
+	}
+	for pid, id := range placeholder {
+		if sp := byPID[pid]; sp != nil && sp.Name != "" {
+			_, _ = db.Exec(`UPDATE products SET name = ?, cpu = COALESCE(?, cpu), ram_mb = COALESCE(?, ram_mb),
+				storage_gb = COALESCE(?, storage_gb), traffic_gb = COALESCE(?, traffic_gb),
+				price_month = COALESCE(?, price_month), price_year = COALESCE(?, price_year),
+				updated_at = datetime('now') WHERE id = ?`,
+				sp.Name, nullInt64(sp.CPU), nullInt64(sp.RAMMB), nullFloat64(sp.StorageGB),
+				nullFloat64(sp.TrafficGB), nullFloat64(sp.PriceMonth), nullFloat64(sp.PriceYear), id)
 		}
 	}
 	added := 0
