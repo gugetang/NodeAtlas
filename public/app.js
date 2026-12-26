@@ -1699,7 +1699,7 @@ async function renderProductDetail(view, id) {
   const others = await api(`/api/products?provider=${encodeURIComponent(p.provider_slug)}&limit=6&sort=hot`).catch(() => ({ items: [] }));
   const basePrice = p.price_month ?? (p.price_year != null ? p.price_year / 12 : null);
   const [samePrice, sameRegion, sameSpec] = await Promise.all([
-    basePrice ? api(`/api/products?minPrice=${(basePrice * 0.7).toFixed(2)}&maxPrice=${(basePrice * 1.3).toFixed(2)}&limit=8&sort=price_asc`).catch(() => ({ items: [] })) : { items: [] },
+    basePrice ? api(`/api/products?minPrice=${(basePrice * 0.8).toFixed(2)}&maxPrice=${(basePrice * 1.2).toFixed(2)}&limit=8&sort=price_asc`).catch(() => ({ items: [] })) : { items: [] },
     (p.locations || []).length ? api(`/api/products?locations=${encodeURIComponent(p.locations[0])}&limit=8&sort=hot`).catch(() => ({ items: [] })) : { items: [] },
     (p.cpu || p.ram_mb) ? api(`/api/products?${p.cpu ? 'cpu=' + p.cpu + '&' : ''}${p.ram_mb ? 'ram=' + p.ram_mb + '&' : ''}limit=8&sort=price_asc`).catch(() => ({ items: [] })) : { items: [] },
   ]);
