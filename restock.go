@@ -303,6 +303,12 @@ func discoverRackNerdSpecials() int {
 		added++
 		if id, err := res.LastInsertId(); err == nil {
 			notifyAdminsNewSpecial(id, name, buyURL, stock)
+			if stock == "in" {
+				np := &productJSON{ID: id, ProviderID: providerID, Name: name,
+					CPU: cpu, RAMMB: ramMB, PriceMonth: priceMonth, PriceYear: priceYear,
+					Locations: locs, BuyURL: &buyURL, Stock: &stock}
+				notifyRuleSubscribers(np, nil, map[int64]bool{})
+			}
 		}
 	}
 	return added

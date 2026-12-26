@@ -245,6 +245,55 @@ CREATE TABLE IF NOT EXISTS provider_scrape_configs (
   config TEXT NOT NULL DEFAULT '{}',
   updated_at TEXT DEFAULT (datetime('now'))
 );
+
+-- Every stock probe result, for observability and backoff decisions.
+CREATE TABLE IF NOT EXISTS probe_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  result TEXT NOT NULL DEFAULT '',
+  locations TEXT DEFAULT '[]',
+  duration_ms INTEGER DEFAULT 0,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_probe_history_product ON probe_history(product_id, id);
+
+-- Per-product probe backoff: consecutive undetermined results push the
+-- next probe out exponentially (capped), so a Cloudflare-blocked
+-- storefront is not hammered every fast cycle.
+CREATE TABLE IF NOT EXISTS product_probe_state (
+  product_id INTEGER PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+  fail_streak INTEGER DEFAULT 0,
+  next_probe_at TEXT DEFAULT '',
+  last_result TEXT DEFAULT '',
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
+-- Failed notification deliveries awaiting retry.
+CREATE TABLE IF NOT EXISTS notify_retry_queue (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  channel TEXT NOT NULL,
+  message TEXT NOT NULL,
+  attempts INTEGER DEFAULT 0,
+  next_at TEXT DEFAULT (datetime('now')),
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+-- Rule subscriptions: notify when a restock/new product matches.
+CREATE TABLE IF NOT EXISTS rule_subscriptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT DEFAULT '',
+  provider_id INTEGER REFERENCES providers(id) ON DELETE CASCADE,
+  location TEXT DEFAULT '',
+  max_price_year REAL,
+  max_price_month REAL,
+  min_ram_mb INTEGER,
+  min_cpu INTEGER,
+  keyword TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now'))
+);
 `
 
 // openDB opens (and creates) the SQLite database, applies the schema and the

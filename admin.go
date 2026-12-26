@@ -1387,7 +1387,12 @@ func applyStockProbe(p *productJSON) (int, int) {
 	if p.BuyURL != nil {
 		buy = *p.BuyURL
 	}
+	if !probeDue(p.ID) {
+		return 0, 0
+	}
+	start := time.Now()
 	next, locs := probeStockEx(p.Name, src, buy)
+	recordProbe(p.ID, next, locs, time.Since(start))
 	if next == "" {
 		return 0, 0
 	}
@@ -1442,7 +1447,9 @@ func applyStockProbe(p *productJSON) (int, int) {
 		subRows.Close()
 	}
 	notified := 0
+	already := map[int64]bool{}
 	for _, u := range users {
+		already[u.ID] = true
 		outs := notifySubscriberLoc(u, &p2, newLocs)
 		for _, o := range outs {
 			if o.Status == "sent" {
@@ -1451,6 +1458,7 @@ func applyStockProbe(p *productJSON) (int, int) {
 			}
 		}
 	}
+	notified += notifyRuleSubscribers(&p2, newLocs, already)
 	if locRestock && changed == 0 {
 		changed = 1
 	}

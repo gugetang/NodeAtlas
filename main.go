@@ -121,6 +121,7 @@ func main() {
 	go stockLoop()
 	log.Printf("[stock] recheck every %ds (min 60s)", stockCheckIntervalSeconds())
 	go fastStockLoop()
+	go notifyRetryLoop()
 	log.Printf("[stock] WHMCS fast lane every %ds (min 15s), RackNerd specials discovery every 10 cycles", fastStockIntervalSeconds())
 
 	mux := http.NewServeMux()
@@ -309,6 +310,10 @@ func registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/admin/scrape-rules", handleAdminScrapeRules)
 	mux.HandleFunc("/api/admin/scrape-rules/", handleAdminScrapeRuleByID)
 	mux.HandleFunc("/api/admin/stock-check", method("POST", handleAdminStockCheck))
+	mux.HandleFunc("/api/rule-subscriptions", handleRuleSubscriptions)
+	mux.HandleFunc("/api/rule-subscriptions/", method("DELETE", handleRuleSubscriptionDelete))
+	mux.HandleFunc("/api/admin/probe-history", method("GET", handleAdminProbeHistory))
+	mux.HandleFunc("/api/admin/cleanup-garbage", method("POST", handleAdminCleanupGarbage))
 
 	// Static SPA + fallback (hash routing handles the rest).
 	mux.HandleFunc("/", serveSPA)

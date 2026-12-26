@@ -269,6 +269,7 @@ func notifySubscriberLoc(user *userRow, product *productJSON, newLocs []string) 
 			if err := sendTelegram(chatID, text); err != nil {
 				outcomes = append(outcomes, notifyOutcome{"telegram", "failed"})
 				record("telegram", "failed", err.Error())
+				enqueueNotifyRetry(user.ID, product.ID, "telegram", text)
 			} else {
 				outcomes = append(outcomes, notifyOutcome{"telegram", "sent"})
 				record("telegram", "sent", text)
@@ -283,6 +284,7 @@ func notifySubscriberLoc(user *userRow, product *productJSON, newLocs []string) 
 			if err := sendEmail(user.Email, "Back in stock: "+product.Name, text); err != nil {
 				outcomes = append(outcomes, notifyOutcome{"email", "failed"})
 				record("email", "failed", err.Error())
+				enqueueNotifyRetry(user.ID, product.ID, "email", text)
 			} else {
 				outcomes = append(outcomes, notifyOutcome{"email", "sent"})
 				record("email", "sent", text)

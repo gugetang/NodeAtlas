@@ -1628,6 +1628,13 @@ func scrapePageProducts(doc *goquery.Document, base string, seen map[string]bool
 // list. It returns the full rule-run output (products, per-rule results,
 // page 4-item check, review items).
 func scrapePageProductsWithRules(doc *goquery.Document, base string, seen map[string]bool, category string, rules []scrapeRule) ruleRunOutput {
+	// WHMCS store group pages have authoritative product cards
+	// (div.product#product{pid}); generic rules misread their sidebar
+	// chrome as products, so the store parser wins outright.
+	if products := scrapeWHMCSStoreProducts(doc, base, category, seen); len(products) > 0 {
+		return ruleRunOutput{Products: products,
+			PageCheck: scrapePageCheck{URL: base, Checked: true, IsProduct: true, Products: len(products)}}
+	}
 	html, _ := doc.Html()
 	return runScrapeRules(doc, html, base, category, rules, seen)
 }
