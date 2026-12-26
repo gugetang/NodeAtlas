@@ -3940,7 +3940,7 @@ async function renderAdminProviderProducts(body, providerId) {
     <p class="muted">${esc(pr.website || '')} \u00b7 ${esc(t('inStock'))}: ${inStock}</p>
     <div class="table-scroll"><table class="admin"><thead><tr>
       <th>${esc(t('products'))}</th><th>${esc(t('cpu'))}</th><th>${esc(t('ram'))}</th>
-      <th>${esc(t('storage'))}</th><th>${esc(t('traffic'))}</th><th>${esc(t('price'))}</th><th>${esc(t('stock'))}</th><th>${esc(t('tags'))}</th><th>${esc(t('actions'))}</th>
+      <th>${esc(t('storage'))}</th><th>${esc(t('traffic'))}</th><th>${esc(t('price'))}</th><th>${esc(t('stock'))}</th><th>推荐</th><th>${esc(t('tags'))}</th><th>${esc(t('actions'))}</th>
     </tr></thead><tbody>
     ${items.length ? items.map(p => `<tr data-id="${p.id}">
       <td><input value="${esc(p.name)}" data-f="name" style="width:150px"></td>
@@ -3954,6 +3954,7 @@ async function renderAdminProviderProducts(body, providerId) {
         <option value="out" ${p.stock === 'out' ? 'selected' : ''}>${esc(t('outOfStock'))}</option>
         <option value="unknown" ${p.stock === 'unknown' ? 'selected' : ''}>${esc(t('unknownStock'))}</option>
       </select></td>
+      <td><input type="checkbox" data-f="featured" ${p.featured ? 'checked' : ''} style="width:auto"></td>
       <td style="white-space:nowrap"><button class="btn small" data-tags="${p.id}">${esc(t('tags'))} (${(p.tags || []).length})</button></td>
       <td style="white-space:nowrap">
         <button class="btn small primary" data-save="${p.id}">${esc(t('save'))}</button>
@@ -3985,7 +3986,7 @@ async function renderAdminProviderProducts(body, providerId) {
         cpu: get('cpu') ? Number(get('cpu')) : null, ram_mb: get('ram_mb') ? Number(get('ram_mb')) : null,
         storage_gb: get('storage_gb') ? Number(get('storage_gb')) : null,
         traffic_gb: get('traffic_gb') ? Number(get('traffic_gb')) : null,
-        price_month: get('price_month') ? Number(get('price_month')) : null, stock: get('stock'),
+        price_month: get('price_month') ? Number(get('price_month')) : null, stock: get('stock'), featured: tr.querySelector('[data-f="featured"]').checked,
       }) });
       document.getElementById('prodMsg').innerHTML = `<div class="success">${esc(t('saved'))}</div>`;
     };
