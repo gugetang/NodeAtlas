@@ -3755,6 +3755,14 @@ async function renderAdminProviders(body) {
   body.querySelectorAll('[data-scrape-cfg]').forEach(b => {
     b.onclick = () => { location.hash = '#/admin?tab=providers&provider=' + b.dataset.scrapeCfg + '&scrapeConfig=1'; };
   });
+  body.querySelectorAll('[data-edit-prod]').forEach(b => {
+    b.onclick = () => {
+      const tr = body.querySelector(`tr[data-id="${b.dataset.editProd}"]`);
+      tr.querySelectorAll('[data-f]').forEach(el => { el.disabled = false; });
+      b.hidden = true;
+      tr.querySelector('[data-save]').hidden = false;
+    };
+  });
   body.querySelectorAll('[data-save]').forEach(b => {
     b.onclick = async () => {
       const tr = body.querySelector(`tr[data-id="${b.dataset.save}"]`);
@@ -3943,21 +3951,22 @@ async function renderAdminProviderProducts(body, providerId) {
       <th>${esc(t('storage'))}</th><th>${esc(t('traffic'))}</th><th>${esc(t('price'))}</th><th>${esc(t('stock'))}</th><th>推荐</th><th>${esc(t('tags'))}</th><th>${esc(t('actions'))}</th>
     </tr></thead><tbody>
     ${items.length ? items.map(p => `<tr data-id="${p.id}">
-      <td><input value="${esc(p.name)}" data-f="name" style="width:150px"></td>
-      <td><input type="number" value="${p.cpu ?? ''}" data-f="cpu" style="width:55px"></td>
-      <td><input type="number" value="${p.ram_mb ?? ''}" data-f="ram_mb" style="width:65px"></td>
-      <td><input type="number" step="0.1" value="${p.storage_gb ?? ''}" data-f="storage_gb" style="width:65px"></td>
-      <td><input type="number" step="0.1" value="${p.traffic_gb ?? ''}" data-f="traffic_gb" style="width:65px"></td>
-      <td><input type="number" step="0.01" value="${p.price_month ?? ''}" data-f="price_month" style="width:70px"></td>
-      <td><select data-f="stock">
+      <td><input value="${esc(p.name)}" data-f="name" style="width:150px" disabled></td>
+      <td><input type="number" value="${p.cpu ?? ''}" data-f="cpu" disabled style="width:55px"></td>
+      <td><input type="number" value="${p.ram_mb ?? ''}" data-f="ram_mb" disabled style="width:65px"></td>
+      <td><input type="number" step="0.1" value="${p.storage_gb ?? ''}" data-f="storage_gb" disabled style="width:65px"></td>
+      <td><input type="number" step="0.1" value="${p.traffic_gb ?? ''}" data-f="traffic_gb" disabled style="width:65px"></td>
+      <td><input type="number" step="0.01" value="${p.price_month ?? ''}" data-f="price_month" disabled style="width:70px"></td>
+      <td><select data-f="stock" disabled>
         <option value="in" ${p.stock === 'in' ? 'selected' : ''}>${esc(t('inStock'))}</option>
         <option value="out" ${p.stock === 'out' ? 'selected' : ''}>${esc(t('outOfStock'))}</option>
         <option value="unknown" ${p.stock === 'unknown' ? 'selected' : ''}>${esc(t('unknownStock'))}</option>
       </select></td>
-      <td><input type="checkbox" data-f="featured" ${p.featured ? 'checked' : ''} style="width:auto"></td>
+      <td><input type="checkbox" data-f="featured" disabled ${p.featured ? 'checked' : ''} style="width:auto"></td>
       <td style="white-space:nowrap"><button class="btn small" data-tags="${p.id}">${esc(t('tags'))} (${(p.tags || []).length})</button></td>
       <td style="white-space:nowrap">
-        <button class="btn small primary" data-save="${p.id}">${esc(t('save'))}</button>
+        <button class="btn small" data-edit-prod="${p.id}">编辑</button>
+        <button class="btn small primary" data-save="${p.id}" hidden>${esc(t('save'))}</button>
         <button class="btn small danger" data-del="${p.id}">${esc(t('delete'))}</button>
       </td></tr>
       <tr class="tag-picker" data-picker="${p.id}" hidden><td colspan="9">
@@ -3977,6 +3986,14 @@ async function renderAdminProviderProducts(body, providerId) {
     <p style="margin-top:14px"><button class="btn" id="stockCheckBtn">${esc(t('stockCheckNow'))}</button> <span id="stockCheckMsg"></span></p>
     <p style="margin-top:14px"><a class="btn" href="#/admin?tab=providers">\u2190 ${esc(t('backToList'))}</a></p>
   </div>`;
+  body.querySelectorAll('[data-edit-prod]').forEach(b => {
+    b.onclick = () => {
+      const tr = body.querySelector(`tr[data-id="${b.dataset.editProd}"]`);
+      tr.querySelectorAll('[data-f]').forEach(el => { el.disabled = false; });
+      b.hidden = true;
+      tr.querySelector('[data-save]').hidden = false;
+    };
+  });
   body.querySelectorAll('[data-save]').forEach(b => {
     b.onclick = async () => {
       const tr = body.querySelector(`tr[data-id="${b.dataset.save}"]`);
