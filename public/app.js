@@ -1768,32 +1768,13 @@ async function renderProductDetail(view, id) {
 
 // ---------------- providers ----------------
 async function renderProviders(view) {
-  const region = new URLSearchParams(location.hash.split('?')[1] || '').get('region') || '';
-  const d = await api('/api/providers' + (region ? '?region=' + encodeURIComponent(region) : ''));
+  const d = await api('/api/providers');
   view.innerHTML = `<h1>${esc(t('providers'))}</h1>
-  <div class="toolbar"><label>${esc(t('regionLabel'))} <select id="regionSel">
-    <option value="">${esc(t('all'))}</option>
-    <option value="domestic" ${region === 'domestic' ? 'selected' : ''}>${esc(t('domestic'))}</option>
-    <option value="overseas" ${region === 'overseas' ? 'selected' : ''}>${esc(t('overseas'))}</option>
-  </select></label></div>
-  ${!d.items.length ? `<p>${esc(t('noProviders'))}</p>` : `<div class="provider-grid">${d.items.map(pr => {
-    const stars = pr.rating ? '★'.repeat(Math.round(pr.rating)) + '☆'.repeat(Math.max(0, 5 - Math.round(pr.rating))) : '';
-    return `<div class="provider-card">
-      <div class="head">
-        ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="">` : `<span class="provider-logo-fallback">${esc((pr.name || '?')[0])}</span>`}
-        <div><b>${esc(pr.name)}</b> ${pr.premium ? `<span class="badge premium">★ 推荐</span>` : ''} ${regionBadge(pr.region)}<br>
-        <span class="stars">${stars}</span> <span class="muted">${pr.rating ? pr.rating.toFixed(1) : ''}</span></div>
-      </div>
-      <p class="muted">${esc(pr.description || '')}</p>
-      <p>📦 ${pr.product_count} · ✅ ${pr.in_stock_count} ${esc(t('inStockCount'))}</p>
-      <p class="muted">${pr.company ? esc(pr.company) + ' · ' : ''}${pr.founded ? esc(t('foundedYear')) + ' ' + pr.founded : ''}</p>
-      <a class="btn small primary" href="#/provider/${esc(pr.slug)}">${esc(t('details'))} →</a>
-    </div>`;
-  }).join('')}</div>`}`;
-  document.getElementById('regionSel').onchange = (e) => {
-    const v = e.target.value;
-    location.hash = '#/providers' + (v ? '?region=' + v : '');
-  };
+  ${!d.items.length ? `<p>${esc(t('noProviders'))}</p>` : `<div class="provider-grid">${d.items.map(pr => `
+    <a class="provider-card" href="#/provider/${esc(pr.slug)}" style="text-align:center;text-decoration:none;color:inherit">
+      ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" style="width:56px;height:56px;object-fit:contain;border-radius:10px">` : `<span class="provider-logo-fallback" style="width:56px;height:56px;font-size:24px">${esc((pr.name || '?')[0])}</span>`}
+      <div style="margin-top:8px"><b>${esc(pr.name)}</b></div>
+    </a>`).join('')}</div>`}`;
 }
 async function renderProviderDetail(view, slug) {
   const pr = await api('/api/providers/' + encodeURIComponent(slug));
