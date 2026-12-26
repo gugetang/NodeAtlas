@@ -107,7 +107,30 @@ func probeWHMCSStock(buyURL string) (string, []string) {
 }
 
 // probeStockEx is probeStock plus orderable locations for WHMCS links.
+// RakSmart calculator pages (billing.raksmart.com/ec/price?pid=...)
+// render stock via JS; the server HTML carries buy controls when the
+// plan is orderable and a sold-out notice when it is not.
+func probeRakSmartStock(buyURL string) string {
+	if !strings.Contains(buyURL, "billing.raksmart.com/ec/price") {
+		return ""
+	}
+	html, _, err := fetchHTML(buyURL, 20*time.Second)
+	if err != nil || len(html) < 1000 {
+		return ""
+	}
+	if strings.Contains(html, "该项目缺货") || strings.Contains(html, "订购已被暂停") {
+		return "out"
+	}
+	if strings.Contains(html, "立即购买") || strings.Contains(html, "加入购物车") {
+		return "in"
+	}
+	return ""
+}
+
 func probeStockEx(name, sourceURL, buyURL string) (string, []string) {
+	if stock := probeRakSmartStock(buyURL); stock != "" {
+		return stock, nil
+	}
 	if whmcsPID(buyURL) != "" {
 		if stock, locs := probeWHMCSStock(buyURL); stock != "" {
 			return stock, locs
