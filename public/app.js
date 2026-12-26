@@ -27,7 +27,7 @@ const I18N = {
     scrape:'抓取商家', scrapeUrl:'商家网站地址', scrapeStart:'开始抓取', scrapePreview:'抓取预览', applyScrape:'确认入库', productsFound:'个商品',
     scrapeModeFull:'整站抓取', scrapeModeSingle:'单个抓取', scrapeModeSingleHint:'有专属适配器的商家自动整店导入；其余只抓这一个页面，不整站爬取', scrapeSingleBadge:'单个抓取 · 仅此一页',
     noProductsFound:'没有识别到商品，请检查网址或手动添加。', settings:'设置', stockInterval:'库存复查间隔（分钟，最小 1 分钟）', timezone:'项目时区', timezoneHint:'通知时间、每日自动备份/重抓（凌晨 3 点）按此时间', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', changePassword:'修改密码', currentPassword:'当前密码', newPassword:'新密码', confirmPassword:'确认新密码', passwordChanged:'密码已修改', passwordMismatch:'两次输入的新密码不一致', wrongCurrentPassword:'当前密码不正确', siteSettings:'站点设置', siteName:'站点名称', siteLogo:'站点 Logo', siteLogoHint:'Logo 图片地址，留空则不显示 Logo（默认 /logo.png）', bannerSettings:'横幅设置', navSettings:'导航设置', tagSettings:'标签设置', backupRestore:'备份与恢复', systemInfo:'系统信息', downloadBackup:'下载备份', restoreBackup:'恢复备份', restoreConfirm:'恢复将替换当前数据库并重启服务器，确定继续吗？', restoreDone:'备份已恢复，服务器正在重启', enableBanner:'启用横幅', autoplay:'自动播放', carouselInterval:'轮播间隔（秒）', slide:'轮播图', bannerImage:'图片地址', bannerTitle:'标题', bannerLink:'链接', bannerEmptyHint:'列表为空时显示默认的 5 张内置横幅；要隐藏横幅请关闭“启用横幅”。', tagLibrary:'标签库', tagAdd:'添加标签', tagOrphans:'未入库标签', tagOrphansHint:'这些标签正被产品使用，但不在标签库里；加入后即可在产品编辑时勾选。', tagAdopt:'加入标签库', tagDeleteConfirm:'删除后将自动从已使用它的产品和专题中去掉，确定删除吗？', tagUsage:'{p} 个产品，{t} 个专题正在使用', tagSyncDone:'已同步：{p} 个产品，{t} 个专题', tagLibraryEmpty:'标签库还是空的，请先在后台菜单的标签库里添加标签。', tagType:'类型', tagTypeNav:'系统标签', tagTypeCustom:'自定义标签', tagFollowNav:'跟随导航标签', tagSelectNav:'选择导航标签', tagNavBound:'已绑定导航', tagFollowsNavNote:'该标签跟随导航标签，改名请去导航设置', tagNavAlreadyBound:'该导航标签已有跟随标签', tagGroupNav:'系统标签', tagGroupCustom:'自定义标签', continent:'洲', country:'国家', region:'地区', tagUnclassified:'未分类', deleteSelected:'删除选中', tagChipHint:'点击选中，再次点击取消；双击可改名', tagBatchDeleteConfirm:'确定删除选中的 {n} 个标签吗？删除后将自动从已使用它们的产品和专题中去掉。', tagBatchDeleteFailed:'{n} 个标签删除失败：{names}', tagTypeLocation:'位置标签', tagNavHiddenNote:'跟随导航的标签不在此显示，在导航设置里管理。', tagOrphanLocations:'未入库机房', tagOrphanLocationsHint:'这些机房名正被产品使用，但不在位置库里；加入后即可在设置商品时勾选。', locationInputPh:'输入机房，回车添加…', locationInputHint:'输入时自动匹配位置库；没有匹配也可以直接按输入值添加。', locCascadeSearchPh:'搜索国家、州或城市…', locCascadeHint:'悬停国家查看州，悬停州查看城市；点击城市可编辑', locCascadeNoMatch:'没有匹配的位置', locCascadeEditHint:'点击一个城市来编辑它', cardDisplay:'卡片显示', cardDragHint:'拖动可调整卡片参数行的显示顺序（价格、库存位置固定）', seconds:'秒', accountSecurity:'账号安全', notifySettings:'通知设置', loginSettings:'登录设置', users:'用户', subscriptions:'订阅', dbSize:'数据库大小', uptime:'运行时间', selectBackupFile:'选择备份文件', restore:'恢复', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
+    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', changePassword:'修改密码', currentPassword:'当前密码', newPassword:'新密码', confirmPassword:'确认新密码', passwordChanged:'密码已修改', passwordMismatch:'两次输入的新密码不一致', wrongCurrentPassword:'当前密码不正确', siteSettings:'站点设置', siteName:'站点名称', siteLogo:'站点 Logo', siteLogoHint:'Logo 图片地址，留空则不显示 Logo（默认 /logo.png）', bannerSettings:'横幅设置', navSettings:'导航设置', tagSettings:'标签设置', backupRestore:'备份与恢复', systemInfo:'系统信息', downloadBackup:'下载备份', restoreBackup:'恢复备份', restoreConfirm:'恢复将替换当前数据库并重启服务器，确定继续吗？', restoreDone:'备份已恢复，服务器正在重启', enableBanner:'启用横幅', autoplay:'自动播放', carouselInterval:'轮播间隔（秒）', slide:'轮播图', bannerImage:'图片地址', bannerTitle:'标题', bannerLink:'链接', bannerEmptyHint:'列表为空时显示默认的 5 张内置横幅；要隐藏横幅请关闭“启用横幅”。', tagLibrary:'标签库', tagAdd:'添加标签', tagOrphans:'未入库标签', tagOrphansHint:'这些标签正被产品使用，但不在标签库里；加入后即可在产品编辑时勾选。', tagAdopt:'加入标签库', tagDeleteConfirm:'删除后将自动从已使用它的产品和专题中去掉，确定删除吗？', tagUsage:'{p} 个产品，{t} 个专题正在使用', tagSyncDone:'已同步：{p} 个产品，{t} 个专题', tagLibraryEmpty:'标签库还是空的，请先在后台菜单的标签库里添加标签。', tagType:'类型', tagTypeNav:'系统标签', tagTypeCustom:'自定义标签', tagFollowNav:'跟随导航标签', tagSelectNav:'选择导航标签', tagNavBound:'已绑定导航', tagFollowsNavNote:'该标签跟随导航标签，改名请去导航设置', tagNavAlreadyBound:'该导航标签已有跟随标签', tagGroupNav:'系统标签', tagGroupCustom:'自定义标签', continent:'洲', country:'国家', region:'地区', tagUnclassified:'未分类', deleteSelected:'删除选中', tagChipHint:'点击选中，再次点击取消；双击可改名', tagBatchDeleteConfirm:'确定删除选中的 {n} 个标签吗？删除后将自动从已使用它们的产品和专题中去掉。', tagBatchDeleteFailed:'{n} 个标签删除失败：{names}', tagTypeLocation:'位置标签', tagNavHiddenNote:'跟随导航的标签不在此显示，在导航设置里管理。', tagOrphanLocations:'未入库机房', tagOrphanLocationsHint:'这些机房名正被产品使用，但不在位置库里；加入后即可在设置商品时勾选。', locationInputPh:'输入机房，回车添加…', locationInputHint:'输入时自动匹配位置库；没有匹配也可以直接按输入值添加。', locCascadeSearchPh:'搜索国家、州或城市…', locCascadeHint:'悬停国家查看州，悬停州查看城市；点击城市可编辑', locCascadeNoMatch:'没有匹配的位置', locCascadeEditHint:'点击一个城市来编辑它', cardDisplay:'卡片显示', cardDragHint:'勾选控制显示或隐藏，卡片顺序固定', seconds:'秒', accountSecurity:'账号安全', notifySettings:'通知设置', loginSettings:'登录设置', users:'用户', subscriptions:'订阅', dbSize:'数据库大小', uptime:'运行时间', selectBackupFile:'选择备份文件', restore:'恢复', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
     confirmDelete:'确定删除吗？', stockCheckNow:'立即检查库存', scrapeJobs:'抓取记录', website:'网站', logo:'Logo', description:'简介', company:'公司',
     founded:'成立年份', rating:'评分', premium:'推荐', verified:'已验证', stock:'库存', actions:'操作', back:'返回', loading:'加载中…',
     prev:'上一页', next:'下一页', page:'第', of:'页，共', loginRequired:'请先登录', adminRequired:'需要管理员权限', goLogin:'去登录',
@@ -86,7 +86,7 @@ const I18N = {
     scrape:'Scrape Provider', scrapeUrl:'Provider website URL', scrapeStart:'Start scraping', scrapePreview:'Scrape preview', applyScrape:'Save to catalog', productsFound:'products',
     scrapeModeFull:'Full site', scrapeModeSingle:'Single page', scrapeModeSingleHint:'Providers with an adapter import the whole catalog; others scrape only this page', scrapeSingleBadge:'Single page · this page only',
     noProductsFound:'No products recognized. Check the URL or add products manually.', settings:'Settings', stockInterval:'Stock recheck interval (minutes, min 1)', timezone:'Project timezone', timezoneHint:'Notification times and daily backup/rescrape (03:00) use this timezone', tgToken:'Telegram Bot Token',
-    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', changePassword:'Change Password', currentPassword:'Current Password', newPassword:'New Password', confirmPassword:'Confirm New Password', passwordChanged:'Password changed', passwordMismatch:'New passwords do not match', wrongCurrentPassword:'Current password is incorrect', siteSettings:'Site Settings', siteName:'Site Name', siteLogo:'Site Logo', siteLogoHint:'Logo image URL — leave empty to hide the logo (default /logo.png)', bannerSettings:'Banner Settings', navSettings:'Navigation Settings', tagSettings:'Tag Settings', backupRestore:'Backup & Restore', systemInfo:'System Info', downloadBackup:'Download Backup', restoreBackup:'Restore Backup', restoreConfirm:'Restoring will replace the current database and restart the server. Continue?', restoreDone:'Backup restored, server is restarting', enableBanner:'Enable Banner', autoplay:'Autoplay', carouselInterval:'Carousel Interval (seconds)', slide:'Slide', bannerImage:'Image URL', bannerTitle:'Title', bannerLink:'Link', bannerEmptyHint:'When the list is empty, the 5 built-in banners are shown. Turn off “Enable Banner” to hide the carousel.', tagLibrary:'Tag Library', tagAdd:'Add tag', tagOrphans:'Tags not in the library', tagOrphansHint:'These tags are used by products but are not in the library yet. Add them to make them selectable when editing products.', tagAdopt:'Add to library', tagDeleteConfirm:'It will be removed automatically from products and topics using it. Delete?', tagUsage:'{p} products, {t} topics use it', tagSyncDone:'Synced: {p} products, {t} topics', tagLibraryEmpty:'The tag library is empty. Add tags in Tag Library in the admin menu first.', tagType:'Type', tagTypeNav:'System tags', tagTypeCustom:'Custom tags', tagFollowNav:'Follow nav tag', tagSelectNav:'Choose nav tag', tagNavBound:'Bound to nav', tagFollowsNavNote:'This tag follows a nav tag; rename it in Navigation settings', tagNavAlreadyBound:'This nav tag already has a following tag', tagGroupNav:'System tags', tagGroupCustom:'Custom tags', continent:'Continent', country:'Country', region:'Region', tagUnclassified:'Uncategorized', deleteSelected:'Delete selected', tagChipHint:'Click to select, click again to deselect; double-click to rename', tagBatchDeleteConfirm:'Delete the {n} selected tags? They will be removed automatically from products and topics using them.', tagBatchDeleteFailed:'Failed to delete {n} tags: {names}', tagTypeLocation:'Location tags', tagNavHiddenNote:'Tags that follow nav topics are hidden here; manage them in Navigation settings.', tagOrphanLocations:'Locations not in the library', tagOrphanLocationsHint:'These location names are used by products but are not in the location library yet. Add them to make them selectable when editing products.', locationInputPh:'Type a location, Enter to add…', locationInputHint:'Matches the location library as you type; unmatched input can still be added as-is.', locCascadeSearchPh:'Search countries, states or cities…', locCascadeHint:'Hover a country to see its states, hover a state to see its cities; click a city to edit it', locCascadeNoMatch:'No matching locations', locCascadeEditHint:'Click a city to edit it', cardDisplay:'Card Display', cardDragHint:'Drag to reorder the card spec rows (price and stock stay in place)', seconds:'seconds', accountSecurity:'Account Security', notifySettings:'Notification Settings', loginSettings:'Login Settings', users:'Users', subscriptions:'Subscriptions', dbSize:'Database size', uptime:'Uptime', selectBackupFile:'Choose backup file', restore:'Restore', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
+    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', changePassword:'Change Password', currentPassword:'Current Password', newPassword:'New Password', confirmPassword:'Confirm New Password', passwordChanged:'Password changed', passwordMismatch:'New passwords do not match', wrongCurrentPassword:'Current password is incorrect', siteSettings:'Site Settings', siteName:'Site Name', siteLogo:'Site Logo', siteLogoHint:'Logo image URL — leave empty to hide the logo (default /logo.png)', bannerSettings:'Banner Settings', navSettings:'Navigation Settings', tagSettings:'Tag Settings', backupRestore:'Backup & Restore', systemInfo:'System Info', downloadBackup:'Download Backup', restoreBackup:'Restore Backup', restoreConfirm:'Restoring will replace the current database and restart the server. Continue?', restoreDone:'Backup restored, server is restarting', enableBanner:'Enable Banner', autoplay:'Autoplay', carouselInterval:'Carousel Interval (seconds)', slide:'Slide', bannerImage:'Image URL', bannerTitle:'Title', bannerLink:'Link', bannerEmptyHint:'When the list is empty, the 5 built-in banners are shown. Turn off “Enable Banner” to hide the carousel.', tagLibrary:'Tag Library', tagAdd:'Add tag', tagOrphans:'Tags not in the library', tagOrphansHint:'These tags are used by products but are not in the library yet. Add them to make them selectable when editing products.', tagAdopt:'Add to library', tagDeleteConfirm:'It will be removed automatically from products and topics using it. Delete?', tagUsage:'{p} products, {t} topics use it', tagSyncDone:'Synced: {p} products, {t} topics', tagLibraryEmpty:'The tag library is empty. Add tags in Tag Library in the admin menu first.', tagType:'Type', tagTypeNav:'System tags', tagTypeCustom:'Custom tags', tagFollowNav:'Follow nav tag', tagSelectNav:'Choose nav tag', tagNavBound:'Bound to nav', tagFollowsNavNote:'This tag follows a nav tag; rename it in Navigation settings', tagNavAlreadyBound:'This nav tag already has a following tag', tagGroupNav:'System tags', tagGroupCustom:'Custom tags', continent:'Continent', country:'Country', region:'Region', tagUnclassified:'Uncategorized', deleteSelected:'Delete selected', tagChipHint:'Click to select, click again to deselect; double-click to rename', tagBatchDeleteConfirm:'Delete the {n} selected tags? They will be removed automatically from products and topics using them.', tagBatchDeleteFailed:'Failed to delete {n} tags: {names}', tagTypeLocation:'Location tags', tagNavHiddenNote:'Tags that follow nav topics are hidden here; manage them in Navigation settings.', tagOrphanLocations:'Locations not in the library', tagOrphanLocationsHint:'These location names are used by products but are not in the location library yet. Add them to make them selectable when editing products.', locationInputPh:'Type a location, Enter to add…', locationInputHint:'Matches the location library as you type; unmatched input can still be added as-is.', locCascadeSearchPh:'Search countries, states or cities…', locCascadeHint:'Hover a country to see its states, hover a state to see its cities; click a city to edit it', locCascadeNoMatch:'No matching locations', locCascadeEditHint:'Click a city to edit it', cardDisplay:'Card Display', cardDragHint:'Check to show or hide; card order is fixed', seconds:'seconds', accountSecurity:'Account Security', notifySettings:'Notification Settings', loginSettings:'Login Settings', users:'Users', subscriptions:'Subscriptions', dbSize:'Database size', uptime:'Uptime', selectBackupFile:'Choose backup file', restore:'Restore', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
     confirmDelete:'Are you sure you want to delete it?', stockCheckNow:'Check stock now', scrapeJobs:'Scrape Jobs', website:'Website', logo:'Logo', description:'Description', company:'Company',
     founded:'Founded', rating:'Rating', premium:'Premium', verified:'Verified', stock:'Stock', actions:'Actions', back:'Back', loading:'Loading…',
     prev:'Previous', next:'Next', page:'Page', of:'of', loginRequired:'Please log in first', adminRequired:'Admin access required', goLogin:'Go to login',
@@ -1105,33 +1105,29 @@ function subscribeButtonHtml(p, small) {
 // in Card Display). Price and stock keep their fixed spots (price block
 // below the specs, stock badge in the card header), so dragging those two
 // rows in the list does not move them on the card.
-const CARD_FIELDS = ['cpu', 'ram', 'storage', 'port_speed', 'traffic', 'price', 'stock', 'ip', 'arch', 'cpu_model', 'virtualization'];
+const CARD_FIELDS = ['cpu', 'ram', 'storage', 'traffic', 'ip', 'port_speed', 'virtualization', 'locations', 'custom_tags', 'price', 'stock', 'cpu_model', 'arch'];
 function cardFieldVisible(f) {
   const c = state.config || {};
   if (!Array.isArray(c.cardFields)) return true;
   return c.cardFields.includes(f);
 }
-function specRowsHtml(p) {
+function specRowsHtml(p, all) {
+  // Fixed card order (admin toggles visibility only, never order):
+  // CPU/内存, 硬盘/流量, IPv4/IPv6, 端口/容器类型, then the optional
+  // CPU 型号/架构 rows when enabled in Card Display.
   const rows = [
     ['cpu', 'cpu', t('cpuLbl'), p.cpu ? `${p.cpu} vCPU` : '—'],
-    ['arch', 'cpu', t('archLbl'), p.arch ? esc(p.arch) : '—'],
     ['ram', 'ram', t('ramLbl'), fmtRam(p.ram_mb)],
     ['storage', 'storage', t('storageLbl'), fmtGB(p.storage_gb) + (p.disk_type ? ` ${esc(p.disk_type)}` : '')],
     ['traffic', 'traffic', t('trafficLbl'), p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)],
     ['ip', 'ip', t('ipv4Lbl'), p.ipv4 != null ? String(p.ipv4) : '—'],
     ['ip', 'ip', t('ipv6Lbl'), p.ipv6 != null ? String(p.ipv6) : '—'],
+    ['port_speed', 'gauge', t('portLbl'), p.port_speed ? esc(p.port_speed) : '—'],
     ['virtualization', 'virt', t('containerTypeLbl'), p.virtualization ? esc(p.virtualization) : '—'],
     ['cpu_model', 'tag', t('cpuModelLbl'), p.cpu_model ? esc(p.cpu_model) : '—'],
-    ['port_speed', 'gauge', t('portLbl'), p.port_speed ? esc(p.port_speed) : '—'],
+    ['arch', 'cpu', t('archLbl'), p.arch ? esc(p.arch) : '—'],
   ];
-  const order = (state.config && Array.isArray(state.config.cardFields)) ? state.config.cardFields : null;
-  const visible = rows.filter(([f]) => f == null || cardFieldVisible(f));
-  if (order) {
-    // Render the spec rows in the admin's drag order. Array.sort is
-    // stable, so the two 'ip' rows (IPv4 then IPv6) keep their order.
-    const idx = (f) => { const i = order.indexOf(f); return i === -1 ? order.length : i; };
-    visible.sort((a, b) => idx(a[0]) - idx(b[0]));
-  }
+  const visible = all ? rows : rows.slice(0, 8); // card: fixed first 8; popover: all
   return visible.map(([, ic, k, v]) => `<div><span class="spec-ic">${ICONS[ic] || ''}${k}</span><b>${v}</b></div>`).join('');
 }
 // Custom tags (9929, 解锁, ...) render as chips directly under the
@@ -1154,10 +1150,10 @@ function cardHtml(p, rank) {
       <span class="provider-name">${esc(p.provider_name)}</span></span>
       ${cardFieldVisible('stock') ? stockBadge(p) : ''}
     </div>
-    <h3><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
+    <h3 class="card-name"><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
     <div class="specs">${specRowsHtml(p)}</div>
-    <div class="locs">${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>
-    ${customTagsHtml(p)}
+    ${cardFieldVisible('locations') ? `<div class="locs">${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>` : ''}
+    ${cardFieldVisible('custom_tags') ? customTagsHtml(p) : ''}
     <div class="card-footer">
       ${cardFieldVisible('price') ? `<div class="price">
       ${priceHtml(p)}
@@ -1172,8 +1168,10 @@ function cardHtml(p, rank) {
         <div class="pop-provider-body"></div>
       </div>
       <h4>${esc(t('details'))} — ${esc(p.name)}</h4>
-      <div class="specs">${specRowsHtml(p)}</div>
+      <div class="specs">${specRowsHtml(p, true)}</div>
       <div class="locs">${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>
+      ${customTagsHtml(p)}
+      <div class="locs">${esc(t('priceLbl'))}: ${priceText(p)} · ${esc(t('stock'))}: ${stockBadge(p)}</div>
       <div class="locs">${esc(t('testIp'))}: ${esc(p.test_ip || '—')} · ${esc(t('views'))}: ${p.views || 0} · ${esc(t('clicks'))}: ${p.hot_score || 0}</div>
       <div class="locs">${esc(t('updatedAt'))}: ${esc((p.updated_at || '').replace('T', ' ').slice(0, 19))}</div>
     </div>
@@ -1335,8 +1333,8 @@ function clearHoverTimer() {
 }
 function hoverTargetOf(node) {
   if (!node || node === document) return null;
-  const card = node.closest ? node.closest('.card') : null;
-  if (card) return { kind: 'card', el: card };
+  const name = node.closest ? node.closest('.card-name') : null;
+  if (name) return { kind: 'card', el: name.closest('.card') };
   const tr = node.closest ? node.closest('tr[data-provider-id]') : null;
   if (tr) return { kind: 'row', el: tr };
   return null;
@@ -1391,8 +1389,9 @@ function bindProviderPopovers() {
     card.classList.add('popover-open');
   };
   document.addEventListener('click', (e) => {
-    const tag = e.target.closest ? e.target.closest('.provider-tag') : null;
+    const tag = e.target.closest ? e.target.closest('.provider-tag, .card-name') : null;
     if (tag) {
+      e.preventDefault();
       toggleCardPopover(tag.closest('.card'));
       return;
     }
@@ -3636,18 +3635,16 @@ async function renderAdminCards(body) {
   const st = d.settings || {};
   const allFields = [
     ['cpu', 'cpuLbl'], ['ram', 'ramLbl'], ['storage', 'storageLbl'],
-    ['port_speed', 'portLbl'], ['traffic', 'trafficLbl'], ['price', 'price'], ['stock', 'stock'],
-    ['ip', 'ipLbl'], ['arch', 'archLbl'], ['cpu_model', 'cpuModelLbl'],
-    ['virtualization', 'containerTypeLbl'],
+    ['traffic', 'trafficLbl'], ['ip', 'ipLbl'], ['port_speed', 'portLbl'],
+    ['virtualization', 'containerTypeLbl'], ['locations', 'locations'],
+    ['custom_tags', 'tagGroupCustom'], ['price', 'price'], ['stock', 'stock'],
+    ['cpu_model', 'cpuModelLbl'], ['arch', 'archLbl'],
   ];
   // List order: the saved order first, then any field missing from the
   // saved list (e.g. cpu_model unchecked in an older saved setting)
   // appended in canonical order.
   const saved = Array.isArray(st.card_fields) ? st.card_fields : allFields.map(([f]) => f);
-  const ordered = [
-    ...saved.filter(f => allFields.some(([x]) => x === f)),
-    ...allFields.map(([f]) => f).filter(f => !saved.includes(f)),
-  ];
+  const ordered = allFields.map(([f]) => f);
   const enabled = new Set(saved);
   body.innerHTML = `<div class="panel"><form id="cardFieldsForm">
     <h3>${esc(t('cardDisplay'))}</h3>

@@ -12,7 +12,7 @@ import (
 func TestCardFieldsDefaultIncludesNewToggles(t *testing.T) {
 	openTestDB(t)
 	got := cardFields()
-	want := []string{"cpu", "ram", "storage", "port_speed", "traffic", "price", "stock", "ip", "arch", "cpu_model", "virtualization"}
+	want := []string{"cpu", "ram", "storage", "traffic", "ip", "port_speed", "virtualization", "locations", "custom_tags", "price", "stock", "cpu_model", "arch"}
 	if len(got) != len(want) {
 		t.Fatalf("cardFields() = %v, want %v", got, want)
 	}

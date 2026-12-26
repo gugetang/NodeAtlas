@@ -629,8 +629,8 @@ func bannerItems() []bannerItem {
 // both the IPv4 and IPv6 rows; "arch" is the CPU architecture
 // (x86_64 / ARM64); "cpu_model" is the CPU model string;
 // "virtualization" is the container type (KVM / LXC / OpenVZ ...).
-var cardFieldKeys = []string{"cpu", "ram", "storage", "port_speed", "traffic", "price", "stock",
-	"ip", "arch", "cpu_model", "virtualization"}
+var cardFieldKeys = []string{"cpu", "ram", "storage", "traffic", "ip", "port_speed",
+	"virtualization", "locations", "custom_tags", "price", "stock", "cpu_model", "arch"}
 
 // cardFields returns the enabled product-card fields. Unset means all
 // fields (existing display unchanged); an explicitly saved empty list
