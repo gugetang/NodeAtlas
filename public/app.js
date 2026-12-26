@@ -1387,7 +1387,7 @@ function bindProviderPopovers() {
     card.classList.add('popover-open');
   };
   document.addEventListener('click', (e) => {
-    const tag = e.target.closest ? e.target.closest('.provider-tag, .card-name') : null;
+    const tag = e.target.closest ? e.target.closest('.provider-tag') : null;
     if (tag) {
       e.preventDefault();
       toggleCardPopover(tag.closest('.card'));
@@ -3547,12 +3547,16 @@ async function renderSettingsTagLibrary(sb) {
         <section style="border:1px solid #a7f3d0;background:#ecfdf5;border-radius:12px;padding:14px">
           <h4 style="margin:0 0 4px;color:#047857">${esc(t('tagTypeLocation'))}</h4>
           <p class="muted" style="margin:0 0 10px">产品设置里勾选后，卡片机房行显示所选机房；也可用于地区筛选与补货判断。</p>
-          ${locGroups.length ? `<div data-loc-cascade></div><div data-loc-edit style="margin-top:12px"></div>` : `<span class="muted">${esc(t('noResults'))}</span>`}
+          ${locGroups.length ? locGroups.map(g => `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+            <span class="tag" style="background:#d1fae5;color:#065f46">${esc([g.continent, g.country].filter(Boolean).join(' · ') || t('tagUnclassified'))}</span>
+            ${g.entries.map(e => `<span style="display:inline-flex;gap:6px;align-items:center"><span class="tag" style="background:#fff;border:1px solid #6ee7b7;color:#047857">${esc(e.name)}${e.state ? ` <span class="muted">${esc(e.state)}</span>` : ''} <button type="button" data-del-tag="${esc(e.name)}" title="${esc(t('delete'))}" style="border:0;background:none;cursor:pointer;color:#9ca3af;padding:0">×</button></span><span class="muted">${countUsage(e).products} 个商品</span></span>`).join('')}
+          </div>`).join('') : `<span class="muted">${esc(t('noResults'))}</span>`}
         </section>
         <section style="border:1px solid #ddd6fe;background:#f5f3ff;border-radius:12px;padding:14px">
           <h4 style="margin:0 0 4px;color:#6d28d9">${esc(t('tagGroupCustom'))}</h4>
           <p class="muted" style="margin:0 0 10px">如 9929、解锁、CN2 GIA；产品设置里勾选后，显示在卡片机房行正下方。</p>
           <div data-chip-section>${customChipBoxHtml(customRows)}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${customRows.map(({ entry }) => `<span class="muted">${esc(entry.name)}：${countUsage(entry).products} 个商品</span>`).join('')}</div>
         </section>
       </div>
       ${orphans.length ? `<h3 style="margin-top:20px">${esc(t('tagOrphans'))}</h3>
@@ -3587,6 +3591,13 @@ async function renderSettingsTagLibrary(sb) {
     });
     const chipSection = sb.querySelector('[data-chip-section]');
     if (chipSection) bindCustomChipBox(chipSection, api, reload, msg);
+    sb.querySelectorAll('[data-del-tag]').forEach(b => {
+      b.onclick = async () => {
+        if (!confirm(t('tagDeleteConfirm'))) return;
+        try { await api('/api/admin/tags?name=' + encodeURIComponent(b.dataset.delTag), { method: 'DELETE' }); await reload(); }
+        catch (err) { msg(`<span class="error">${esc(err.code || err.message)}</span>`); }
+      };
+    });
     // Cascading location browser (country | state | city) replaces the
     // old flat grouped location list. Its save/delete binding lives in
     // bindLocCascade (bindEditRow) for the selected city's edit row.

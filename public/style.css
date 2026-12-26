@@ -235,7 +235,8 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 60px; }
 /* hover detail popover: shown by JS (.popover-open) after a short delay,
    or immediately for keyboard users via :focus-within. Sits below the card
    so it never covers the card's action buttons. */
-.popover { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 40; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(0,0,0,.18); padding: 14px 16px; font-size: 13.5px; }
+.card.popover-open { z-index: 60; }
+.popover { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 999; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(0,0,0,.18); padding: 14px 16px; font-size: 13.5px; }
 .card.popover-open .popover, .card:focus-within .popover { display: block; }
 .popover h4 { margin: 0 0 8px; font-size: 14px; }
 .popover .specs { grid-template-columns: 1fr 1fr; }
