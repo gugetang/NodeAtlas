@@ -3978,10 +3978,19 @@ async function renderAdminProviderProducts(body, providerId) {
     <form id="addProductForm" style="display:flex;gap:8px;flex-wrap:wrap">
       <input name="name" required placeholder="${esc(t('products'))} *" style="flex:2">
       <input name="cpu" type="number" placeholder="CPU" style="width:70px">
-      <input name="ram_mb" type="number" placeholder="RAM MB" style="width:90px">
-      <input name="price_month" type="number" step="0.01" placeholder="$/mo" style="width:90px">
+      <input name="ram_gb" type="number" step="0.5" placeholder="内存GB" style="width:90px">
+      <input name="price_month" type="number" step="0.01" placeholder="月付$" style="width:90px">
+      <input name="price_year" type="number" step="0.01" placeholder="年付$" style="width:90px">
       <input name="storage_gb" type="number" placeholder="硬盘GB" style="width:90px">
-      <input name="traffic_gb" type="number" placeholder="流量GB" style="width:90px">
+      <input name="traffic_tb" type="number" step="0.5" placeholder="流量TB" style="width:90px">
+      <input name="ipv4" type="number" placeholder="IPv4数" style="width:80px">
+      <input name="ipv6" type="number" placeholder="IPv6数" style="width:80px">
+      <input name="port_speed" placeholder="端口 如1Gbps" style="width:110px">
+      <select name="virtualization" style="width:110px"><option value="">容器类型</option><option>KVM</option><option>LXC</option><option>OpenVZ</option><option>VMware</option><option>Hyper-V</option></select>
+      <input name="cpu_model" placeholder="CPU型号" style="width:130px">
+      <select name="arch" style="width:100px"><option value="">架构</option><option>x86_64</option><option>ARM64</option></select>
+      <input name="disk_type" placeholder="硬盘类型 SSD/NVMe/HDD" style="width:150px">
+      <input name="location" placeholder="机房 如 Los Angeles" style="width:160px">
       <input name="buy_url" placeholder="购买链接" style="flex:2">
       <button class="btn primary" type="submit">${esc(t('add'))}</button>
     </form>
@@ -4042,10 +4051,15 @@ async function renderAdminProviderProducts(body, providerId) {
     const fd = new FormData(e.target);
     await api('/api/admin/products', { method: 'POST', body: JSON.stringify({
       provider_id: providerId, name: fd.get('name'),
-      cpu: fd.get('cpu') ? Number(fd.get('cpu')) : null, ram_mb: fd.get('ram_mb') ? Number(fd.get('ram_mb')) : null,
+      cpu: fd.get('cpu') ? Number(fd.get('cpu')) : null, ram_mb: fd.get('ram_gb') ? Math.round(Number(fd.get('ram_gb'))*1024) : null,
       price_month: fd.get('price_month') ? Number(fd.get('price_month')) : null,
       storage_gb: fd.get('storage_gb') ? Number(fd.get('storage_gb')) : null,
-      traffic_gb: fd.get('traffic_gb') ? Number(fd.get('traffic_gb')) : null,
+      traffic_gb: fd.get('traffic_tb') ? Math.round(Number(fd.get('traffic_tb'))*1000) : null,
+      price_year: fd.get('price_year') ? Number(fd.get('price_year')) : null,
+      ipv4: fd.get('ipv4') ? Number(fd.get('ipv4')) : 1, ipv6: fd.get('ipv6') ? Number(fd.get('ipv6')) : 0,
+      port_speed: fd.get('port_speed') || null, virtualization: fd.get('virtualization') || null,
+      cpu_model: fd.get('cpu_model') || null, arch: fd.get('arch') || null, disk_type: fd.get('disk_type') || null,
+      locations: fd.get('location') ? [fd.get('location')] : [],
       buy_url: fd.get('buy_url') || null, stock: 'in',
     }) });
     route(true);
