@@ -2478,7 +2478,7 @@ async function renderBindings(box) {
 
 // ---------------- admin ----------------
 function adminTabs(view, tab) {
-  const tabs = [['scrape', 'adminScrape'], ['rules', 'scrapeRules'], ['providers', 'adminProviders'], ['navigation', 'navSettings'], ['settings', 'adminSettings'], ['tags', 'tagLibrary'], ['jobs', 'adminJobs'], ['users', 'userManagement']];
+  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['tags', 'tagLibrary'], ['navigation', 'navSettings'], ['rules', 'scrapeRules'], ['jobs', 'adminJobs'], ['users', 'userManagement'], ['settings', 'adminSettings']];
   return `<nav class="admin-sidebar">${tabs.map(([k, label]) =>
     `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</nav>`;
 }
