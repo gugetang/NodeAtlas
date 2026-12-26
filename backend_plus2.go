@@ -265,6 +265,9 @@ func notifyPriceDrop(productID int64, oldMonth, oldYear, newMonth, newYear *floa
 	}
 	msg := fmt.Sprintf("📉 Price drop: %s\n%s → %s", prod.Name,
 		priceStr(oldMonth, oldYear), priceStr(newMonth, newYear))
+	if cfg := productConfigLines(prod); cfg != "" {
+		msg += "\n" + cfg
+	}
 	if prod.BuyURL != nil && *prod.BuyURL != "" {
 		msg += "\n🛒 Order: " + *prod.BuyURL
 	}

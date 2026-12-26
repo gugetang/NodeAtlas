@@ -376,7 +376,18 @@ func notifyAdminsNewSpecial(productID int64, name, buyURL, stock string) {
 	if stockStr == "" {
 		stockStr = "unknown"
 	}
-	text := "🆕 New RackNerd special discovered: " + name + "\nStock: " + stockStr + "\nOrder: " + buyURL
+	text := "🆕 New RackNerd special discovered: " + name + "\nStock: " + stockStr
+	if prows, perr := db.Query(`SELECT `+productCols+` FROM products p WHERE p.id=?`, productID); perr == nil {
+		if prows.Next() {
+			if prod, serr := scanProductRow(prows); serr == nil && prod != nil {
+				if cfg := productConfigLines(prod); cfg != "" {
+					text += "\n" + cfg
+				}
+			}
+		}
+		prows.Close()
+	}
+	text += "\nOrder: " + buyURL
 	for _, u := range users {
 		if u.TelegramUsername != nil && *u.TelegramUsername != "" && tgToken() != "" {
 			chatID := ""

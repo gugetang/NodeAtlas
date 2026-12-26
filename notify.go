@@ -199,6 +199,65 @@ type notifyOutcome struct {
 	Status  string `json:"status"`
 }
 
+// productConfigLines renders the card-style configuration block used
+// in notifications: only fields the product actually has, one per
+// line, so a restock/price-drop message carries the full spec.
+func productConfigLines(p *productJSON) string {
+	lines := []string{}
+	if p.CPU != nil {
+		cpu := fmt.Sprintf("CPU: %d vCPU", *p.CPU)
+		if p.CPUModel != nil && *p.CPUModel != "" {
+			cpu += " (" + *p.CPUModel + ")"
+		}
+		lines = append(lines, cpu)
+	}
+	if p.RAMMB != nil {
+		lines = append(lines, "RAM: "+strconv.FormatFloat(jsRound(float64(*p.RAMMB)/102.4)/10, 'f', -1, 64)+" GB")
+	}
+	if p.StorageGB != nil {
+		st := "Storage: " + strconv.FormatFloat(*p.StorageGB, 'f', -1, 64) + " GB"
+		if p.DiskType != nil && *p.DiskType != "" {
+			st += " " + *p.DiskType
+		}
+		lines = append(lines, st)
+	}
+	if p.TrafficUnlimited {
+		lines = append(lines, "Traffic: Unlimited")
+	} else if p.TrafficGB != nil {
+		lines = append(lines, "Traffic: "+strconv.FormatFloat(*p.TrafficGB, 'f', -1, 64)+" GB/mo")
+	}
+	if p.PortSpeed != nil && *p.PortSpeed != "" {
+		lines = append(lines, "Port: "+*p.PortSpeed)
+	}
+	ip := []string{}
+	if p.IPv4 != nil && *p.IPv4 > 0 {
+		ip = append(ip, fmt.Sprintf("IPv4 ×%d", *p.IPv4))
+	}
+	if p.IPv6 != nil && *p.IPv6 > 0 {
+		ip = append(ip, "IPv6")
+	}
+	if len(ip) > 0 {
+		lines = append(lines, "IP: "+strings.Join(ip, " · "))
+	}
+	if p.Virtualization != nil && *p.Virtualization != "" {
+		lines = append(lines, "Virtualization: "+*p.Virtualization)
+	}
+	if len(p.Locations) > 0 {
+		lines = append(lines, "Locations: "+strings.Join(p.Locations, ", "))
+	}
+	price := []string{}
+	if p.PriceMonth != nil {
+		price = append(price, "$"+strconv.FormatFloat(*p.PriceMonth, 'f', -1, 64)+"/mo")
+	}
+	if p.PriceYear != nil {
+		price = append(price, "$"+strconv.FormatFloat(*p.PriceYear, 'f', -1, 64)+"/yr")
+	}
+	if len(price) > 0 {
+		lines = append(lines, "Price: "+strings.Join(price, " · "))
+	}
+	return strings.Join(lines, "\n")
+}
+
 // notifySubscriber notifies one subscriber that a product is back in stock.
 // Returns a list of {channel, status} outcomes (also stored in notifications).
 func notifySubscriber(user *userRow, product *productJSON) []notifyOutcome {
@@ -232,13 +291,17 @@ func notifySubscriberLoc(user *userRow, product *productJSON, newLocs []string) 
 	if product.ProviderName != nil {
 		providerName = *product.ProviderName
 	}
-	text := fmt.Sprintf("✅ Back in stock: %s (%s)\n%s CPU · %s RAM · %s\n%s",
-		product.Name, providerName, cpuStr, ramStr, priceStr, productURL)
+	_ = ramStr
+	_ = priceStr
+	_ = cpuStr
+	text := fmt.Sprintf("✅ Back in stock: %s (%s)", product.Name, providerName)
+	if cfg := productConfigLines(product); cfg != "" {
+		text += "\n" + cfg
+	}
 	if len(newLocs) > 0 {
 		text += "\n📍 New location(s): " + strings.Join(newLocs, ", ")
-	} else if len(product.Locations) > 0 {
-		text += "\n📍 Locations: " + strings.Join(product.Locations, ", ")
 	}
+	text += "\n" + productURL
 	if product.BuyURL != nil && *product.BuyURL != "" {
 		text += "\n🛒 Order: " + *product.BuyURL
 	}
