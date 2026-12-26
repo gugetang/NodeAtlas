@@ -428,7 +428,6 @@ function tagHref(tag) {
     case 'home': return '#/';
     case 'topic': return '#/topic/' + encodeURIComponent(tag.id);
     case 'providers': return '#/providers';
-    case 'ranking': return '#/ranking';
     case 'subscriptions': return '#/account';
     case 'admin': return '#/admin';
     default: return '#/';
@@ -843,7 +842,6 @@ function renderFooter() {
       <h3>${esc(t('quickLinks'))}</h3>
       <ul>
         <li><a href="#/providers">${esc(t('providers'))}</a></li>
-        <li><a href="#/ranking">${esc(t('ranking'))}</a></li>
       </ul>
     </div>
     <div>
@@ -1002,7 +1000,6 @@ async function route(rerender) {
     else if (page === 'product' && seg[1]) { await renderProductDetail(view, Number(seg[1])); }
     else if (page === 'providers') { await renderProviders(view); }
     else if (page === 'provider' && seg[1]) { await renderProviderDetail(view, seg[1]); }
-    else if (page === 'ranking') { await renderRanking(view); }
     else if (page === 'compare') { await renderComparePage(view); }
     else if (page === 'login') { await renderAuthPage(view, 'login'); }
     else if (page === 'register') { await renderAuthPage(view, 'register'); }
@@ -1139,11 +1136,10 @@ function customTagsHtml(p) {
   if (!custom.length) return '';
   return `<div class="tags" style="margin-top:4px">${custom.map(tg => `<span class="tag">${esc(tg)}</span>`).join('')}</div>`;
 }
-function cardHtml(p, rank) {
+function cardHtml(p) {
   const inCompare = state.compare.has(p.id);
   return `<article class="card" tabindex="0">
     <div class="card-row1">
-      ${rank != null ? `<span class="rank-chip">#${rank}</span>` : ''}
       <span class="provider-tag" role="button" tabindex="0" data-provider-tag="${p.provider_id}" title="${esc(p.provider_name)}">${providerLogoHtml(p)}
       <span class="provider-name">${esc(p.provider_name)}</span></span>
       ${p.featured ? `<span class="tag" style="background:#fef3c7;color:#92400e">★ 推荐</span>` : ''}${stockBadge(p)}
@@ -1170,7 +1166,7 @@ function cardHtml(p, rank) {
       <div class="locs">${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>
       ${customTagsHtml(p)}
       <div class="locs">${esc(t('priceLbl'))}: ${priceText(p)} · ${esc(t('stock'))}: ${stockBadge(p)}</div>
-      <div class="locs">${esc(t('testIp'))}: ${esc(p.test_ip || '—')} · ${esc(t('views'))}: ${p.views || 0} · ${esc(t('clicks'))}: ${p.hot_score || 0}</div>
+      <div class="locs">${esc(t('testIp'))}: ${esc(p.test_ip || '—')}</div>
       <div class="locs">${esc(t('updatedAt'))}: ${esc(fmtProjectTime(p.updated_at))}</div>
     </div>
   </article>`;
@@ -1441,9 +1437,9 @@ function renderCompareTray() {
 async function renderHome(view) {
   const d = await api('/api/home');
   const stats = d.stats || { inStock: 0, providers: 0, totalProducts: 0 };
-  const section = (icon, titleKey, items, href, ranked) => {
+  const section = (icon, titleKey, items, href) => {
     const cards = items.length
-      ? `<div class="grid">${items.map((p, i) => cardHtml(p, ranked ? i + 1 : null)).join('')}</div>`
+      ? `<div class="grid">${items.map(p => cardHtml(p)).join('')}</div>`
       : `<div class="notice">${esc(t('homeEmpty'))}</div>`;
     return `<div class="section section-head"><h2>${icon} ${esc(t(titleKey))}</h2><a href="${href}">${esc(t('viewAll'))} →</a></div>${cards}`;
   };
@@ -1453,7 +1449,7 @@ async function renderHome(view) {
       <div class="stat"><b>${stats.providers}</b><span>${esc(t('totalProviders'))}</span></div>
       <div class="stat"><b>${stats.totalProducts}</b><span>${esc(t('totalProducts'))}</span></div>
     </div>
-    ${section('🔥', 'hotProducts', d.hot || [], '#/products?sort=hot', true)}
+    ${section('🔥', 'hotProducts', d.hot || [], '#/products?sort=hot')}
     ${section('⭐', 'featured', d.featured || [], '#/products?featured=1')}
     ${section('🆕', 'recent', d.recent || [], '#/products?sort=newest')}`;
   bindProductButtons(view);
@@ -1735,7 +1731,6 @@ async function renderProductDetail(view, id) {
       ${cell(t('archLbl'), p.arch ? esc(p.arch) : '—')}
       ${cell(t('diskLbl'), p.disk_type ? esc(p.disk_type) : '—')}
       ${cell(t('testIp'), esc(p.test_ip || '—'))}
-      ${cell(t('views'), String(p.views || 0))}
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px">
       <span class="muted">${esc(t('locations'))}</span>
@@ -1791,26 +1786,6 @@ async function renderProviderDetail(view, slug) {
   </div>
   <div class="section"><h2>${esc(t('providerProducts'))}</h2></div>
   <div class="grid">${(pr.products || []).map(cardHtml).join('')}</div>`;
-  bindProductButtons(view);
-}
-
-// ---------------- ranking ----------------
-async function renderRanking(view) {
-  const d = await api('/api/ranking?limit=20');
-  if (!d.items.length) { view.innerHTML = `<p>${esc(t('noRanking'))}</p>`; return; }
-  view.innerHTML = `<h1>${esc(t('ranking'))}</h1>
-  <p class="muted">${esc(t('hot'))} · ${esc(t('clicks'))} + ${esc(t('views'))}</p>
-  ${d.items.map((p, i) => `<div class="rank-item">
-    <span class="rank-num">${i + 1}</span>
-    ${providerLogoHtml(p)}
-    <div style="flex:1;min-width:0">
-      <a href="#/product/${p.id}"><b>${esc(p.name)}</b></a><br>
-      <span class="muted">${esc(p.provider_name)} · ${p.cpu != null ? p.cpu + ' vCPU' : ''} · ${fmtRam(p.ram_mb)} · ${fmtGB(p.storage_gb)} · ${p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)}</span>
-    </div>
-    <div style="text-align:end;flex:none"><b>${priceText(p)}</b><br>
-    <span class="muted">${p.hot_score || 0} 🔥</span></div>
-    ${buyButtonHtml(p, true)}
-  </div>`).join('')}`;
   bindProductButtons(view);
 }
 

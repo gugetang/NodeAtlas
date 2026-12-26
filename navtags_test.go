@@ -190,7 +190,7 @@ func TestDefaultNavTagsExcludeAdmin(t *testing.T) {
 func TestDefaultNavTagsOrder(t *testing.T) {
 	openTestDB(t)
 	tags := getNavTags()
-	want := []string{"home", "default-tag-1", "default-tag-2", "default-tag-3", "default-tag-4", "default-tag-5", "providers", "ranking"}
+	want := []string{"home", "default-tag-1", "default-tag-2", "default-tag-3", "default-tag-4", "default-tag-5", "providers"}
 	if len(tags) != len(want) {
 		t.Fatalf("default nav tags = %d items, want %d", len(tags), len(want))
 	}
@@ -214,8 +214,8 @@ func TestStoredAdminTagFilteredOnRead(t *testing.T) {
 		{ID: "custom", Label: strPtr("自定义"), Kind: "topic", Match: emptyMatch()},
 	})
 	tags := getNavTags()
-	if len(tags) != 4 {
-		t.Fatalf("getNavTags = %d tags, want 4 (admin dropped)", len(tags))
+	if len(tags) != 3 {
+		t.Fatalf("getNavTags = %d tags, want 3 (admin and ranking dropped)", len(tags))
 	}
 	for _, tg := range tags {
 		if tg.Kind == "admin" {

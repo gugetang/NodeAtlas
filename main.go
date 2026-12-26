@@ -164,7 +164,6 @@ func registerRoutes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("/api/providers", method("GET", handleProviders))
 	mux.HandleFunc("/api/providers/", method("GET", handleProviderDetail))
-	mux.HandleFunc("/api/ranking", method("GET", handleRanking))
 
 	// Auth.
 	mux.HandleFunc("/api/auth/register", method("POST", handleRegister))

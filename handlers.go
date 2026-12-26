@@ -818,7 +818,7 @@ func handleProductClick(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"url": u})
 }
 
-// ---- providers / ranking ----
+// ---- providers ----
 
 func handleProviders(w http.ResponseWriter, r *http.Request) {
 	region := r.URL.Query().Get("region")
@@ -904,33 +904,6 @@ func handleProviderDetail(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-func handleRanking(w http.ResponseWriter, r *http.Request) {
-	limit := queryInt(r, "limit", 20)
-	if limit < 1 {
-		limit = 1
-	}
-	if limit > 50 {
-		limit = 50
-	}
-	rows, err := db.Query(`SELECT `+productCols+`, pr.name AS provider_name, pr.slug AS provider_slug,
-		pr.logo_url AS provider_logo
-		FROM products p JOIN providers pr ON pr.id = p.provider_id
-		ORDER BY p.hot_score DESC, p.views DESC LIMIT ?`, limit)
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "db_error")
-		return
-	}
-	defer rows.Close()
-	items := []*productJSON{}
-	for rows.Next() {
-		p, err := scanProductRowJoined(rows, 3)
-		if err != nil {
-			continue
-		}
-		items = append(items, p)
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": items})
-}
 
 // ---- auth endpoints ----
 

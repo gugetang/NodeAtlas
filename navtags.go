@@ -66,7 +66,6 @@ func defaultNavTags() []navTag {
 	tags = append(tags, defaultPlaceholderNavTags()...)
 	tags = append(tags, []navTag{
 		{ID: "providers", LabelKey: strPtr("providers"), Kind: "providers"},
-		{ID: "ranking", LabelKey: strPtr("ranking"), Kind: "ranking"},
 	}...)
 	return tags
 }
@@ -196,7 +195,7 @@ func getNavTags() []navTag {
 		if err := json.Unmarshal([]byte(v), &tags); err == nil && len(tags) > 0 {
 			kept := tags[:0]
 			for _, t := range tags {
-				if t.Kind != "admin" {
+				if t.Kind != "admin" && t.Kind != "ranking" {
 					kept = append(kept, t)
 				}
 			}
@@ -368,7 +367,7 @@ func legacyTopicCondition(m *navMatch) (string, []any) {
 // fields, cap array sizes, keep ids unique, keep at least one home tag.
 func cleanNavTags(items []navTag) []navTag {
 	clean := []navTag{}
-	validKinds := map[string]bool{"home": true, "topic": true, "providers": true, "ranking": true, "subscriptions": true}
+	validKinds := map[string]bool{"home": true, "topic": true, "providers": true, "subscriptions": true}
 	for _, t := range items {
 		// 'admin' is dropped on save too, so a stored 管理 item is gone
 		// for good once the admin saves the nav settings.
