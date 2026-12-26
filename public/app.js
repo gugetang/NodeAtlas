@@ -1158,7 +1158,7 @@ function cardHtml(p) {
     <div class="card-row1">
       <span class="provider-tag" role="button" tabindex="0" data-provider-tag="${p.provider_id}" title="${esc(p.provider_name)}">${providerLogoHtml(p)}
       <span class="provider-name">${esc(p.provider_name)}</span></span>
-      ${p.featured ? `<span class="tag" style="background:#fef3c7;color:#92400e">★ 推荐</span>` : ''}${stockBadge(p)}
+      ${p.featured ? `<span class="tag" style="background:#fef3c7;color:#92400e">★ 推荐</span>` : ''}${p.promo_code ? `<span class="tag">优惠码 ${esc(p.promo_code)}</span>` : ''}${stockBadge(p)}
     </div>
     <h3 class="card-name"><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
     <div class="specs">${specRowsHtml(p)}</div>
@@ -3991,6 +3991,7 @@ async function renderAdminProviderProducts(body, providerId) {
       <select name="arch" style="width:100px"><option value="">架构</option><option>x86_64</option><option>ARM64</option></select>
       <input name="disk_type" placeholder="硬盘类型 SSD/NVMe/HDD" style="width:150px">
       <input name="location" placeholder="机房 如 Los Angeles" style="width:160px">
+      <input name="promo_code" placeholder="优惠码" style="width:120px">
       <input name="buy_url" placeholder="购买链接" style="flex:2">
       <button class="btn primary" type="submit">${esc(t('add'))}</button>
     </form>
@@ -4059,7 +4060,7 @@ async function renderAdminProviderProducts(body, providerId) {
       ipv4: fd.get('ipv4') ? Number(fd.get('ipv4')) : 1, ipv6: fd.get('ipv6') ? Number(fd.get('ipv6')) : 0,
       port_speed: fd.get('port_speed') || null, virtualization: fd.get('virtualization') || null,
       cpu_model: fd.get('cpu_model') || null, arch: fd.get('arch') || null, disk_type: fd.get('disk_type') || null,
-      locations: fd.get('location') ? [fd.get('location')] : [],
+      locations: fd.get('location') ? [fd.get('location')] : [], promo_code: fd.get('promo_code') || null,
       buy_url: fd.get('buy_url') || null, stock: 'in',
     }) });
     route(true);
