@@ -36,7 +36,7 @@ const I18N = {
     virtLbl:'虚拟化', containerTypeLbl:'容器类型', cpuModelLbl:'CPU 型号', cpuLbl:'CPU', priceLbl:'价格', updatedAt:'库存检查时间', buyNow:'立即购买',
     home_desc:'便宜 VPS 优惠与实时库存监控', footer:'数据来自各商家官网与公开列表，价格以商家页面为准。',
     registerFirst:'还没有账号？', loginFirst:'已有账号？', logoutOk:'已退出', welcome:'你好', myAccount:'我的账号', saveAccount:'保存账号',
-    adminProviders:'商家管理', adminProducts:'产品管理', adminSettings:'系统设置', adminScrape:'抓取商家', adminJobs:'抓取记录', siteStats:'站点统计', userManagement:'用户管理', totalVisits:'总访问量', uniqueVisitors:'独立访客', todayVisits:'今日访问', retentionNote:'访问记录保留 30 天，过期自动清理', byCountry:'按地区', byDay:'按日期', recentVisits:'最近访问', clearStats:'清空统计', clearStatsConfirm:'确定要清空全部访问统计吗？', cleanExpired:'清理过期数据', cleanExpiredConfirm:'确定清理 30 天前的访问记录、过期会话和旧抓取记录吗？', cleaned:'已清理', noVisits:'暂无访问记录', noUsers:'暂无用户', view:'查看', backToList:'返回列表', deleteUser:'删除用户', deleteUserConfirm:'确定删除该用户吗？其订阅也会一并删除。', userDeleted:'用户已删除', noNotifications:'暂无通知', registeredAt:'注册时间', subCount:'订阅数', isAdmin:'管理员', yes:'是', no:'否', channel:'渠道', message:'消息',
+    adminProviders:'商家管理', adminProducts:'产品管理', adminSettings:'系统设置', adminScrape:'添加商品', adminJobs:'抓取记录', siteStats:'站点统计', userManagement:'用户管理', totalVisits:'总访问量', uniqueVisitors:'独立访客', todayVisits:'今日访问', retentionNote:'访问记录保留 30 天，过期自动清理', byCountry:'按地区', byDay:'按日期', recentVisits:'最近访问', clearStats:'清空统计', clearStatsConfirm:'确定要清空全部访问统计吗？', cleanExpired:'清理过期数据', cleanExpiredConfirm:'确定清理 30 天前的访问记录、过期会话和旧抓取记录吗？', cleaned:'已清理', noVisits:'暂无访问记录', noUsers:'暂无用户', view:'查看', backToList:'返回列表', deleteUser:'删除用户', deleteUserConfirm:'确定删除该用户吗？其订阅也会一并删除。', userDeleted:'用户已删除', noNotifications:'暂无通知', registeredAt:'注册时间', subCount:'订阅数', isAdmin:'管理员', yes:'是', no:'否', channel:'渠道', message:'消息',
     smtpHost:'SMTP 服务器', smtpPort:'端口', smtpSecure:'SSL', smtpUser:'用户名', smtpPass:'密码', smtpFrom:'发件人',
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'已入库', skippedDup:'跳过重复', newProvider:'新商家', addProvider:'添加商家', addProduct:'添加产品',
@@ -95,7 +95,7 @@ const I18N = {
     virtLbl:'Virtualization', containerTypeLbl:'Container Type', cpuModelLbl:'CPU model', cpuLbl:'CPU', priceLbl:'Price', updatedAt:'Last stock check', buyNow:'Buy now',
     home_desc:'Cheap VPS deals and real-time stock monitoring', footer:'Data comes from provider websites and public listings; the provider page is authoritative for prices.',
     registerFirst:'No account yet?', loginFirst:'Already have an account?', logoutOk:'Logged out', welcome:'Hello', myAccount:'My Account', saveAccount:'Save account',
-    adminProviders:'Providers', adminProducts:'Products', adminSettings:'Settings', adminScrape:'Scrape Provider', adminJobs:'Scrape Jobs', siteStats:'Site Stats', userManagement:'User Management', totalVisits:'Total Visits', uniqueVisitors:'Unique Visitors', todayVisits:'Visits Today', retentionNote:'Visit records are kept for 30 days and auto-cleaned when expired', byCountry:'By Country', byDay:'By Day', recentVisits:'Recent Visits', clearStats:'Clear Stats', clearStatsConfirm:'Clear all visit statistics?', cleanExpired:'Clean Expired Data', cleanExpiredConfirm:'Clean visit records older than 30 days, expired sessions and old scrape records?', cleaned:'Cleaned', noVisits:'No visit records yet', noUsers:'No users yet', view:'View', backToList:'Back to List', deleteUser:'Delete User', deleteUserConfirm:'Delete this user? Their subscriptions will be deleted too.', userDeleted:'User deleted', noNotifications:'No notifications', registeredAt:'Registered', subCount:'Subscriptions', isAdmin:'Admin', yes:'Yes', no:'No', channel:'Channel', message:'Message',
+    adminProviders:'Providers', adminProducts:'Products', adminSettings:'Settings', adminScrape:'Add Products', adminJobs:'Scrape Jobs', siteStats:'Site Stats', userManagement:'User Management', totalVisits:'Total Visits', uniqueVisitors:'Unique Visitors', todayVisits:'Visits Today', retentionNote:'Visit records are kept for 30 days and auto-cleaned when expired', byCountry:'By Country', byDay:'By Day', recentVisits:'Recent Visits', clearStats:'Clear Stats', clearStatsConfirm:'Clear all visit statistics?', cleanExpired:'Clean Expired Data', cleanExpiredConfirm:'Clean visit records older than 30 days, expired sessions and old scrape records?', cleaned:'Cleaned', noVisits:'No visit records yet', noUsers:'No users yet', view:'View', backToList:'Back to List', deleteUser:'Delete User', deleteUserConfirm:'Delete this user? Their subscriptions will be deleted too.', userDeleted:'User deleted', noNotifications:'No notifications', registeredAt:'Registered', subCount:'Subscriptions', isAdmin:'Admin', yes:'Yes', no:'No', channel:'Channel', message:'Message',
     smtpHost:'SMTP Host', smtpPort:'Port', smtpSecure:'SSL', smtpUser:'Username', smtpPass:'Password', smtpFrom:'From address',
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'Saved', skippedDup:'duplicates skipped', newProvider:'New provider', addProvider:'Add provider', addProduct:'Add product',
@@ -2478,7 +2478,7 @@ async function renderBindings(box) {
 
 // ---------------- admin ----------------
 function adminTabs(view, tab) {
-  const tabs = [['scrape', 'adminScrape'], ['rules', 'scrapeRules'], ['providers', 'adminProviders'], ['settings', 'adminSettings'], ['tags', 'tagLibrary'], ['jobs', 'adminJobs'], ['users', 'userManagement']];
+  const tabs = [['scrape', 'adminScrape'], ['rules', 'scrapeRules'], ['providers', 'adminProviders'], ['navigation', 'navSettings'], ['settings', 'adminSettings'], ['tags', 'tagLibrary'], ['jobs', 'adminJobs'], ['users', 'userManagement']];
   return `<nav class="admin-sidebar">${tabs.map(([k, label]) =>
     `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</nav>`;
 }
@@ -2497,7 +2497,6 @@ async function renderAdmin(view, tab, query) {
   if (tab === 'banner') { location.hash = '#/admin?tab=settings'; return; }
   // 旧版独立“导航设置”页已并入系统设置（导航子页）：直接跳过去。
   // “标签库”已重新提为后台主菜单（与系统设置平级），不再重定向。
-  if (tab === 'navigation') { location.hash = '#/admin?tab=settings&sub=navigation'; return; }
   // 旧版独立“站点统计”页已并入系统设置：直接跳过去。
   if (tab === 'stats') { location.hash = '#/admin?tab=settings&sub=stats'; return; }
   view.innerHTML = `<h1>${esc(t('admin'))}</h1><div class="admin-layout">${adminTabs(view, tab)}<div class="admin-content" id="adminBody"><p>${esc(t('loading'))}</p></div></div>`;
@@ -2514,6 +2513,7 @@ async function renderAdmin(view, tab, query) {
       else if (providerId) await renderAdminProviderProducts(body, providerId);
       else await renderAdminProviders(body);
     }
+    else if (tab === 'navigation') await renderSettingsNavigation(body);
     else if (tab === 'settings') await renderAdminSettings(body, query ? query.get('sub') : null);
     else if (tab === 'tags') await renderSettingsTagLibrary(body);
     else if (tab === 'jobs') await renderAdminJobs(body);
@@ -3964,7 +3964,7 @@ async function renderAdminSettings(body, initialSub) {
   const s = d.settings || {};
   const val = (k) => esc(s[k] == null ? '' : String(s[k]));
   const secretVal = (k) => (s[k] === '********' ? '********' : '');
-  let sub = ['site', 'notify', 'login', 'backup', 'account', 'navigation', 'stats'].includes(initialSub) ? initialSub : 'site';
+  let sub = ({ backup: 'site', account: 'login' })[initialSub] || (['site', 'notify', 'login', 'stats'].includes(initialSub) ? initialSub : 'site');
   const fmtMB = (b) => ((Number(b) || 0) / 1048576).toFixed(2) + ' MB';
   const fmtUptime = (sec) => {
     const t = Number(sec) || 0;
@@ -3982,12 +3982,128 @@ async function renderAdminSettings(body, initialSub) {
     }
   };
   const render = async () => {
-    const subs = [['site', 'siteSettings'], ['navigation', 'navSettings'], ['notify', 'notifySettings'], ['login', 'loginSettings'], ['backup', 'backupRestore'], ['account', 'accountSecurity'], ['stats', 'siteStats']];
+    const subs = [['site', 'siteSettings'], ['notify', 'notifySettings'], ['login', 'loginSettings'], ['stats', 'siteStats']];
     body.innerHTML = `<div class="admin-tabs sub-tabs">${subs.map(([k, label]) =>
       `<button data-sub="${k}" class="${sub === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</div>
       <div id="settingsBody"></div>`;
     body.querySelectorAll('[data-sub]').forEach(b => { b.onclick = () => { sub = b.dataset.sub; render(); }; });
     const sb = document.getElementById('settingsBody');
+    const renderBackupInto = (sb) => {
+      sb.innerHTML = `<div class="panel"><h3>${esc(t('backupRestore'))}</h3><p class="muted">${esc(t('loading'))}</p></div>`;
+      (async () => {
+        try {
+          const info = await api('/api/admin/system-info');
+          sb.innerHTML = `<div class="panel"><h3>${esc(t('systemInfo'))}</h3>
+            <table class="admin"><tbody>
+              <tr><td>${esc(t('providers'))}</td><td>${info.providers ?? 0}</td></tr>
+              <tr><td>${esc(t('products'))}</td><td>${info.products ?? 0}</td></tr>
+              <tr><td>${esc(t('users'))}</td><td>${info.users ?? 0}</td></tr>
+              <tr><td>${esc(t('subscriptions'))}</td><td>${info.subscriptions ?? 0}</td></tr>
+              <tr><td>${esc(t('scrapeJobs'))}</td><td>${info.scrapeJobs ?? 0}</td></tr>
+              <tr><td>${esc(t('dbSize'))}</td><td>${fmtMB(info.dbSizeBytes)}</td></tr>
+              <tr><td>${esc(t('uptime'))}</td><td>${fmtUptime(info.uptimeSeconds)}</td></tr>
+            </tbody></table>
+            <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;align-items:center">
+              <button class="btn primary" id="dlBackupBtn">${esc(t('downloadBackup'))}</button>
+              <span id="dlMsg"></span>
+            </div>
+            <h3 style="margin-top:24px">${esc(t('restoreBackup'))}</h3>
+            <label>${esc(t('selectBackupFile'))}</label>
+            <input id="restoreFile" type="file" accept=".db">
+            <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+              <button class="btn danger" id="restoreBtn">${esc(t('restore'))}</button>
+              <span id="restoreMsg"></span>
+            </div>
+          </div>`;
+          document.getElementById('dlBackupBtn').onclick = async () => {
+            const msg = document.getElementById('dlMsg');
+            try {
+              const res = await fetch('/api/admin/backup', { headers: { Authorization: 'Bearer ' + token() } });
+              if (!res.ok) throw new Error('backup_failed');
+              const blob = await res.blob();
+              let name = 'nodeatlas-backup.db';
+              const cd = res.headers.get('Content-Disposition') || '';
+              const m = cd.match(/filename[^;=\n]*=(?:(\\?['"])(.*?)\1|([^;\n]*))/);
+              if (m && (m[2] || m[3])) name = (m[2] || m[3]).trim();
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url; a.download = name; a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+              msg.innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
+            } catch (err) {
+              msg.innerHTML = `<span class="error">${esc(err.code || err.message || 'error')}</span>`;
+            }
+          };
+          document.getElementById('restoreBtn').onclick = async () => {
+            const msg = document.getElementById('restoreMsg');
+            const file = document.getElementById('restoreFile').files[0];
+            if (!file) { msg.innerHTML = `<span class="error">${esc(t('selectBackupFile'))}</span>`; return; }
+            if (!confirm(t('restoreConfirm'))) return;
+            const fd = new FormData();
+            fd.append('backup', file);
+            try {
+              const res = await fetch('/api/admin/restore', { method: 'POST', headers: { Authorization: 'Bearer ' + token() }, body: fd });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(data.error || 'restore_failed');
+              msg.innerHTML = `<span class="success">${esc(t('restoreDone'))}</span>`;
+            } catch (err) {
+              msg.innerHTML = `<span class="error">${esc(err.code || err.message || 'error')}</span>`;
+            }
+          };
+        } catch (err) {
+          sb.innerHTML = `<div class="panel"><div class="error">${esc(err.code || err.message)}</div></div>`;
+        }
+      })();
+    };
+    const renderAccountInto = (sb) => {
+      sb.innerHTML = `<div class="panel"><form id="passwordForm">
+        <h3>${esc(t('changePassword'))}</h3>
+        <label>${esc(t('currentPassword'))}</label>
+        <input name="current_password" type="password" autocomplete="current-password">
+        <label>${esc(t('newPassword'))}</label>
+        <input name="new_password" type="password" autocomplete="new-password">
+        <label>${esc(t('confirmPassword'))}</label>
+        <input name="confirm_password" type="password" autocomplete="new-password">
+        <label>${esc(t('verificationCode'))}</label>
+        <div class="bind-code-row">
+          <input name="code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="${esc(t('verificationCode'))}">
+          <button class="btn" type="button" id="sendAdminPwCodeBtn">${esc(t('sendCode'))}</button>
+        </div>
+        <div id="adminPwCodeMsg"></div>
+        ${state.user.is_admin ? `<p class="muted">${esc(t('adminNoCode'))}</p>` : ''}
+        <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
+        <span id="pwMsg"></span>
+      </form></div>`;
+      document.getElementById('sendAdminPwCodeBtn').onclick = async () => {
+        const msg = document.getElementById('adminPwCodeMsg');
+        try {
+          await api('/api/account/password/code', { method: 'POST', body: JSON.stringify({}) });
+          msg.innerHTML = `<div class="success">${esc(t('changeCodeSent').replace('{email}', state.user.email))}</div>`;
+        } catch (err) {
+          msg.innerHTML = `<div class="error">${esc(errorText(err.code || err.message))}</div>`;
+        }
+      };
+      document.getElementById('passwordForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const msg = document.getElementById('pwMsg');
+        const current = String(fd.get('current_password') || '');
+        const next = String(fd.get('new_password') || '');
+        const confirm = String(fd.get('confirm_password') || '');
+        const code = String(fd.get('code') || '').trim();
+        if (next.length < 8) { msg.innerHTML = `<span class="error">${esc(t('passwordTooShort'))}</span>`; return; }
+        if (next !== confirm) { msg.innerHTML = `<span class="error">${esc(t('passwordMismatch'))}</span>`; return; }
+        if (!code && !state.user.is_admin) { msg.innerHTML = `<span class="error">${esc(t('needChangeCode'))}</span>`; return; }
+        try {
+          await api('/api/admin/password', { method: 'POST', body: JSON.stringify({ current_password: current, new_password: next, confirm_password: confirm, code }) });
+          e.target.reset();
+          msg.innerHTML = `<span class="success">${esc(t('passwordChanged'))}</span>`;
+        } catch (err) {
+          const key = err.code === 'invalid_credentials' ? 'wrongCurrentPassword' : err.code === 'password_too_short' ? 'passwordTooShort' : err.code === 'password_mismatch' ? 'passwordMismatch' : null;
+          msg.innerHTML = `<span class="error">${esc(key ? t(key) : errorText(err.code || err.message))}</span>`;
+        }
+      };
+    };
     if (sub === 'site') {
       sb.innerHTML = `<div class="panel"><form id="siteForm">
         <h3>${esc(t('siteSettings'))}</h3>
@@ -4099,8 +4215,10 @@ async function renderAdminSettings(body, initialSub) {
         };
       };
       renderBanner();
-    } else if (sub === 'navigation') {
-      renderSettingsNavigation(sb).catch((e) => { sb.innerHTML = `<div class="error">${esc(e.code || e.message)}</div>`; });
+      const backupSlot = document.createElement('div');
+      backupSlot.style.marginTop = '16px';
+      sb.appendChild(backupSlot);
+      renderBackupInto(backupSlot);
     } else if (sub === 'notify') {
       sb.innerHTML = `<div class="panel"><form id="notifyForm">
         <h3>${esc(t('notifySettings'))}</h3>
@@ -4143,120 +4261,10 @@ async function renderAdminSettings(body, initialSub) {
         for (const [k, v] of fd.entries()) payload[k] = v;
         await saveSettings(payload, document.getElementById('loginMsg'));
       };
-    } else if (sub === 'backup') {
-      sb.innerHTML = `<div class="panel"><h3>${esc(t('backupRestore'))}</h3><p class="muted">${esc(t('loading'))}</p></div>`;
-      (async () => {
-        try {
-          const info = await api('/api/admin/system-info');
-          sb.innerHTML = `<div class="panel"><h3>${esc(t('systemInfo'))}</h3>
-            <table class="admin"><tbody>
-              <tr><td>${esc(t('providers'))}</td><td>${info.providers ?? 0}</td></tr>
-              <tr><td>${esc(t('products'))}</td><td>${info.products ?? 0}</td></tr>
-              <tr><td>${esc(t('users'))}</td><td>${info.users ?? 0}</td></tr>
-              <tr><td>${esc(t('subscriptions'))}</td><td>${info.subscriptions ?? 0}</td></tr>
-              <tr><td>${esc(t('scrapeJobs'))}</td><td>${info.scrapeJobs ?? 0}</td></tr>
-              <tr><td>${esc(t('dbSize'))}</td><td>${fmtMB(info.dbSizeBytes)}</td></tr>
-              <tr><td>${esc(t('uptime'))}</td><td>${fmtUptime(info.uptimeSeconds)}</td></tr>
-            </tbody></table>
-            <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;align-items:center">
-              <button class="btn primary" id="dlBackupBtn">${esc(t('downloadBackup'))}</button>
-              <span id="dlMsg"></span>
-            </div>
-            <h3 style="margin-top:24px">${esc(t('restoreBackup'))}</h3>
-            <label>${esc(t('selectBackupFile'))}</label>
-            <input id="restoreFile" type="file" accept=".db">
-            <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
-              <button class="btn danger" id="restoreBtn">${esc(t('restore'))}</button>
-              <span id="restoreMsg"></span>
-            </div>
-          </div>`;
-          document.getElementById('dlBackupBtn').onclick = async () => {
-            const msg = document.getElementById('dlMsg');
-            try {
-              const res = await fetch('/api/admin/backup', { headers: { Authorization: 'Bearer ' + token() } });
-              if (!res.ok) throw new Error('backup_failed');
-              const blob = await res.blob();
-              let name = 'nodeatlas-backup.db';
-              const cd = res.headers.get('Content-Disposition') || '';
-              const m = cd.match(/filename[^;=\n]*=(?:(\\?['"])(.*?)\1|([^;\n]*))/);
-              if (m && (m[2] || m[3])) name = (m[2] || m[3]).trim();
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url; a.download = name; a.click();
-              setTimeout(() => URL.revokeObjectURL(url), 1000);
-              msg.innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
-            } catch (err) {
-              msg.innerHTML = `<span class="error">${esc(err.code || err.message || 'error')}</span>`;
-            }
-          };
-          document.getElementById('restoreBtn').onclick = async () => {
-            const msg = document.getElementById('restoreMsg');
-            const file = document.getElementById('restoreFile').files[0];
-            if (!file) { msg.innerHTML = `<span class="error">${esc(t('selectBackupFile'))}</span>`; return; }
-            if (!confirm(t('restoreConfirm'))) return;
-            const fd = new FormData();
-            fd.append('backup', file);
-            try {
-              const res = await fetch('/api/admin/restore', { method: 'POST', headers: { Authorization: 'Bearer ' + token() }, body: fd });
-              const data = await res.json().catch(() => ({}));
-              if (!res.ok) throw new Error(data.error || 'restore_failed');
-              msg.innerHTML = `<span class="success">${esc(t('restoreDone'))}</span>`;
-            } catch (err) {
-              msg.innerHTML = `<span class="error">${esc(err.code || err.message || 'error')}</span>`;
-            }
-          };
-        } catch (err) {
-          sb.innerHTML = `<div class="panel"><div class="error">${esc(err.code || err.message)}</div></div>`;
-        }
-      })();
-    } else if (sub === 'account') {
-      sb.innerHTML = `<div class="panel"><form id="passwordForm">
-        <h3>${esc(t('changePassword'))}</h3>
-        <label>${esc(t('currentPassword'))}</label>
-        <input name="current_password" type="password" autocomplete="current-password">
-        <label>${esc(t('newPassword'))}</label>
-        <input name="new_password" type="password" autocomplete="new-password">
-        <label>${esc(t('confirmPassword'))}</label>
-        <input name="confirm_password" type="password" autocomplete="new-password">
-        <label>${esc(t('verificationCode'))}</label>
-        <div class="bind-code-row">
-          <input name="code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="${esc(t('verificationCode'))}">
-          <button class="btn" type="button" id="sendAdminPwCodeBtn">${esc(t('sendCode'))}</button>
-        </div>
-        <div id="adminPwCodeMsg"></div>
-        ${state.user.is_admin ? `<p class="muted">${esc(t('adminNoCode'))}</p>` : ''}
-        <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
-        <span id="pwMsg"></span>
-      </form></div>`;
-      document.getElementById('sendAdminPwCodeBtn').onclick = async () => {
-        const msg = document.getElementById('adminPwCodeMsg');
-        try {
-          await api('/api/account/password/code', { method: 'POST', body: JSON.stringify({}) });
-          msg.innerHTML = `<div class="success">${esc(t('changeCodeSent').replace('{email}', state.user.email))}</div>`;
-        } catch (err) {
-          msg.innerHTML = `<div class="error">${esc(errorText(err.code || err.message))}</div>`;
-        }
-      };
-      document.getElementById('passwordForm').onsubmit = async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        const msg = document.getElementById('pwMsg');
-        const current = String(fd.get('current_password') || '');
-        const next = String(fd.get('new_password') || '');
-        const confirm = String(fd.get('confirm_password') || '');
-        const code = String(fd.get('code') || '').trim();
-        if (next.length < 8) { msg.innerHTML = `<span class="error">${esc(t('passwordTooShort'))}</span>`; return; }
-        if (next !== confirm) { msg.innerHTML = `<span class="error">${esc(t('passwordMismatch'))}</span>`; return; }
-        if (!code && !state.user.is_admin) { msg.innerHTML = `<span class="error">${esc(t('needChangeCode'))}</span>`; return; }
-        try {
-          await api('/api/admin/password', { method: 'POST', body: JSON.stringify({ current_password: current, new_password: next, confirm_password: confirm, code }) });
-          e.target.reset();
-          msg.innerHTML = `<span class="success">${esc(t('passwordChanged'))}</span>`;
-        } catch (err) {
-          const key = err.code === 'invalid_credentials' ? 'wrongCurrentPassword' : err.code === 'password_too_short' ? 'passwordTooShort' : err.code === 'password_mismatch' ? 'passwordMismatch' : null;
-          msg.innerHTML = `<span class="error">${esc(key ? t(key) : errorText(err.code || err.message))}</span>`;
-        }
-      };
+      const accountSlot = document.createElement('div');
+      accountSlot.style.marginTop = '16px';
+      sb.appendChild(accountSlot);
+      renderAccountInto(accountSlot);
     } else if (sub === 'stats') {
       await renderAdminStats(sb);
     }
