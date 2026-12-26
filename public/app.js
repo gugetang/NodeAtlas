@@ -3870,9 +3870,12 @@ function tagPickerHtml(library, productTags, productLocations) {
 // "Los Angeles"; entries not in LOC_CITY match by English name only.
 function locEntryMatches(e, q) {
   if (e.name.toLowerCase().includes(q)) return true;
-  const info = LOC_CITY[e.name];
-  if (!info) return false;
-  return [info[1], info[2], info[3], info[4], info[5]].some(v => v && v.toLowerCase().includes(q));
+  // Library entries may be named in Chinese (洛杉矶) or English
+  // (Los Angeles); resolve both to the LOC_CITY record so partial
+  // input like 洛杉 / los / 加利 / 美国 all match.
+  const info = LOC_CITY[e.name] || Object.values(LOC_CITY).find(v => v[3] === e.name);
+  if (info && [info[1], info[2], info[3], info[4], info[5]].some(v => v && v.toLowerCase().includes(q))) return true;
+  return [e.continent, e.country, e.state].some(v => v && v.toLowerCase().includes(q));
 }
 
 // Location input inside one product picker row: typing filters the
@@ -3910,7 +3913,16 @@ function bindLocationPicker(row, library) {
     boxes.appendChild(label);
   };
   const hideSuggest = () => { suggest.style.display = 'none'; suggest.innerHTML = ''; };
-  const matchesFor = (q) => locEntries.filter(e => locEntryMatches(e, q));
+  const matchesFor = (q) => {
+    const lib = locEntries.filter(e => locEntryMatches(e, q));
+    // Also surface known cities not yet in the library (typing 洛杉
+    // matches 洛杉矶/Los Angeles even before it is added there).
+    const known = Object.entries(LOC_CITY)
+      .filter(([en, info]) => !lib.some(e => e.name === en || e.name === info[3]))
+      .filter(([en, info]) => en.toLowerCase().includes(q) || [info[1], info[2], info[3], info[4], info[5]].some(v => v && v.toLowerCase().includes(q)))
+      .map(([en]) => ({ name: en, type: 'location' }));
+    return [...lib, ...known];
+  };
   input.addEventListener('input', () => {
     const q = input.value.trim().toLowerCase();
     if (!q) { hideSuggest(); return; }
