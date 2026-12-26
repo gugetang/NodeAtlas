@@ -542,6 +542,9 @@ const LOC_CITY = {
   'Auckland': ['🇳🇿', '新西兰', 'New Zealand', '奥克兰', '', ''],
   // South Africa
   'Johannesburg': ['🇿🇦', '南非', 'South Africa', '约翰内斯堡', '', ''],
+  // Turkey
+  'Aydin': ['🇹🇷', '土耳其', 'Turkey', '艾登', '艾登省', 'Aydin'],
+  'Istanbul': ['🇹🇷', '土耳其', 'Turkey', '伊斯坦布尔', '伊斯坦布尔省', 'Istanbul'],
   // Finland
   'Helsinki': ['🇫🇮', '芬兰', 'Finland', '赫尔辛基', '', ''],
   // Sweden

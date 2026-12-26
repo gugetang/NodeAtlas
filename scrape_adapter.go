@@ -376,6 +376,14 @@ func scrapeRabisu(rawURL string, rules []scrapeRule) (*scrapeResult, error) {
 		}
 		p.SourceURL = page
 		p.Category = it.Group.Name
+		if len(p.Locations) == 0 {
+			locText := it.Group.Name + " " + it.Name
+			if strings.Contains(locText, "Aydın") || strings.Contains(locText, "Aydin") {
+				p.Locations = []string{"Aydin"}
+			} else if strings.Contains(locText, "Istanbul") || strings.Contains(locText, "İstanbul") {
+				p.Locations = []string{"Istanbul"}
+			}
+		}
 		p.Source = "live"
 		products = append(products, *p)
 	}
@@ -386,6 +394,7 @@ func scrapeRabisu(rawURL string, rules []scrapeRule) (*scrapeResult, error) {
 		Provider: scrapedProvider{
 			Name:    "Rabisu",
 			Website: "https://www.rabisu.com/",
+			LogoURL: strPtr("https://www.rabisu.com/images/logo.webp"),
 		},
 		Products:  products,
 		FetchedAt: time.Now().UTC().Format(time.RFC3339),
