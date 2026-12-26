@@ -17,20 +17,30 @@ import (
 
 type scrapeConfig struct {
 	EntryURL        string   `json:"entry_url,omitempty"`
-	UseSitemap      *bool    `json:"use_sitemap,omitempty"`       // 默认 true
-	FollowLinks     *bool    `json:"follow_links,omitempty"`      // 默认 true
-	IncludePatterns []string `json:"include_patterns,omitempty"`  // 只跟进含该子串的路径
-	ExcludePatterns []string `json:"exclude_patterns,omitempty"`  // 跳过含该子串的路径
-	MaxPages        int      `json:"max_pages,omitempty"`         // 默认 60
-	MaxProducts     int      `json:"max_products,omitempty"`      // 默认 500
-	PreferRules     []int64  `json:"prefer_rules,omitempty"`      // 优先用的规则 ID（按所列顺序）
-	DisableRules    []int64  `json:"disable_rules,omitempty"`     // 禁用的规则 ID
+	UseSitemap      *bool    `json:"use_sitemap,omitempty"`      // 默认 true
+	FollowLinks     *bool    `json:"follow_links,omitempty"`     // 默认 true
+	IncludePatterns []string `json:"include_patterns,omitempty"` // 只跟进含该子串的路径
+	ExcludePatterns []string `json:"exclude_patterns,omitempty"` // 跳过含该子串的路径
+	MaxPages        int      `json:"max_pages,omitempty"`        // 默认 60
+	MaxProducts     int      `json:"max_products,omitempty"`     // 默认 500
+	PreferRules     []int64  `json:"prefer_rules,omitempty"`     // 优先用的规则 ID（按所列顺序）
+	DisableRules    []int64  `json:"disable_rules,omitempty"`    // 禁用的规则 ID
 }
 
-func (c *scrapeConfig) useSitemap() bool    { return c == nil || c.UseSitemap == nil || *c.UseSitemap }
-func (c *scrapeConfig) followLinks() bool   { return c == nil || c.FollowLinks == nil || *c.FollowLinks }
-func (c *scrapeConfig) maxPages() int       { if c == nil || c.MaxPages <= 0 { return 60 }; return c.MaxPages }
-func (c *scrapeConfig) maxProducts() int    { if c == nil || c.MaxProducts <= 0 { return 500 }; return c.MaxProducts }
+func (c *scrapeConfig) useSitemap() bool  { return c == nil || c.UseSitemap == nil || *c.UseSitemap }
+func (c *scrapeConfig) followLinks() bool { return c == nil || c.FollowLinks == nil || *c.FollowLinks }
+func (c *scrapeConfig) maxPages() int {
+	if c == nil || c.MaxPages <= 0 {
+		return 60
+	}
+	return c.MaxPages
+}
+func (c *scrapeConfig) maxProducts() int {
+	if c == nil || c.MaxProducts <= 0 {
+		return 500
+	}
+	return c.MaxProducts
+}
 
 // urlAllowed 判断一条待跟进的链接是否符合商家的包含/排除规则。
 func (c *scrapeConfig) urlAllowed(rawURL string) bool {
@@ -90,14 +100,16 @@ func putScrapeConfig(providerID int64, cfg *scrapeConfig) error {
 	return err
 }
 
-// hostOf 取 URL 的 host（小写、去 www.），用于按商家域名匹配。
+// hostOf 取 URL 的 host（小写、去 www./my.），用于按商家域名匹配。
+// WHMCS 商店常在 my.<domain> 子域，官网在 www.<domain>，两者是同一商家。
 func hostOf(rawURL string) string {
 	u, err := url.Parse(rawURL)
 	if err != nil {
 		return ""
 	}
 	h := strings.ToLower(u.Hostname())
-	return strings.TrimPrefix(h, "www.")
+	h = strings.TrimPrefix(h, "www.")
+	return strings.TrimPrefix(h, "my.")
 }
 
 func findProviderByURL(rawURL string) (int64, string, bool) {
