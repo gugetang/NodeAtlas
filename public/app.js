@@ -1445,9 +1445,10 @@ async function renderHome(view) {
   };
   view.innerHTML = `
     <div class="stats">
-      <div class="stat"><b>${stats.inStock}</b><span>${esc(t('inStock'))}</span></div>
-      <div class="stat"><b>${stats.providers}</b><span>${esc(t('totalProviders'))}</span></div>
-      <div class="stat"><b>${stats.totalProducts}</b><span>${esc(t('totalProducts'))}</span></div>
+      <div class="stat"><b>${stats.providers}</b><span>商家统计</span></div>
+      <div class="stat"><b>${stats.totalProducts}</b><span>产品总数</span></div>
+      <div class="stat"><b>${stats.inStock}</b><span>在售产品</span></div>
+      <div class="stat"><b>${stats.subscriptions || 0}</b><span>订阅统计</span></div>
     </div>
     ${section('🔥', 'hotProducts', d.hot || [], '#/products?sort=hot')}
     ${section('⭐', 'featured', d.featured || [], '#/products?featured=1')}

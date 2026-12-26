@@ -193,6 +193,7 @@ func handleStats(w http.ResponseWriter, r *http.Request) {
 		"inStock":       countQuery(`SELECT COUNT(*) FROM products WHERE stock = 'in' AND COALESCE(delisted, 0) = 0`),
 		"providers":     countQuery(`SELECT COUNT(*) FROM providers`),
 		"totalProducts": countQuery(`SELECT COUNT(*) FROM products`),
+		"subscriptions": countQuery(`SELECT COUNT(*) FROM subscriptions`) + countQuery(`SELECT COUNT(*) FROM rule_subscriptions`),
 	})
 }
 
@@ -230,6 +231,7 @@ func handleHome(w http.ResponseWriter, r *http.Request) {
 		"inStock":       countQuery(`SELECT COUNT(*) FROM products WHERE stock = 'in' AND COALESCE(delisted, 0) = 0`),
 		"providers":     countQuery(`SELECT COUNT(*) FROM providers`),
 		"totalProducts": countQuery(`SELECT COUNT(*) FROM products`),
+		"subscriptions": countQuery(`SELECT COUNT(*) FROM subscriptions`) + countQuery(`SELECT COUNT(*) FROM rule_subscriptions`),
 	}
 	sel := `SELECT ` + productCols + `, pr.name AS provider_name, pr.slug AS provider_slug,
 		pr.logo_url AS provider_logo, pr.premium AS provider_premium, pr.telegram AS provider_telegram
