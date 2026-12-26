@@ -1134,6 +1134,19 @@ function specRowsHtml(p, all) {
 // location line. System (nav) tags only classify the product into a
 // nav page and are not shown on the card. Tag types come from
 // /api/config tagLibrary; unknown tags count as custom.
+
+// Stored timestamps are SQLite UTC ("2026-12-26 04:11:31"); display
+// them in the project timezone from /api/config.
+function fmtProjectTime(v) {
+  if (!v) return '—';
+  const iso = String(v).replace(' ', 'T') + (String(v).endsWith('Z') ? '' : 'Z');
+  const d = new Date(iso);
+  if (isNaN(d)) return String(v).replace('T', ' ').slice(0, 19);
+  const tz = (state.config && state.config.timezone) || 'Asia/Shanghai';
+  try {
+    return new Intl.DateTimeFormat('sv-SE', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(d);
+  } catch { return d.toISOString().replace('T', ' ').slice(0, 19); }
+}
 function customTagsHtml(p) {
   const lib = (state.config && state.config.tagLibrary) || [];
   const system = new Set(lib.filter(e => e && e.type === 'nav').map(e => e.name));
@@ -1173,7 +1186,7 @@ function cardHtml(p, rank) {
       ${customTagsHtml(p)}
       <div class="locs">${esc(t('priceLbl'))}: ${priceText(p)} · ${esc(t('stock'))}: ${stockBadge(p)}</div>
       <div class="locs">${esc(t('testIp'))}: ${esc(p.test_ip || '—')} · ${esc(t('views'))}: ${p.views || 0} · ${esc(t('clicks'))}: ${p.hot_score || 0}</div>
-      <div class="locs">${esc(t('updatedAt'))}: ${esc((p.updated_at || '').replace('T', ' ').slice(0, 19))}</div>
+      <div class="locs">${esc(t('updatedAt'))}: ${esc(fmtProjectTime(p.updated_at))}</div>
     </div>
   </article>`;
 }
@@ -1717,7 +1730,7 @@ async function renderProductDetail(view, id) {
       <div><span>${esc(t('locations'))}</span><b>${(p.locations || []).length ? (p.locations || []).map(c => esc(formatLocationFull(c))).join('<br>') : '—'}</b></div>
       <div><span>${esc(t('testIp'))}</span><b>${esc(p.test_ip || '—')}</b></div>
       <div><span>${esc(t('views'))}</span><b>${p.views || 0}</b></div>
-      <div><span>${esc(t('updatedAt'))}</span><b>${esc((p.updated_at || '').replace('T', ' ').slice(0, 19))}</b></div>
+      <div><span>${esc(t('updatedAt'))}</span><b>${esc(fmtProjectTime(p.updated_at))}</b></div>
     </div>
     <div class="card-actions" style="max-width:420px">${buyButtonHtml(p)}${subscribeButtonHtml(p)}${tgButtonHtml(p)}</div>
     <p class="muted" style="margin-top:12px">${esc(p.provider_description || '')}</p>
