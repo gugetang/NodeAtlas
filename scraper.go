@@ -181,7 +181,7 @@ var (
 	priceYearlyLabelRe    = regexp.MustCompile(`(?i)\b(?:yearly|annually|annual):?\s*\$ ?([\d,]+(?:\.\d{1,2})?)`)
 	cpuRe                 = regexp.MustCompile(`(?i)(\d+)\s*(?:vCPU|Virtual Cores?|vCores?|CPU|Cores?)\b`)
 	ramRe                 = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(GB|MB)\s*(?:RAM|Memory|DDR\d?)`)
-	storageRe             = regexp.MustCompile(`(?i)(\d[\d,]*(?:\.\d+)?)\s*(TB|GB)\s*(?:PURE\s*)?(?:RAID-?\d*\s*)?(?:SSD|NVMe|HDD|Disk|Storage)`)
+	storageRe             = regexp.MustCompile(`(?i)(\d[\d,]*(?:\.\d+)?)\s*(TB|GB|G)\b\s*(?:PURE\s*)?(?:RAID-?\d*\s*)?(?:SSD|NVMe|HDD|Disk|Storage)`)
 	trafficRe1            = regexp.MustCompile(`(?i)(\d[\d,]*(?:\.\d+)?)\s*(TB|GB)\s*(?:Monthly\s*)?(?:Premium\s*)?(?:Traffic|Bandwidth|Transfer)`)
 	trafficRe2            = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*@`)
 	// trafficRe3: "1000GB Max" — a bare cap with no Traffic/Bandwidth
@@ -212,6 +212,7 @@ var (
 	portRe     = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(Gbps|Mbps)\b`)
 	currencyRe = regexp.MustCompile(`(?i)\b(USD|EUR|CNY|GBP)\b`)
 	wsRe       = regexp.MustCompile(`\s+`)
+	rakBuyRe   = regexp.MustCompile(`jumpShopPriceCalculatorSample\(\s*'(\d+)'\s*,\s*'([A-Za-z0-9_]+)'`)
 )
 
 // ScrapedProduct is one recognized plan from a provider page.
@@ -484,6 +485,16 @@ func parseBlockWithOpts(s *goquery.Selection, base string, opts *ruleParseOpts) 
 		if a := s.Find("a[href]").Last(); a.Length() > 0 {
 			if href, ok := a.Attr("href"); ok {
 				buyURL = absURL(base, href)
+			}
+		}
+	}
+	if buyURL == nil {
+		// RakSmart cards buy via a JS calculator call, not a link:
+		// jumpShopPriceCalculatorSample('1889', 'psam_...', ...)
+		if html, err := goquery.OuterHtml(s); err == nil {
+			if m := rakBuyRe.FindStringSubmatch(html); m != nil {
+				u := "https://billing.raksmart.com/ec/price?pid=" + m[1] + "&sample_id=" + m[2] + "&lang=en"
+				buyURL = &u
 			}
 		}
 	}
@@ -1193,8 +1204,15 @@ func categoryLabel(path string) string {
 	if slug == "" {
 		return ""
 	}
-	if i := strings.LastIndex(slug, "/"); i >= 0 {
-		slug = slug[i+1:]
+	segs := strings.Split(slug, "/")
+	slug = segs[len(segs)-1]
+	for _, ext := range []string{".html", ".htm", ".php"} {
+		slug = strings.TrimSuffix(slug, ext)
+	}
+	// Generic page names name the page, not the product line:
+	// /vps/introduction.html is the VPS line, /gpu/index.html the GPU line.
+	if (slug == "introduction" || slug == "index") && len(segs) > 1 {
+		slug = segs[len(segs)-2]
 	}
 	if slug == "" {
 		return ""
@@ -1709,6 +1727,17 @@ func scrapeHeadingProductsWithOpts(doc *goquery.Document, base string, seen map[
 			// deploy. The first link of a trailing segment is often
 			// a footer credit ("Designed by ..."), not a purchase
 			// link — a missing buy URL is honest, a wrong one is not.
+			if buyURL == nil {
+				// RakSmart buy buttons are JS calculator calls.
+				for _, attr := range []string{"onclick", "data-click"} {
+					if v, ok := el.Attr(attr); ok {
+						if m := rakBuyRe.FindStringSubmatch(v); m != nil {
+							u := "https://billing.raksmart.com/ec/price?pid=" + m[1] + "&sample_id=" + m[2] + "&lang=en"
+							buyURL = &u
+						}
+					}
+				}
+			}
 			if goquery.NodeName(el) == "a" && buyURL == nil {
 				if href, ok := el.Attr("href"); ok && href != "" && !strings.HasPrefix(href, "#") {
 					if buyLinkRe.MatchString(el.Text()) {
@@ -1823,6 +1852,18 @@ func scrapeProviderWithConfigMode(rawURL string, pc *scrapeConfig, rules []scrap
 	if u, err := url.Parse(rawURL); err == nil && u != nil &&
 		strings.Contains(strings.ToLower(u.Path), "cart.php") {
 		return nil, fmt.Errorf("cart.php 是购物车配置页（需要购物车会话），不是商品页，不能直接抓取；请用商家首页或商品页作为抓取入口（例如商家官网首页）")
+	}
+	// Provider-specific adapter first: some merchants cannot be
+	// scraped the generic way (RakSmart's billing store returns an
+	// empty page to automated fetches; its plans live on marketing
+	// product-line pages). Adapter failure/empty falls back to the
+	// generic crawl below.
+	if !single {
+		if ad := adapterForURL(rawURL); ad != nil {
+			if res, err := ad(rawURL, rules); err == nil && len(res.Products) > 0 {
+				return res, nil
+			}
+		}
 	}
 	agg := newRuleResultsAgg()
 	var pageChecks []scrapePageCheck

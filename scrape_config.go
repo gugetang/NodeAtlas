@@ -146,6 +146,12 @@ func seedScrapeConfigByHost(host string) *scrapeConfig {
 		return &scrapeConfig{EntryURL: "https://www.racknerd.com/"}
 	case "dmit.io":
 		return &scrapeConfig{EntryURL: "https://www.dmit.io/"}
+	case "raksmart.com":
+		// Plan cards live on the marketing product-line pages; the
+		// billing WHMCS store renders empty to automated fetches, and
+		// activity/app-market pages only waste the crawl budget.
+		return &scrapeConfig{EntryURL: "https://www.raksmart.com/",
+			ExcludePatterns: []string{"/activity/", "/app_market/", "/login/"}}
 	}
 	return nil
 }
