@@ -836,7 +836,6 @@ function renderFooter() {
   if (!el) return;
   el.innerHTML = `<div class="footer-brand">
       <a class="logo" href="#/">${esc((state.config && state.config.siteName) || 'NodeAtlas')}</a>
-      <p>${esc(t('footerDesc'))}</p>
     </div>
     <div>
       <h3>${esc(t('quickLinks'))}</h3>
