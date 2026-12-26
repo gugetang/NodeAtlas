@@ -1374,6 +1374,89 @@ func handleAdminScrapeJobs(w http.ResponseWriter, r *http.Request) {
 
 var probeCursor = 0
 
+// applyStockProbe probes one product and applies the result: stock
+// flip, orderable-location refresh (WHMCS), and subscriber notification
+// on out->in or on a new location appearing while in stock.
+// Returns (changed, notified) as 0/1 counts.
+func applyStockProbe(p *productJSON) (int, int) {
+	src := ""
+	if p.SourceURL != nil {
+		src = *p.SourceURL
+	}
+	buy := ""
+	if p.BuyURL != nil {
+		buy = *p.BuyURL
+	}
+	next, locs := probeStockEx(p.Name, src, buy)
+	if next == "" {
+		return 0, 0
+	}
+	prev := p.stockVal()
+	changed := 0
+	if next != prev {
+		changed = 1
+		_, _ = db.Exec(`UPDATE products SET stock = ?, updated_at = datetime('now') WHERE id = ?`, next, p.ID)
+	}
+	// Location-level restock: the WHMCS config page lists exactly the
+	// datacenters orderable now. A location appearing that was not
+	// there before is a restock for that location even when the plan
+	// as a whole stayed "in".
+	var newLocs []string
+	if next == "in" && len(locs) > 0 {
+		old := map[string]bool{}
+		for _, l := range p.Locations {
+			old[l] = true
+		}
+		for _, l := range locs {
+			if !old[l] {
+				newLocs = append(newLocs, l)
+			}
+		}
+		if !strSliceEq(p.Locations, locs) {
+			_, _ = db.Exec(`UPDATE products SET locations = ?, updated_at = datetime('now') WHERE id = ?`, toJSONStr(locs), p.ID)
+			p.Locations = locs
+		}
+	}
+	restock := prev == "out" && next == "in"
+	locRestock := next == "in" && prev == "in" && len(newLocs) > 0 && len(p.Locations) > len(newLocs)
+	if !restock && !locRestock {
+		return changed, 0
+	}
+	var prowName string
+	_ = db.QueryRow(`SELECT name FROM providers WHERE id = ?`, p.ProviderID).Scan(&prowName)
+	p2 := *p
+	p2.Stock = &next
+	p2.ProviderName = &prowName
+	// Collect subscribers first, then notify: notifying writes to the
+	// DB, which must not happen while rows are open (single connection).
+	users := []*userRow{}
+	subRows, err := db.Query(`SELECT u.id, u.email, u.password_hash, u.name, u.telegram_username, u.tg_chat_id, u.google_id, u.is_admin, u.email_verified, u.created_at FROM subscriptions s JOIN users u ON u.id = s.user_id WHERE s.product_id = ?`, p.ID)
+	if err == nil {
+		for subRows.Next() {
+			u := &userRow{}
+			if err := subRows.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.TelegramUsername,
+				&u.TgChatID, &u.GoogleID, &u.IsAdmin, &u.EmailVerified, &u.CreatedAt); err == nil {
+				users = append(users, u)
+			}
+		}
+		subRows.Close()
+	}
+	notified := 0
+	for _, u := range users {
+		outs := notifySubscriberLoc(u, &p2, newLocs)
+		for _, o := range outs {
+			if o.Status == "sent" {
+				notified++
+				break
+			}
+		}
+	}
+	if locRestock && changed == 0 {
+		changed = 1
+	}
+	return changed, notified
+}
+
 // stockCycle runs one probe pass over the next batch (max 15) and notifies
 // subscribers when a product flips from out to in. Delisted plans are
 // skipped: a plan that no longer sells must never be flipped back to "in"
@@ -1403,52 +1486,9 @@ func stockCycle() (checked, changed, notified int) {
 	probeCursor = (probeCursor + len(batch)) % len(all)
 	for _, p := range batch {
 		checked++
-		src := ""
-		if p.SourceURL != nil {
-			src = *p.SourceURL
-		}
-		buy := ""
-		if p.BuyURL != nil {
-			buy = *p.BuyURL
-		}
-		next := probeStock(p.Name, src, buy)
-		if next == "" || next == p.stockVal() {
-			continue
-		}
-		prev := p.stockVal()
-		changed++
-		_, _ = db.Exec(`UPDATE products SET stock = ?, updated_at = datetime('now') WHERE id = ?`, next, p.ID)
-		if prev == "out" && next == "in" {
-			var prowName string
-			_ = db.QueryRow(`SELECT name FROM providers WHERE id = ?`, p.ProviderID).Scan(&prowName)
-			p2 := *p
-			p2.Stock = &next
-			p2.ProviderName = &prowName
-			// Collect subscribers first, then notify: notifying writes to
-			// the DB, which must not happen while the rows are open
-			// (single SQLite connection).
-			users := []*userRow{}
-			subRows, err := db.Query(`SELECT u.id, u.email, u.password_hash, u.name, u.telegram_username, u.tg_chat_id, u.google_id, u.is_admin, u.email_verified, u.created_at FROM subscriptions s JOIN users u ON u.id = s.user_id WHERE s.product_id = ?`, p.ID)
-			if err == nil {
-				for subRows.Next() {
-					u := &userRow{}
-					if err := subRows.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.TelegramUsername,
-						&u.TgChatID, &u.GoogleID, &u.IsAdmin, &u.EmailVerified, &u.CreatedAt); err == nil {
-						users = append(users, u)
-					}
-				}
-				subRows.Close()
-			}
-			for _, u := range users {
-				outs := notifySubscriber(u, &p2)
-				for _, o := range outs {
-					if o.Status == "sent" {
-						notified++
-						break
-					}
-				}
-			}
-		}
+		c, n := applyStockProbe(p)
+		changed += c
+		notified += n
 	}
 	return checked, changed, notified
 }
@@ -1490,49 +1530,14 @@ func handleAdminStockCheck(w http.ResponseWriter, r *http.Request) {
 	checked, changed, notified := 0, 0, 0
 	for _, p := range all {
 		checked++
-		src := ""
-		if p.SourceURL != nil {
-			src = *p.SourceURL
-		}
-		buy := ""
-		if p.BuyURL != nil {
-			buy = *p.BuyURL
-		}
-		next := probeStock(p.Name, src, buy)
-		if next == "" || next == p.stockVal() {
-			continue
-		}
-		prev := p.stockVal()
-		changed++
-		_, _ = db.Exec(`UPDATE products SET stock = ?, updated_at = datetime('now') WHERE id = ?`, next, p.ID)
-		if prev == "out" && next == "in" {
-			var prowName string
-			_ = db.QueryRow(`SELECT name FROM providers WHERE id = ?`, p.ProviderID).Scan(&prowName)
-			p2 := *p
-			p2.Stock = &next
-			p2.ProviderName = &prowName
-			users := []*userRow{}
-			subRows, err := db.Query(`SELECT u.id, u.email, u.password_hash, u.name, u.telegram_username, u.tg_chat_id, u.google_id, u.is_admin, u.email_verified, u.created_at FROM subscriptions s JOIN users u ON u.id = s.user_id WHERE s.product_id = ?`, p.ID)
-			if err == nil {
-				for subRows.Next() {
-					u := &userRow{}
-					if err := subRows.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.TelegramUsername,
-						&u.TgChatID, &u.GoogleID, &u.IsAdmin, &u.EmailVerified, &u.CreatedAt); err == nil {
-						users = append(users, u)
-					}
-				}
-				subRows.Close()
-			}
-			for _, u := range users {
-				outs := notifySubscriber(u, &p2)
-				for _, o := range outs {
-					if o.Status == "sent" {
-						notified++
-						break
-					}
-				}
-			}
-		}
+		c, n := applyStockProbe(p)
+		changed += c
+		notified += n
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "checked": checked, "changed": changed, "notified": notified})
+	// Also run one fast-lane pass + specials discovery so the button
+	// exercises the WHMCS path immediately.
+	fc, fch, fn := fastStockCycle()
+	discovered := discoverRackNerdSpecials()
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "checked": checked, "changed": changed, "notified": notified,
+		"fast_checked": fc, "fast_changed": fch, "fast_notified": fn, "discovered": discovered})
 }

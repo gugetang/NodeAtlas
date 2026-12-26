@@ -145,6 +145,13 @@ ARM 服务器（如 Phoenix）上直接 `docker compose pull && docker compose u
 库存检查间隔 `stock_check_interval_seconds` 最小 60 秒（小于 60 会被钳到 60），
 每轮抽查最多 15 个产品，库存从 out 变 in 时通知订阅者（Telegram + 邮件）。
 
+WHMCS 购买链接（`cart.php?a=add&pid=N`）走快速通道：默认每 30 秒全量探测
+（`fast_stock_interval_seconds` 设置或 `FAST_STOCK_INTERVAL_SECONDS` 环境变量，
+最小 15 秒），以购物车跳转配置页判定有货、Out of Stock 页判定缺货，
+配置页地区下拉即当前可订地区，某地区重新出现也会通知订阅者；
+通知带直达订购链接。RackNerd 特价页每 10 个快速周期抓一次，
+新出现的特价 pid 自动加入监控并通知管理员。
+
 ## 与 Node 版的对应关系
 
 | Node 版 | Go 版 |

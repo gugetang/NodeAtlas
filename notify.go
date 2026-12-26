@@ -202,6 +202,14 @@ type notifyOutcome struct {
 // notifySubscriber notifies one subscriber that a product is back in stock.
 // Returns a list of {channel, status} outcomes (also stored in notifications).
 func notifySubscriber(user *userRow, product *productJSON) []notifyOutcome {
+	return notifySubscriberLoc(user, product, nil)
+}
+
+// notifySubscriberLoc is notifySubscriber with the newly-restocked
+// locations (WHMCS location-level restock) named in the message. The
+// direct order link is included: flash sales sell out in minutes, and
+// routing through the catalog page first costs the sale.
+func notifySubscriberLoc(user *userRow, product *productJSON, newLocs []string) []notifyOutcome {
 	outcomes := []notifyOutcome{}
 	publicURL := strings.TrimSuffix(getEnv("PUBLIC_URL", ""), "/")
 	productURL := fmt.Sprintf("%s/#/product/%d", publicURL, product.ID)
@@ -226,6 +234,14 @@ func notifySubscriber(user *userRow, product *productJSON) []notifyOutcome {
 	}
 	text := fmt.Sprintf("✅ Back in stock: %s (%s)\n%s CPU · %s RAM · %s\n%s",
 		product.Name, providerName, cpuStr, ramStr, priceStr, productURL)
+	if len(newLocs) > 0 {
+		text += "\n📍 New location(s): " + strings.Join(newLocs, ", ")
+	} else if len(product.Locations) > 0 {
+		text += "\n📍 Locations: " + strings.Join(product.Locations, ", ")
+	}
+	if product.BuyURL != nil && *product.BuyURL != "" {
+		text += "\n🛒 Order: " + *product.BuyURL
+	}
 
 	record := func(channel, status, message string) {
 		_, _ = db.Exec(`INSERT INTO notifications(user_id, product_id, channel, status, message)
