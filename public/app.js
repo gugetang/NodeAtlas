@@ -1598,6 +1598,7 @@ async function renderProducts(view, query) {
   view.innerHTML = `<h1>${esc(pageTitle)}</h1>${pageDesc ? `<p class="muted">${esc(pageDesc)}</p>` : ''}
   <div style="display:flex;gap:10px;align-items:center;margin:12px 0">
     <input type="search" id="listSearch" placeholder="${esc(t('searchPh'))}" value="${esc(f.q)}" style="flex:1;padding:10px 14px;border:1px solid var(--border);border-radius:10px">
+    <label style="display:flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" id="quickInStock" ${f.inStockOnly ? 'checked' : ''}> 只看有货</label>
     <button class="btn primary" id="toggleFilters" type="button">${esc(t('filters'))}</button>
   </div>
   <div class="layout" style="flex-direction:column">
@@ -1683,6 +1684,7 @@ async function renderProducts(view, query) {
   if (inStock) inStock.onchange = () => { f.inStockOnly = inStock.checked; apply(); };
   const ipv6 = document.getElementById('fIpv6');
   if (ipv6) ipv6.onchange = () => { f.ipv6 = ipv6.checked; apply(); };
+  document.getElementById('quickInStock').onchange = (e) => { f.inStockOnly = e.target.checked; apply(); };
   document.getElementById('toggleFilters').onclick = () => { const p = document.getElementById('filterPanel'); p.hidden = !p.hidden; };
   const listSearch = document.getElementById('listSearch');
   listSearch.onchange = () => { f.q = listSearch.value.trim(); apply(); };
