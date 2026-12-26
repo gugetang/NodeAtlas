@@ -1448,3 +1448,33 @@ func splitHostPort(addr string) (string, string, error) {
 	}
 	return addr, "", fmt.Errorf("no port")
 }
+
+func handleGuestSubscriptionCreate(w http.ResponseWriter, r *http.Request) {
+	b := decodeBody(r)
+	productID, ok := bodyInt(b, "product_id")
+	if !ok {
+		writeErr(w, http.StatusNotFound, "not_found")
+		return
+	}
+	email := strings.ToLower(strings.TrimSpace(bodyStr(b, "email")))
+	telegram := strings.TrimPrefix(strings.TrimSpace(bodyStr(b, "telegram")), "@")
+	if email == "" && telegram == "" {
+		writeErr(w, http.StatusBadRequest, "needs_contact")
+		return
+	}
+	if email != "" && !strings.Contains(email, "@") {
+		writeErr(w, http.StatusBadRequest, "bad_email")
+		return
+	}
+	var exists int
+	if err := db.QueryRow(`SELECT id FROM products WHERE id = ?`, productID).Scan(&exists); err != nil {
+		writeErr(w, http.StatusNotFound, "not_found")
+		return
+	}
+	_, err := db.Exec(`INSERT OR IGNORE INTO guest_subscriptions (product_id, email, telegram) VALUES (?, ?, ?)`, productID, email, telegram)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}

@@ -1473,6 +1473,29 @@ func applyStockProbe(p *productJSON) (int, int) {
 			}
 		}
 	}
+	guestRows, gerr := db.Query(`SELECT email, telegram FROM guest_subscriptions WHERE product_id = ?`, p.ID)
+	if gerr == nil {
+		guests := []*userRow{}
+		for guestRows.Next() {
+			var em, tg string
+			if err := guestRows.Scan(&em, &tg); err == nil {
+				gu := &userRow{Email: em}
+				if tg != "" {
+					gu.TelegramUsername = &tg
+				}
+				guests = append(guests, gu)
+			}
+		}
+		guestRows.Close()
+		for _, gu := range guests {
+			for _, o := range notifySubscriberLoc(gu, &p2, newLocs) {
+				if o.Status == "sent" {
+					notified++
+					break
+				}
+			}
+		}
+	}
 	notified += notifyRuleSubscribers(&p2, newLocs, already)
 	if locRestock && changed == 0 {
 		changed = 1

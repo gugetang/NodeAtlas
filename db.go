@@ -306,6 +306,14 @@ CREATE TABLE IF NOT EXISTS rule_subscriptions (
   keyword TEXT DEFAULT '',
   created_at TEXT DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS guest_subscriptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  email TEXT DEFAULT '',
+  telegram TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now')),
+  UNIQUE(product_id, email, telegram)
+);
 `
 
 // openDB opens (and creates) the SQLite database, applies the schema and the

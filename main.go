@@ -200,6 +200,7 @@ func registerRoutes(mux *http.ServeMux) {
 		}
 	})
 	mux.HandleFunc("/api/subscriptions/", method("DELETE", handleSubscriptionDelete))
+	mux.HandleFunc("/api/guest-subscriptions", method("POST", handleGuestSubscriptionCreate))
 	mux.HandleFunc("/api/notifications", method("GET", handleNotifications))
 
 	// Admin.

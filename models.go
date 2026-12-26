@@ -176,7 +176,7 @@ const productCols = `p.id, p.provider_id, p.name, p.slug, p.cpu, p.ram_mb, p.sto
 	p.price_year, p.currency, p.original_price, p.original_currency, p.original_period,
 	p.stock, p.virtualization, p.cpu_model, p.arch, p.disk_type, p.port_speed, p.test_ip,
 	p.buy_url, p.source_url, p.tags, p.featured, p.hot_score, p.views, p.created_at, p.updated_at,
-	p.delisted, p.source, p.snapshot_date, (SELECT COUNT(*) FROM subscriptions s WHERE s.product_id = p.id)`
+	p.delisted, p.source, p.snapshot_date, ((SELECT COUNT(*) FROM subscriptions s WHERE s.product_id = p.id) + (SELECT COUNT(*) FROM guest_subscriptions g WHERE g.product_id = p.id))`
 
 func scanProductRow(row *sql.Rows) (*productJSON, error) {
 	p := &productJSON{}

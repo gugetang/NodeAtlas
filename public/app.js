@@ -1190,6 +1190,36 @@ function tableHtml(items) {
     <th>${esc(t('actions'))}</th><th>${esc(t('compare'))}</th>
   </tr></thead><tbody>${rows}</tbody></table></div>`;
 }
+function openGuestSubscribe(id, btn) {
+  const saved = JSON.parse(localStorage.getItem('guest_contact') || '{}');
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:1000';
+  overlay.innerHTML = `<div style="background:var(--surface);border-radius:14px;padding:22px;width:min(92vw,360px)">
+    <h3 style="margin:0 0 6px">订阅补货通知</h3>
+    <p class="muted" style="margin:0 0 14px">不用注册，填邮箱或 TG 用户名即可（二选一）。</p>
+    <label style="display:block;margin-bottom:10px">邮箱<input id="gsEmail" type="email" value="${esc(saved.email || '')}" placeholder="you@example.com" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;margin-top:4px"></label>
+    <label style="display:block;margin-bottom:16px">TG 用户名<input id="gsTg" value="${esc(saved.telegram || '')}" placeholder="@username" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;margin-top:4px"></label>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn" id="gsCancel" type="button">取消</button>
+      <button class="btn primary" id="gsOk" type="button">订阅</button>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+  overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+  overlay.querySelector('#gsCancel').onclick = () => overlay.remove();
+  overlay.querySelector('#gsOk').onclick = async () => {
+    const email = overlay.querySelector('#gsEmail').value.trim();
+    const telegram = overlay.querySelector('#gsTg').value.trim();
+    if (!email && !telegram) { alert('邮箱或 TG 用户名至少填一个'); return; }
+    try {
+      await api('/api/guest-subscriptions', { method: 'POST', body: JSON.stringify({ product_id: id, email, telegram }) });
+      localStorage.setItem('guest_contact', JSON.stringify({ email, telegram }));
+      overlay.remove();
+      if (btn) { btn.classList.add('active'); btn.textContent = t('subscribed'); }
+      alert('订阅成功，补货时通知你');
+    } catch (err) { alert(err.code || err.message); }
+  };
+}
 function bindProductButtons(root) {
   root.querySelectorAll('[data-buy]').forEach(b => {
     b.onclick = async (e) => {
@@ -1205,7 +1235,7 @@ function bindProductButtons(root) {
     b.onclick = async (e) => {
       e.stopPropagation();
       const id = Number(b.dataset.sub);
-      if (!state.user) { location.hash = '#/login'; return; }
+      if (!state.user) { openGuestSubscribe(id, b); return; }
       try {
         if (b.classList.contains('active')) {
           await api('/api/subscriptions/' + id, { method: 'DELETE' });
