@@ -4059,7 +4059,7 @@ async function renderAdminSettings(body, initialSub) {
         <select name="timezone" id="tzSelect"><option value="Asia/Shanghai">Asia/Shanghai</option><option value="Asia/Hong_Kong">Asia/Hong_Kong</option><option value="Asia/Taipei">Asia/Taipei</option><option value="Asia/Tokyo">Asia/Tokyo</option><option value="Asia/Singapore">Asia/Singapore</option><option value="Asia/Seoul">Asia/Seoul</option><option value="Europe/London">Europe/London</option><option value="Europe/Berlin">Europe/Berlin</option><option value="America/New_York">America/New_York</option><option value="America/Chicago">America/Chicago</option><option value="America/Denver">America/Denver</option><option value="America/Los_Angeles">America/Los_Angeles</option><option value="Australia/Sydney">Australia/Sydney</option><option value="UTC">UTC</option></select>
         <p class="muted">${esc(t('timezoneHint'))}</p>
         <label>${esc(t('stockInterval'))}</label>
-        <input name="stock_check_interval_seconds" type="number" min="60" step="60" value="${Math.max(60, Math.round((s.stock_check_interval_seconds || 300) / 60))}">
+        <input name="stock_check_interval_seconds" type="number" min="1" step="1" value="${Math.max(1, Math.round((s.stock_check_interval_seconds || 300) / 60))}">
         <p class="muted">${esc(t('recheckNote'))}</p>
         <h3 style="margin-top:18px">${esc(t('footerContact'))}</h3>
         <label>${esc(t('footerEmail'))}</label><input name="footer_email" type="email" value="${val('footer_email')}">
