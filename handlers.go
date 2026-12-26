@@ -168,6 +168,7 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		"bannerItems":            bannerItems(),
 		"cardFields":             cardFields(),
 		"timezone":               projectTimezone(),
+		"tagLibrary":             getTagLibrary(),
 		"siteName":               envOrSetting("SITE_NAME", "site_name", "NodeAtlas"),
 		"siteLogo":               envOrSetting("SITE_LOGO", "site_logo", "/logo.png"),
 	})
