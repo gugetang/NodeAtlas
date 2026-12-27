@@ -463,8 +463,8 @@ function esc(s) {
 // monthly figure the merchant does not sell.
 function priceParts(p) {
   const parts = [];
-  if (p.price_month != null) parts.push({ cls: 'm', text: fmtPrice(p.price_month, t('perMonth')) });
   if (p.price_year != null) parts.push({ cls: 'y', text: fmtPrice(p.price_year, t('perYear')) });
+  if (p.price_month != null) parts.push({ cls: 'm', text: fmtPrice(p.price_month, t('perMonth')) });
   return parts;
 }
 function priceHtml(p) {
@@ -1125,7 +1125,7 @@ function specRowsHtml(p, all) {
     ['cpu_model', 'tag', t('cpuModelLbl'), p.cpu_model ? esc(p.cpu_model) : '—'],
     ['arch', 'cpu', t('archLbl'), p.arch ? esc(p.arch) : '—'],
   ];
-  const visible = all ? rows : rows.slice(0, 8); // card: fixed first 8; popover: all
+  const visible = all ? rows : rows.slice(0, 6); // card: 6 items, no port/container; popover: all
   return visible.map(([, ic, k, v]) => `<div><span class="spec-ic">${ICONS[ic] || ''}${k}</span><b>${v}</b></div>`).join('');
 }
 // Custom tags (9929, 解锁, ...) render as chips directly under the
@@ -1158,17 +1158,15 @@ function cardHtml(p) {
     <div class="card-row1">
       <span class="provider-tag" role="button" tabindex="0" data-provider-tag="${p.provider_id}" title="${esc(p.provider_name)}">${providerLogoHtml(p)}
       <span class="provider-name">${esc(p.provider_name)}</span></span>
-      ${p.featured ? `<span class="tag" style="background:#fef3c7;color:#92400e">★ 推荐</span>` : ''}${p.promo_code ? `<span class="tag">优惠码 ${esc(p.promo_code)}</span>` : ''}${stockBadge(p)}
+      ${stockBadge(p)}
     </div>
     <h3 class="card-name"><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
     <div class="specs">${specRowsHtml(p)}</div>
     <div class="locs">${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>
     ${customTagsHtml(p)}
+    ${p.featured || p.promo_code ? `<div class="tags">${p.featured ? `<span class="tag" style="background:#fef3c7;color:#92400e">★ 推荐</span>` : ''}${p.promo_code ? `<span class="tag">优惠码 ${esc(p.promo_code)}</span>` : ''}</div>` : ''}
     <div class="card-footer">
-      <div class="price">
-      ${priceHtml(p)}
-      ${p.original_price != null ? `<span class="orig">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</span>` : ''}
-    </div>
+      <div class="price card-price">${priceHtml(p)}</div>
       <div class="card-actions">${buyButtonHtml(p, true)}${subscribeButtonHtml(p, true)}${tgButtonHtml(p, true)}</div>
     </div>
     <label class="compare-check"><input type="checkbox" data-compare="${p.id}" ${inCompare ? 'checked' : ''}> ${esc(t('compareAdd'))}</label>
@@ -1799,6 +1797,7 @@ async function renderProductDetail(view, id) {
       <span class="muted">${esc(t('updatedAt'))} ${esc(fmtProjectTime(p.updated_at))}</span>
       <div class="card-actions">${buyButtonHtml(p)}${subscribeButtonHtml(p)}${tgButtonHtml(p)}</div>
     </div>
+    ${p.provider_payment ? `<p class="muted" style="margin-top:12px">支持支付：${esc(p.provider_payment)}</p>` : ''}
     ${p.provider_description ? `<p class="muted" style="margin-top:12px">${esc(p.provider_description)}</p>` : ''}
   </div>
   <div class="detail" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center">
@@ -1841,6 +1840,7 @@ async function renderProviderDetail(view, slug) {
       ${pr.website ? `<a class="btn" style="margin-inline-start:auto" href="${esc(pr.website)}" target="_blank" rel="noopener">${esc(t('website'))} ↗</a>` : ''}
     </div>
     <p style="margin-top:12px">${esc(pr.description || '')}</p>
+    ${pr.payment_methods ? `<p class="muted">支持支付：${esc(pr.payment_methods)}</p>` : ''}
   </div>
   <div class="section"><h2>${esc(t('providerProducts'))}</h2></div>
   <div class="grid">${(pr.products || []).map(cardHtml).join('')}</div>`;
@@ -3718,13 +3718,14 @@ async function renderAdminProviders(body) {
     <h3>${esc(t('adminProviders'))}</h3>
     <div class="table-scroll"><table class="admin"><thead><tr>
       <th>${esc(t('name'))}</th><th>${esc(t('website'))}</th><th>${esc(t('company'))}</th><th>${esc(t('founded'))}</th>
-      <th>${esc(t('rating'))}</th><th>${esc(t('premium'))}</th><th>${esc(t('tgContact'))}</th><th>${esc(t('regionLabel'))}</th><th>${esc(t('defaultProvider'))}</th><th>${esc(t('products'))}</th><th>${esc(t('actions'))}</th>
+      <th>支付方式</th><th>${esc(t('rating'))}</th><th>${esc(t('premium'))}</th><th>${esc(t('tgContact'))}</th><th>${esc(t('regionLabel'))}</th><th>${esc(t('defaultProvider'))}</th><th>${esc(t('products'))}</th><th>${esc(t('actions'))}</th>
     </tr></thead><tbody>
     ${d.items.map(pr => `<tr data-id="${pr.id}">
       <td><input value="${esc(pr.name)}" data-f="name"></td>
       <td><input value="${esc(pr.website || '')}" data-f="website" style="width:170px"></td>
       <td><input value="${esc(pr.company || '')}" data-f="company"></td>
       <td><input type="number" value="${pr.founded || ''}" data-f="founded" style="width:70px"></td>
+      <td style="white-space:nowrap">${['PayPal','支付宝','微信','Visa','Mastercard','USDT','银联'].map(m=>`<label style="margin-right:6px"><input type="checkbox" data-pay="${m}" ${(pr.payment_methods||'').includes(m)?'checked':''}>${m}</label>`).join('')}</td>
       <td><input type="number" step="0.1" min="0" max="5" value="${pr.rating || 0}" data-f="rating" style="width:60px"></td>
       <td><input type="checkbox" data-f="premium" ${pr.premium ? 'checked' : ''}></td>
       <td><input value="${esc(pr.telegram || '')}" data-f="telegram" style="width:120px" placeholder="@username"></td>
@@ -3770,7 +3771,7 @@ async function renderAdminProviders(body) {
       await api('/api/admin/providers/' + b.dataset.save, { method: 'PUT', body: JSON.stringify({
         name: get('name'), website: get('website'), company: get('company'),
         founded: get('founded') ? Number(get('founded')) : null, rating: Number(get('rating') || 0), premium: get('premium'),
-        telegram: get('telegram') || null, region: get('region') || null, is_default: get('is_default'),
+        telegram: get('telegram') || null, region: get('region') || null, is_default: get('is_default'), payment_methods: [...tr.querySelectorAll('[data-pay]:checked')].map(el=>el.dataset.pay).join(' '),
       }) });
       document.getElementById('provMsg').innerHTML = `<div class="success">${esc(t('saved'))}</div>`;
     };

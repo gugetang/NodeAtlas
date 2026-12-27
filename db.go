@@ -351,6 +351,7 @@ func openDB(dbPath string) error {
 		// web.archive.org snapshots and must carry their capture date).
 		{"products", "source", "TEXT"},
 		{"products", "snapshot_date", "TEXT"},
+		{"providers", "payment_methods", "TEXT"},
 		{"products", "promo_code", "TEXT"},
 		{"users", "email_verified", "INTEGER DEFAULT 0"},
 		// Login-method bindings: tg_bound marks an explicit TG *login*

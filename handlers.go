@@ -843,7 +843,7 @@ func handleProviders(w http.ResponseWriter, r *http.Request) {
 }
 
 func listProvidersWithCounts(where string, args []any) []map[string]any {
-	rows, err := db.Query(`SELECT pr.id, pr.name, pr.slug, pr.website, pr.logo_url, pr.description, pr.company, pr.founded, pr.rating, pr.premium, pr.verified, pr.created_at, pr.telegram, pr.region, pr.is_default,
+	rows, err := db.Query(`SELECT pr.id, pr.name, pr.slug, pr.website, pr.logo_url, pr.description, pr.company, pr.founded, pr.rating, pr.premium, pr.verified, pr.created_at, pr.telegram, pr.region, pr.is_default, pr.payment_methods,
 		(SELECT COUNT(*) FROM products p WHERE p.provider_id = pr.id) AS product_count,
 		(SELECT COUNT(*) FROM products p WHERE p.provider_id = pr.id AND p.stock = 'in' AND COALESCE(p.delisted, 0) = 0) AS in_stock_count
 		FROM providers pr `+where+` ORDER BY pr.premium DESC, product_count DESC, pr.name ASC`, args...)
@@ -855,14 +855,15 @@ func listProvidersWithCounts(where string, args []any) []map[string]any {
 	for rows.Next() {
 		p := &providerRow{}
 		var pc, isc int64
+		var pay *string
 		err := rows.Scan(&p.ID, &p.Name, &p.Slug, &p.Website, &p.LogoURL, &p.Description,
 			&p.Company, &p.Founded, &p.Rating, &p.Premium, &p.Verified, &p.CreatedAt,
-			&p.Telegram, &p.Region, &p.IsDefault, &pc, &isc)
+			&p.Telegram, &p.Region, &p.IsDefault, &pay, &pc, &isc)
 		if err != nil {
 			continue
 		}
 		items = append(items, providerPublicJSON(p, map[string]any{
-			"product_count": pc, "in_stock_count": isc,
+			"product_count": pc, "in_stock_count": isc, "payment_methods": pay,
 		}))
 	}
 	return items
@@ -910,6 +911,11 @@ func handleProviderDetail(w http.ResponseWriter, r *http.Request) {
 	out := providerPublicJSON(p, map[string]any{
 		"product_count": len(products), "in_stock_count": inStock,
 	})
+	var pay *string
+	_ = db.QueryRow(`SELECT payment_methods FROM providers WHERE id = ?`, p.ID).Scan(&pay)
+	if pay != nil {
+		out["payment_methods"] = *pay
+	}
 	out["products"] = products
 	writeJSON(w, http.StatusOK, out)
 }

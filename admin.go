@@ -490,6 +490,9 @@ func handleAdminProviderUpdate(w http.ResponseWriter, r *http.Request) {
 		company=?, founded=?, rating=?, premium=?, verified=?, telegram=?, region=?, is_default=? WHERE id=?`,
 		name, slug, nullStrVal(website), nullStrVal(logoURL), desc, nullStrVal(company),
 		nullIntVal(founded), rating, prem, ver, nullStrVal(tg), nullStrVal(region), isDef, id)
+	if bodyHas(b, "payment_methods") {
+		_, _ = db.Exec(`UPDATE providers SET payment_methods=? WHERE id=?`, nullStr(bodyStr(b, "payment_methods")), id)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
