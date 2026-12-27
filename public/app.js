@@ -10,7 +10,7 @@ const LANGS = [
 const I18N = {
   zh: { home:'首页', products:'产品', providers:'全部商家', ranking:'排行', admin:'管理', account:'账号', login:'登录', register:'注册', logout:'退出',
     heroTitle:'便宜 VPS 优惠与实时库存监控', heroSub:'实时监控各家 VPS 商家的库存，帮你第一时间抢到好价。',
-    inStock:'在售产品', totalProviders:'商家总数', totalProducts:'产品总数',
+    inStock:'● 有货', totalProviders:'商家总数', totalProducts:'产品总数',
     featured:'推荐产品', recent:'最新产品', viewAll:'查看全部',
     filters:'筛选', location:'机房位置', price:'价格（月付）', cpu:'CPU', ram:'内存', storage:'硬盘', traffic:'流量', tags:'标签',
     virt:'虚拟化架构', cpuModel:'CPU 型号', disk:'硬盘类型', port:'端口速度', inStockOnly:'仅看有货', clearAll:'清空筛选', results:'个结果',

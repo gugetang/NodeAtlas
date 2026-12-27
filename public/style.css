@@ -447,3 +447,7 @@ body{background:linear-gradient(135deg,var(--bg),color-mix(in srgb,var(--accent)
 .btn.buy,.btn.primary{background:linear-gradient(135deg,#2f8cff,#1677ff);border-color:#1677ff;color:#fff}
 .btn.out{background:#e57373;border-color:#e57373;color:#fff}
 .btn.sub{background:transparent;border-color:var(--accent);color:var(--accent)}
+
+.spec-ic,.spec-ic svg{color:#4a7fb5}
+.tag{background:transparent;border:1px solid #bcd6f5;color:var(--accent)}
+.card{border-radius:20px}
