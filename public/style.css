@@ -432,3 +432,6 @@ footer.site { border-top: 1px solid var(--border); background: var(--surface); p
 .price .m{font-size:13px;color:var(--muted);font-weight:600}
 .card .tags{display:flex;flex-wrap:wrap;gap:4px}
 .card>.tags{display:inline-flex;margin-right:4px}
+.spec-ic{color:var(--muted)}
+.spec-ic svg{color:var(--muted)}
+.specs b{color:var(--text);font-weight:700}
