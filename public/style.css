@@ -428,3 +428,7 @@ footer.site { border-top: 1px solid var(--border); background: var(--surface); p
 .card-footer .card-actions{flex:1;justify-content:flex-end}
 .card-footer .card-actions .btn{flex:1;min-width:76px}
 .card-footer .card-actions .btn{min-width:0;padding:6px 10px}
+.price .y{font-size:22px;font-weight:800;color:var(--accent)}
+.price .m{font-size:13px;color:var(--muted);font-weight:600}
+.card .tags{display:flex;flex-wrap:wrap;gap:4px}
+.card>.tags{display:inline-flex;margin-right:4px}
