@@ -451,3 +451,8 @@ body{background:linear-gradient(135deg,var(--bg),color-mix(in srgb,var(--accent)
 .spec-ic,.spec-ic svg{color:#4a7fb5}
 .tag{background:transparent;border:1px solid #bcd6f5;color:var(--accent)}
 .card{border-radius:20px}
+
+.specs span:first-child{color:#4a7fb5}
+.locs{color:var(--text)}
+.btn.sub{color:var(--text);border-color:#bcd6f5}
+.badge.in{background:transparent;border:1px solid #86efac;color:#16a34a}

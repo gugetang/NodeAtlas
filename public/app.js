@@ -1162,7 +1162,7 @@ function cardHtml(p) {
     </div>
     <h3 class="card-name"><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
     <div class="specs">${specRowsHtml(p)}</div>
-    <div class="locs">${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>
+    <div class="locs">📍 ${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>
     ${customTagsHtml(p)}
     ${p.featured || p.promo_code ? `<div class="tags">${p.featured ? `<span class="tag" style="background:#fef3c7;color:#92400e">★ 推荐</span>` : ''}${p.promo_code ? `<span class="tag">优惠码 ${esc(p.promo_code)}</span>` : ''}</div>` : ''}
     <div class="card-footer">
