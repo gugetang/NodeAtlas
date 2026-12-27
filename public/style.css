@@ -456,3 +456,6 @@ body{background:linear-gradient(135deg,var(--bg),color-mix(in srgb,var(--accent)
 .locs{color:var(--text)}
 .btn.sub{color:var(--text);border-color:#bcd6f5}
 .badge.in{background:transparent;border:1px solid #86efac;color:#16a34a}
+.card{padding:18px;gap:12px}
+.specs{gap:8px 16px}
+.specs div{padding:6px 0}
