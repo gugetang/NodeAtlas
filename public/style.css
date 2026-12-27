@@ -439,3 +439,7 @@ body{background:linear-gradient(135deg,var(--bg),color-mix(in srgb,var(--accent)
 .card{background:var(--glass);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6)}
 .provider-name{color:var(--text);font-weight:700}
 .card-name a{color:var(--text);font-weight:800}
+.specs div{flex-wrap:nowrap}
+.spec-ic{white-space:nowrap}
+.specs b{white-space:nowrap;text-align:right}
+.card-price{flex-wrap:nowrap;white-space:nowrap}
