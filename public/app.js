@@ -470,7 +470,7 @@ function priceParts(p) {
 function priceHtml(p) {
   const parts = priceParts(p);
   if (!parts.length) return '<span class="m">—</span>';
-  return parts.map((x, i) => `<span class="${i === 0 ? 'm' : x.cls}">${x.text}</span>`).join(' ');
+  return parts.map(x => `<span class="${x.cls}">${x.text}</span>`).join(' ');
 }
 function priceText(p) {
   const parts = priceParts(p);
