@@ -435,3 +435,5 @@ footer.site { border-top: 1px solid var(--border); background: var(--surface); p
 .spec-ic{color:var(--muted)}
 .spec-ic svg{color:var(--muted)}
 .specs b{color:var(--text);font-weight:700}
+body{background:linear-gradient(135deg,var(--bg),color-mix(in srgb,var(--accent) 12%,var(--bg))) fixed}
+.card{background:var(--glass);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6)}
