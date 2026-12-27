@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"net/smtp"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -140,6 +141,10 @@ func sendTelegram(chatID, text string) error {
 	return nil
 }
 
+var codeRe = regexp.MustCompile(`验证码是：(\d{4,8})`)
+
+const codeEmailHTML = `<div style="background:#111827;padding:32px 16px;font-family:sans-serif"><div style="max-width:480px;margin:0 auto;background:#1f2937;border-radius:16px;padding:36px 28px;text-align:center"><div style="width:72px;height:72px;margin:0 auto 20px;background:#14b8a6;border-radius:50%%;line-height:72px;font-size:34px">🔐</div><h2 style="color:#f9fafb;margin:0 0 12px">%s</h2><p style="color:#d1d5db;margin:0 0 24px">检测到操作请求。<br>如果您是本人，请输入以下验证码。</p><div style="border:1px solid #065f46;background:#022c22;border-radius:12px;padding:18px"><div style="color:#9ca3af;font-size:13px">安全码</div><div style="color:#34d399;font-size:40px;letter-spacing:6px;font-weight:700">%s</div></div><p style="color:#f87171;background:#450a0a;border-radius:8px;padding:10px">⚠️ 此代码将在 %s 分钟后过期。</p><div style="text-align:left;color:#fbbf24;background:#451a03;border-radius:12px;padding:16px;font-size:14px;line-height:1.7">⚠️ 安全提示<br>• 如果您没有尝试此操作，请忽略本邮件并考虑更改密码。<br>• 为了您的安全，请勿将此代码分享给任何人。<br>• %s 绝不会通过电话或短信向您索要验证码。</div><p style="color:#9ca3af;margin-top:24px">%s</p></div></div>`
+
 func sendEmail(to, subject, text string) error {
 	cfg := smtpConfig()
 	addr := net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port))
@@ -185,6 +190,20 @@ func sendEmail(to, subject, text string) error {
 		"To: " + to + "\r\n" +
 		"Subject: " + subject + "\r\n" +
 		"Content-Type: text/plain; charset=utf-8\r\n\r\n" + text
+	if m := codeRe.FindStringSubmatch(text); m != nil {
+		siteName := getSetting("site_name", "NodeAtlas")
+		minutes := "5"
+		if strings.Contains(text, "15 分钟") {
+			minutes = "15"
+		}
+		spaced := strings.Join(strings.Split(m[1], ""), " ")
+		html := fmt.Sprintf(codeEmailHTML, subject, spaced, minutes, siteName, siteName)
+		boundary := "nodeatlas-boundary"
+		msg = "From: " + cfg.From + "\r\nTo: " + to + "\r\nSubject: " + subject + "\r\n" +
+			"MIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"" + boundary + "\"\r\n\r\n" +
+			"--" + boundary + "\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n" + text + "\r\n" +
+			"--" + boundary + "\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" + html + "\r\n--" + boundary + "--\r\n"
+	}
 	if _, err := w.Write([]byte(msg)); err != nil {
 		return err
 	}
@@ -357,3 +376,4 @@ func notifySubscriberLoc(user *userRow, product *productJSON, newLocs []string) 
 	}
 	return outcomes
 }
+
