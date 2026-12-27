@@ -1,11 +1,11 @@
 :root {
   color-scheme: light dark;
-  --bg: #f6f7f9; --surface: #fff; --text: #1a1d21; --muted: #6b7280;
-  --border: #e5e7eb; --accent: #2563eb; --accent-hover: #1d4ed8;
-  --primary: #2563eb;
+  --bg: #eef4fb; --surface: #fff; --text: #0a2540; --muted: #64748b;
+  --border: #dbe7f3; --accent: #1677ff; --accent-hover: #0f62d6;
+  --primary: #1677ff;
   --green: #16a34a; --green-bg: #dcfce7; --red: #dc2626; --red-bg: #fee2e2;
   --amber: #d97706; --amber-bg: #fef3c7; --chip: #eef2ff;
-  --glass: rgba(255, 255, 255, .72); --glass-border: rgba(229, 231, 235, .7);
+  --glass: rgba(255, 255, 255, .65); --glass-border: rgba(255, 255, 255, .8);
   --th-bg: #f9fafb; --row-hover: #f9fafb;
   --radius: 14px; --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.05);
   --font-sans: 'Roboto', -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
