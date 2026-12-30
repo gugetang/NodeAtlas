@@ -1651,6 +1651,100 @@ function renderCompareTray() {
   };
 }
 
+// ---------------- datacenter map ----------------
+// City coordinates [lat, lon] for every LOC_CITY entry; unknown
+// cities are skipped on the map (still listed in filters/cards).
+const LOC_COORDS = {
+  'Los Angeles':[34.05,-118.24],'New York':[40.71,-74.01],'San Jose':[37.34,-121.89],
+  'Seattle':[47.61,-122.33],'Chicago':[41.88,-87.63],'Dallas':[32.78,-96.8],
+  'Miami':[25.76,-80.19],'Portland':[45.52,-122.68],'Salt Lake':[40.76,-111.89],
+  'Tampa':[27.95,-82.46],'Detroit':[42.33,-83.05],'Ashburn':[39.04,-77.49],
+  'Atlanta':[33.75,-84.39],'Buffalo':[42.89,-78.88],'Hong Kong':[22.32,114.17],
+  'Tokyo':[35.68,139.69],'Osaka':[34.69,135.5],'Singapore':[1.35,103.82],
+  'Sydney':[-33.87,151.21],'Melbourne':[-37.81,144.96],'Seoul':[37.57,126.98],
+  'Taipei':[25.03,121.57],'Mumbai':[19.08,72.88],'London':[51.51,-0.13],
+  'Worcestershire':[52.19,-2.22],'Frankfurt':[50.11,8.68],'Dusseldorf':[51.23,6.77],
+  'Falkenstein':[50.48,12.37],'Amsterdam':[52.37,4.9],'Paris':[48.86,2.35],
+  'Roubaix':[50.69,3.17],'Sofia':[42.7,23.32],'Moscow':[55.76,37.62],
+  'Toronto':[43.65,-79.38],'Montreal':[45.5,-73.57],'Vancouver':[49.28,-123.12],
+  'Auckland':[-36.85,174.76],'Johannesburg':[-26.2,28.05],'Aydin':[37.84,27.85],
+  'Istanbul':[41.01,28.98],'Karachi':[24.86,67.0],'Dublin':[53.35,-6.26],
+  'Beauharnois':[45.31,-73.87],'Helsinki':[60.17,24.94],'Stockholm':[59.33,18.07],
+  'Zurich':[47.38,8.54],'Vienna':[48.21,16.37],
+};
+// Simplified continent outlines (equirectangular, viewBox 1000x500).
+const WORLD_PATHS = [
+  'M60,120 L150,70 L260,55 L330,80 L320,130 L285,150 L300,185 L265,210 L235,195 L215,235 L195,270 L175,250 L150,215 L110,200 L75,165 Z', // North America
+  'M195,275 L235,260 L275,285 L285,340 L260,420 L235,455 L220,400 L205,330 Z', // South America
+  'M455,110 L500,75 L560,70 L600,95 L575,125 L540,120 L530,150 L495,165 L470,145 L450,135 Z', // Europe
+  'M460,180 L545,170 L590,210 L575,300 L540,365 L505,330 L480,260 L455,220 Z', // Africa
+  'M575,90 L700,55 L850,70 L920,120 L880,165 L820,160 L800,210 L760,250 L720,215 L680,240 L650,195 L600,180 L575,140 Z', // Asia
+  'M735,235 L770,225 L790,270 L765,310 L740,275 Z', // SE Asia
+  'M800,320 L890,305 L925,350 L885,395 L815,385 L790,350 Z', // Australia
+  'M905,415 L945,400 L955,440 L920,455 Z', // New Zealand
+];
+function mapXY(lat, lon) { return [((lon + 180) / 360 * 1000).toFixed(1), ((90 - lat) / 180 * 500).toFixed(1)]; }
+function dcMapHtml(locs) {
+  const pts = (locs || []).filter(l => LOC_COORDS[l.city])
+    .sort((a, b) => b.plans - a.plans);
+  if (!pts.length) return '';
+  const dots = pts.map((l, i) => {
+    const [x, y] = mapXY(...LOC_COORDS[l.city]);
+    const r = Math.min(10, 4.5 + Math.sqrt(l.plans) * 1.4);
+    const label = LANG === 'zh' && LOC_CITY[l.city] ? LOC_CITY[l.city][3] : l.city;
+    const anchor = Number(x) > 880 ? 'end' : 'start';
+    const lx = Number(x) + (anchor === 'end' ? -(r + 5) : r + 5);
+    return `<g class="dc-point${i === 0 ? ' active' : ''}" data-dc="${i}" data-x="${(Number(x)/10).toFixed(1)}" data-y="${((Number(y)-28)/4.4).toFixed(1)}" tabindex="0" role="button" aria-label="${esc(formatLocation(l.city))}，点击查看套餐"><title>${esc(formatLocation(l.city))} · ${l.plans} 个套餐，点击查看</title><circle class="dc-halo" cx="${x}" cy="${y}" r="${(r * 2.1).toFixed(1)}"/><circle class="dc-dot" cx="${x}" cy="${y}" r="${r.toFixed(1)}"/><text class="dc-label" x="${lx.toFixed(1)}" y="${(Number(y) + 4).toFixed(1)}" text-anchor="${anchor}">${esc(label)}</text></g>`;
+  }).join('');
+  const info = (l) => `<b>${esc(formatLocation(l.city))}</b>
+    <span>${esc((l.providers || []).join('、'))}</span>
+    <span>${l.plans} 个套餐 · ${l.inStock} 个在售</span>
+    <a href="/products?locations=${encodeURIComponent(l.city)}">查看套餐 →</a>`;
+  return `<div class="section section-head"><h2>数据中心分布</h2><span class="muted">${pts.length} 个机房位置 · 点击城市查看套餐</span></div>
+    <div class="panel dc-map-panel">
+      <svg class="dc-map" viewBox="0 28 1000 440" role="img" aria-label="数据中心分布地图">
+        ${WORLD_PATHS.map(d => `<path class="dc-land" d="${d}"/>`).join('')}${dots}
+      </svg>
+      <div class="dc-tip" id="dcTip" hidden></div>
+      <div class="dc-info" id="dcInfo">${info(pts[0])}</div>
+    </div>
+    <script type="application/json" id="dcData">${JSON.stringify(pts).replace(/</g, '\\u003c')}<\/script>`;
+}
+function bindDcMap(view) {
+  const dataEl = view.querySelector('#dcData');
+  const infoEl = view.querySelector('#dcInfo');
+  if (!dataEl || !infoEl) return;
+  let pts = [];
+  try { pts = JSON.parse(dataEl.textContent); } catch { return; }
+  const tipEl = view.querySelector('#dcTip');
+  const show = (i, el) => {
+    const l = pts[i];
+    if (!l) return;
+    if (tipEl && el) {
+      tipEl.innerHTML = `<b>${esc(formatLocation(l.city))}</b><span>${esc((l.providers || []).join('、') || '—')}</span><span>${l.plans} 个套餐 · ${l.inStock} 个在售，点击查看</span>`;
+      tipEl.style.left = el.dataset.x + '%';
+      tipEl.style.top = el.dataset.y + '%';
+      tipEl.hidden = false;
+    }
+    view.querySelectorAll('.dc-point').forEach(d => d.classList.toggle('active', Number(d.dataset.dc) === i));
+    infoEl.innerHTML = `<b>${esc(formatLocation(l.city))}</b>
+      <span>${esc((l.providers || []).join('、'))}</span>
+      <span>${l.plans} 个套餐 · ${l.inStock} 个在售</span>
+      <a href="/products?locations=${encodeURIComponent(l.city)}">查看套餐 →</a>`;
+  };
+  view.querySelectorAll('.dc-point').forEach(d => {
+    const go = () => {
+      const l = pts[Number(d.dataset.dc)];
+      if (l) navigate('/products?locations=' + encodeURIComponent(l.city));
+    };
+    d.addEventListener('click', go);
+    d.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    d.addEventListener('mouseenter', () => show(Number(d.dataset.dc), d));
+    d.addEventListener('mouseleave', () => { const t = view.querySelector('#dcTip'); if (t) t.hidden = true; });
+    d.addEventListener('focus', () => show(Number(d.dataset.dc), d));
+  });
+}
+
 // ---------------- home ----------------
 async function renderHome(view) {
   const d = await api('/api/home');
@@ -1668,11 +1762,13 @@ async function renderHome(view) {
       ${statCardHtml(stats.inStock, '在售产品')}
       ${statCardHtml(stats.subscriptions || 0, '订阅统计')}
     </div>
+    ${dcMapHtml(d.mapLocations)}
     ${stockEventsHtml(d.events)}
     ${section('hotProducts', d.hot || [], '/products?sort=hot')}
     ${section('featured', d.featured || [], '/products?featured=1')}
     ${section('recent', d.recent || [], '/products?sort=newest')}`;
   bindProductButtons(view);
+  bindDcMap(view);
   view.querySelectorAll('[data-del-rule]').forEach(btn => {
     btn.onclick = async () => {
       try { await api('/api/rule-subscriptions/' + btn.dataset.delRule, { method: 'DELETE' }); route(); } catch (e) {}

@@ -239,6 +239,40 @@ func subscribedIDs(user *userRow) map[int64]bool {
 	return out
 }
 
+// homeMapLocations aggregates every catalog location for the homepage
+// datacenter map: per city, the providers present and plan counts.
+func homeMapLocations() []map[string]any {
+	rows, err := db.Query(`SELECT je.value, pr.name, COUNT(DISTINCT p.id),
+		SUM(CASE WHEN p.stock = 'in' AND COALESCE(p.delisted, 0) = 0 THEN 1 ELSE 0 END)
+		FROM products p JOIN providers pr ON pr.id = p.provider_id,
+		json_each(p.locations) je
+		WHERE je.value != ''
+		GROUP BY je.value, pr.name ORDER BY je.value, pr.name`)
+	if err != nil {
+		return []map[string]any{}
+	}
+	defer rows.Close()
+	out := []map[string]any{}
+	byCity := map[string]map[string]any{}
+	for rows.Next() {
+		var city, provider string
+		var plans, inStock int
+		if err := rows.Scan(&city, &provider, &plans, &inStock); err != nil {
+			continue
+		}
+		e := byCity[city]
+		if e == nil {
+			e = map[string]any{"city": city, "providers": []string{}, "plans": 0, "inStock": 0}
+			byCity[city] = e
+			out = append(out, e)
+		}
+		e["providers"] = append(e["providers"].([]string), provider)
+		e["plans"] = e["plans"].(int) + plans
+		e["inStock"] = e["inStock"].(int) + inStock
+	}
+	return out
+}
+
 func handleHome(w http.ResponseWriter, r *http.Request) {
 	stats := map[string]any{
 		"inStock":       countQuery(`SELECT COUNT(*) FROM products WHERE stock = 'in' AND COALESCE(delisted, 0) = 0`),
@@ -270,7 +304,8 @@ func handleHome(w http.ResponseWriter, r *http.Request) {
 		return out
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"stats":    stats,
+		"stats":        stats,
+		"mapLocations": homeMapLocations(),
 		"hot":      query(`ORDER BY p.hot_score DESC, p.views DESC LIMIT 3`),
 		"featured": query(`AND p.featured = 1 ORDER BY p.hot_score DESC LIMIT 3`),
 		"recent":   query(`ORDER BY p.created_at DESC, p.id DESC LIMIT 3`),
