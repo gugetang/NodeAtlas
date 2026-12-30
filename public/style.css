@@ -728,3 +728,12 @@ body { background: var(--bg); }
 .card-name a{cursor:pointer}
 
 .card:hover,.card:focus-within{z-index:60}
+
+/* stock badge: small green dot + text (no oversized check icon) */
+.badge.in{display:inline-flex;align-items:center;gap:5px}
+.stock-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;flex:none}
+/* mobile/touch: detail popover expands in-flow instead of overlaying
+   the next card (provider/product cards looked stacked/overlapping) */
+@media (hover:none),(max-width:640px){
+  .popover{position:static;margin-top:4px;box-shadow:none}
+}

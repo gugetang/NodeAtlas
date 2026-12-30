@@ -1153,7 +1153,7 @@ function stockBadge(p) {
   const arch = (p.source === 'archive' && p.snapshot_date)
     ? ` <span class="badge archive">${esc(t('archiveSnapshot').replace('{d}', p.snapshot_date))}</span>` : '';
   if (p.delisted) return `<span class="badge delisted">${esc(t('delisted'))}</span>${arch}`;
-  if (p.stock === 'in') return `<span class="badge in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>${esc(t('inStock'))}</span>${arch}`;
+  if (p.stock === 'in') return `<span class="badge in"><span class="stock-dot" aria-hidden="true"></span>${esc(t('inStock'))}</span>${arch}`;
   if (p.stock === 'out') return `<span class="badge out">${esc(t('outOfStock'))}</span>${arch}`;
   return `<span class="badge unknown">${esc(t('unknownStock'))}</span>${arch}`;
 }
