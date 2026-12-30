@@ -753,7 +753,7 @@ async function renderNav() {
   // order, then 商家 / 排行 (in stored order) — providers and ranking
   // always come after the tags, whatever order the stored list has.
   // Array.sort is stable, so the stored order is kept within each group.
-  const tags = (await loadNavTags()).filter(t => t.kind !== 'subscriptions' && t.kind !== 'admin');
+  const tags = (await loadNavTags()).filter(t => t.kind !== 'subscriptions' && t.kind !== 'admin' && tagHref(t) !== '/about');
   const rank = (t) => t.kind === 'home' ? 0 : t.kind === 'topic' ? 1 : 2;
   tags.sort((a, b) => rank(a) - rank(b));
   if (!tags.length) return;
@@ -764,9 +764,7 @@ async function renderNav() {
     return h === href || h.startsWith(href + '/');
   };
   nav.innerHTML = tags.map(tag =>
-    `<a href="${tagHref(tag)}" class="${isActive(tag) ? 'active' : ''}">${esc(tagLabel(tag))}</a>`).join('')
-    + (tags.some(tag => tagHref(tag) === '/about') ? ''
-      : `<a href="/about" class="${h === 'about' ? 'active' : ''}">${esc(t('about'))}</a>`);
+    `<a href="${tagHref(tag)}" class="${isActive(tag) ? 'active' : ''}">${esc(tagLabel(tag))}</a>`).join('');
 }
 // Header icon menus (language / theme): an icon button with a dropdown,
 // same click-to-toggle behaviour as the account menu (outside click or
