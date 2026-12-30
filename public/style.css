@@ -333,6 +333,11 @@ footer.site { border-top: 1px solid var(--border); background: var(--surface); p
 .footer-contact-link { display: inline-flex; align-items: center; gap: 7px; word-break: break-all; }
 .footer-ic { display: inline-flex; width: 16px; height: 16px; flex: none; }
 .footer-ic svg { width: 16px; height: 16px; }
+.footer-ic-mail { color: #ea4335; }
+.footer-ic-tg { color: #229ed9; }
+.footer-ic-gh { color: var(--text); }
+.footer-contact-link:hover .footer-ic-mail { color: #c5221f; }
+.footer-contact-link:hover .footer-ic-tg { color: #1b8ac2; }
 .footer-inner h3 { font-size: 15px; color: var(--text); margin-bottom: 10px; }
 .footer-inner ul { list-style: none; margin: 0; padding: 0; }
 .footer-inner li { margin: 6px 0; }
