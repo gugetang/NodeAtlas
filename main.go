@@ -123,6 +123,7 @@ func main() {
 	go fastStockLoop()
 	go notifyRetryLoop()
 	go dailyMaintenanceLoop()
+	go ensureProviderLogos()
 	log.Printf("[stock] WHMCS fast lane every %ds (min 15s), RackNerd specials discovery every 10 cycles", fastStockIntervalSeconds())
 
 	mux := http.NewServeMux()
@@ -143,6 +144,7 @@ func main() {
 
 func registerRoutes(mux *http.ServeMux) {
 	// Public.
+	mux.HandleFunc("/logos/", method("GET", handleProviderLogo))
 	mux.HandleFunc("/api/config", method("GET", handleConfig))
 	mux.HandleFunc("/api/stats", method("GET", handleStats))
 	mux.HandleFunc("/api/nav-tags", method("GET", handleNavTags))

@@ -1153,39 +1153,15 @@ function customTagsHtml(p) {
   return `<div class="tags" style="margin-top:4px">${custom.map(tg => `<span class="tag">${esc(tg)}</span>`).join('')}</div>`;
 }
 
-// ---------------- score / quick filters / stock events ----------------
-// Backend (new): products may carry score + score_parts; /api/products
-// accepts sort=score and quick=in|cn2|9929|cheap; /api/home may carry
+// ---------------- quick filters / stock events ----------------
+// /api/products accepts quick=in|cn2|9929|cheap; /api/home may carry
 // events[]. Everything here tolerates missing fields.
 const QUICK_FILTERS = [
-  ['in', '现货'], ['cn2', 'CN2'], ['9929', '9929'], ['cheap', '白菜价'], ['score', '高分'],
+  ['in', '现货'], ['cn2', 'CN2'], ['9929', '9929'], ['cheap', '白菜价'],
 ];
 function quickChipsHtml(active) {
   return `<div class="quick-chips" role="group" aria-label="快捷筛选">${QUICK_FILTERS.map(([k, label]) =>
-    `<a class="quick-chip${active === k ? ' active' : ''}" href="#/products?quick=${k}${k === 'score' ? '&sort=score' : ''}">${esc(label)}</a>`).join('')}</div>`;
-}
-function scoreGrade(score) {
-  const v = Number(score);
-  if (!isFinite(v)) return '';
-  const norm = v > 0 && v <= 10 ? v * 10 : v; // tolerate 0-10 or 0-100 scale
-  return norm >= 85 ? 'S' : norm >= 70 ? 'A' : 'B';
-}
-function scoreBadgeHtml(p) {
-  if (!p || p.score == null || !isFinite(Number(p.score))) return '';
-  const v = Number(p.score);
-  const grade = scoreGrade(v);
-  const shown = Number.isInteger(v) ? String(v) : v.toFixed(1);
-  let tip = `综合评分 ${shown}（${grade} 级）`;
-  const parts = p.score_parts;
-  if (parts && typeof parts === 'object') {
-    const entries = Array.isArray(parts)
-      ? parts.map(x => (x && typeof x === 'object') ? [x.label || x.name || x.key || '', x.value ?? x.score ?? ''] : ['', x])
-      : Object.entries(parts);
-    const txt = entries.filter(([k, val]) => val !== '' && val != null)
-      .map(([k, val]) => (k ? `${k}: ${val}` : String(val))).join(' · ');
-    if (txt) tip += ' — ' + txt;
-  }
-  return `<span class="score-badge grade-${grade.toLowerCase()}" title="${esc(tip)}">${grade} ${esc(shown)}</span>`;
+    `<a class="quick-chip${active === k ? ' active' : ''}" href="#/products?quick=${k}">${esc(label)}</a>`).join('')}</div>`;
 }
 // Relative time for events; absolute time stays in the title attr.
 function relTime(v) {
@@ -1245,7 +1221,7 @@ function cardHtml(p) {
     <div class="card-row1">
       <span class="provider-tag" role="button" tabindex="0" data-provider-tag="${p.provider_id}" title="${esc(p.provider_name)}">${providerLogoHtml(p)}
       <span class="provider-name">${esc(p.provider_name)}</span></span>
-      <span class="card-row1-right">${scoreBadgeHtml(p)}${stockBadge(p)}</span>
+      <span class="card-row1-right">${stockBadge(p)}</span>
     </div>
     <h3 class="card-name"><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
     <div class="specs">${specRowsHtml(p)}</div>
@@ -1274,7 +1250,7 @@ function cardHtml(p) {
 }
 function tableHtml(items) {
   const rows = items.map(p => `<tr data-provider-id="${p.provider_id}" data-provider-name="${esc(p.provider_name || '')}" data-provider-slug="${esc(p.provider_slug || '')}">
-    <td><a href="#/product/${p.id}"><b>${esc(p.name)}</b></a> ${scoreBadgeHtml(p)}<br><span class="muted">${esc(p.provider_name)}</span></td>
+    <td><a href="#/product/${p.id}"><b>${esc(p.name)}</b></a> <br><span class="muted">${esc(p.provider_name)}</span></td>
     <td>${p.cpu != null ? p.cpu : '—'}</td>
     <td>${fmtRam(p.ram_mb)}</td>
     <td>${fmtGB(p.storage_gb)}</td>
@@ -1696,7 +1672,7 @@ function filtersFromQuery(query) {
   f.inStockOnly = query.get('inStockOnly') === '1';
   f.topic = query.get('topic') || '';
   f.featured = query.get('featured') === '1';
-  f.quick = ['in', 'cn2', '9929', 'cheap', 'score'].includes(query.get('quick')) ? query.get('quick') : '';
+  f.quick = ['in', 'cn2', '9929', 'cheap'].includes(query.get('quick')) ? query.get('quick') : '';
   f.sort = query.get('sort') || 'price_asc';
   f.page = Number(query.get('page') || 1);
   return f;
@@ -1775,7 +1751,6 @@ async function renderProducts(view, query) {
           <option value="hot" ${f.sort === 'hot' ? 'selected' : ''}>${esc(t('hot'))}</option>
           <option value="newest" ${f.sort === 'newest' ? 'selected' : ''}>${esc(t('newest'))}</option>
           <option value="region" ${f.sort === 'region' ? 'selected' : ''}>${esc(t('region'))}</option>
-          <option value="score" ${f.sort === 'score' ? 'selected' : ''}>综合评分</option>
         </select></label>
         <span class="view-toggle">
           <button id="viewCard" class="${state.view === 'card' ? 'active' : ''}">${esc(t('cardView'))}</button>
@@ -1832,7 +1807,6 @@ async function renderProducts(view, query) {
       e.preventDefault();
       const k = new URLSearchParams((chip.getAttribute('href') || '').split('?')[1] || '').get('quick') || '';
       f.quick = f.quick === k ? '' : k; // click again to clear
-      if (f.quick === 'score') f.sort = 'score';
       apply();
     };
   });
@@ -1867,7 +1841,7 @@ async function renderProductDetail(view, id) {
   <div class="detail">
     <div style="display:flex;justify-content:space-between;align-items:center">
       <span>${p.featured ? `<span class="tag tag-featured">★ 推荐</span>` : ''}</span>
-      <span class="card-row1-right">${scoreBadgeHtml(p)}${stockBadge(p)}</span>
+      <span class="card-row1-right">${stockBadge(p)}</span>
     </div>
     <h1 class="detail-name">${esc(p.name)}</h1>
     <a class="tag tag-provider" href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>
@@ -1926,7 +1900,7 @@ async function renderProviders(view) {
   view.innerHTML = `<h1>${esc(t('providers'))}</h1>
   ${!d.items.length ? `<p>${esc(t('noProviders'))}</p>` : `<div class="provider-grid">${d.items.map(pr => `
     <a class="provider-card" href="#/provider/${esc(pr.slug)}" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit">
-      ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" style="width:48px;height:48px;object-fit:contain;border-radius:10px;flex:none">` : `<span class="provider-logo-fallback" style="width:48px;height:48px;font-size:20px;flex:none">${esc((pr.name || '?')[0])}</span>`}
+      ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" style="width:48px;height:48px;object-fit:contain;border-radius:10px;flex:none" onerror="this.outerHTML='<span class=\'provider-logo-fallback\' style=\'width:48px;height:48px;font-size:20px;flex:none\'>${esc((pr.name || '?')[0])}</span>'">` : `<span class="provider-logo-fallback" style="width:48px;height:48px;font-size:20px;flex:none">${esc((pr.name || '?')[0])}</span>`}
       <b>${esc(pr.name)}</b>
     </a>`).join('')}</div>`}`;
 }
@@ -1935,7 +1909,7 @@ async function renderProviderDetail(view, slug) {
   view.innerHTML = `<p><a href="#/providers">← ${esc(t('providers'))}</a></p>
   <div class="detail">
     <div class="head">
-      ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="">` : ''}
+      ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" onerror="this.outerHTML='<span class=\'provider-logo-fallback\' style=\'width:48px;height:48px;font-size:20px;flex:none\'>${esc((pr.name || '?')[0])}</span>'">` : `<span class="provider-logo-fallback" style="width:48px;height:48px;font-size:20px;flex:none">${esc((pr.name || '?')[0])}</span>`}
       <div><h1 style="margin:0">${esc(pr.name)}</h1>
       <div class="muted">${pr.company ? esc(pr.company) + ' · ' : ''}${pr.founded ? esc(t('foundedYear')) + ' ' + pr.founded : ''} · ${pr.product_count} 📦 · ${pr.in_stock_count} ✅</div>
       <div style="margin-top:6px">${regionBadge(pr.region)} ${tgUrl(pr.telegram) ? `<a class="btn small tg" href="${esc(tgUrl(pr.telegram))}" target="_blank" rel="noopener"><span class="spec-ic">${ICONS.tg}</span>Telegram</a>` : ''}</div></div>

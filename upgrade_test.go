@@ -60,119 +60,6 @@ func upgradeItemNames(t *testing.T, body []byte) []string {
 	return names
 }
 
-// ---- period normalization / monthly price ----
-
-func TestNormalizePeriod(t *testing.T) {
-	cases := map[string]float64{
-		"Monthly": 1, "month": 1, "月付": 1, "每月": 1, "1 month": 1,
-		"Quarterly": 3, "季付": 3, "3 months": 3, "3个月": 3,
-		"Semi-Annually": 6, "semiannually": 6, "半年": 6, "6 months": 6,
-		"Annually": 12, "yearly": 12, "年付": 12, "1年": 12, "12 months": 12,
-		"Biennially": 24, "2 years": 24, "两年": 24, "2年": 24,
-		"Triennially": 36, "三年": 36,
-	}
-	for in, want := range cases {
-		got, ok := normalizePeriod(in)
-		if !ok || got != want {
-			t.Errorf("normalizePeriod(%q) = %v,%v want %v,true", in, got, ok, want)
-		}
-	}
-	for _, in := range []string{"", "one-time", "lifetime", "???"} {
-		if _, ok := normalizePeriod(in); ok {
-			t.Errorf("normalizePeriod(%q) ok=true, want false", in)
-		}
-	}
-}
-
-func TestMonthlyPriceUSDOriginalPeriod(t *testing.T) {
-	price, period, cur := 120.0, "Annually", "USD"
-	p := &productJSON{OriginalPrice: &price, OriginalPeriod: &period, OriginalCurrency: &cur}
-	got, ok := monthlyPriceUSD(p)
-	if !ok || got != 10 {
-		t.Fatalf("monthlyPriceUSD annual original = %v,%v want 10,true", got, ok)
-	}
-	// Scoring must not rewrite the display period.
-	p.computeScore()
-	if *p.OriginalPeriod != "Annually" || *p.OriginalPrice != 120 {
-		t.Fatal("original price/period mutated by scoring")
-	}
-	year := 21.99
-	p2 := &productJSON{PriceYear: &year}
-	if got, ok := monthlyPriceUSD(p2); !ok || got < 1.83 || got > 1.84 {
-		t.Fatalf("monthlyPriceUSD yearly = %v,%v", got, ok)
-	}
-	if _, ok := monthlyPriceUSD(&productJSON{}); ok {
-		t.Fatal("no price should be not-ok")
-	}
-}
-
-// ---- score ----
-
-func TestProductScore(t *testing.T) {
-	cpu, ram, storage := int64(4), int64(8192), 160.0
-	month := 15.0
-	model, disk := "AMD Ryzen 9 7950X", "NVMe"
-	gia := &productJSON{Name: "CN2 GIA Premium", Tags: []string{"CN2 GIA"},
-		CPU: &cpu, RAMMB: &ram, StorageGB: &storage, CPUModel: &model,
-		DiskType: &disk, PriceMonth: &month}
-	gia.computeScore()
-	if gia.Score < 60 || gia.Score > 100 {
-		t.Fatalf("GIA score = %v, want 60..100 (parts %+v)", gia.Score, gia.ScoreParts)
-	}
-	if gia.ScoreParts.Line != 30 {
-		t.Fatalf("GIA line part = %v, want 30", gia.ScoreParts.Line)
-	}
-	sum := gia.ScoreParts.Line + gia.ScoreParts.CPU + gia.ScoreParts.Storage + gia.ScoreParts.Value
-	if diff := sum - gia.Score; diff > 0.11 || diff < -0.11 {
-		t.Fatalf("parts sum %v != score %v", sum, gia.Score)
-	}
-
-	plain := &productJSON{Name: "Budget VPS", CPU: &cpu, RAMMB: &ram,
-		StorageGB: &storage, DiskType: &disk, PriceMonth: &month}
-	plain.computeScore()
-	if plain.Score >= gia.Score {
-		t.Fatalf("plain score %v should be below GIA %v", plain.Score, gia.Score)
-	}
-
-	// 9950X beats an old Xeon at the same core count.
-	mk := func(m string) float64 {
-		p := &productJSON{CPU: &cpu, CPUModel: &m}
-		p.computeScore()
-		return p.ScoreParts.CPU
-	}
-	if mk("AMD Ryzen 9 9950X") <= mk("Intel Xeon E5-2680") {
-		t.Fatal("9950X cpu part should beat Xeon E5")
-	}
-	if mk("AMD EPYC 9654") <= mk("Intel Xeon E5-2680") {
-		t.Fatal("EPYC cpu part should beat Xeon E5")
-	}
-
-	// Same specs: cheaper monthly price => higher value part.
-	cheapMonth, dearMonth := 2.0, 20.0
-	cheap := &productJSON{CPU: &cpu, RAMMB: &ram, StorageGB: &storage, PriceMonth: &cheapMonth}
-	dear := &productJSON{CPU: &cpu, RAMMB: &ram, StorageGB: &storage, PriceMonth: &dearMonth}
-	cheap.computeScore()
-	dear.computeScore()
-	if cheap.ScoreParts.Value <= dear.ScoreParts.Value {
-		t.Fatalf("value cheap %v should beat dear %v", cheap.ScoreParts.Value, dear.ScoreParts.Value)
-	}
-
-	// 9929 / CMIN2 / 优化 line tiers are recognized.
-	for tag, min := range map[string]float64{"9929": 24, "CMIN2": 25, "三网优化": 18, "CN2": 26} {
-		p := &productJSON{Tags: []string{tag}}
-		p.computeScore()
-		if p.ScoreParts.Line < min {
-			t.Errorf("tag %q line = %v, want >= %v", tag, p.ScoreParts.Line, min)
-		}
-	}
-	// Empty product still scores within bounds.
-	empty := &productJSON{}
-	empty.computeScore()
-	if empty.Score < 0 || empty.Score > 100 {
-		t.Fatalf("empty score %v out of bounds", empty.Score)
-	}
-}
-
 // ---- stock events ----
 
 func TestStockEventsRecordDedupAndList(t *testing.T) {
@@ -272,9 +159,9 @@ func TestStockEventsSchemaIdempotent(t *testing.T) {
 	}
 }
 
-// ---- quick filters + score sort ----
+// ---- quick filters ----
 
-func TestQuickFiltersAndScoreSort(t *testing.T) {
+func TestQuickFilters(t *testing.T) {
 	openTestDB(t)
 	providerID := upgradeInsertProvider(t, "TestHost", "testhost")
 	upgradeInsertProduct(t, providerID, "CN2 GIA Pro", "in", `["CN2 GIA"]`, 9.0, nil)
@@ -284,13 +171,6 @@ func TestQuickFiltersAndScoreSort(t *testing.T) {
 	upgradeInsertProduct(t, providerID, "Cheap Monthly", "in", `[]`, 1.5, nil)
 	upgradeInsertProduct(t, providerID, "Pricey Plain", "in", `[]`, 30.0, 300.0)
 
-	get := func(path string) map[string]any {
-		rec := callAdmin(t, handleProducts, http.MethodGet, path, "", "")
-		if rec.Code != http.StatusOK {
-			t.Fatalf("GET %s: %d %s", path, rec.Code, rec.Body.String())
-		}
-		return upgradeJSON(t, rec.Body.Bytes())
-	}
 	names := func(path string) []string {
 		rec := callAdmin(t, handleProducts, http.MethodGet, path, "", "")
 		return upgradeItemNames(t, rec.Body.Bytes())
@@ -312,57 +192,10 @@ func TestQuickFiltersAndScoreSort(t *testing.T) {
 	if got := names("/api/products?quick=in,cn2"); len(got) != 1 || got[0] != "CN2 GIA Pro" {
 		t.Fatalf("quick=in,cn2 = %v", got)
 	}
-
-	// sort=score: descending scores, correct total/pages, disjoint pages.
-	page1 := get("/api/products?sort=score&limit=2&page=1")
-	if page1["total"].(float64) != 6 || page1["pages"].(float64) != 3 {
-		t.Fatalf("score sort total/pages = %v/%v, want 6/3", page1["total"], page1["pages"])
-	}
-	items1 := page1["items"].([]any)
-	if len(items1) != 2 {
-		t.Fatalf("page1 items = %d", len(items1))
-	}
-	first := items1[0].(map[string]any)
-	if first["name"] != "CN2 GIA Pro" {
-		t.Fatalf("top scored = %v, want CN2 GIA Pro", first["name"])
-	}
-	if _, ok := first["score"]; !ok {
-		t.Fatal("product JSON missing score")
-	}
-	parts, _ := first["score_parts"].(map[string]any)
-	for _, k := range []string{"line", "cpu", "storage", "value"} {
-		if _, ok := parts[k]; !ok {
-			t.Fatalf("score_parts missing %q: %v", k, parts)
-		}
-	}
-	page2 := get("/api/products?sort=score&limit=2&page=2")
-	seen := map[string]bool{}
-	prevScore := 101.0
-	for _, pg := range []map[string]any{page1, page2} {
-		for _, it := range pg["items"].([]any) {
-			m := it.(map[string]any)
-			if seen[fmt.Sprint(m["name"])] {
-				t.Fatalf("duplicate across score pages: %v", m["name"])
-			}
-			seen[fmt.Sprint(m["name"])] = true
-			if s := m["score"].(float64); s > prevScore {
-				t.Fatalf("scores not descending: %v after %v", s, prevScore)
-			} else {
-				prevScore = s
-			}
-		}
-	}
-	// quick=score alone also score-orders.
-	if got := names("/api/products?quick=score&limit=1"); len(got) != 1 || got[0] != "CN2 GIA Pro" {
-		t.Fatalf("quick=score top = %v", got)
-	}
-	// Detail carries score too.
-	var id int64
-	_ = db.QueryRow(`SELECT id FROM products WHERE name='CN2 GIA Pro'`).Scan(&id)
-	rec := callAdmin(t, handleProductDetail, http.MethodGet,
-		fmt.Sprintf("/api/products/%d", id), "", "")
-	if !strings.Contains(rec.Body.String(), `"score_parts"`) {
-		t.Fatalf("detail missing score_parts: %s", rec.Body.String())
+	// No score fields in product JSON anymore.
+	rec := callAdmin(t, handleProducts, http.MethodGet, "/api/products", "", "")
+	if strings.Contains(rec.Body.String(), `"score"`) || strings.Contains(rec.Body.String(), `"score_parts"`) {
+		t.Fatalf("product JSON still carries score: %s", rec.Body.String())
 	}
 }
 

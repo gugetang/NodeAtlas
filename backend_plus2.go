@@ -135,6 +135,7 @@ func dailyMaintenanceLoop() {
 	for {
 		autoBackup()
 		dedupeProductsByBuyURL()
+		ensureProviderLogos()
 		rescrapeKnownSources()
 		// Next run at 03:00 project timezone.
 		now := projectNow()

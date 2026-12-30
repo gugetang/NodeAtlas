@@ -154,14 +154,8 @@ type productJSON struct {
 	SubscribedAt     *string `json:"subscribed_at,omitempty"`
 	Subscribed       *bool   `json:"subscribed,omitempty"`
 	SubCount         int64   `json:"sub_count"`
-	// Score is the computed 0-100 value score (see upgrade.go);
-	// ScoreParts are its weighted contributions (line 30 + cpu 25 +
-	// storage 15 + value 30 = score). Filled by the scan helpers so
-	// every list/home/detail response carries them.
-	Score           float64    `json:"score"`
-	ScoreParts      scoreParts `json:"score_parts"`
-	PromoCode       *string    `json:"promo_code,omitempty"`
-	ProviderPayment *string    `json:"provider_payment,omitempty"`
+	PromoCode        *string `json:"promo_code,omitempty"`
+	ProviderPayment  *string `json:"provider_payment,omitempty"`
 }
 
 // stockVal returns the stock value ("" when NULL). Node's publicProduct
@@ -207,7 +201,6 @@ func scanProductRow(row *sql.Rows) (*productJSON, error) {
 	p.Delisted = del.Bool
 	p.Locations = jsonStrSlice(locs.String)
 	p.Tags = jsonStrSlice(tags.String)
-	p.computeScore()
 	return p, nil
 }
 
@@ -246,7 +239,6 @@ func scanProductRowJoined(row *sql.Rows, extra int) (*productJSON, error) {
 	p.Delisted = del.Bool
 	p.Locations = jsonStrSlice(locs.String)
 	p.Tags = jsonStrSlice(tags.String)
-	p.computeScore()
 	return p, nil
 }
 

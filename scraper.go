@@ -410,6 +410,9 @@ func extractProviderLogo(doc *goquery.Document, base string) *string {
 	if v, ok := doc.Find(`meta[name="twitter:image"]`).First().Attr("content"); ok && strings.TrimSpace(v) != "" {
 		return absURL(base, strings.TrimSpace(v))
 	}
+	if v, ok := doc.Find(`link[rel="apple-touch-icon"], link[rel="apple-touch-icon-precomposed"]`).First().Attr("href"); ok && strings.TrimSpace(v) != "" {
+		return absURL(base, strings.TrimSpace(v))
+	}
 	if v, ok := doc.Find(`link[rel="icon"], link[rel="shortcut icon"]`).First().Attr("href"); ok && strings.TrimSpace(v) != "" {
 		return absURL(base, strings.TrimSpace(v))
 	}

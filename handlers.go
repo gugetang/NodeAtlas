@@ -552,8 +552,7 @@ func buildProductQuery(r *http.Request) (string, []any) {
 	if s := get("topic"); s != "" {
 		applyTopicFilter(s, &where, &params)
 	}
-	// Quick filters: quick=in|cn2|9929|cheap (comma list allowed);
-	// quick=score only affects ordering in handleProducts.
+	// Quick filters: quick=in|cn2|9929|cheap (comma list allowed).
 	applyQuickFilters(r, &where, &params)
 	if len(where) == 0 {
 		return "", params
@@ -579,12 +578,6 @@ func handleProducts(w http.ResponseWriter, r *http.Request) {
 	if sort == "" {
 		sort = sorts["price_asc"]
 	}
-	// Score ordering is computed in Go (line/cpu/storage/value), so it
-	// cannot be a SQL ORDER BY: fetch all matches (capped), sort in
-	// memory, then paginate. total/pages still come from the real
-	// COUNT, so pagination metadata stays correct. An explicit sort
-	// other than score wins over quick=score.
-	scoreSort := sortParam == "score" || (sortParam == "" && quickHas(r, "score"))
 	page := queryInt(r, "page", 1)
 	if page < 1 {
 		page = 1
@@ -607,16 +600,8 @@ func handleProducts(w http.ResponseWriter, r *http.Request) {
 		pr.logo_url AS provider_logo, pr.premium AS provider_premium, pr.telegram AS provider_telegram
 		FROM products p JOIN providers pr ON pr.id = p.provider_id
 		` + where
-	var rows *sql.Rows
-	var err error
-	if scoreSort {
-		// Cap the in-memory set; the catalog is far below this, and
-		// total above remains the true match count.
-		rows, err = db.Query(query+` ORDER BY p.id ASC LIMIT 10000`, params...)
-	} else {
-		rows, err = db.Query(query+` ORDER BY p.featured DESC, `+sort+` LIMIT ? OFFSET ?`,
-			append(params, limit, offset)...)
-	}
+	rows, err := db.Query(query+` ORDER BY p.featured DESC, `+sort+` LIMIT ? OFFSET ?`,
+		append(params, limit, offset)...)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
@@ -633,18 +618,6 @@ func handleProducts(w http.ResponseWriter, r *http.Request) {
 		items = append(items, p)
 	}
 	rows.Close()
-	if scoreSort {
-		sortProductsByScore(items)
-		if offset >= len(items) {
-			items = []*productJSON{}
-		} else {
-			end := offset + limit
-			if end > len(items) {
-				end = len(items)
-			}
-			items = items[offset:end]
-		}
-	}
 	pages := int(math.Ceil(float64(total) / float64(limit)))
 	if pages < 1 {
 		pages = 1
