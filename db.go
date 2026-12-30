@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -653,6 +654,62 @@ func bannerItems() []bannerItem {
 			continue
 		}
 		out = append(out, it)
+	}
+	return out
+}
+
+// promoLink is one footer promotion link (settings key "promo_links"):
+// display name + URL, admin-controlled sort order and on/off switch.
+type promoLink struct {
+	Name    string `json:"name"`
+	URL     string `json:"url"`
+	Sort    int    `json:"sort"`
+	Enabled bool   `json:"enabled"`
+}
+
+// promoLinks returns the configured footer promotion links, sorted by
+// Sort (stable, so equal sorts keep the admin's list order). Entries
+// without a name or a non-http(s) URL are dropped.
+func promoLinks() []promoLink {
+	v := getSetting("promo_links", nil)
+	arr, ok := v.([]any)
+	if !ok {
+		return nil
+	}
+	var out []promoLink
+	for _, e := range arr {
+		m, ok := e.(map[string]any)
+		if !ok {
+			continue
+		}
+		name, _ := m["name"].(string)
+		url, _ := m["url"].(string)
+		name = strings.TrimSpace(name)
+		url = strings.TrimSpace(url)
+		if name == "" || !(strings.HasPrefix(url, "https://") || strings.HasPrefix(url, "http://")) {
+			continue
+		}
+		it := promoLink{Name: name, URL: url, Enabled: true}
+		if f, ok := m["sort"].(float64); ok {
+			it.Sort = int(f)
+		}
+		if b, ok := m["enabled"].(bool); ok {
+			it.Enabled = b
+		}
+		out = append(out, it)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Sort < out[j].Sort })
+	return out
+}
+
+// publicPromoLinks is promoLinks filtered to enabled entries, for the
+// public config / footer.
+func publicPromoLinks() []promoLink {
+	var out []promoLink
+	for _, it := range promoLinks() {
+		if it.Enabled {
+			out = append(out, it)
+		}
 	}
 	return out
 }

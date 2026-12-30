@@ -63,7 +63,7 @@ const I18N = {
     navTagsAdmin:'导航标签管理', navTagName:'标签名称', navTagMatch:'匹配规则', matchKeywords:'关键词', matchTags:'标签',
     moveUp:'上移', moveDown:'下移', navTagTitle:'页面标题', navTagDesc:'页面简介', addNavTag:'新增标签',
     matchMode:'匹配方式', matchByKeyword:'按关键词', matchByTag:'按标签', matchPrice:'价格区间', minPrice:'最低价', maxPrice:'最高价',
-    quickLinks:'快速链接', about:'关于', footerDesc:'NodeAtlas 是 VPS 优惠与补货监控站：收录各家商家的套餐、价格与实时库存，热门特价自动发现，缺货套餐可订阅补货通知（不用注册，填邮箱或 TG 即可）。支持按商家、机房、配置、价格、线路标签筛选对比，价格只显示商家实际计费周期，不折算。库存与价格由程序定时探测商家页面，下单前请以商家官网为准。', aboutBody:'NodeAtlas 是 VPS 优惠与补货监控站：收录各家商家的套餐、价格与实时库存，热门特价自动发现，缺货套餐可订阅补货通知（不用注册，填邮箱或 TG 即可）。支持按商家、机房、配置、价格、线路标签筛选对比，价格只显示商家实际计费周期，不折算。库存与价格由程序定时探测商家页面，下单前请以商家官网为准。',
+    quickLinks:'快速链接', promoLinks:'推广链接', about:'关于', footerDesc:'NodeAtlas 是 VPS 优惠与补货监控站：收录各家商家的套餐、价格与实时库存，热门特价自动发现，缺货套餐可订阅补货通知（不用注册，填邮箱或 TG 即可）。支持按商家、机房、配置、价格、线路标签筛选对比，价格只显示商家实际计费周期，不折算。库存与价格由程序定时探测商家页面，下单前请以商家官网为准。', aboutBody:'NodeAtlas 是 VPS 优惠与补货监控站：收录各家商家的套餐、价格与实时库存，热门特价自动发现，缺货套餐可订阅补货通知（不用注册，填邮箱或 TG 即可）。支持按商家、机房、配置、价格、线路标签筛选对比，价格只显示商家实际计费周期，不折算。库存与价格由程序定时探测商家页面，下单前请以商家官网为准。',
     contactBody:'如果你是商家，想上架产品或纠正信息，欢迎联系站长；普通访客反馈问题也可以通过以下方式联系我们。',
     coopBody:'我们欢迎 VPS 商家合作：产品收录、促销推广、库存监控对接。合作请先联系站长，说明商家名称、官网和合作方式。',
     copyrightBody:'本站收录的商家名称、Logo 与产品信息版权归各商家所有；本站内容仅供选购参考，价格与库存以商家官网为准。发现侵权内容请联系站长处理。' , bindMethods:'绑定登录方式', bindGoogle:'绑定谷歌', bindTelegram:'绑定 TG', bindAction:'绑定', unbind:'解绑', bound:'已绑定', notBound:'未绑定', sendBindCode:'发送验证码', bindCodeSent:'绑定验证码已发送到 {email}，5 分钟内有效', needBindCode:'请先发送并填写邮箱验证码', confirmBind:'确认绑定', confirmUnbind:'确认解绑', bindSuccess:'绑定成功', unbindSuccess:'解绑成功', alreadyBound:'该登录方式已绑定', alreadyBoundOther:'该账号已绑定其他本站账号', notBoundError:'该登录方式尚未绑定', codeLocked:'验证码错误次数过多，请重新发送验证码', tgBindHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“确认绑定”', tgLoginHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“我已发送，登录”', tgNotConfigured:'管理员尚未配置 Telegram Bot，暂时无法绑定 TG', telegramProofNotFound:'未收到您发送给机器人的验证码，请先在 Telegram 里发送再确认', telegramProofInvalid:'Telegram 验证码不正确或已过期', telegramProofExpired:'Telegram 验证码已过期，请重新获取', googleNotBound:'该谷歌账号已解绑，请重新绑定后再登录', telegramNotBound:'该 TG 账号未绑定本站账号，无法登录', bindHistory:'绑定记录', telegramLogin:'使用 Telegram 登录', tgSentLogin:'我已发送，登录', getTgCode:'获取 TG 验证码', loginId:'用户名或邮箱', username:'用户名', usernameReadonly:'用户名不可修改', changeEmail:'修改邮箱', newEmail:'新邮箱', sendCode:'发送验证码', codeTooFrequent:'验证码发送太频繁，请稍后再试', changeCodeSent:'验证码已发送到 {email}，5 分钟内有效', needChangeCode:'请先发送并填写验证码', adminNoCode:'管理员修改无需验证码', usernameTaken:'该用户名已被占用', usernameRequired:'用户名不能为空', invalidUsername:'用户名不能包含空格或 @，长度不超过 64 个字符', emailChanged:'邮箱已修改', success:'成功', forgotPassword:'忘记密码', forgotHint:'输入用户名或邮箱，我们会把验证码发送到注册邮箱', resetCodeSent:'找回验证码已发送到 {email}，5 分钟内有效', resetPassword:'重置密码', passwordReset:'密码已重置，请使用新密码登录', accountNotFound:'账号不存在', backToLogin:'返回登录' },
@@ -122,7 +122,7 @@ const I18N = {
     navTagsAdmin:'Navigation Tags', navTagName:'Tag name', navTagMatch:'Match rules', matchKeywords:'Keywords', matchTags:'Tags',
     moveUp:'Move up', moveDown:'Move down', navTagTitle:'Page title', navTagDesc:'Page description', addNavTag:'Add tag',
     matchMode:'Match by', matchByKeyword:'Keywords', matchByTag:'Tags', matchPrice:'Price range', minPrice:'Min price', maxPrice:'Max price',
-    quickLinks:'Quick Links', about:'About', footerDesc:'NodeAtlas lists VPS deals and live stock from providers around the world, helping you find the right server at the right price.',
+    quickLinks:'Quick Links', promoLinks:'Promotion Links', about:'About', footerDesc:'NodeAtlas lists VPS deals and live stock from providers around the world, helping you find the right server at the right price.',
     contactBody:'Providers who want to list products or correct information are welcome to contact the site owner; visitors can also use the contacts below to report issues.',
     coopBody:'We welcome partnerships with VPS providers: product listings, promo features and stock-monitoring integration. Please contact the site owner with your provider name, website and how you would like to work together.',
     copyrightBody:'Provider names, logos and product information belong to their respective owners. Content on this site is for reference only; prices and stock are authoritative on the provider website. Contact the site owner to report any infringement.' , bindMethods:'Link login methods', bindGoogle:'Link Google', bindTelegram:'Link Telegram', bindAction:'Link', unbind:'Unlink', bound:'Linked', notBound:'Not linked', sendBindCode:'Send code', bindCodeSent:'Binding code sent to {email}, valid for 5 minutes', needBindCode:'Send the email code first and enter it above', confirmBind:'Confirm link', confirmUnbind:'Confirm unlink', bindSuccess:'Linked', unbindSuccess:'Unlinked', alreadyBound:'This login method is already linked', alreadyBoundOther:'This account is already linked to another account here', notBoundError:'This login method is not linked yet', codeLocked:'Too many wrong codes, please request a new code', tgBindHint:'Send the code {code} to the bot {bot} in Telegram, then click “Confirm link”', tgLoginHint:'Send the code {code} to the bot {bot} in Telegram, then click “I sent it, log in”', tgNotConfigured:'The admin has not configured the Telegram bot, linking is unavailable', telegramProofNotFound:'The bot has not received your code yet. Send it in Telegram first, then confirm', telegramProofInvalid:'Telegram code is invalid or expired', telegramProofExpired:'Telegram code expired, please request a new one', googleNotBound:'This Google account was unlinked. Link it again to log in', telegramNotBound:'This Telegram account is not linked to any account here', bindHistory:'Link history', telegramLogin:'Log in with Telegram', tgSentLogin:'I sent it, log in', getTgCode:'Get Telegram code', loginId:'Username or email', username:'Username', usernameReadonly:'Username cannot be changed', changeEmail:'Change email', newEmail:'New email', sendCode:'Send code', codeTooFrequent:'Code sent too frequently, please try again later', changeCodeSent:'Verification code sent to {email}, valid for 5 minutes', needChangeCode:'Please send and enter the verification code first', adminNoCode:'Admins can change this without a verification code', usernameTaken:'This username is already taken', usernameRequired:'Username is required', invalidUsername:'Username cannot contain spaces or @, and must be at most 64 characters', emailChanged:'Email changed', scrapeTestHint:'Dry run only — nothing is saved. Save the config after confirming the result.', reviewSnippet:'Snippet', success:'Done', forgotPassword:'Forgot password', forgotHint:'Enter your username or email — we will send a code to your registered email', resetCodeSent:'Recovery code sent to {email}, valid for 5 minutes', resetPassword:'Reset password', passwordReset:'Password reset. Please log in with your new password', accountNotFound:'Account not found', backToLogin:'Back to login' },
@@ -869,6 +869,17 @@ function renderCurrencySel() {
     route(true);
   };
 }
+// Footer promotion links (admin-managed in Site Settings): enabled
+// entries only, already sorted server-side; hidden when none configured.
+function promoLinksHtml() {
+  const links = ((state.config && state.config.promoLinks) || [])
+    .filter(it => it && it.name && /^https?:\/\//i.test(it.url || ''));
+  if (!links.length) return '';
+  return `<div class="footer-promo">
+      <h3>${esc(t('promoLinks'))}</h3>
+      <ul>${links.map(it => `<li><a href="${esc(it.url)}" target="_blank" rel="noopener sponsored">${esc(it.name)}</a></li>`).join('')}</ul>
+    </div>`;
+}
 function renderFooter() {
   const el = document.getElementById('footerInner');
   if (!el) return;
@@ -881,6 +892,7 @@ function renderFooter() {
         <li><a href="#/providers">${esc(t('providers'))}</a></li>
       </ul>
     </div>
+    ${promoLinksHtml()}
     <div>
       <h3>${esc(t('about'))}</h3>
       <ul>
@@ -4566,6 +4578,64 @@ async function renderAdminSettings(body, initialSub) {
         };
       };
       renderBanner();
+      // 推广链接：页脚推广区，名称+URL+排序+启停，可新增/编辑/删除。
+      sb.insertAdjacentHTML('beforeend', `<div class="panel" id="promoPanel"></div>`);
+      const promoPanel = document.getElementById('promoPanel');
+      let promoItems = Array.isArray(s.promo_links)
+        ? s.promo_links.filter(it => it && (it.name || it.url)).map(it => ({
+          name: String(it.name || ''), url: String(it.url || ''),
+          sort: Number(it.sort) || 0, enabled: it.enabled !== false,
+        }))
+        : [];
+      const readPromoRows = () => {
+        promoPanel.querySelectorAll('[data-prow]').forEach((rowEl) => {
+          const i = Number(rowEl.dataset.prow);
+          const get = (f) => rowEl.querySelector(`[data-f="${f}"]`);
+          if (get('name')) promoItems[i].name = get('name').value.trim();
+          if (get('url')) promoItems[i].url = get('url').value.trim();
+          if (get('sort')) promoItems[i].sort = Number(get('sort').value) || 0;
+          if (get('enabled')) promoItems[i].enabled = !!get('enabled').checked;
+        });
+      };
+      const renderPromo = () => {
+        promoPanel.innerHTML = `<h3>${esc(t('promoLinks'))}</h3>
+        <p class="muted">显示在网站页脚的推广区，按排序从小到大；停用的不显示。URL 需以 http:// 或 https:// 开头。</p>
+        <div>${promoItems.map((it, i) => `<div class="panel" data-prow="${i}" style="margin-bottom:12px">
+          <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
+            <div style="flex:1;min-width:200px">
+              <label>名称</label><input data-f="name" value="${esc(it.name)}" placeholder="推广名称">
+              <label>URL</label><input data-f="url" value="${esc(it.url)}" placeholder="https://">
+            </div>
+            <div style="width:110px">
+              <label>排序</label><input data-f="sort" type="number" value="${it.sort}">
+              <label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input data-f="enabled" type="checkbox" style="width:auto" ${it.enabled ? 'checked' : ''}> 启用</label>
+            </div>
+            <div style="display:flex;gap:4px;flex-direction:column">
+              <button class="btn small danger" data-pdel="${i}">${esc(t('delete'))}</button>
+            </div>
+          </div>
+        </div>`).join('') || '<p class="muted">暂无推广链接</p>'}</div>
+        <div class="form-actions">
+          <span id="promoMsg"></span>
+          <button class="btn" id="addPromoBtn">${esc(t('add'))}推广链接</button>
+          <button class="btn primary" id="savePromoBtn">${esc(t('save'))}</button>
+        </div>`;
+        promoPanel.querySelectorAll('[data-pdel]').forEach(b => { b.onclick = () => { if (!confirm(t('confirmDelete'))) return; readPromoRows(); promoItems.splice(Number(b.dataset.pdel), 1); renderPromo(); }; });
+        document.getElementById('addPromoBtn').onclick = () => {
+          readPromoRows();
+          promoItems.push({ name: '', url: '', sort: promoItems.length ? Math.max(...promoItems.map(x => x.sort)) + 1 : 1, enabled: true });
+          renderPromo();
+        };
+        document.getElementById('savePromoBtn').onclick = async () => {
+          readPromoRows();
+          const items = promoItems.filter(it => it.name && /^https?:\/\//i.test(it.url));
+          await saveSettings({ promo_links: items }, document.getElementById('promoMsg'));
+          s.promo_links = items; promoItems = items.slice();
+          state.config = null; await loadConfig(); renderFooter();
+          renderPromo();
+        };
+      };
+      renderPromo();
       const backupSlot = document.createElement('div');
       backupSlot.style.marginTop = '16px';
       sb.appendChild(backupSlot);
