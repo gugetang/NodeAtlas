@@ -282,6 +282,22 @@ func scrapeRabisu(rawURL string, rules []scrapeRule) (*scrapeResult, error) {
 	if err != nil {
 		return nil, err
 	}
+	return parseRabisuHTML(html, page)
+}
+
+// rabisuStockVerdict maps the embedded stock status to in/out. Only
+// known sold-out values count as out: an unfamiliar status (low_stock,
+// preorder, ...) must not flip an orderable plan to 没货.
+func rabisuStockVerdict(status string) string {
+	switch strings.ToLower(strings.TrimSpace(status)) {
+	case "out_of_stock", "outofstock", "sold_out", "soldout", "unavailable", "out", "stok_yok", "tukendi", "tükendi":
+		return "out"
+	default:
+		return "in"
+	}
+}
+
+func parseRabisuHTML(html, page string) (*scrapeResult, error) {
 	unescaped := strings.ReplaceAll(html, `\"`, `"`)
 	idx := strings.Index(unescaped, `"products":[{`)
 	if idx < 0 {
@@ -372,8 +388,8 @@ func scrapeRabisu(rawURL string, rules []scrapeRule) (*scrapeResult, error) {
 		p.PriceMonth = priceMonth
 		p.PriceYear = priceYear
 		p.Stock = "in"
-		if it.Stock != nil && it.Stock.Status != "" && it.Stock.Status != "in_stock" {
-			p.Stock = "out"
+		if it.Stock != nil {
+			p.Stock = rabisuStockVerdict(it.Stock.Status)
 		}
 		p.SourceURL = page
 		p.Category = it.Group.Name

@@ -126,7 +126,43 @@ func probeRakSmartStock(buyURL string) string {
 	return ""
 }
 
+// probeRabisuStock reads the order page's embedded product JSON via
+// the Rabisu adapter and matches this product by name. The buy URL is
+// the shared order page for every plan, so the generic whole-page
+// probe blames this plan for another category's out-of-stock markers
+// in the embedded payload and flips orderable plans to 没货.
+func probeRabisuStock(name, sourceURL, buyURL string) string {
+	page := ""
+	for _, u := range []string{buyURL, sourceURL} {
+		if hostOf(u) == "rabisu.com" {
+			page = u
+			break
+		}
+	}
+	if page == "" {
+		return ""
+	}
+	res, err := scrapeRabisu(page, nil)
+	if err != nil || res == nil {
+		return ""
+	}
+	return rabisuStockForName(res, name)
+}
+
+func rabisuStockForName(res *scrapeResult, name string) string {
+	want := strings.ToLower(strings.TrimSpace(name))
+	for _, p := range res.Products {
+		if strings.ToLower(strings.TrimSpace(p.Name)) == want {
+			return p.Stock
+		}
+	}
+	return ""
+}
+
 func probeStockEx(name, sourceURL, buyURL string) (string, []string) {
+	if stock := probeRabisuStock(name, sourceURL, buyURL); stock != "" {
+		return stock, nil
+	}
 	if stock := probeRakSmartStock(buyURL); stock != "" {
 		return stock, nil
 	}
