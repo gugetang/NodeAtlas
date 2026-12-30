@@ -4,14 +4,11 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
-	"io"
 	"math"
 	"net/http"
-	"net/http/cookiejar"
 	"net/url"
 	"regexp"
 	"sort"
@@ -922,7 +919,7 @@ var archiveBase = "https://web.archive.org"
 var archiveAvailabilityBase = "https://archive.org"
 
 func fetchHTML(urlStr string, timeout time.Duration) (string, string, error) {
-	return fetchHTMLWithClient(http.DefaultClient, urlStr, timeout)
+	return fetchHTMLViaEgress(urlStr, timeout)
 }
 
 // fetchHTMLWithClient is fetchHTML on an explicit client: the WHMCS
@@ -931,31 +928,14 @@ func fetchHTML(urlStr string, timeout time.Duration) (string, string, error) {
 // the normal crawl stays on the shared jar-less client so a cart
 // session can never leak into it.
 func fetchHTMLWithClient(client *http.Client, urlStr string, timeout time.Duration) (string, string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, urlStr, nil)
+	body, finalURL, status, _, err := fetchRaw(client, urlStr, timeout)
 	if err != nil {
 		return "", "", err
 	}
-	req.Header.Set("User-Agent", scraperUA)
-	req.Header.Set("Accept", "text/html,application/xhtml+xml")
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", "", err
+	if status < 200 || status >= 300 {
+		return "", "", fmt.Errorf("HTTP %d fetching %s", status, urlStr)
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", "", fmt.Errorf("HTTP %d fetching %s", resp.StatusCode, urlStr)
-	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 10<<20))
-	if err != nil {
-		return "", "", err
-	}
-	finalURL := urlStr
-	if resp.Request != nil && resp.Request.URL != nil {
-		finalURL = resp.Request.URL.String()
-	}
-	return string(body), finalURL, nil
+	return body, finalURL, nil
 }
 
 // ---- WHMCS configurable options ("Server Location") ----
@@ -1082,28 +1062,27 @@ func fetchWHMCSConfigLocations(buyURL string) []string {
 	if q.Get("a") != "add" || q.Get("pid") == "" {
 		return nil
 	}
-	jar, err := cookiejar.New(nil)
-	if err != nil {
-		return nil
+	// Whole cart flow on one exit; rotate when blocked (Cloudflare).
+	for _, at := range egressAttempts(true) {
+		if _, _, err := fetchHTMLWithClient(at.client, buyURL, 10*time.Second); err != nil {
+			continue
+		}
+		confURL := *u
+		confQ := url.Values{}
+		confQ.Set("a", "confproduct")
+		confQ.Set("i", "0")
+		confURL.RawQuery = confQ.Encode()
+		html, _, err := fetchHTMLWithClient(at.client, confURL.String(), 10*time.Second)
+		if err != nil || cloudflareChallengeRe.MatchString(html) {
+			continue
+		}
+		doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+		if err != nil {
+			return nil
+		}
+		return extractWHMCSConfigLocations(doc)
 	}
-	client := &http.Client{Jar: jar}
-	if _, _, err := fetchHTMLWithClient(client, buyURL, 10*time.Second); err != nil {
-		return nil
-	}
-	confURL := *u
-	confQ := url.Values{}
-	confQ.Set("a", "confproduct")
-	confQ.Set("i", "0")
-	confURL.RawQuery = confQ.Encode()
-	html, _, err := fetchHTMLWithClient(client, confURL.String(), 10*time.Second)
-	if err != nil {
-		return nil
-	}
-	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
-	if err != nil {
-		return nil
-	}
-	return extractWHMCSConfigLocations(doc)
+	return nil
 }
 
 // mergeConfigLocations unions a config-page location list with the

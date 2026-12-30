@@ -19,7 +19,6 @@ package main
 import (
 	"log"
 	"net/http"
-	"net/http/cookiejar"
 	"net/url"
 	"os"
 	"regexp"
@@ -48,41 +47,52 @@ func whmcsPID(buyURL string) string {
 
 var cloudflareChallengeRe = regexp.MustCompile(`(?i)just a moment|attention required|cf-challenge|challenge-platform`)
 
-// probeWHMCSStock probes one WHMCS add-to-cart link. Returns the stock
-// verdict ("in", "out", or "" when undetermined — Cloudflare challenge,
-// network error, unexpected page: never guess) and, when in stock, the
-// orderable locations from the configuration page (nil when unparsed).
+// probeWHMCSStock probes one WHMCS add-to-cart link, rotating exits
+// when an attempt is blocked (Cloudflare / network): the whole cart
+// flow (add + confproduct, one cookie jar) stays on a single exit.
 func probeWHMCSStock(buyURL string) (string, []string) {
 	if whmcsPID(buyURL) == "" {
 		return "", nil
 	}
-	jar, err := cookiejar.New(nil)
-	if err != nil {
-		return "", nil
+	for _, at := range egressAttempts(true) {
+		stock, locs, blocked := probeWHMCSStockWithClient(at.client, buyURL)
+		if stock != "" {
+			return stock, locs
+		}
+		if !blocked {
+			return "", nil
+		}
+		log.Printf("[egress] WHMCS probe %s blocked via %s, rotating exit", buyURL, at.name)
 	}
-	client := &http.Client{Jar: jar}
+	return "", nil
+}
+
+// probeWHMCSStockWithClient is one attempt. Returns the verdict
+// ("in"/"out"/"" undetermined — never guess), orderable locations,
+// and whether the attempt looked blocked (worth another exit).
+func probeWHMCSStockWithClient(client *http.Client, buyURL string) (string, []string, bool) {
 	html, finalURL, err := fetchHTMLWithClient(client, buyURL, 15*time.Second)
 	if err != nil {
-		return "", nil
+		return "", nil, true
 	}
 	if cloudflareChallengeRe.MatchString(html) {
-		return "", nil
+		return "", nil, true
 	}
 	if strings.Contains(finalURL, "a=confproduct") {
 		var locs []string
 		if doc, err := goquery.NewDocumentFromReader(strings.NewReader(html)); err == nil {
 			locs = extractWHMCSConfigLocations(doc)
 		}
-		return "in", locs
+		return "in", locs, false
 	}
 	if outWordsRe.MatchString(html) || soldOutControlRe.MatchString(html) {
-		return "out", nil
+		return "out", nil, false
 	}
 	// Some WHMCS themes land on the product page first and only reach
 	// confproduct via a second hop with the cart session cookie.
 	u, err := url.Parse(buyURL)
 	if err != nil {
-		return "", nil
+		return "", nil, false
 	}
 	confURL := *u
 	confQ := url.Values{}
@@ -91,19 +101,19 @@ func probeWHMCSStock(buyURL string) (string, []string) {
 	confURL.RawQuery = confQ.Encode()
 	html, finalURL, err = fetchHTMLWithClient(client, confURL.String(), 15*time.Second)
 	if err != nil || cloudflareChallengeRe.MatchString(html) {
-		return "", nil
+		return "", nil, true
 	}
 	if strings.Contains(finalURL, "a=confproduct") && !outWordsRe.MatchString(html) {
 		var locs []string
 		if doc, err := goquery.NewDocumentFromReader(strings.NewReader(html)); err == nil {
 			locs = extractWHMCSConfigLocations(doc)
 		}
-		return "in", locs
+		return "in", locs, false
 	}
 	if outWordsRe.MatchString(html) || soldOutControlRe.MatchString(html) {
-		return "out", nil
+		return "out", nil, false
 	}
-	return "", nil
+	return "", nil, false
 }
 
 // probeStockEx is probeStock plus orderable locations for WHMCS links.

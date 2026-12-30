@@ -792,3 +792,7 @@ body { background: var(--bg); }
 .dc-tip{position:absolute;transform:translate(-50%,calc(-100% - 14px));background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);padding:8px 12px;font-size:13px;display:flex;flex-direction:column;gap:2px;pointer-events:none;z-index:5;max-width:260px;white-space:normal}
 .dc-tip[hidden]{display:none}
 .dc-tip span{color:var(--muted)}
+.exit-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.exit-row input[data-f="name"], .exit-add #newExitName { flex: 1 1 120px; min-width: 0; }
+.exit-row input[data-f="url"], .exit-add #newExitUrl { flex: 2 1 220px; min-width: 0; }
+.exit-status { flex: 1 1 160px; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }

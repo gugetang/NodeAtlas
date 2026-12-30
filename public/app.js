@@ -2865,7 +2865,7 @@ async function renderBindings(box) {
 
 // ---------------- admin ----------------
 function adminTabs(view, tab) {
-  const tabs = [['dashboard', '仪表盘'], ['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['tags', 'tagLibrary'], ['navigation', 'navSettings'], ['rules', 'scrapeRules'], ['library', '适配器库'], ['jobs', 'adminJobs'], ['users', 'userManagement'], ['subscriptions', '订阅管理'], ['messages', 'adminMessages'], ['settings', 'adminSettings']];
+  const tabs = [['dashboard', '仪表盘'], ['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['tags', 'tagLibrary'], ['navigation', 'navSettings'], ['rules', 'scrapeRules'], ['library', '适配器库'], ['jobs', 'adminJobs'], ['users', 'userManagement'], ['subscriptions', '订阅管理'], ['messages', 'adminMessages'], ['exits', '出口管理'], ['settings', 'adminSettings']];
   const visibleTabs = tabs.filter(([k]) => k !== 'rules' || (state.config && state.config.showRulesMenu));
   return `<nav class="admin-sidebar">${visibleTabs.map(([k, label]) =>
     `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}${k === 'messages' && state.adminUnreadMessages > 0 ? `<span class="admin-unread-badge">${state.adminUnreadMessages > 99 ? '99+' : state.adminUnreadMessages}</span>` : ''}</button>`).join('')}</nav>`;
@@ -2900,6 +2900,7 @@ async function renderAdmin(view, tab, query) {
     if (tab === 'dashboard') await renderAdminDashboard(body);
     else if (tab === 'subscriptions') await renderAdminSubscriptions(body);
     else if (tab === 'messages') await renderAdminMessages(body);
+    else if (tab === 'exits') await renderAdminExits(body);
     else if (tab === 'scrape') await renderAdminScrape(body);
     else if (tab === 'rules') await renderAdminScrapeRules(body);
     else if (tab === 'library') await renderAdminScrapeLibrary(body);
@@ -3011,6 +3012,105 @@ async function renderAdminDashboard(body) {
     </div>
     ${state.adminUnreadMessages > 0 ? `<div class="notice admin-message-reminder"><span>${esc(t('unreadMessages'))}: <b>${state.adminUnreadMessages}</b></span><a class="btn small primary" href="/admin?tab=messages">${esc(t('adminMessages'))}</a></div>` : ''}
     ${evList ? stockEventsHtml(evList, { limit: 20, more: false }) : `<div class="panel"><h3>补货快讯</h3><p class="muted">事件接口暂不可用（/api/stock-events），后端上线后这里会显示最近动态。</p></div>`}`;
+}
+
+async function renderAdminExits(body) {
+  const d = await api('/api/admin/exits');
+  const items = d.items || [];
+  const statusHtml = (e) => {
+    if (!e.last_checked_at) return '<span class="muted">未检测</span>';
+    if (e.last_status === 'ok') return `<span class="badge in">正常</span> ${esc(e.last_ip || '')} · ${e.last_latency_ms || 0}ms`;
+    return `<span class="badge out">失败</span> <span class="muted">${esc(e.last_error || '')}</span>`;
+  };
+  body.innerHTML = `<div class="panel">
+      <h3>出口管理</h3>
+      <p class="muted">抓取与库存探针的出口。商家站被 Cloudflare 拦截（如 DMIT 的 cart.php?a=add&amp;pid= 链接）时自动换下一条出口重试。支持 http://、https://、socks5://（可带账号密码，密码保存后只显示 ****）。</p>
+      <div class="row">
+        <div><label>使用出口</label>
+          <select id="exitEnabled"><option value="1" ${d.enabled ? 'selected' : ''}>启用</option><option value="0" ${d.enabled ? '' : 'selected'}>停用（全部直连）</option></select></div>
+        <div><label>策略</label>
+          <select id="exitStrategy">
+            <option value="direct_first" ${d.strategy !== 'proxy_first' ? 'selected' : ''}>直连优先，被拦换出口</option>
+            <option value="proxy_first" ${d.strategy === 'proxy_first' ? 'selected' : ''}>出口优先轮换，直连兜底</option>
+          </select></div>
+      </div>
+      <div class="form-actions"><span id="exitSettingsMsg"></span>
+        <button class="btn" id="exitCheckAll">全部检测</button>
+        <button class="btn primary" id="exitSettingsSave">${esc(t('save'))}</button></div>
+    </div>
+    <div class="panel">
+      <h3>出口列表</h3>
+      <div id="exitRows">${items.map(e => `<div class="exit-row" data-exit="${e.id}">
+          <input data-f="name" value="${esc(e.name || '')}" placeholder="备注（如 香港）" aria-label="备注">
+          <input data-f="url" value="${esc(e.url || '')}" placeholder="socks5://host:1080" aria-label="出口地址">
+          <label class="promo-enabled"><input data-f="enabled" type="checkbox" ${e.enabled ? 'checked' : ''}> 启用</label>
+          <span class="exit-status">${statusHtml(e)}${e.last_checked_at ? `<br><span class="muted">${esc(String(e.last_checked_at).replace('T', ' '))}</span>` : ''}</span>
+          <button class="btn small" data-exit-check="${e.id}">检测</button>
+          <button class="btn small primary" data-exit-save="${e.id}">${esc(t('save'))}</button>
+          <button class="btn small danger" data-exit-del="${e.id}">${esc(t('delete'))}</button>
+        </div>`).join('') || '<p class="muted">暂无出口，添加后被 Cloudflare 拦截的商家（如 DMIT）会自动换出口抓取。</p>'}</div>
+      <div class="exit-row exit-add">
+        <input id="newExitName" placeholder="备注（如 香港）" aria-label="备注">
+        <input id="newExitUrl" placeholder="socks5://host:1080 或 http://host:8080" aria-label="出口地址">
+        <span></span><span></span>
+        <button class="btn primary" id="addExitBtn">${esc(t('add'))}出口</button>
+      </div>
+      <p class="muted" id="exitMsg"></p>
+    </div>`;
+  const msg = (text, isErr) => {
+    const el = document.getElementById('exitMsg');
+    if (el) { el.textContent = text; el.style.color = isErr ? 'var(--danger, #d33)' : ''; }
+  };
+  document.getElementById('exitSettingsSave').onclick = async () => {
+    try {
+      await api('/api/admin/exits/settings', { method: 'PUT', body: JSON.stringify({
+        enabled: document.getElementById('exitEnabled').value === '1',
+        strategy: document.getElementById('exitStrategy').value,
+      }) });
+      msg('已保存');
+    } catch (e) { msg(e.code || e.message, true); }
+  };
+  document.getElementById('exitCheckAll').onclick = async (ev) => {
+    ev.target.disabled = true; msg('检测中…');
+    try { await api('/api/admin/exits/check-all', { method: 'POST' }); await renderAdminExits(body); }
+    catch (e) { msg(e.code || e.message, true); ev.target.disabled = false; }
+  };
+  document.getElementById('addExitBtn').onclick = async () => {
+    const url = document.getElementById('newExitUrl').value.trim();
+    if (!url) { msg('请填出口地址', true); return; }
+    try {
+      await api('/api/admin/exits', { method: 'POST', body: JSON.stringify({
+        name: document.getElementById('newExitName').value.trim(), url, enabled: true,
+      }) });
+      await renderAdminExits(body);
+    } catch (e) { msg(e.code === 'invalid_exit_url' ? '出口地址格式不对（需 http/https/socks5）' : (e.code || e.message), true); }
+  };
+  body.querySelectorAll('[data-exit-save]').forEach(btn => {
+    btn.onclick = async () => {
+      const row = btn.closest('[data-exit]');
+      const get = (f) => row.querySelector(`[data-f="${f}"]`);
+      try {
+        await api('/api/admin/exits/' + btn.dataset.exitSave, { method: 'PUT', body: JSON.stringify({
+          name: get('name').value.trim(), url: get('url').value.trim(), enabled: !!get('enabled').checked,
+        }) });
+        msg('已保存');
+      } catch (e) { msg(e.code === 'invalid_exit_url' ? '出口地址格式不对' : (e.code || e.message), true); }
+    };
+  });
+  body.querySelectorAll('[data-exit-check]').forEach(btn => {
+    btn.onclick = async () => {
+      btn.disabled = true; msg('检测中…');
+      try { await api(`/api/admin/exits/${btn.dataset.exitCheck}/check`, { method: 'POST' }); await renderAdminExits(body); }
+      catch (e) { msg(e.code || e.message, true); btn.disabled = false; }
+    };
+  });
+  body.querySelectorAll('[data-exit-del]').forEach(btn => {
+    btn.onclick = async () => {
+      if (!confirm(t('confirmDelete'))) return;
+      await api('/api/admin/exits/' + btn.dataset.exitDel, { method: 'DELETE' });
+      await renderAdminExits(body);
+    };
+  });
 }
 
 async function renderAdminMessages(body) {

@@ -118,6 +118,7 @@ func main() {
 	// /vps-hosting/; RackNerd/DMIT get their entry URL recorded).
 	seedScrapeConfigs()
 	bootstrapAdmin()
+	seedExitProxiesFromEnv()
 	go stockLoop()
 	log.Printf("[stock] recheck every %ds (min 60s)", stockCheckIntervalSeconds())
 	go fastStockLoop()
@@ -328,6 +329,17 @@ func registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/admin/messages/unread", method("GET", handleAdminMessagesUnread))
 	mux.HandleFunc("/api/admin/messages/read-all", method("POST", handleAdminMessagesReadAll))
 	mux.HandleFunc("/api/admin/messages/", handleAdminMessageByID)
+	mux.HandleFunc("/api/admin/exits", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handleAdminExitsList(w, r)
+		case http.MethodPost:
+			handleAdminExitCreate(w, r)
+		default:
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		}
+	})
+	mux.HandleFunc("/api/admin/exits/", handleAdminExitByID)
 
 	// Static SPA + fallback (clean-path routing, e.g. /cooperation).
 	mux.HandleFunc("/", serveSPA)

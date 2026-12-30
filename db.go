@@ -355,6 +355,23 @@ CREATE TABLE IF NOT EXISTS guest_messages (
 );
 CREATE INDEX IF NOT EXISTS idx_guest_messages_unread ON guest_messages(is_read, id DESC);
 CREATE INDEX IF NOT EXISTS idx_guest_messages_ip_created ON guest_messages(ip, created_at);
+
+-- Egress exits for scraping/probes (HTTP/HTTPS/SOCKS5). url may carry
+-- credentials; the admin API only returns it password-masked.
+CREATE TABLE IF NOT EXISTS exit_proxies (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT DEFAULT '',
+  url TEXT NOT NULL,
+  enabled INTEGER DEFAULT 1,
+  sort_order INTEGER DEFAULT 0,
+  last_ip TEXT DEFAULT '',
+  last_latency_ms INTEGER DEFAULT 0,
+  last_status TEXT DEFAULT '',
+  last_error TEXT DEFAULT '',
+  last_checked_at TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
 `
 
 // openDB opens (and creates) the SQLite database, applies the schema and the
