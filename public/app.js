@@ -577,21 +577,42 @@ function formatLocationFull(city) {
   if (LANG === 'zh') return e[4] ? `${e[0]}${e[1]} ${e[4]} ${e[3]}` : `${e[0]}${e[1]} ${e[3]}`;
   return e[5] ? `${e[0]} ${e[2]} ${e[5]} ${city}` : `${e[0]} ${e[2]} ${city}`;
 }
-// Card/table summary: show up to 4 locations (first with country,
-// the rest flag+city to save room), then "等 N 个" for any remainder.
-// zh: "🇺🇸美国 洛杉矶、🇺🇸纽约、🇺🇸达拉斯、🇺🇸芝加哥 等 2 个".
+// Grouped locations: consecutive cities in the same country carry
+// the flag + country only once — "🇺🇸美国 洛杉矶、芝加哥、达拉斯、
+// 西雅图"; a different country starts a new flag + country group.
+// full=true keeps the state on detail-page chips.
+function formatLocGrouped(list, full) {
+  let prevCountry = null;
+  return (list || []).map(city => {
+    const e = LOC_CITY[city];
+    if (!e) { prevCountry = null; return city; }
+    const same = e[2] === prevCountry;
+    prevCountry = e[2];
+    if (!same) return full ? formatLocationFull(city) : formatLocation(city);
+    if (LANG === 'zh') return full && e[4] ? `${e[4]} ${e[3]}` : e[3];
+    return full && e[5] ? `${e[5]} ${city}` : city;
+  });
+}
+// Card/table summary: up to 4 locations grouped by country, then
+// "等 N 个" for any remainder.
 function locSummary(locs) {
   const list = locs || [];
   if (!list.length) return '—';
-  const shown = list.slice(0, 4).map((city, i) => {
-    if (i === 0) return formatLocation(city);
-    const e = LOC_CITY[city];
-    if (!e) return city;
-    return LANG === 'zh' ? `${e[0]}${e[3]}` : `${e[0]} ${city}`;
-  });
-  let out = shown.join('、');
+  let out = formatLocGrouped(list.slice(0, 4)).join('、');
   if (list.length > 4) out += ` ${t('locMore').replace('{n}', String(list.length - 4))}`;
   return out;
+}
+// All locations grouped by country — card tooltip / hover popover.
+function locAll(locs) {
+  const list = locs || [];
+  if (!list.length) return '—';
+  return formatLocGrouped(list).join('、');
+}
+// Card location line: exactly one line, ellipsis when it overflows;
+// hover (desktop) / tap (mobile) reveals every location in a tooltip.
+function locLineHtml(p) {
+  const all = locAll(p.locations);
+  return `<div class="locs locs-wrap" tabindex="0" role="button" aria-label="${esc(t('locations'))}: ${esc(all)}" data-loc-tip="${esc(t('locations'))}: ${esc(all)}"><span class="locs-one">${esc(t('locations'))}: ${esc(locSummary(p.locations))}</span></div>`;
 }
 
 // ---------------- api ----------------
@@ -1282,7 +1303,7 @@ function cardHtml(p, opts = {}) {
     </div>
     <h3 class="card-name"><a href="/product/${p.id}">${esc(p.name)}</a></h3>
     <div class="specs">${specRowsHtml(p)}</div>
-    <div class="locs">${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>
+    ${locLineHtml(p)}
     ${customTagsHtml(p)}
     ${p.promo_code ? `<div class="tags"><span class="tag">优惠码 ${esc(p.promo_code)}</span></div>` : ''}
     <div class="card-footer">
@@ -1297,7 +1318,7 @@ function cardHtml(p, opts = {}) {
       </div>
       <h4>${esc(t('details'))} — ${esc(p.name)}</h4>
       <div class="specs">${specRowsHtml(p, true)}</div>
-      <div class="locs">${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>
+      <div class="locs locs-all">${esc(t('locations'))}: ${esc(locAll(p.locations))}</div>
       ${customTagsHtml(p)}
       <div class="locs">${esc(t('priceLbl'))}: ${priceText(p)} · ${esc(t('stock'))}: ${stockBadge(p)}</div>
       <div class="locs">${esc(t('testIp'))}: ${esc(p.test_ip || '—')}</div>
@@ -1312,7 +1333,7 @@ function tableHtml(items) {
     <td>${fmtRam(p.ram_mb)}</td>
     <td>${fmtGB(p.storage_gb)}</td>
     <td>${p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)}</td>
-    <td>${esc(locSummary(p.locations))}</td>
+    <td><span class="locs-wrap locs-td" tabindex="0" data-loc-tip="${esc(t('locations'))}: ${esc(locAll(p.locations))}"><span class="locs-one">${esc(locSummary(p.locations))}</span></span></td>
     <td><b>${priceText(p)}</b></td>
     <td>${stockBadge(p)}</td>
     <td style="white-space:nowrap">${buyButtonHtml(p, true)} ${subscribeButtonHtml(p, true)} ${tgButtonHtml(p, true)}</td>
@@ -1407,7 +1428,7 @@ function bindProductButtons(root) {
 // provider page.
 const PROVIDER_HOVER_DELAY_MS = 350;
 let providerCache = null, providerCachePromise = null;
-let hoverTimer = null, hoverTarget = null;
+let hoverTimer = null, hoverTarget = null, suppressNameClick = false;
 function loadProviders() {
   if (providerCache) return Promise.resolve(providerCache);
   if (!providerCachePromise) {
@@ -1546,6 +1567,15 @@ function bindProviderPopovers() {
     card.classList.add('popover-open');
   };
   document.addEventListener('click', (e) => {
+    if (suppressNameClick) { suppressNameClick = false; e.preventDefault(); e.stopPropagation(); return; }
+    const loc = e.target.closest ? e.target.closest('.locs-wrap') : null;
+    if (loc && !e.target.closest('.popover')) {
+      const was = loc.classList.contains('tip-open');
+      document.querySelectorAll('.locs-wrap.tip-open').forEach(el => el.classList.remove('tip-open'));
+      if (!was) loc.classList.add('tip-open');
+      return;
+    }
+    document.querySelectorAll('.locs-wrap.tip-open').forEach(el => el.classList.remove('tip-open'));
     const tag = e.target.closest ? e.target.closest('.provider-tag') : null;
     if (tag) {
       e.preventDefault();
@@ -1559,6 +1589,22 @@ function bindProviderPopovers() {
       hideHoverPopovers();
     }
   });
+  // Mobile: long-press the product name opens the same detail popover
+  // as desktop hover, without navigating to the detail page.
+  let pressTimer = null;
+  document.addEventListener('touchstart', (e) => {
+    const name = e.target.closest ? e.target.closest('.card-name') : null;
+    if (!name) return;
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {
+      suppressNameClick = true;
+      toggleCardPopover(name.closest('.card'));
+    }, 500);
+  }, { passive: true });
+  const cancelPress = () => clearTimeout(pressTimer);
+  document.addEventListener('touchend', cancelPress, { passive: true });
+  document.addEventListener('touchmove', cancelPress, { passive: true });
+  document.addEventListener('touchcancel', cancelPress, { passive: true });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const tag = e.target.closest ? e.target.closest('.provider-tag') : null;
@@ -1892,7 +1938,7 @@ async function renderProductDetail(view, id) {
     ['同配置套餐', sameSpec, true],
   ].map(([title, list, compare]) => [title, (list.items || []).filter(o => o.id !== p.id).slice(0, 4), compare]).filter(([, items]) => items.length);
   const cell = (label, value) => `<div class="spec-cell"><div class="muted spec-cell-label">${esc(label)}</div><b>${value}</b></div>`;
-  const locChip = (c) => { const e = LOC_CITY[c]; return `<span class="tag tag-loc">${e ? esc(e[0]) + ' ' + esc(LANG === 'zh' ? e[3] : c) : esc(c)}</span>`; };
+  const locChip = (c, i, arr) => `<span class="tag tag-loc">${esc(formatLocGrouped(arr, true)[i])}</span>`;
   view.innerHTML = `<p><a href="/products">← ${esc(t('products'))}</a></p>
   <div class="detail">
     <div style="display:flex;justify-content:space-between;align-items:center">
