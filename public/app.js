@@ -1026,6 +1026,7 @@ async function route(rerender) {
   try {
     if (page === '') { await renderHome(view); }
     else if (page === 'products') { await renderProducts(view, query); }
+    else if (page === 'events') { await renderEventsPage(view); }
     else if (page === 'topic' && seg[1]) { await renderTopic(view, seg[1], query); }
     else if (page === 'about') { await renderInfoPage(view, 'about'); }
     else if (page === 'contact') { await renderInfoPage(view, 'contact'); }
@@ -1207,8 +1208,9 @@ function eventChangeText(e) {
   if (Array.isArray(e.locations) && e.locations.length) bits.push('机房 ' + e.locations.join('、'));
   return bits.join(' · ');
 }
-function stockEventsHtml(events) {
-  const list = (Array.isArray(events) ? events : []).slice(0, 20);
+function stockEventsHtml(events, opts = {}) {
+  const limit = opts.limit || 5;
+  const list = (Array.isArray(events) ? events : []).slice(0, limit);
   const items = list.length ? `<ol class="event-timeline">${list.map(e => {
     const [label, cls] = EVENT_META[e.event_type] || [e.event_type || '动态', 'ev-qty'];
     const name = e.product_id
@@ -1226,8 +1228,14 @@ function stockEventsHtml(events) {
     </li>`;
   }).join('')}</ol>`
     : `<div class="notice event-empty">暂无补货动态，商家补货或上新后会在这里第一时间出现。</div>`;
-  return `<div class="section section-head"><h2>补货快讯</h2></div>
+  const more = opts.more === false ? '' : `<a href="#/events">${esc(t('viewAll'))} →</a>`;
+  return `<div class="section section-head"><h2>补货快讯</h2>${more}</div>
     <div class="panel event-panel">${items}</div>`;
+}
+// All stock events page (#/events): newest 100, same timeline.
+async function renderEventsPage(view) {
+  const d = await api('/api/stock-events?limit=100').catch(() => ({ items: [] }));
+  view.innerHTML = stockEventsHtml(d.items || [], { limit: 100, more: false });
 }
 function statCardHtml(value, label) {
   return `<div class="stat"><span class="stat-body"><b>${value ?? 0}</b><span>${esc(label)}</span></span></div>`;
@@ -2762,7 +2770,7 @@ async function renderAdminDashboard(body) {
         <a class="btn" href="#/">查看前台</a>
       </div>
     </div>
-    ${evList ? stockEventsHtml(evList) : `<div class="panel"><h3>补货快讯</h3><p class="muted">事件接口暂不可用（/api/stock-events），后端上线后这里会显示最近动态。</p></div>`}`;
+    ${evList ? stockEventsHtml(evList, { limit: 20, more: false }) : `<div class="panel"><h3>补货快讯</h3><p class="muted">事件接口暂不可用（/api/stock-events），后端上线后这里会显示最近动态。</p></div>`}`;
 }
 
 async function renderAdminSubscriptions(body) {
