@@ -746,3 +746,15 @@ body { background: var(--bg); }
 .card-footer .card-price .y{order:1}
 .card-footer .card-price .m{order:2}
 .card-footer .card-price .y + .m{margin-left:18px}
+
+.promo-link { display: inline-flex; align-items: center; gap: 6px; }
+.promo-logo { width: 16px; height: 16px; object-fit: contain; border-radius: 3px; flex: none; }
+.promo-logo-fallback { width: 16px; height: 16px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 3px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700; }
+.promo-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.promo-row input[data-f="name"] { flex: 1 1 140px; min-width: 0; }
+.promo-row input[data-f="url"] { flex: 2 1 220px; min-width: 0; }
+.promo-drag { cursor: grab; color: var(--muted); padding: 4px 2px; user-select: none; flex: none; }
+.promo-row.dragging { opacity: .5; }
+.promo-enabled { display: flex; gap: 4px; align-items: center; white-space: nowrap; flex: none; }
+.promo-enabled input { width: auto; }
+@media (max-width: 640px) { .promo-row { flex-wrap: wrap; } .promo-row input[data-f="url"] { flex-basis: calc(100% - 40px); } }

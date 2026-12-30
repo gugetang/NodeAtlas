@@ -665,6 +665,7 @@ type promoLink struct {
 	URL     string `json:"url"`
 	Sort    int    `json:"sort"`
 	Enabled bool   `json:"enabled"`
+	Logo    string `json:"logo,omitempty"`
 }
 
 // promoLinks returns the configured footer promotion links, sorted by
@@ -708,6 +709,7 @@ func publicPromoLinks() []promoLink {
 	var out []promoLink
 	for _, it := range promoLinks() {
 		if it.Enabled {
+			it.Logo = promoLogoURL(it.URL)
 			out = append(out, it)
 		}
 	}

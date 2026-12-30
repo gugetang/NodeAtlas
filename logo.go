@@ -23,6 +23,7 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
@@ -203,5 +204,68 @@ func ensureProviderLogos() {
 		if !done {
 			log.Printf("[logo] %s: no fetchable logo, keeping %q (initial-letter fallback)", p.slug, p.lg)
 		}
+	}
+}
+
+// --- promo link logos ---
+var promoLogoTried sync.Map
+
+func promoLogoBase(rawURL string) string {
+	u, err := url.Parse(rawURL)
+	if err != nil || u.Hostname() == "" {
+		return ""
+	}
+	host := strings.ToLower(u.Hostname())
+	var b strings.Builder
+	for _, r := range host {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' {
+			b.WriteRune(r)
+		} else {
+			b.WriteByte('-')
+		}
+	}
+	return "promo-" + strings.Trim(b.String(), "-")
+}
+
+// promoLogoURL returns the localized logo path if already fetched;
+// otherwise kicks off a one-time background fetch and returns "".
+func promoLogoURL(rawURL string) string {
+	base := promoLogoBase(rawURL)
+	if base == "" {
+		return ""
+	}
+	dir := providerLogoDir()
+	for _, ext := range []string{".png", ".jpg", ".webp", ".svg", ".ico", ".gif", ".avif"} {
+		if _, err := os.Stat(filepath.Join(dir, base+ext)); err == nil {
+			return "/logos/" + base + ext
+		}
+	}
+	if _, loaded := promoLogoTried.LoadOrStore(base, true); !loaded {
+		go fetchPromoLogo(rawURL, base)
+	}
+	return ""
+}
+
+func fetchPromoLogo(rawURL, base string) {
+	for _, cand := range logoCandidates(rawURL, "") {
+		data, ext, err := downloadLogo(cand, rawURL)
+		if err != nil {
+			continue
+		}
+		dir := providerLogoDir()
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return
+		}
+		if err := os.WriteFile(filepath.Join(dir, base+ext), data, 0o644); err == nil {
+			log.Printf("[logo] promo %s localized -> /logos/%s%s", rawURL, base, ext)
+		}
+		return
+	}
+	log.Printf("[logo] promo %s: no fetchable logo (initial-letter fallback)", rawURL)
+}
+
+func ensurePromoLogos() {
+	for _, it := range promoLinks() {
+		_ = promoLogoURL(it.URL)
 	}
 }

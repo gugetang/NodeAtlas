@@ -881,7 +881,7 @@ function promoLinksHtml() {
     .filter(it => it && it.name && /^https?:\/\//i.test(it.url || ''));
   return `<div class="footer-col footer-promo">
       <h3>${esc(t('promoLinks'))}</h3>
-      ${links.length ? `<ul class="${links.length > 4 ? 'footer-links-2col' : ''}">${links.map(it => `<li><a href="${esc(it.url)}" target="_blank" rel="noopener sponsored">${esc(it.name)}</a></li>`).join('')}</ul>` : ''}
+      ${links.length ? `<ul class="${links.length > 4 ? 'footer-links-2col' : ''}">${links.map(it => `<li><a class="promo-link" href="${esc(it.url)}" target="_blank" rel="noopener sponsored">${it.logo ? `<img class="promo-logo" src="${esc(it.logo)}" alt="" onerror="this.outerHTML='<span class=\'promo-logo-fallback\'>${esc((it.name || '?')[0])}</span>'">` : `<span class="promo-logo-fallback">${esc((it.name || '?')[0])}</span>`}${esc(it.name)}</a></li>`).join('')}</ul>` : ''}
     </div>`;
 }
 function footerContactHtml() {
@@ -4662,38 +4662,46 @@ async function renderAdminSettings(body, initialSub) {
         }))
         : [];
       const readPromoRows = () => {
-        promoPanel.querySelectorAll('[data-prow]').forEach((rowEl) => {
-          const i = Number(rowEl.dataset.prow);
-          const get = (f) => rowEl.querySelector(`[data-f="${f}"]`);
-          if (get('name')) promoItems[i].name = get('name').value.trim();
-          if (get('url')) promoItems[i].url = get('url').value.trim();
-          if (get('sort')) promoItems[i].sort = Number(get('sort').value) || 0;
-          if (get('enabled')) promoItems[i].enabled = !!get('enabled').checked;
-        });
+        const rows = [...promoPanel.querySelectorAll('[data-prow]')];
+        if (rows.length) {
+          promoItems = rows.map((rowEl, idx) => {
+            const get = (f) => rowEl.querySelector(`[data-f="${f}"]`);
+            return {
+              name: get('name') ? get('name').value.trim() : '',
+              url: get('url') ? get('url').value.trim() : '',
+              sort: idx + 1,
+              enabled: get('enabled') ? !!get('enabled').checked : true,
+            };
+          });
+        }
       };
       const renderPromo = () => {
         promoPanel.innerHTML = `<h3>${esc(t('promoLinks'))}</h3>
-        <p class="muted">显示在网站页脚的推广区，按排序从小到大；停用的不显示。URL 需以 http:// 或 https:// 开头。</p>
-        <div>${promoItems.map((it, i) => `<div class="panel" data-prow="${i}" style="margin-bottom:12px">
-          <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
-            <div style="flex:1;min-width:200px">
-              <label>名称</label><input data-f="name" value="${esc(it.name)}" placeholder="推广名称">
-              <label>URL</label><input data-f="url" value="${esc(it.url)}" placeholder="https://">
-            </div>
-            <div style="width:110px">
-              <label>排序</label><input data-f="sort" type="number" value="${it.sort}">
-              <label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input data-f="enabled" type="checkbox" style="width:auto" ${it.enabled ? 'checked' : ''}> 启用</label>
-            </div>
-            <div style="display:flex;gap:4px;flex-direction:column">
-              <button class="btn small danger" data-pdel="${i}">${esc(t('delete'))}</button>
-            </div>
-          </div>
-        </div>`).join('') || '<p class="muted">暂无推广链接</p>'}</div>
+        <p class="muted">显示在网站页脚的推广区，拖动手柄排序；停用的不显示。URL 需以 http:// 或 https:// 开头，保存后自动抓取网站 logo。</p>
+        <div id="promoRows">${promoItems.map((it, i) => `<div class="promo-row" data-prow="${i}" draggable="true">
+            <span class="promo-drag" title="拖动排序" aria-label="拖动排序">⠿</span>
+            <input data-f="name" value="${esc(it.name)}" placeholder="名称" aria-label="名称">
+            <input data-f="url" value="${esc(it.url)}" placeholder="https://" aria-label="URL">
+            <label class="promo-enabled"><input data-f="enabled" type="checkbox" ${it.enabled ? 'checked' : ''}> 启用</label>
+            <button class="btn small danger" data-pdel="${i}">${esc(t('delete'))}</button>
+          </div>`).join('') || '<p class="muted">暂无推广链接</p>'}</div>
         <div class="form-actions">
           <span id="promoMsg"></span>
           <button class="btn" id="addPromoBtn">${esc(t('add'))}推广链接</button>
           <button class="btn primary" id="savePromoBtn">${esc(t('save'))}</button>
         </div>`;
+        let dragRow = null;
+        promoPanel.querySelectorAll('.promo-row').forEach(rowEl => {
+          rowEl.addEventListener('dragstart', (e) => { dragRow = rowEl; rowEl.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
+          rowEl.addEventListener('dragend', () => { rowEl.classList.remove('dragging'); dragRow = null; readPromoRows(); });
+          rowEl.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (!dragRow || dragRow === rowEl) return;
+            const rect = rowEl.getBoundingClientRect();
+            const after = e.clientY > rect.top + rect.height / 2;
+            rowEl.parentNode.insertBefore(dragRow, after ? rowEl.nextSibling : rowEl);
+          });
+        });
         promoPanel.querySelectorAll('[data-pdel]').forEach(b => { b.onclick = () => { if (!confirm(t('confirmDelete'))) return; readPromoRows(); promoItems.splice(Number(b.dataset.pdel), 1); renderPromo(); }; });
         document.getElementById('addPromoBtn').onclick = () => {
           readPromoRows();
