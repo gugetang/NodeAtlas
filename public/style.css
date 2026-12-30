@@ -68,6 +68,9 @@ nav.main a:hover, nav.main a.active { background: var(--chip); text-decoration: 
 .suggest button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 9px 12px; }
 .suggest button:hover { background: var(--chip); }
 .suggest .stype { color: var(--muted); font-size: 12px; margin-inline-end: 6px; }
+.suggest-quick { padding: 10px 12px 2px; }
+.suggest-quick-title { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+.suggest-quick .quick-chips { margin: 0 0 10px; }
 .header-controls { display: flex; gap: 8px; align-items: center; margin-inline-start: auto; flex: none; }
 .header-controls select { width: auto; padding: 6px 8px; }
 /* header icon menus (language / theme): a square icon button with a

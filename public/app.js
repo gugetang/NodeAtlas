@@ -1110,10 +1110,19 @@ function initSearchBox() {
   if (!input || input.dataset.bound) return;
   input.dataset.bound = '1';
   input.placeholder = t('searchPh');
+  const showQuickTags = () => {
+    box.innerHTML = `<div class="suggest-quick"><div class="suggest-quick-title">快捷筛选</div><div class="quick-chips">${QUICK_FILTERS.map(([k, label]) => `<a class="quick-chip" href="/products?quick=${k}">${esc(label)}</a>`).join('')}</div></div>`;
+    box.style.display = 'block';
+    box.querySelectorAll('.quick-chip').forEach(chip => {
+      chip.onclick = () => { box.style.display = 'none'; };
+    });
+  };
+  input.addEventListener('focus', () => { if (!input.value.trim()) showQuickTags(); });
+  input.addEventListener('click', () => { if (!input.value.trim()) showQuickTags(); });
   input.addEventListener('input', () => {
     clearTimeout(suggestTimer);
     const q = input.value.trim();
-    if (!q) { box.style.display = 'none'; return; }
+    if (!q) { showQuickTags(); return; }
     suggestTimer = setTimeout(async () => {
       try {
         const d = await api('/api/search/suggest?q=' + encodeURIComponent(q));
@@ -1659,7 +1668,6 @@ async function renderHome(view) {
       ${statCardHtml(stats.inStock, '在售产品')}
       ${statCardHtml(stats.subscriptions || 0, '订阅统计')}
     </div>
-    ${quickChipsHtml('')}
     ${stockEventsHtml(d.events)}
     ${section('hotProducts', d.hot || [], '/products?sort=hot')}
     ${section('featured', d.featured || [], '/products?featured=1')}
