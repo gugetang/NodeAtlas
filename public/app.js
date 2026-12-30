@@ -425,12 +425,12 @@ function tagLabel(tag) {
 }
 function tagHref(tag) {
   switch (tag.kind) {
-    case 'home': return '#/';
-    case 'topic': return '#/topic/' + encodeURIComponent(tag.id);
-    case 'providers': return '#/providers';
-    case 'subscriptions': return '#/account';
-    case 'admin': return '#/admin';
-    default: return '#/';
+    case 'home': return '/';
+    case 'topic': return '/topic/' + encodeURIComponent(tag.id);
+    case 'providers': return '/providers';
+    case 'subscriptions': return '/account';
+    case 'admin': return '/admin';
+    default: return '/';
   }
 }
 const FX_SYMBOLS = { USD: '$', CNY: '¥', EUR: '€' };
@@ -653,7 +653,7 @@ async function logout() {
   localStorage.removeItem('sim_token');
   state.user = null;
   renderAuthLinks();
-  location.hash = '#/';
+  navigate('/');
   route();
 }
 
@@ -687,13 +687,13 @@ function renderAuthLinks() {
         <span class="account-name">${esc(state.user.name || state.user.email)}</span><span class="caret">▾</span>
       </button>
       <div class="account-dropdown" id="accountDropdown" role="menu">
-        <a href="#/account" role="menuitem">${esc(t('myAccount'))}</a>
-        <a href="#/account?section=notifications" role="menuitem">${esc(t('myAlerts'))}</a>
-        <a href="#/account?section=subscriptions" role="menuitem">${esc(t('subscriptionManage'))}</a>
-        <a href="#/account?section=bindings" role="menuitem">${esc(t('bindMethods'))}</a>
-        <a href="#/compare" role="menuitem">${esc(t('compare'))}</a>
-        <a href="#/account?section=password" role="menuitem">${esc(t('changePassword'))}</a>
-        ${state.user.is_admin ? `<a href="#/admin" role="menuitem">${esc(t('admin'))}</a>` : ''}
+        <a href="/account" role="menuitem">${esc(t('myAccount'))}</a>
+        <a href="/account?section=notifications" role="menuitem">${esc(t('myAlerts'))}</a>
+        <a href="/account?section=subscriptions" role="menuitem">${esc(t('subscriptionManage'))}</a>
+        <a href="/account?section=bindings" role="menuitem">${esc(t('bindMethods'))}</a>
+        <a href="/compare" role="menuitem">${esc(t('compare'))}</a>
+        <a href="/account?section=password" role="menuitem">${esc(t('changePassword'))}</a>
+        ${state.user.is_admin ? `<a href="/admin" role="menuitem">${esc(t('admin'))}</a>` : ''}
         <div class="menu-sep"></div>
         <button type="button" id="logoutBtn" role="menuitem">${esc(t('logout'))}</button>
       </div>
@@ -718,8 +718,8 @@ function renderAuthLinks() {
   } else {
     navEl.innerHTML = '';
     const el = headerEl;
-    el.innerHTML = `<a class="btn small" href="#/login">${esc(t('login'))}</a>
-      <a class="btn small primary" href="#/register">${esc(t('register'))}</a>`;
+    el.innerHTML = `<a class="btn small" href="/login">${esc(t('login'))}</a>
+      <a class="btn small primary" href="/register">${esc(t('register'))}</a>`;
   }
 }
 async function renderNav() {
@@ -735,16 +735,16 @@ async function renderNav() {
   const rank = (t) => t.kind === 'home' ? 0 : t.kind === 'topic' ? 1 : 2;
   tags.sort((a, b) => rank(a) - rank(b));
   if (!tags.length) return;
-  const h = location.hash.replace(/^#\/?/, '');
+  const h = location.pathname.replace(/^\//, '');
   const isActive = (tag) => {
-    const href = tagHref(tag).replace(/^#\/?/, '');
+    const href = tagHref(tag).replace(/^\//, '');
     if (tag.kind === 'home') return h === '';
-    return h === href || h.startsWith(href + '/') || h.startsWith(href + '?');
+    return h === href || h.startsWith(href + '/');
   };
   nav.innerHTML = tags.map(tag =>
     `<a href="${tagHref(tag)}" class="${isActive(tag) ? 'active' : ''}">${esc(tagLabel(tag))}</a>`).join('')
-    + (tags.some(tag => tagHref(tag) === '#/about') ? ''
-      : `<a href="#/about" class="${h === 'about' ? 'active' : ''}">${esc(t('about'))}</a>`);
+    + (tags.some(tag => tagHref(tag) === '/about') ? ''
+      : `<a href="/about" class="${h === 'about' ? 'active' : ''}">${esc(t('about'))}</a>`);
 }
 // Header icon menus (language / theme): an icon button with a dropdown,
 // same click-to-toggle behaviour as the account menu (outside click or
@@ -867,22 +867,22 @@ function renderFooter() {
   const el = document.getElementById('footerInner');
   if (!el) return;
   el.innerHTML = `<div class="footer-brand">
-      <a class="logo" href="#/">${esc((state.config && state.config.siteName) || 'NodeAtlas')}</a>
+      <a class="logo" href="/">${esc((state.config && state.config.siteName) || 'NodeAtlas')}</a>
     </div>
     <div>
       <h3>${esc(t('quickLinks'))}</h3>
       <ul>
-        <li><a href="#/providers">${esc(t('providers'))}</a></li>
+        <li><a href="/providers">${esc(t('providers'))}</a></li>
       </ul>
     </div>
     ${promoLinksHtml()}
     <div>
       <h3>${esc(t('about'))}</h3>
       <ul>
-        <li><a href="#/about">站点介绍</a></li>
-        <li><a href="#/contact">${esc(t('contactUs'))}</a></li>
-        <li><a href="#/cooperation">${esc(t('cooperation'))}</a></li>
-        <li><a href="#/copyright">${esc(t('copyrightNotice'))}</a></li>
+        <li><a href="/about">站点介绍</a></li>
+        <li><a href="/contact">${esc(t('contactUs'))}</a></li>
+        <li><a href="/cooperation">${esc(t('cooperation'))}</a></li>
+        <li><a href="/copyright">${esc(t('copyrightNotice'))}</a></li>
       </ul>
     </div>`;
   const bottom = document.getElementById('footerBottom');
@@ -890,12 +890,24 @@ function renderFooter() {
 }
 
 // ---------------- router ----------------
-function parseHash() {
-  const h = location.hash.replace(/^#\/?/, '');
-  const [pathPart, queryPart] = h.split('?');
-  const seg = pathPart.split('/').filter(Boolean);
-  const query = new URLSearchParams(queryPart || '');
+function parseRoute() {
+  const seg = location.pathname.split('/').filter(Boolean)
+    .map(x => { try { return decodeURIComponent(x); } catch { return x; } });
+  const query = new URLSearchParams(location.search);
   return { seg, query };
+}
+// Clean-path navigation (no hash): pushState + re-route.
+function navigate(path) {
+  if (location.pathname + location.search !== path) history.pushState(null, '', path);
+  route();
+}
+// Legacy hash links (#/cooperation etc.) redirect to the clean path.
+function redirectLegacyHash() {
+  if (location.hash.startsWith('#/')) {
+    history.replaceState(null, '', location.hash.slice(1));
+    return true;
+  }
+  return false;
 }
 function bannerConfig() {
   const c = state.config || {};
@@ -1019,7 +1031,7 @@ async function route(rerender) {
   document.documentElement.dir = LANG === 'fa' ? 'rtl' : 'ltr';
   renderNav(); renderLangMenu(); renderThemeMenu(); renderCurrencySel(); renderAuthLinks(); renderFooter();
   initSearchBox();
-  const { seg, query } = parseHash();
+  const { seg, query } = parseRoute();
   const view = document.getElementById('view');
   const page = seg[0] || '';
   updateHero(page === '');
@@ -1040,7 +1052,7 @@ async function route(rerender) {
     else if (page === 'register') { await renderAuthPage(view, 'register'); }
     else if (page === 'account') { await renderAccount(view, query); }
     else if (page === 'admin') { await renderAdmin(view, query.get('tab') || 'dashboard', query); }
-    else { view.innerHTML = `<h2>${esc(t('notFound'))}</h2><p><a href="#/">${esc(t('backHome'))}</a></p>`; }
+    else { view.innerHTML = `<h2>${esc(t('notFound'))}</h2><p><a href="/">${esc(t('backHome'))}</a></p>`; }
   } catch (e) {
     console.error(e);
     view.innerHTML = `<div class="error">${esc(e.code || e.message || 'error')}</div>`;
@@ -1048,7 +1060,18 @@ async function route(rerender) {
   renderCompareTray();
   window.scrollTo(0, 0);
 }
-window.addEventListener('hashchange', () => route());
+window.addEventListener('popstate', () => route());
+window.addEventListener('hashchange', () => { if (redirectLegacyHash()) route(); });
+// Intercept same-origin clean-path links so navigation stays in the SPA.
+document.addEventListener('click', (e) => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest && e.target.closest('a[href^="/"]');
+  if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+  const url = new URL(a.getAttribute('href'), location.origin);
+  if (url.origin !== location.origin) return;
+  e.preventDefault();
+  navigate(url.pathname + url.search);
+});
 
 // ---------------- search box ----------------
 let suggestTimer = null;
@@ -1073,10 +1096,10 @@ function initSearchBox() {
           b.onclick = () => {
             box.style.display = 'none';
             const type = b.dataset.type, id = b.dataset.id;
-            if (type === 'product') location.hash = '#/product/' + id;
-            else if (type === 'provider') location.hash = '#/provider/' + id;
-            else if (type === 'location') location.hash = '#/products?locations=' + encodeURIComponent(id);
-            else if (type === 'tag') location.hash = '#/products?tags=' + encodeURIComponent(id);
+            if (type === 'product') navigate('/product/' + id);
+            else if (type === 'provider') navigate('/provider/' + id);
+            else if (type === 'location') navigate('/products?locations=' + encodeURIComponent(id));
+            else if (type === 'tag') navigate('/products?tags=' + encodeURIComponent(id));
           };
         });
       } catch { box.style.display = 'none'; }
@@ -1085,7 +1108,7 @@ function initSearchBox() {
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       box.style.display = 'none';
-      location.hash = '#/products?q=' + encodeURIComponent(input.value.trim());
+      navigate('/products?q=' + encodeURIComponent(input.value.trim()));
     }
     if (e.key === 'Escape') box.style.display = 'none';
   });
@@ -1180,7 +1203,7 @@ const QUICK_FILTERS = [
 ];
 function quickChipsHtml(active) {
   return `<div class="quick-chips" role="group" aria-label="快捷筛选">${QUICK_FILTERS.map(([k, label]) =>
-    `<a class="quick-chip${active === k ? ' active' : ''}" href="#/products?quick=${k}">${esc(label)}</a>`).join('')}</div>`;
+    `<a class="quick-chip${active === k ? ' active' : ''}" href="/products?quick=${k}">${esc(label)}</a>`).join('')}</div>`;
 }
 // Relative time for events; absolute time stays in the title attr.
 function relTime(v) {
@@ -1214,7 +1237,7 @@ function stockEventsHtml(events, opts = {}) {
   const items = list.length ? `<ol class="event-timeline">${list.map(e => {
     const [label, cls] = EVENT_META[e.event_type] || [e.event_type || '动态', 'ev-qty'];
     const name = e.product_id
-      ? `<a href="#/product/${esc(String(e.product_id))}">${esc(e.product_name || '')}</a>`
+      ? `<a href="/product/${esc(String(e.product_id))}">${esc(e.product_name || '')}</a>`
       : esc(e.product_name || '');
     const change = eventChangeText(e);
     const buy = e.buy_url && /^https?:\/\//i.test(e.buy_url)
@@ -1228,11 +1251,11 @@ function stockEventsHtml(events, opts = {}) {
     </li>`;
   }).join('')}</ol>`
     : `<div class="notice event-empty">暂无补货动态，商家补货或上新后会在这里第一时间出现。</div>`;
-  const more = opts.more === false ? '' : `<a href="#/events">${esc(t('viewAll'))} →</a>`;
+  const more = opts.more === false ? '' : `<a href="/events">${esc(t('viewAll'))} →</a>`;
   return `<div class="section section-head"><h2>补货快讯</h2>${more}</div>
     <div class="panel event-panel">${items}</div>`;
 }
-// All stock events page (#/events): newest 100, same timeline.
+// All stock events page (/events): newest 100, same timeline.
 async function renderEventsPage(view) {
   const d = await api('/api/stock-events?limit=100').catch(() => ({ items: [] }));
   view.innerHTML = stockEventsHtml(d.items || [], { limit: 100, more: false });
@@ -1249,7 +1272,7 @@ function cardHtml(p, opts = {}) {
       <span class="provider-name">${esc(p.provider_name)}</span></span>
       <span class="card-row1-right">${p.featured ? `<span class="tag tag-featured">推荐</span>` : ''}${stockBadge(p)}</span>
     </div>
-    <h3 class="card-name"><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
+    <h3 class="card-name"><a href="/product/${p.id}">${esc(p.name)}</a></h3>
     <div class="specs">${specRowsHtml(p)}</div>
     <div class="locs">${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>
     ${customTagsHtml(p)}
@@ -1261,7 +1284,7 @@ function cardHtml(p, opts = {}) {
     ${opts.compare ? `<label class="compare-check"><input type="checkbox" data-compare="${p.id}" ${inCompare ? 'checked' : ''}> ${esc(t('compareAdd'))}</label>` : ''}
     <div class="popover" aria-hidden="true">
       <div class="pop-provider" data-provider-id="${p.provider_id}">
-        <div class="pop-provider-head">${p.provider_slug ? `<a href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>` : esc(p.provider_name || '')}${p.provider_premium ? ` 推荐` : ''}</div>
+        <div class="pop-provider-head">${p.provider_slug ? `<a href="/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>` : esc(p.provider_name || '')}${p.provider_premium ? ` 推荐` : ''}</div>
         <div class="pop-provider-body"></div>
       </div>
       <h4>${esc(t('details'))} — ${esc(p.name)}</h4>
@@ -1276,7 +1299,7 @@ function cardHtml(p, opts = {}) {
 }
 function tableHtml(items) {
   const rows = items.map(p => `<tr data-provider-id="${p.provider_id}" data-provider-name="${esc(p.provider_name || '')}" data-provider-slug="${esc(p.provider_slug || '')}">
-    <td><a href="#/product/${p.id}"><b>${esc(p.name)}</b></a> <br><span class="muted">${esc(p.provider_name)}</span></td>
+    <td><a href="/product/${p.id}"><b>${esc(p.name)}</b></a> <br><span class="muted">${esc(p.provider_name)}</span></td>
     <td>${p.cpu != null ? p.cpu : '—'}</td>
     <td>${fmtRam(p.ram_mb)}</td>
     <td>${fmtGB(p.storage_gb)}</td>
@@ -1347,7 +1370,7 @@ function bindProductButtons(root) {
           b.classList.add('active'); b.textContent = t('subscribed');
         }
       } catch (err) {
-        if (err.code === 'needs_contact') { alert(t('needsContact')); location.hash = '#/account'; }
+        if (err.code === 'needs_contact') { alert(t('needsContact')); navigate('/account'); }
         else alert(err.code || err.message);
       }
     };
@@ -1404,7 +1427,7 @@ function providerInfoBodyHtml(pr) {
   return h;
 }
 function providerHeadHtml(name, slug) {
-  return slug ? `<a href="#/provider/${esc(slug)}">${esc(name)}</a>` : esc(name || '');
+  return slug ? `<a href="/provider/${esc(slug)}">${esc(name)}</a>` : esc(name || '');
 }
 async function fillProviderSection(section) {
   if (!section || section.dataset.filled) return;
@@ -1557,7 +1580,7 @@ function renderCompareTray() {
     <button class="btn small primary" id="goCompare">${esc(t('compareTitle'))}</button>
     <button class="btn small" id="clearCompare">${esc(t('clearCompare'))}</button>
   </div>`;
-  document.getElementById('goCompare').onclick = () => { location.hash = '#/compare'; };
+  document.getElementById('goCompare').onclick = () => { navigate('/compare'); };
   document.getElementById('clearCompare').onclick = () => {
     state.compare.clear();
     localStorage.setItem('sim_compare', '[]');
@@ -1584,9 +1607,9 @@ async function renderHome(view) {
     </div>
     ${quickChipsHtml('')}
     ${stockEventsHtml(d.events)}
-    ${section('hotProducts', d.hot || [], '#/products?sort=hot')}
-    ${section('featured', d.featured || [], '#/products?featured=1')}
-    ${section('recent', d.recent || [], '#/products?sort=newest')}`;
+    ${section('hotProducts', d.hot || [], '/products?sort=hot')}
+    ${section('featured', d.featured || [], '/products?featured=1')}
+    ${section('recent', d.recent || [], '/products?sort=newest')}`;
   bindProductButtons(view);
   view.querySelectorAll('[data-del-rule]').forEach(btn => {
     btn.onclick = async () => {
@@ -1615,7 +1638,7 @@ async function renderTopic(view, id, query) {
   const tags = await loadNavTags();
   const tag = tags.find(x => x.id === id && x.kind === 'topic');
   if (!tag) {
-    view.innerHTML = `<h2>${esc(t('notFound'))}</h2><p><a href="#/">${esc(t('backHome'))}</a></p>`;
+    view.innerHTML = `<h2>${esc(t('notFound'))}</h2><p><a href="/">${esc(t('backHome'))}</a></p>`;
     return;
   }
   query.set('topic', id);
@@ -1794,10 +1817,10 @@ async function renderProducts(view, query) {
   </div>`;
   bindProductButtons(view);
 
-  const listHash = () => (f.topic ? '#/topic/' + encodeURIComponent(f.topic) : '#/products') + '?' + filtersToQuery(f).toString();
+  const listHash = () => (f.topic ? '/topic/' + encodeURIComponent(f.topic) : '/products') + '?' + filtersToQuery(f).toString();
   const apply = () => {
     f.page = 1;
-    location.hash = listHash();
+    navigate(listHash());
   };
   view.querySelectorAll('[data-fgroup]').forEach(c => {
     c.onchange = () => {
@@ -1826,7 +1849,7 @@ async function renderProducts(view, query) {
   document.getElementById('toggleFilters').onclick = () => { const p = document.getElementById('filterPanel'); p.hidden = !p.hidden; };
   const listSearch = document.getElementById('listSearch');
   listSearch.onchange = () => { f.q = listSearch.value.trim(); apply(); };
-  document.getElementById('clearFilters').onclick = () => { f.quick = ''; location.hash = f.topic ? '#/topic/' + encodeURIComponent(f.topic) : '#/products'; };
+  document.getElementById('clearFilters').onclick = () => { f.quick = ''; navigate(f.topic ? '/topic/' + encodeURIComponent(f.topic) : '/products'); };
   view.querySelectorAll('.quick-chip').forEach(chip => {
     chip.onclick = (e) => {
       e.preventDefault();
@@ -1839,9 +1862,9 @@ async function renderProducts(view, query) {
   document.getElementById('viewCard').onclick = () => { state.view = 'card'; localStorage.setItem('sim_view', 'card'); route(true); };
   document.getElementById('viewList').onclick = () => { state.view = 'list'; localStorage.setItem('sim_view', 'list'); route(true); };
   const prev = document.getElementById('prevPage');
-  if (prev) prev.onclick = () => { f.page = Math.max(1, f.page - 1); location.hash = listHash(); };
+  if (prev) prev.onclick = () => { f.page = Math.max(1, f.page - 1); navigate(listHash()); };
   const next = document.getElementById('nextPage');
-  if (next) next.onclick = () => { f.page = f.page + 1; location.hash = listHash(); };
+  if (next) next.onclick = () => { f.page = f.page + 1; navigate(listHash()); };
 }
 
 // ---------------- product detail ----------------
@@ -1862,14 +1885,14 @@ async function renderProductDetail(view, id) {
   ].map(([title, list, compare]) => [title, (list.items || []).filter(o => o.id !== p.id).slice(0, 4), compare]).filter(([, items]) => items.length);
   const cell = (label, value) => `<div class="spec-cell"><div class="muted spec-cell-label">${esc(label)}</div><b>${value}</b></div>`;
   const locChip = (c) => { const e = LOC_CITY[c]; return `<span class="tag tag-loc">${e ? esc(e[0]) + ' ' + esc(LANG === 'zh' ? e[3] : c) : esc(c)}</span>`; };
-  view.innerHTML = `<p><a href="#/products">← ${esc(t('products'))}</a></p>
+  view.innerHTML = `<p><a href="/products">← ${esc(t('products'))}</a></p>
   <div class="detail">
     <div style="display:flex;justify-content:space-between;align-items:center">
       <span>${p.featured ? `<span class="tag tag-featured">推荐</span>` : ''}</span>
       <span class="card-row1-right">${p.featured ? `<span class="tag tag-featured">推荐</span>` : ''}${stockBadge(p)}</span>
     </div>
     <h1 class="detail-name">${esc(p.name)}</h1>
-    <a class="tag tag-provider" href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>
+    <a class="tag tag-provider" href="/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>
     <h3 style="margin:20px 0 4px">${esc(t('priceLbl'))}</h3>
     <div class="price">${priceHtml(p)}${p.original_price != null ? `<span class="orig">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</span>` : ''}</div>
     <h3 style="margin:20px 0 10px">${esc(t('details'))}</h3>
@@ -1903,7 +1926,7 @@ async function renderProductDetail(view, id) {
   </div>
   <div class="detail" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center">
     <b>${esc(t('providers'))}</b>
-    <a href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)} →</a>
+    <a href="/provider/${esc(p.provider_slug)}">${esc(p.provider_name)} →</a>
   </div>
   ${relTabs.length ? `<div style="display:flex;gap:22px;border-bottom:1px solid var(--border);margin:20px 0 14px;flex-wrap:wrap">
     ${relTabs.map(([title], i) => `<button type="button" data-rel-tab="${i}" style="border:0;background:none;cursor:pointer;font-size:16px;padding:8px 2px;${i === 0 ? 'color:#059669;font-weight:700;border-bottom:2px solid #059669' : 'color:#6b7280'}">${esc(title)}</button>`).join('')}
@@ -1924,14 +1947,14 @@ async function renderProviders(view) {
   const d = await api('/api/providers');
   view.innerHTML = `<h1>${esc(t('providers'))}</h1>
   ${!d.items.length ? `<p>${esc(t('noProviders'))}</p>` : `<div class="provider-grid">${d.items.map(pr => `
-    <a class="provider-card" href="#/provider/${esc(pr.slug)}" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit">
+    <a class="provider-card" href="/provider/${esc(pr.slug)}" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit">
       ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" style="width:48px;height:48px;object-fit:contain;border-radius:10px;flex:none" onerror="this.outerHTML='<span class=\'provider-logo-fallback\' style=\'width:48px;height:48px;font-size:20px;flex:none\'>${esc((pr.name || '?')[0])}</span>'">` : `<span class="provider-logo-fallback" style="width:48px;height:48px;font-size:20px;flex:none">${esc((pr.name || '?')[0])}</span>`}
       <b>${esc(pr.name)}</b>
     </a>`).join('')}</div>`}`;
 }
 async function renderProviderDetail(view, slug) {
   const pr = await api('/api/providers/' + encodeURIComponent(slug));
-  view.innerHTML = `<p><a href="#/providers">← ${esc(t('providers'))}</a></p>
+  view.innerHTML = `<p><a href="/providers">← ${esc(t('providers'))}</a></p>
   <div class="detail">
     <div class="head">
       ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" onerror="this.outerHTML='<span class=\'provider-logo-fallback\' style=\'width:48px;height:48px;font-size:20px;flex:none\'>${esc((pr.name || '?')[0])}</span>'">` : `<span class="provider-logo-fallback" style="width:48px;height:48px;font-size:20px;flex:none">${esc((pr.name || '?')[0])}</span>`}
@@ -1953,7 +1976,7 @@ async function renderComparePage(view) {
   const ids = [...state.compare];
   if (ids.length < 2) {
     view.innerHTML = `<h1>${esc(t('compareTitle'))}</h1><div class="notice">${esc(t('compareEmpty'))}</div>
-    <p><a class="btn primary" href="#/products">${esc(t('products'))} →</a></p>`;
+    <p><a class="btn primary" href="/products">${esc(t('products'))} →</a></p>`;
     return;
   }
   const items = [];
@@ -1975,7 +1998,7 @@ async function renderComparePage(view) {
     [t('locations'), p => esc(locSummary(p.locations))],
     [t('tags'), p => (p.tags || []).join(', ') || '—'],
   ];
-  const header = items.map(p => `<th><a href="#/product/${p.id}">${esc(p.name)}</a><br>
+  const header = items.map(p => `<th><a href="/product/${p.id}">${esc(p.name)}</a><br>
     <span class="muted">${esc(p.provider_name)}</span><br>
     <button class="btn small" data-uncompare="${p.id}">${esc(t('compareRemove'))}</button></th>`).join('');
   const body = rows.map(([label, fn]) => {
@@ -2059,7 +2082,7 @@ async function renderGoogleButton(containerId, clientId, onCredential) {
         try {
           const d = await api('/api/auth/google', { method: 'POST', body: JSON.stringify({ credential: resp.credential }) });
           setUser(d.user, d.token);
-          location.hash = '#/';
+          navigate('/');
           route();
         } catch (e) { alert(e.code || e.message); }
       },
@@ -2129,7 +2152,7 @@ async function renderAuthPage(view, mode) {
       <div id="tgLoginMsg" style="margin-top:8px"></div>
     </div>` : ''}
     <p style="margin-top:14px">${esc(isLogin ? t('registerFirst') : t('loginFirst'))}
-      <a href="#/${isLogin ? 'register' : 'login'}">${esc(isLogin ? t('register') : t('login'))}</a></p>
+      <a href="/${isLogin ? 'register' : 'login'}">${esc(isLogin ? t('register') : t('login'))}</a></p>
     ${isLogin ? `<p style="margin-top:8px"><a href="#" id="forgotLink">${esc(t('forgotPassword'))}</a></p>` : ''}
   </div>`;
   if (cfg.turnstileSiteKey) await renderTurnstile('turnstileBox', cfg.turnstileSiteKey);
@@ -2161,7 +2184,7 @@ async function renderAuthPage(view, mode) {
       try {
         const d = await api('/api/auth/telegram/confirm', { method: 'POST', body: JSON.stringify({ login_code: tgLoginCode }) });
         setUser(d.user, d.token);
-        location.hash = '#/';
+        navigate('/');
         route();
       } catch (e) {
         msg.innerHTML = `<div class="error">${esc(errorText(e.code || e.message))}</div>`;
@@ -2188,7 +2211,7 @@ async function renderAuthPage(view, mode) {
       try {
         const d = await api('/api/auth/verify-email', { method: 'POST', body: JSON.stringify({ email, code: fd.get('code') }) });
         setUser(d.user, d.token);
-        location.hash = '#/';
+        navigate('/');
         route();
       } catch (err) {
         msg.innerHTML = `<div class="error">${esc(errorText(err.code || err.message))}</div>`;
@@ -2282,7 +2305,7 @@ async function renderAuthPage(view, mode) {
       const d = await api(isLogin ? '/api/auth/login' : '/api/auth/register', { method: 'POST', body: JSON.stringify(body) });
       if (d.needsVerification) { showVerifyStep(d.email); return; }
       setUser(d.user, d.token);
-      location.hash = '#/';
+      navigate('/');
       route();
     } catch (err) {
       // The server returns the account email with email_not_verified so
@@ -2297,7 +2320,7 @@ async function renderAuthPage(view, mode) {
 // ---------------- account ----------------
 async function renderAccount(view, query) {
   if (!state.user) {
-    view.innerHTML = `<div class="notice">${esc(t('loginRequired'))}</div><p><a class="btn primary" href="#/login">${esc(t('goLogin'))}</a></p>`;
+    view.innerHTML = `<div class="notice">${esc(t('loginRequired'))}</div><p><a class="btn primary" href="/login">${esc(t('goLogin'))}</a></p>`;
     return;
   }
   const [subs, notes, rules] = await Promise.all([
@@ -2448,7 +2471,7 @@ async function renderAccount(view, query) {
       msg.innerHTML = `<span class="error">${esc(key ? t(key) : errorText(err.code || err.message))}</span>`;
     }
   };
-  // Header account menu deep-links: #/account?section=subscriptions (etc.)
+  // Header account menu deep-links: /account?section=subscriptions (etc.)
   // scrolls to that section. Deferred so it runs after route()'s
   // window.scrollTo(0, 0) at the end of the render.
   const section = query ? query.get('section') : '';
@@ -2641,7 +2664,7 @@ function adminTabs(view, tab) {
 }
 async function renderAdmin(view, tab, query) {
   if (!state.user) {
-    view.innerHTML = `<div class="notice">${esc(t('loginRequired'))}</div><p><a class="btn primary" href="#/login">${esc(t('goLogin'))}</a></p>`;
+    view.innerHTML = `<div class="notice">${esc(t('loginRequired'))}</div><p><a class="btn primary" href="/login">${esc(t('goLogin'))}</a></p>`;
     return;
   }
   if (!state.user.is_admin) {
@@ -2649,16 +2672,16 @@ async function renderAdmin(view, tab, query) {
     return;
   }
   // 旧版独立“产品管理”页已并入商家子菜单：直接回到商家管理。
-  if (tab === 'products') { location.hash = '#/admin?tab=providers'; return; }
+  if (tab === 'products') { navigate('/admin?tab=providers'); return; }
   // 旧版独立“横幅设置”页已并入系统设置（站点设置）：直接跳过去。
-  if (tab === 'banner') { location.hash = '#/admin?tab=settings'; return; }
+  if (tab === 'banner') { navigate('/admin?tab=settings'); return; }
   // 旧版独立“导航设置”页已并入系统设置（导航子页）：直接跳过去。
   // “标签库”已重新提为后台主菜单（与系统设置平级），不再重定向。
   // 旧版独立“站点统计”页已并入系统设置：直接跳过去。
-  if (tab === 'stats') { location.hash = '#/admin?tab=settings&sub=stats'; return; }
+  if (tab === 'stats') { navigate('/admin?tab=settings&sub=stats'); return; }
   view.innerHTML = `<h1>${esc(t('admin'))}</h1><div class="admin-layout">${adminTabs(view, tab)}<div class="admin-content" id="adminBody"><p>${esc(t('loading'))}</p></div></div>`;
   view.querySelectorAll('[data-tab]').forEach(b => {
-    b.onclick = () => { location.hash = '#/admin?tab=' + b.dataset.tab; };
+    b.onclick = () => { navigate('/admin?tab=' + b.dataset.tab); };
   });
   const body = document.getElementById('adminBody');
   try {
@@ -2761,13 +2784,13 @@ async function renderAdminDashboard(body) {
     </div>
     <div class="panel"><h3>快捷入口</h3>
       <div class="quick-entries">
-        <a class="btn primary" href="#/admin?tab=scrape">${esc(t('adminScrape'))}</a>
-        <a class="btn" href="#/admin?tab=providers">${esc(t('adminProviders'))}</a>
-        <a class="btn" href="#/admin?tab=jobs">${esc(t('adminJobs'))}</a>
-        <a class="btn" href="#/admin?tab=users">${esc(t('userManagement'))}</a>
-        <a class="btn" href="#/admin?tab=subscriptions">订阅管理</a>
-        <a class="btn" href="#/admin?tab=settings">${esc(t('adminSettings'))}</a>
-        <a class="btn" href="#/">查看前台</a>
+        <a class="btn primary" href="/admin?tab=scrape">${esc(t('adminScrape'))}</a>
+        <a class="btn" href="/admin?tab=providers">${esc(t('adminProviders'))}</a>
+        <a class="btn" href="/admin?tab=jobs">${esc(t('adminJobs'))}</a>
+        <a class="btn" href="/admin?tab=users">${esc(t('userManagement'))}</a>
+        <a class="btn" href="/admin?tab=subscriptions">订阅管理</a>
+        <a class="btn" href="/admin?tab=settings">${esc(t('adminSettings'))}</a>
+        <a class="btn" href="/">查看前台</a>
       </div>
     </div>
     ${evList ? stockEventsHtml(evList, { limit: 20, more: false }) : `<div class="panel"><h3>补货快讯</h3><p class="muted">事件接口暂不可用（/api/stock-events），后端上线后这里会显示最近动态。</p></div>`}`;
@@ -2791,7 +2814,7 @@ async function renderAdminSubscriptions(body) {
       <p class="muted">暂无独立的订阅管理接口：下表为各用户的订阅数量（来自用户管理接口），点「查看」可在用户详情里看其订阅产品与通知记录。游客订阅（邮箱/TG）只计入订阅总数。</p>
       ${items.length ? `<div class="table-scroll"><table class="admin"><thead><tr><th>${esc(t('email'))}</th><th>${esc(t('name'))}</th><th>Telegram</th><th>${esc(t('subCount'))}</th><th></th></tr></thead>
       <tbody>${items.map(u => `<tr><td class="mono">${esc(u.email)}</td><td>${esc(u.name || '—')}</td><td>${esc(u.telegram_username || '—')}</td><td>${u.sub_count || 0}</td>
-      <td><a class="btn small" href="#/admin?tab=users">查看</a></td></tr>`).join('')}</tbody></table></div>`
+      <td><a class="btn small" href="/admin?tab=users">查看</a></td></tr>`).join('')}</tbody></table></div>`
       : `<p class="muted">${esc(t('noSubscriptions'))}</p>`}
     </div>`;
 }
@@ -3001,7 +3024,7 @@ async function renderAdminProviderScrapeConfig(body, providerId) {
       ${checkList(c.prefer_rules || [], 'prefer')}
       <h4>${esc(t('scrapeDisable'))}</h4>
       ${checkList(c.disable_rules || [], 'disable')}
-      <p><a href="#/admin?tab=rules">${esc(t('scrapeRules'))} →</a></p>
+      <p><a href="/admin?tab=rules">${esc(t('scrapeRules'))} →</a></p>
       <div style="margin-top:10px">
         <button class="btn primary" type="submit">${esc(t('save'))}</button>
         <button class="btn" type="button" id="resetCfg">${esc(t('scrapeConfigReset'))}</button>
@@ -3014,7 +3037,7 @@ async function renderAdminProviderScrapeConfig(body, providerId) {
     <div id="testMsg"></div>
     <div id="testResult"></div>
   </div>`;
-  document.getElementById('backProv').onclick = () => { location.hash = '#/admin?tab=providers'; };
+  document.getElementById('backProv').onclick = () => { navigate('/admin?tab=providers'); };
   const readForm = () => {
     const fd = new FormData(document.getElementById('scrapeConfigForm'));
     const split = (v) => (v || '').split('\n').map(s => s.trim()).filter(Boolean);
@@ -3928,10 +3951,10 @@ async function renderAdminProviders(body) {
     <div id="provMsg"></div>
   </div>`;
   body.querySelectorAll('[data-products]').forEach(b => {
-    b.onclick = () => { location.hash = '#/admin?tab=providers&provider=' + b.dataset.products; };
+    b.onclick = () => { navigate('/admin?tab=providers&provider=' + b.dataset.products); };
   });
   body.querySelectorAll('[data-scrape-cfg]').forEach(b => {
-    b.onclick = () => { location.hash = '#/admin?tab=providers&provider=' + b.dataset.scrapeCfg + '&scrapeConfig=1'; };
+    b.onclick = () => { navigate('/admin?tab=providers&provider=' + b.dataset.scrapeCfg + '&scrapeConfig=1'); };
   });
   body.querySelectorAll('[data-edit-prod]').forEach(b => {
     b.onclick = () => {
@@ -4160,13 +4183,13 @@ async function renderAdminProviderProducts(body, providerId) {
   const library = lib.tags || [];
   const pr = (provs.items || []).find(p => p.id === providerId);
   if (!pr) {
-    body.innerHTML = `<div class="error">${esc(t('notFound'))}</div><p><a class="btn" href="#/admin?tab=providers">\u2190 ${esc(t('backToList'))}</a></p>`;
+    body.innerHTML = `<div class="error">${esc(t('notFound'))}</div><p><a class="btn" href="/admin?tab=providers">\u2190 ${esc(t('backToList'))}</a></p>`;
     return;
   }
   const items = (d.items || []).filter(p => p.provider_id === providerId);
   const inStock = items.filter(p => p.stock === 'in').length;
   body.innerHTML = `<div class="panel">
-    <p class="admin-crumb"><a href="#/admin?tab=providers">${esc(t('adminProviders'))}</a> / <b>${esc(pr.name)}</b> \u00b7 ${esc(t('products'))}</p>
+    <p class="admin-crumb"><a href="/admin?tab=providers">${esc(t('adminProviders'))}</a> / <b>${esc(pr.name)}</b> \u00b7 ${esc(t('products'))}</p>
     <h3>${esc(pr.name)} \u2014 ${esc(t('providerProducts'))} (${items.length})</h3>
     <p class="muted">${esc(pr.website || '')} \u00b7 ${esc(t('inStock'))}: ${inStock}</p>
     <div class="table-scroll"><table class="admin"><thead><tr>
@@ -4220,7 +4243,7 @@ async function renderAdminProviderProducts(body, providerId) {
     </form>
     <div id="prodMsg"></div>
     <p style="margin-top:14px"><button class="btn" id="stockCheckBtn">${esc(t('stockCheckNow'))}</button> <span id="stockCheckMsg"></span></p>
-    <p style="margin-top:14px"><a class="btn" href="#/admin?tab=providers">\u2190 ${esc(t('backToList'))}</a></p>
+    <p style="margin-top:14px"><a class="btn" href="/admin?tab=providers">\u2190 ${esc(t('backToList'))}</a></p>
   </div>`;
   body.querySelectorAll('[data-edit-prod]').forEach(b => {
     b.onclick = () => {
@@ -4787,6 +4810,7 @@ async function renderAdminUsers(body) {
 
 // ---------------- init ----------------
 (async function init() {
+  redirectLegacyHash();
   try { await loadConfig(); } catch (e) { console.error('config load failed', e); }
   bindProviderPopovers();
   route();

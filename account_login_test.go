@@ -511,7 +511,7 @@ func TestAuthFormPasswordMinlength(t *testing.T) {
 }
 
 // Site stats lives inside system settings now: no standalone admin sidebar
-// tab, a stats sub-tab in settings, and the old #/admin?tab=stats route
+// tab, a stats sub-tab in settings, and the old /admin?tab=stats route
 // redirects into settings.
 func TestSiteStatsInsideSettings(t *testing.T) {
 	src, err := os.ReadFile("public/app.js")
@@ -549,7 +549,7 @@ func TestSiteStatsInsideSettings(t *testing.T) {
 		t.Fatalf("settings does not render the stats sub page")
 	}
 	// Old standalone stats route redirects into settings.
-	if !strings.Contains(js, `if (tab === 'stats') { location.hash = '#/admin?tab=settings&sub=stats'; return; }`) {
-		t.Fatalf("old #/admin?tab=stats route does not redirect into settings")
+	if !strings.Contains(js, `if (tab === 'stats') { navigate('/admin?tab=settings&sub=stats'); return; }`) {
+		t.Fatalf("old /admin?tab=stats route does not redirect into settings")
 	}
 }

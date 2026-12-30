@@ -323,7 +323,7 @@ func registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/admin/probe-history", method("GET", handleAdminProbeHistory))
 	mux.HandleFunc("/api/admin/cleanup-garbage", method("POST", handleAdminCleanupGarbage))
 
-	// Static SPA + fallback (hash routing handles the rest).
+	// Static SPA + fallback (clean-path routing, e.g. /cooperation).
 	mux.HandleFunc("/", serveSPA)
 }
 
@@ -339,7 +339,9 @@ func method(m string, h http.HandlerFunc) http.HandlerFunc {
 }
 
 // serveSPA serves files from public/ and falls back to index.html for any
-// non-/api/ path (the SPA uses hash routing). Page loads are counted as
+// non-/api/ path, so clean-path routes (/cooperation, /product/1, ...)
+// survive a direct visit or refresh. Missing static assets (known file
+// extensions) 404 instead of returning HTML. Page loads are counted as
 // site visits (static assets are not).
 func serveSPA(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/api/") {
@@ -358,6 +360,11 @@ func serveSPA(w http.ResponseWriter, r *http.Request) {
 	if info, err := os.Stat(full); err == nil && !info.IsDir() {
 		w.Header().Set("Cache-Control", "public, max-age=3600")
 		http.ServeFile(w, r, full)
+		return
+	}
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".js", ".css", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".json", ".txt", ".xml", ".webp", ".woff", ".woff2":
+		http.NotFound(w, r)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-cache")

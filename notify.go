@@ -306,7 +306,7 @@ func notifySubscriber(user *userRow, product *productJSON) []notifyOutcome {
 func notifySubscriberLoc(user *userRow, product *productJSON, newLocs []string) []notifyOutcome {
 	outcomes := []notifyOutcome{}
 	publicURL := strings.TrimSuffix(getEnv("PUBLIC_URL", ""), "/")
-	productURL := fmt.Sprintf("%s/#/product/%d", publicURL, product.ID)
+	productURL := fmt.Sprintf("%s/product/%d", publicURL, product.ID)
 	ramStr := "?"
 	if product.RAMMB != nil {
 		ramStr = strconv.FormatFloat(jsRound(float64(*product.RAMMB)/102.4)/10, 'f', -1, 64) + "GB"
