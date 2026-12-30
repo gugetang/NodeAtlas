@@ -32,6 +32,16 @@ func buyIdentity(providerID int64, buyURL string) string {
 	return "" // shared order-page URL is not a plan identity (Rabisu)
 }
 
+// sameBuyIdentity reports whether two buy URLs identify the same
+// plan. Empty identity (shared order page, no pid) never matches:
+// comparing "" == "" made every Rabisu plan match the first row in
+// rescrapeKnownSources, so each plan's price overwrote Aydın VPS x4
+// in turn and it ended up showing x32's $20.99 instead of $2.99.
+func sameBuyIdentity(providerID int64, a, b string) bool {
+	ia := buyIdentity(providerID, a)
+	return ia != "" && ia == buyIdentity(providerID, b)
+}
+
 // dedupeProductsByBuyURL merges rows that are the same plan imported
 // through different entry points (same buy identity): keeps the most
 // complete row, fills its gaps from the duplicates, moves
@@ -209,7 +219,7 @@ func rescrapeKnownSources() {
 						var pm, py *float64
 						var pb string
 						if prows.Scan(&pid, &pm, &py, &pb) == nil &&
-							buyIdentity(s.providerID, pb) == buyIdentity(s.providerID, buy) && pb != "" {
+							sameBuyIdentity(s.providerID, pb, buy) {
 							id, oldMonth, oldYear, found = pid, pm, py, true
 							break
 						}

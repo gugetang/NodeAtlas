@@ -12,3 +12,25 @@ func TestBuyIdentity(t *testing.T) {
 		t.Error("empty buy url must have no identity")
 	}
 }
+
+// Regression: Rabisu plans share one order-page buy URL with no pid,
+// so buyIdentity is "" for all of them. Empty identities must never
+// match, or rescrape writes every plan's price onto the first row
+// (Aydın VPS x4 showed x32's $20.99 instead of $2.99).
+func TestSameBuyIdentitySharedOrderPage(t *testing.T) {
+	shared := "https://www.rabisu.com/client/siparis"
+	if sameBuyIdentity(18, shared, shared) {
+		t.Error("shared order-page URL must not identify a plan")
+	}
+	if sameBuyIdentity(18, shared, "") || sameBuyIdentity(18, "", shared) {
+		t.Error("empty buy URL must not match")
+	}
+	if !sameBuyIdentity(1, "https://my.racknerd.com/cart.php?a=add&pid=952",
+		"https://www.racknerd.com/cart.php?a=add&pid=952") {
+		t.Error("same pid should match across subdomains")
+	}
+	if sameBuyIdentity(1, "https://my.racknerd.com/cart.php?a=add&pid=952",
+		"https://my.racknerd.com/cart.php?a=add&pid=953") {
+		t.Error("different pid must not match")
+	}
+}
