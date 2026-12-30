@@ -366,6 +366,11 @@ func discoverRackNerdSpecials() int {
 		}
 		added++
 		if id, err := res.LastInsertId(); err == nil {
+			recordStockEvent(stockEventInput{
+				ProductID: id, ProviderID: providerID, EventType: "new",
+				PrevStock: "", NewStock: stock, NewQty: len(locs),
+				Locations: locs, Detail: "pid=" + pid,
+			})
 			notifyAdminsNewSpecial(id, name, buyURL, stock)
 			if stock == "in" {
 				np := &productJSON{ID: id, ProviderID: providerID, Name: name,

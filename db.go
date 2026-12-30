@@ -314,6 +314,30 @@ CREATE TABLE IF NOT EXISTS guest_subscriptions (
   created_at TEXT DEFAULT (datetime('now')),
   UNIQUE(product_id, email, telegram)
 );
+
+-- Stock event timeline: one row per observed restock / sold-out /
+-- orderable-location change / location-count change / newly discovered
+-- product. qty is the number of orderable locations (datacenters) at
+-- probe time, not a unit count (WHMCS does not expose units).
+-- CREATE ... IF NOT EXISTS doubles as the migration: openDB re-runs
+-- schemaSQL on every start, so existing databases gain the table and
+-- its indexes without touching products/subscriptions data.
+CREATE TABLE IF NOT EXISTS stock_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  provider_id INTEGER NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
+  event_type TEXT NOT NULL CHECK (event_type IN ('restock','soldout','location','qty','new')),
+  prev_stock TEXT DEFAULT '',
+  new_stock TEXT DEFAULT '',
+  prev_qty INTEGER DEFAULT 0,
+  new_qty INTEGER DEFAULT 0,
+  locations TEXT DEFAULT '[]',
+  detail TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_stock_events_created ON stock_events(created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_stock_events_product ON stock_events(product_id, event_type, detail, created_at);
+CREATE INDEX IF NOT EXISTS idx_stock_events_provider ON stock_events(provider_id, id DESC);
 `
 
 // openDB opens (and creates) the SQLite database, applies the schema and the

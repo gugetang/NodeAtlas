@@ -178,3 +178,17 @@ WHMCS 购买链接（`cart.php?a=add&pid=N`）走快速通道：默认每 30 秒
 ## 自测
 
 见 [SELFTEST.md](SELFTEST.md)。
+
+## 补货快讯与评分（2026-12-30 升级）
+
+- **补货快讯**：探针记录补货/售罄/机房新增/可订机房数变化/新产品事件
+  （`stock_events` 表，同产品同类型同内容 60 秒去重），首页快讯区展示最近 20 条，
+  接口 `GET /api/stock-events?limit=20`，`/api/home` 亦带 `events`。
+- **综合评分**：产品返回 `score`（0–100）与 `score_parts`
+  （线路 30 / CPU 25 / 存储 15 / 性价比 30），读时计算不落库；
+  `GET /api/products?sort=score` 按评分排序。
+- **快捷筛选**：`quick=in|cn2|9929|cheap|score`，可逗号组合。
+- **商家模板**：后台一键添加搬瓦工/DMIT/GreenCloud/RackNerd/BuyVM/Rabisu/RakSmart，
+  或按 WHMCS 产品链接自动解析 pid 添加产品（同商家同 pid 去重）。
+- 前后台统一设计系统（同一套色彩/间距/卡片/按钮/导航），深浅色与手机适配；
+  页脚 © 2026 NodeAtlas · GitHub。

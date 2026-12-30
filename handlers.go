@@ -264,6 +264,9 @@ func handleHome(w http.ResponseWriter, r *http.Request) {
 		"hot":      query(`ORDER BY p.hot_score DESC, p.views DESC LIMIT 3`),
 		"featured": query(`AND p.featured = 1 ORDER BY p.hot_score DESC LIMIT 3`),
 		"recent":   query(`ORDER BY p.created_at DESC, p.id DESC LIMIT 3`),
+		// Stock-event timeline (restock/soldout/location/qty/new),
+		// newest first; same shape as GET /api/stock-events.
+		"events": listStockEvents(20),
 	})
 }
 
@@ -549,6 +552,9 @@ func buildProductQuery(r *http.Request) (string, []any) {
 	if s := get("topic"); s != "" {
 		applyTopicFilter(s, &where, &params)
 	}
+	// Quick filters: quick=in|cn2|9929|cheap (comma list allowed);
+	// quick=score only affects ordering in handleProducts.
+	applyQuickFilters(r, &where, &params)
 	if len(where) == 0 {
 		return "", params
 	}
@@ -568,10 +574,17 @@ func splitCSV(s string) []string {
 
 func handleProducts(w http.ResponseWriter, r *http.Request) {
 	where, params := buildProductQuery(r)
-	sort := sorts[r.URL.Query().Get("sort")]
+	sortParam := r.URL.Query().Get("sort")
+	sort := sorts[sortParam]
 	if sort == "" {
 		sort = sorts["price_asc"]
 	}
+	// Score ordering is computed in Go (line/cpu/storage/value), so it
+	// cannot be a SQL ORDER BY: fetch all matches (capped), sort in
+	// memory, then paginate. total/pages still come from the real
+	// COUNT, so pagination metadata stays correct. An explicit sort
+	// other than score wins over quick=score.
+	scoreSort := sortParam == "score" || (sortParam == "" && quickHas(r, "score"))
 	page := queryInt(r, "page", 1)
 	if page < 1 {
 		page = 1
@@ -590,10 +603,20 @@ func handleProducts(w http.ResponseWriter, r *http.Request) {
 	// open deadlocks (rows hold the connection, authUser/subscribedIDs
 	// wait for it forever).
 	subs := subscribedIDs(authUser(r))
-	rows, err := db.Query(`SELECT `+productCols+`, pr.name AS provider_name, pr.slug AS provider_slug,
+	query := `SELECT ` + productCols + `, pr.name AS provider_name, pr.slug AS provider_slug,
 		pr.logo_url AS provider_logo, pr.premium AS provider_premium, pr.telegram AS provider_telegram
 		FROM products p JOIN providers pr ON pr.id = p.provider_id
-		`+where+` ORDER BY p.featured DESC, `+sort+` LIMIT ? OFFSET ?`, append(params, limit, offset)...)
+		` + where
+	var rows *sql.Rows
+	var err error
+	if scoreSort {
+		// Cap the in-memory set; the catalog is far below this, and
+		// total above remains the true match count.
+		rows, err = db.Query(query+` ORDER BY p.id ASC LIMIT 10000`, params...)
+	} else {
+		rows, err = db.Query(query+` ORDER BY p.featured DESC, `+sort+` LIMIT ? OFFSET ?`,
+			append(params, limit, offset)...)
+	}
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
@@ -608,6 +631,19 @@ func handleProducts(w http.ResponseWriter, r *http.Request) {
 		s := subs[p.ID]
 		p.Subscribed = &s
 		items = append(items, p)
+	}
+	rows.Close()
+	if scoreSort {
+		sortProductsByScore(items)
+		if offset >= len(items) {
+			items = []*productJSON{}
+		} else {
+			end := offset + limit
+			if end > len(items) {
+				end = len(items)
+			}
+			items = items[offset:end]
+		}
 	}
 	pages := int(math.Ceil(float64(total) / float64(limit)))
 	if pages < 1 {
@@ -919,7 +955,6 @@ func handleProviderDetail(w http.ResponseWriter, r *http.Request) {
 	out["products"] = products
 	writeJSON(w, http.StatusOK, out)
 }
-
 
 // ---- auth endpoints ----
 

@@ -1413,6 +1413,7 @@ func applyStockProbe(p *productJSON) (int, int) {
 		return 0, 0
 	}
 	prev := p.stockVal()
+	prevLocs := append([]string{}, p.Locations...)
 	changed := 0
 	if next != prev {
 		changed = 1
@@ -1440,6 +1441,10 @@ func applyStockProbe(p *productJSON) (int, int) {
 			p.Locations = locs
 		}
 	}
+	// Timeline events (restock/soldout/location/qty), recorded for
+	// every verdict flip — including sold-out, which never notifies.
+	// 60s dedup inside recordStockEvent absorbs fast-lane repeats.
+	recordProbeEvents(p, prev, next, prevLocs, locs)
 	restock := prev == "out" && next == "in"
 	locRestock := next == "in" && prev == "in" && len(newLocs) > 0 && len(p.Locations) > len(newLocs)
 	if !restock && !locRestock {

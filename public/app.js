@@ -868,7 +868,7 @@ function renderFooter() {
       </ul>
     </div>`;
   const bottom = document.getElementById('footerBottom');
-  if (bottom) bottom.textContent = `© ${new Date().getFullYear()} NodeAtlas`;
+  if (bottom) bottom.innerHTML = `© 2026 NodeAtlas · <a class="footer-github" href="https://github.com/gugetang/NodeAtlas" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55v-2.15c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 1.28.41 1.03 1.54 0 1.11-.01 2.24 0 1.6 0 .3.21.51.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>GitHub</a>`;
 }
 
 // ---------------- router ----------------
@@ -1020,7 +1020,7 @@ async function route(rerender) {
     else if (page === 'login') { await renderAuthPage(view, 'login'); }
     else if (page === 'register') { await renderAuthPage(view, 'register'); }
     else if (page === 'account') { await renderAccount(view, query); }
-    else if (page === 'admin') { await renderAdmin(view, query.get('tab') || 'scrape', query); }
+    else if (page === 'admin') { await renderAdmin(view, query.get('tab') || 'dashboard', query); }
     else { view.innerHTML = `<h2>${esc(t('notFound'))}</h2><p><a href="#/">${esc(t('backHome'))}</a></p>`; }
   } catch (e) {
     console.error(e);
@@ -1152,19 +1152,106 @@ function customTagsHtml(p) {
   if (!custom.length) return '';
   return `<div class="tags" style="margin-top:4px">${custom.map(tg => `<span class="tag">${esc(tg)}</span>`).join('')}</div>`;
 }
+
+// ---------------- score / quick filters / stock events ----------------
+// Backend (new): products may carry score + score_parts; /api/products
+// accepts sort=score and quick=in|cn2|9929|cheap; /api/home may carry
+// events[]. Everything here tolerates missing fields.
+const QUICK_FILTERS = [
+  ['in', '现货'], ['cn2', 'CN2'], ['9929', '9929'], ['cheap', '白菜价'], ['score', '高分'],
+];
+function quickChipsHtml(active) {
+  return `<div class="quick-chips" role="group" aria-label="快捷筛选">${QUICK_FILTERS.map(([k, label]) =>
+    `<a class="quick-chip${active === k ? ' active' : ''}" href="#/products?quick=${k}${k === 'score' ? '&sort=score' : ''}">${esc(label)}</a>`).join('')}</div>`;
+}
+function scoreGrade(score) {
+  const v = Number(score);
+  if (!isFinite(v)) return '';
+  const norm = v > 0 && v <= 10 ? v * 10 : v; // tolerate 0-10 or 0-100 scale
+  return norm >= 85 ? 'S' : norm >= 70 ? 'A' : 'B';
+}
+function scoreBadgeHtml(p) {
+  if (!p || p.score == null || !isFinite(Number(p.score))) return '';
+  const v = Number(p.score);
+  const grade = scoreGrade(v);
+  const shown = Number.isInteger(v) ? String(v) : v.toFixed(1);
+  let tip = `综合评分 ${shown}（${grade} 级）`;
+  const parts = p.score_parts;
+  if (parts && typeof parts === 'object') {
+    const entries = Array.isArray(parts)
+      ? parts.map(x => (x && typeof x === 'object') ? [x.label || x.name || x.key || '', x.value ?? x.score ?? ''] : ['', x])
+      : Object.entries(parts);
+    const txt = entries.filter(([k, val]) => val !== '' && val != null)
+      .map(([k, val]) => (k ? `${k}: ${val}` : String(val))).join(' · ');
+    if (txt) tip += ' — ' + txt;
+  }
+  return `<span class="score-badge grade-${grade.toLowerCase()}" title="${esc(tip)}">${grade} ${esc(shown)}</span>`;
+}
+// Relative time for events; absolute time stays in the title attr.
+function relTime(v) {
+  if (!v) return '';
+  const iso = String(v).replace(' ', 'T') + (/Z$|[+-]\d\d:?\d\d$/.test(String(v)) ? '' : 'Z');
+  const d = new Date(iso);
+  if (isNaN(d)) return String(v).replace('T', ' ').slice(5, 16);
+  const diff = Math.max(0, (Date.now() - d.getTime()) / 1000);
+  if (diff < 60) return '刚刚';
+  if (diff < 3600) return Math.floor(diff / 60) + ' 分钟前';
+  if (diff < 86400) return Math.floor(diff / 3600) + ' 小时前';
+  if (diff < 86400 * 7) return Math.floor(diff / 86400) + ' 天前';
+  return fmtProjectTime(v).slice(0, 16);
+}
+const EVENT_META = {
+  restock: ['补货', 'ev-restock'], soldout: ['售罄', 'ev-soldout'],
+  location: ['机房变动', 'ev-location'], qty: ['库存变化', 'ev-qty'], new: ['上新', 'ev-new'],
+};
+function eventChangeText(e) {
+  if (e.detail) return String(e.detail);
+  const bits = [];
+  const stockLabel = v => ({ in: '有货', out: '缺货', unknown: '未知' }[v] || v || '—');
+  if (e.prev_stock != null || e.new_stock != null) bits.push(`库存 ${stockLabel(e.prev_stock)} → ${stockLabel(e.new_stock)}`);
+  if (e.prev_qty != null || e.new_qty != null) bits.push(`数量 ${e.prev_qty ?? '—'} → ${e.new_qty ?? '—'}`);
+  if (Array.isArray(e.locations) && e.locations.length) bits.push('机房 ' + e.locations.join('、'));
+  return bits.join(' · ');
+}
+function stockEventsHtml(events) {
+  const list = (Array.isArray(events) ? events : []).slice(0, 20);
+  const items = list.length ? `<ol class="event-timeline">${list.map(e => {
+    const [label, cls] = EVENT_META[e.event_type] || [e.event_type || '动态', 'ev-qty'];
+    const name = e.product_id
+      ? `<a href="#/product/${esc(String(e.product_id))}">${esc(e.product_name || '')}</a>`
+      : esc(e.product_name || '');
+    const change = eventChangeText(e);
+    const buy = e.buy_url && /^https?:\/\//i.test(e.buy_url)
+      ? `<a class="event-buy" href="${esc(e.buy_url)}" target="_blank" rel="noopener">购买 →</a>` : '';
+    return `<li class="event-item ${cls}">
+      <span class="event-dot" aria-hidden="true"></span>
+      <span class="event-tag ${cls}">${esc(label)}</span>
+      <span class="event-main"><b>${esc(e.provider_name || '')}</b> ${name}${change ? `<span class="event-change">${esc(change)}</span>` : ''}</span>
+      ${buy}
+      <time class="event-time" title="${esc(fmtProjectTime(e.created_at))}">${esc(relTime(e.created_at))}</time>
+    </li>`;
+  }).join('')}</ol>`
+    : `<div class="notice event-empty">暂无补货动态，商家补货或上新后会在这里第一时间出现。</div>`;
+  return `<div class="section section-head"><h2>⚡ 补货快讯</h2></div>
+    <div class="panel event-panel">${items}</div>`;
+}
+function statCardHtml(icon, value, label) {
+  return `<div class="stat"><span class="stat-icon" aria-hidden="true">${icon}</span><span class="stat-body"><b>${value ?? 0}</b><span>${esc(label)}</span></span></div>`;
+}
+
 function cardHtml(p) {
   const inCompare = state.compare.has(p.id);
   return `<article class="card" tabindex="0">
     <div class="card-row1">
       <span class="provider-tag" role="button" tabindex="0" data-provider-tag="${p.provider_id}" title="${esc(p.provider_name)}">${providerLogoHtml(p)}
       <span class="provider-name">${esc(p.provider_name)}</span></span>
-      ${stockBadge(p)}
+      <span class="card-row1-right">${scoreBadgeHtml(p)}${stockBadge(p)}</span>
     </div>
     <h3 class="card-name"><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
     <div class="specs">${specRowsHtml(p)}</div>
     <div class="locs">📍 ${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>
     ${customTagsHtml(p)}
-    ${p.featured || p.promo_code ? `<div class="tags">${p.featured ? `<span class="tag" style="background:#fef3c7;color:#92400e">★ 推荐</span>` : ''}${p.promo_code ? `<span class="tag">优惠码 ${esc(p.promo_code)}</span>` : ''}</div>` : ''}
+    ${p.featured || p.promo_code ? `<div class="tags">${p.featured ? `<span class="tag tag-featured">★ 推荐</span>` : ''}${p.promo_code ? `<span class="tag">优惠码 ${esc(p.promo_code)}</span>` : ''}</div>` : ''}
     <div class="card-footer">
       <div class="price card-price">${priceHtml(p)}</div>
       <div class="card-actions">${buyButtonHtml(p, true)}${subscribeButtonHtml(p, true)}${tgButtonHtml(p, true)}</div>
@@ -1187,7 +1274,7 @@ function cardHtml(p) {
 }
 function tableHtml(items) {
   const rows = items.map(p => `<tr data-provider-id="${p.provider_id}" data-provider-name="${esc(p.provider_name || '')}" data-provider-slug="${esc(p.provider_slug || '')}">
-    <td><a href="#/product/${p.id}"><b>${esc(p.name)}</b></a><br><span class="muted">${esc(p.provider_name)}</span></td>
+    <td><a href="#/product/${p.id}"><b>${esc(p.name)}</b></a> ${scoreBadgeHtml(p)}<br><span class="muted">${esc(p.provider_name)}</span></td>
     <td>${p.cpu != null ? p.cpu : '—'}</td>
     <td>${fmtRam(p.ram_mb)}</td>
     <td>${fmtGB(p.storage_gb)}</td>
@@ -1489,11 +1576,13 @@ async function renderHome(view) {
   };
   view.innerHTML = `
     <div class="stats">
-      <div class="stat"><b>${stats.providers}</b><span>商家统计</span></div>
-      <div class="stat"><b>${stats.totalProducts}</b><span>产品总数</span></div>
-      <div class="stat"><b>${stats.inStock}</b><span>在售产品</span></div>
-      <div class="stat"><b>${stats.subscriptions || 0}</b><span>订阅统计</span></div>
+      ${statCardHtml('🏢', stats.providers, '商家统计')}
+      ${statCardHtml('📦', stats.totalProducts, '产品总数')}
+      ${statCardHtml('✅', stats.inStock, '在售产品')}
+      ${statCardHtml('🔔', stats.subscriptions || 0, '订阅统计')}
     </div>
+    ${quickChipsHtml('')}
+    ${stockEventsHtml(d.events)}
     ${section('🔥', 'hotProducts', d.hot || [], '#/products?sort=hot')}
     ${section('⭐', 'featured', d.featured || [], '#/products?featured=1')}
     ${section('🆕', 'recent', d.recent || [], '#/products?sort=newest')}`;
@@ -1556,7 +1645,7 @@ const DEFAULT_FILTERS = () => ({
   q: '', locations: [], tags: [], minPrice: '', maxPrice: '',
   cpu: '', ram: '', storage: '', traffic: '', ipv4: '', ipv6: false,
   virt: '', cpuModel: '', disk: '', port: '', inStockOnly: false,
-  sort: 'price_asc', page: 1, topic: '', featured: false,
+  sort: 'price_asc', page: 1, topic: '', featured: false, quick: '',
 });
 let currentFilters = DEFAULT_FILTERS();
 
@@ -1582,6 +1671,7 @@ function filtersToQuery(f) {
   if (f.inStockOnly) p.set('inStockOnly', '1');
   if (f.topic) p.set('topic', f.topic);
   if (f.featured) p.set('featured', '1');
+  if (f.quick) p.set('quick', f.quick);
   p.set('sort', f.sort);
   p.set('page', f.page);
   return p;
@@ -1606,6 +1696,7 @@ function filtersFromQuery(query) {
   f.inStockOnly = query.get('inStockOnly') === '1';
   f.topic = query.get('topic') || '';
   f.featured = query.get('featured') === '1';
+  f.quick = ['in', 'cn2', '9929', 'cheap', 'score'].includes(query.get('quick')) ? query.get('quick') : '';
   f.sort = query.get('sort') || 'price_asc';
   f.page = Number(query.get('page') || 1);
   return f;
@@ -1641,13 +1732,14 @@ async function renderProducts(view, query) {
   const pageTitle = tag ? (tag.titleKey ? t(tag.titleKey) : (tag.title || tagLabel(tag))) : t('products');
   const pageDesc = tag ? (tag.descKey ? t(tag.descKey) : (tag.desc || '')) : '';
   view.innerHTML = `<h1>${esc(pageTitle)}</h1>${pageDesc ? `<p class="muted">${esc(pageDesc)}</p>` : ''}
-  <div style="display:flex;gap:10px;align-items:center;margin:12px 0">
-    <input type="search" id="listSearch" placeholder="${esc(t('searchPh'))}" value="${esc(f.q)}" style="flex:1;padding:10px 14px;border:1px solid var(--border);border-radius:10px">
-    <label style="display:flex;align-items:center;gap:6px;white-space:nowrap"><input type="checkbox" id="quickInStock" ${f.inStockOnly ? 'checked' : ''}> 只看有货</label>
+  <div class="list-toolbar">
+    <input type="search" id="listSearch" placeholder="${esc(t('searchPh'))}" value="${esc(f.q)}">
+    <label class="check-inline"><input type="checkbox" id="quickInStock" ${f.inStockOnly ? 'checked' : ''}> 只看有货</label>
     <button class="btn primary" id="toggleFilters" type="button">${esc(t('filters'))}</button>
   </div>
+  ${quickChipsHtml(f.quick)}
   <div class="layout" style="flex-direction:column">
-    <aside class="filters" id="filterPanel" hidden style="width:100%;position:static;max-height:none">
+    <aside class="filters filters-wide" id="filterPanel" hidden>
       <button class="btn small" id="clearFilters">${esc(t('clearAll'))}</button>
       <div class="filter-group"><b>${esc(t('price'))} (${state.currency})</b>
         <input type="number" id="fMinPrice" placeholder="${esc(t('min'))}" value="${esc(f.minPrice)}" style="width:80px">
@@ -1683,6 +1775,7 @@ async function renderProducts(view, query) {
           <option value="hot" ${f.sort === 'hot' ? 'selected' : ''}>${esc(t('hot'))}</option>
           <option value="newest" ${f.sort === 'newest' ? 'selected' : ''}>${esc(t('newest'))}</option>
           <option value="region" ${f.sort === 'region' ? 'selected' : ''}>${esc(t('region'))}</option>
+          <option value="score" ${f.sort === 'score' ? 'selected' : ''}>综合评分</option>
         </select></label>
         <span class="view-toggle">
           <button id="viewCard" class="${state.view === 'card' ? 'active' : ''}">${esc(t('cardView'))}</button>
@@ -1733,7 +1826,16 @@ async function renderProducts(view, query) {
   document.getElementById('toggleFilters').onclick = () => { const p = document.getElementById('filterPanel'); p.hidden = !p.hidden; };
   const listSearch = document.getElementById('listSearch');
   listSearch.onchange = () => { f.q = listSearch.value.trim(); apply(); };
-  document.getElementById('clearFilters').onclick = () => { location.hash = f.topic ? '#/topic/' + encodeURIComponent(f.topic) : '#/products'; };
+  document.getElementById('clearFilters').onclick = () => { f.quick = ''; location.hash = f.topic ? '#/topic/' + encodeURIComponent(f.topic) : '#/products'; };
+  view.querySelectorAll('.quick-chip').forEach(chip => {
+    chip.onclick = (e) => {
+      e.preventDefault();
+      const k = new URLSearchParams((chip.getAttribute('href') || '').split('?')[1] || '').get('quick') || '';
+      f.quick = f.quick === k ? '' : k; // click again to clear
+      if (f.quick === 'score') f.sort = 'score';
+      apply();
+    };
+  });
   document.getElementById('sortSel').onchange = (e) => { f.sort = e.target.value; apply(); };
   document.getElementById('viewCard').onclick = () => { state.view = 'card'; localStorage.setItem('sim_view', 'card'); route(true); };
   document.getElementById('viewList').onclick = () => { state.view = 'list'; localStorage.setItem('sim_view', 'list'); route(true); };
@@ -1759,16 +1861,16 @@ async function renderProductDetail(view, id) {
     ['同地区套餐', sameRegion],
     ['同配置套餐', sameSpec],
   ].map(([title, list]) => [title, (list.items || []).filter(o => o.id !== p.id).slice(0, 4)]).filter(([, items]) => items.length);
-  const cell = (label, value) => `<div style="background:#f8fafc;border-radius:10px;padding:10px 12px"><div class="muted" style="font-size:12px">${esc(label)}</div><b>${value}</b></div>`;
-  const locChip = (c) => { const e = LOC_CITY[c]; return `<span class="tag" style="background:#f3f4f6;color:#374151">${e ? esc(e[0]) + ' ' + esc(LANG === 'zh' ? e[3] : c) : esc(c)}</span>`; };
+  const cell = (label, value) => `<div class="spec-cell"><div class="muted spec-cell-label">${esc(label)}</div><b>${value}</b></div>`;
+  const locChip = (c) => { const e = LOC_CITY[c]; return `<span class="tag tag-loc">${e ? esc(e[0]) + ' ' + esc(LANG === 'zh' ? e[3] : c) : esc(c)}</span>`; };
   view.innerHTML = `<p><a href="#/products">← ${esc(t('products'))}</a></p>
   <div class="detail">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <span>${p.featured ? `<span class="tag" style="background:#fef3c7;color:#92400e">★ 推荐</span>` : ''}</span>
-      ${stockBadge(p)}
+      <span>${p.featured ? `<span class="tag tag-featured">★ 推荐</span>` : ''}</span>
+      <span class="card-row1-right">${scoreBadgeHtml(p)}${stockBadge(p)}</span>
     </div>
-    <h1 style="margin:10px 0 6px">${esc(p.name)}</h1>
-    <a class="tag" style="background:#ccfbf1;color:#0f766e" href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>
+    <h1 class="detail-name">${esc(p.name)}</h1>
+    <a class="tag tag-provider" href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>
     <h3 style="margin:20px 0 4px">${esc(t('priceLbl'))}</h3>
     <div class="price">${priceHtml(p)}${p.original_price != null ? `<span class="orig">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</span>` : ''}</div>
     <h3 style="margin:20px 0 10px">${esc(t('details'))}</h3>
@@ -2533,7 +2635,7 @@ async function renderBindings(box) {
 
 // ---------------- admin ----------------
 function adminTabs(view, tab) {
-  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['tags', 'tagLibrary'], ['navigation', 'navSettings'], ['rules', 'scrapeRules'], ['library', '适配器库'], ['jobs', 'adminJobs'], ['users', 'userManagement'], ['settings', 'adminSettings']];
+  const tabs = [['dashboard', '仪表盘'], ['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['tags', 'tagLibrary'], ['navigation', 'navSettings'], ['rules', 'scrapeRules'], ['library', '适配器库'], ['jobs', 'adminJobs'], ['users', 'userManagement'], ['subscriptions', '订阅管理'], ['settings', 'adminSettings']];
   const visibleTabs = tabs.filter(([k]) => k !== 'rules' || (state.config && state.config.showRulesMenu));
   return `<nav class="admin-sidebar">${visibleTabs.map(([k, label]) =>
     `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</nav>`;
@@ -2561,7 +2663,9 @@ async function renderAdmin(view, tab, query) {
   });
   const body = document.getElementById('adminBody');
   try {
-    if (tab === 'scrape') await renderAdminScrape(body);
+    if (tab === 'dashboard') await renderAdminDashboard(body);
+    else if (tab === 'subscriptions') await renderAdminSubscriptions(body);
+    else if (tab === 'scrape') await renderAdminScrape(body);
     else if (tab === 'rules') await renderAdminScrapeRules(body);
     else if (tab === 'library') await renderAdminScrapeLibrary(body);
     else if (tab === 'providers') {
@@ -2634,6 +2738,65 @@ function scrapeResultHtml(d, showApply) {
   return h;
 }
 
+
+async function renderAdminDashboard(body) {
+  const [stats, events] = await Promise.all([
+    api('/api/stats').catch(() => ({})),
+    api('/api/stock-events').catch(() => null),
+  ]);
+  const evList = events ? (events.items || events.events || []) : null;
+  let todayEvents = '—';
+  if (evList) {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    todayEvents = evList.filter(e => {
+      const d = new Date(String(e.created_at || '').replace(' ', 'T') + (/Z$/.test(e.created_at || '') ? '' : 'Z'));
+      return !isNaN(d) && d >= today;
+    }).length;
+  }
+  body.innerHTML = `<div class="stats stats-5">
+      ${statCardHtml('🏢', stats.providers, '商家')}
+      ${statCardHtml('📦', stats.totalProducts, '产品')}
+      ${statCardHtml('✅', stats.inStock, '现货')}
+      ${statCardHtml('🔔', stats.subscriptions, '订阅')}
+      ${statCardHtml('⚡', todayEvents, '今日事件')}
+    </div>
+    <div class="panel"><h3>快捷入口</h3>
+      <div class="quick-entries">
+        <a class="btn primary" href="#/admin?tab=scrape">${esc(t('adminScrape'))}</a>
+        <a class="btn" href="#/admin?tab=providers">${esc(t('adminProviders'))}</a>
+        <a class="btn" href="#/admin?tab=jobs">${esc(t('adminJobs'))}</a>
+        <a class="btn" href="#/admin?tab=users">${esc(t('userManagement'))}</a>
+        <a class="btn" href="#/admin?tab=subscriptions">订阅管理</a>
+        <a class="btn" href="#/admin?tab=settings">${esc(t('adminSettings'))}</a>
+        <a class="btn" href="#/">查看前台</a>
+      </div>
+    </div>
+    ${evList ? stockEventsHtml(evList) : `<div class="panel"><h3>⚡ 补货快讯</h3><p class="muted">事件接口暂不可用（/api/stock-events），后端上线后这里会显示最近动态。</p></div>`}`;
+}
+
+async function renderAdminSubscriptions(body) {
+  // No dedicated admin subscriptions endpoint yet: show real counts from
+  // /api/stats + per-user sub_count from /api/admin/users, nothing invented.
+  const [stats, users] = await Promise.all([
+    api('/api/stats').catch(() => ({})),
+    api('/api/admin/users').catch(() => ({ items: [] })),
+  ]);
+  const items = (users.items || []).filter(u => (u.sub_count || 0) > 0)
+    .sort((a, b) => (b.sub_count || 0) - (a.sub_count || 0));
+  body.innerHTML = `<div class="stats">
+      ${statCardHtml('🔔', stats.subscriptions, '订阅总数（产品订阅 + 规则订阅）')}
+      ${statCardHtml('👥', (users.items || []).length, '注册用户')}
+      ${statCardHtml('✅', items.length, '有订阅的用户')}
+    </div>
+    <div class="panel"><h3>订阅管理</h3>
+      <p class="muted">暂无独立的订阅管理接口：下表为各用户的订阅数量（来自用户管理接口），点「查看」可在用户详情里看其订阅产品与通知记录。游客订阅（邮箱/TG）只计入订阅总数。</p>
+      ${items.length ? `<div class="table-scroll"><table class="admin"><thead><tr><th>${esc(t('email'))}</th><th>${esc(t('name'))}</th><th>Telegram</th><th>${esc(t('subCount'))}</th><th></th></tr></thead>
+      <tbody>${items.map(u => `<tr><td class="mono">${esc(u.email)}</td><td>${esc(u.name || '—')}</td><td>${esc(u.telegram_username || '—')}</td><td>${u.sub_count || 0}</td>
+      <td><a class="btn small" href="#/admin?tab=users">查看</a></td></tr>`).join('')}</tbody></table></div>`
+      : `<p class="muted">${esc(t('noSubscriptions'))}</p>`}
+    </div>`;
+}
+
 async function renderAdminScrape(body) {
   body.innerHTML = `<div class="panel">
     <p class="muted">${esc(t('scrapeNote'))}</p>
@@ -2641,7 +2804,7 @@ async function renderAdminScrape(body) {
       <label>${esc(t('scrapeUrl'))} *</label>
       <input name="url" type="url" required placeholder="https://example.com">
       <p class="muted" style="margin-top:10px">${esc(t('scrapeModeSingleHint'))}</p>
-      <button class="btn primary" type="submit" style="margin-top:10px">${esc(t('scrapeStart'))}</button>
+      <div class="form-actions"><button class="btn primary" type="submit">${esc(t('scrapeStart'))}</button></div>
     </form>
     <div id="scrapeMsg"></div>
     <div id="scrapeResult"></div>
@@ -2933,9 +3096,9 @@ async function renderSettingsNavigation(sb) {
   let items = full.filter(t => t.kind !== 'topic');
   let tags = full.filter(t => t.kind === 'topic');
   sb.innerHTML = `<div class="panel" id="navPanel"></div><div class="panel" id="tagPanel"></div>
-    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
-      <button class="btn primary" id="saveNavAllBtn">${esc(t('save'))}</button>
+    <div class="form-actions">
       <span id="navAllMsg"></span>
+      <button class="btn primary" id="saveNavAllBtn">${esc(t('save'))}</button>
     </div>`;
   const navPanel = document.getElementById('navPanel');
   const tagPanel = document.getElementById('tagPanel');
@@ -3714,7 +3877,22 @@ async function renderAdminProviders(body) {
   const [d, prodList] = await Promise.all([api('/api/admin/providers'), api('/api/admin/products')]);
   const counts = {};
   (prodList.items || []).forEach(p => { counts[p.provider_id] = (counts[p.provider_id] || 0) + 1; });
-  body.innerHTML = `<div class="panel">
+  body.innerHTML = `<div class="panel" id="providerTemplatesPanel">
+    <h3>模板一键添加商家</h3>
+    <div id="providerTemplates"><p class="muted">${esc(t('loading'))}</p></div>
+    <h3 class="panel-subhead">按链接添加产品</h3>
+    <form id="addProductFromUrlForm" class="inline-form">
+      <select name="provider_id" required>
+        <option value="">选择商家 *</option>
+        ${d.items.map(pr => `<option value="${pr.id}">${esc(pr.name)}</option>`).join('')}
+      </select>
+      <input name="url" type="url" required placeholder="产品链接 https://… *">
+      <input name="name" placeholder="产品名称（可选）">
+      <button class="btn primary" type="submit">添加产品</button>
+    </form>
+    <div id="fromUrlMsg"></div>
+  </div>
+  <div class="panel">
     <h3>${esc(t('adminProviders'))}</h3>
     <div class="table-scroll"><table class="admin"><thead><tr>
       <th>${esc(t('name'))}</th><th>${esc(t('website'))}</th><th>${esc(t('company'))}</th><th>${esc(t('founded'))}</th>
@@ -3742,7 +3920,7 @@ async function renderAdminProviders(body) {
       </td></tr>`).join('')}
     </tbody></table></div>
     <h3 style="margin-top:20px">${esc(t('addProvider'))}</h3>
-    <form id="addProviderForm" class="row" style="display:flex;gap:8px;flex-wrap:wrap">
+    <form id="addProviderForm" class="inline-form">
       <input name="name" required placeholder="${esc(t('name'))} *" style="flex:2">
       <input name="website" placeholder="${esc(t('website'))}" style="flex:2">
       <input name="company" placeholder="${esc(t('company'))}" style="flex:1">
@@ -3783,6 +3961,51 @@ async function renderAdminProviders(body) {
       route(true);
     };
   });
+  // Provider templates (new backend endpoint; tolerate absence).
+  (async () => {
+    const box = document.getElementById('providerTemplates');
+    try {
+      const td = await api('/api/admin/provider-templates');
+      const templates = td.templates || td.items || [];
+      if (!templates.length) { box.innerHTML = '<p class="muted">暂无可用模板。</p>'; return; }
+      box.innerHTML = `<div class="template-grid">${templates.map(tp => `
+        <div class="template-card">
+          <b>${esc(tp.name || tp.key || '')}</b>
+          ${tp.website ? `<span class="muted template-site">${esc(tp.website)}</span>` : ''}
+          ${tp.description ? `<p class="muted">${esc(tp.description)}</p>` : ''}
+          <button class="btn small primary" type="button" data-template="${esc(tp.key || tp.slug || '')}">一键添加</button>
+        </div>`).join('')}</div><div id="templateMsg"></div>`;
+      box.querySelectorAll('[data-template]').forEach(b => {
+        b.onclick = async () => {
+          b.disabled = true;
+          try {
+            await api('/api/admin/providers/from-template', { method: 'POST', body: JSON.stringify({ template: b.dataset.template }) });
+            route(true);
+          } catch (err) {
+            b.disabled = false;
+            document.getElementById('templateMsg').innerHTML = `<div class="error">${esc(err.code || err.message)}</div>`;
+          }
+        };
+      });
+    } catch {
+      box.innerHTML = '<p class="muted">模板接口暂不可用（/api/admin/provider-templates），后端上线后可在此一键添加常见商家。</p>';
+    }
+  })();
+  document.getElementById('addProductFromUrlForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const msg = document.getElementById('fromUrlMsg');
+    try {
+      await api('/api/admin/products/from-url', { method: 'POST', body: JSON.stringify({
+        provider_id: Number(fd.get('provider_id')), url: String(fd.get('url') || '').trim(),
+        name: String(fd.get('name') || '').trim(),
+      }) });
+      msg.innerHTML = '<div class="success">已添加，正在刷新…</div>';
+      route(true);
+    } catch (err) {
+      msg.innerHTML = `<div class="error">${esc(err.code || err.message)}</div>`;
+    }
+  };
   document.getElementById('addProviderForm').onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -4244,8 +4467,7 @@ async function renderAdminSettings(body, initialSub) {
         <h3 style="margin-top:18px">${esc(t('footerContact'))}</h3>
         <label>${esc(t('footerEmail'))}</label><input name="footer_email" type="email" value="${val('footer_email')}">
         <label>${esc(t('footerTelegram'))}</label><input name="footer_telegram" value="${val('footer_telegram')}" placeholder="@username">
-        <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
-        <span id="siteMsg"></span>
+        <div class="form-actions"><span id="siteMsg"></span><button class="btn primary" type="submit">${esc(t('save'))}</button></div>
       </form></div>`;
       const tzSel = document.getElementById('tzSelect');
       if (tzSel && s.timezone) tzSel.value = s.timezone;
@@ -4314,10 +4536,10 @@ async function renderAdminSettings(body, initialSub) {
             </div>
           </div>
         </div>`).join('')}</div>
-        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+        <div class="form-actions">
+          <span id="bannerMsg"></span>
           <button class="btn" id="addBannerBtn">${esc(t('add'))} ${esc(t('slide'))}</button>
           <button class="btn primary" id="saveBannerBtn">${esc(t('save'))}</button>
-          <span id="bannerMsg"></span>
         </div>`;
         bannerPanel.querySelectorAll('[data-up]').forEach(b => { b.onclick = () => { readBannerRows(); const i = Number(b.dataset.up); [bannerItems[i - 1], bannerItems[i]] = [bannerItems[i], bannerItems[i - 1]]; renderBanner(); }; });
         bannerPanel.querySelectorAll('[data-down]').forEach(b => { b.onclick = () => { readBannerRows(); const i = Number(b.dataset.down); [bannerItems[i + 1], bannerItems[i]] = [bannerItems[i], bannerItems[i + 1]]; renderBanner(); }; });
@@ -4360,8 +4582,7 @@ async function renderAdminSettings(body, initialSub) {
         <div class="row"><div><label>${esc(t('smtpFrom'))}</label><input name="smtp_from" value="${val('smtp_from')}"></div>
         <div><label>${esc(t('smtpSecure'))}</label><select name="smtp_secure"><option value="false" ${String(s.smtp_secure) !== 'true' ? 'selected' : ''}>false</option><option value="true" ${String(s.smtp_secure) === 'true' ? 'selected' : ''}>true</option></select></div></div>
         <p class="muted">${esc(t('smtpHint'))}</p>
-        <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
-        <span id="notifyMsg"></span>
+        <div class="form-actions"><span id="notifyMsg"></span><button class="btn primary" type="submit">${esc(t('save'))}</button></div>
       </form></div>`;
       document.getElementById('notifyForm').onsubmit = async (e) => {
         e.preventDefault();
@@ -4378,8 +4599,7 @@ async function renderAdminSettings(body, initialSub) {
         <h3 style="margin-top:18px">${esc(t('turnstile'))}</h3>
         <label>${esc(t('turnstileSiteKey'))}</label><input name="turnstile_site_key" value="${val('turnstile_site_key')}">
         <label>${esc(t('turnstileSecretKey'))}</label><input name="turnstile_secret_key" type="password" value="${secretVal('turnstile_secret_key')}">
-        <button class="btn primary" type="submit" style="margin-top:16px">${esc(t('save'))}</button>
-        <span id="loginMsg"></span>
+        <div class="form-actions"><span id="loginMsg"></span><button class="btn primary" type="submit">${esc(t('save'))}</button></div>
       </form></div>`;
       document.getElementById('loginForm').onsubmit = async (e) => {
         e.preventDefault();

@@ -148,6 +148,7 @@ func registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/nav-tags", method("GET", handleNavTags))
 	mux.HandleFunc("/api/footer-contact", method("GET", handleFooterContact))
 	mux.HandleFunc("/api/home", method("GET", handleHome))
+	mux.HandleFunc("/api/stock-events", method("GET", handleStockEvents))
 	mux.HandleFunc("/api/products", method("GET", handleProducts))
 	mux.HandleFunc("/api/filters", method("GET", handleFilters))
 	mux.HandleFunc("/api/search/suggest", method("GET", handleSearchSuggest))
@@ -257,6 +258,9 @@ func registerRoutes(mux *http.ServeMux) {
 			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
 		}
 	})
+	mux.HandleFunc("/api/admin/provider-templates", method("GET", handleAdminProviderTemplates))
+	mux.HandleFunc("/api/admin/providers/from-template", method("POST", handleAdminProviderFromTemplate))
+	mux.HandleFunc("/api/admin/products/from-url", method("POST", handleAdminProductFromURL))
 	mux.HandleFunc("/api/admin/providers", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
