@@ -63,7 +63,7 @@ const I18N = {
     navTagsAdmin:'导航标签管理', navTagName:'标签名称', navTagMatch:'匹配规则', matchKeywords:'关键词', matchTags:'标签',
     moveUp:'上移', moveDown:'下移', navTagTitle:'页面标题', navTagDesc:'页面简介', addNavTag:'新增标签',
     matchMode:'匹配方式', matchByKeyword:'按关键词', matchByTag:'按标签', matchPrice:'价格区间', minPrice:'最低价', maxPrice:'最高价',
-    quickLinks:'快速链接', promoLinks:'推广链接', about:'关于', siteIntroLabel:'站点介绍', privacy:'隐私政策', changelog:'更新日志', coopFeedback:'合作/反馈', privacyBody:'本站仅收集订阅补货通知所需的邮箱或 Telegram 用户名，以及账号登录信息；访问统计仅用于站点运营，不出售个人数据。订阅可随时取消，取消后相关联系方式即删除。', changelogEmpty:'暂无更新记录。', footerDesc:'NodeAtlas 是 VPS 优惠与补货监控站：收录各家商家的套餐、价格与实时库存，热门特价自动发现，缺货套餐可订阅补货通知（不用注册，填邮箱或 TG 即可）。支持按商家、机房、配置、价格、线路标签筛选对比，价格只显示商家实际计费周期，不折算。库存与价格由程序定时探测商家页面，下单前请以商家官网为准。', aboutBody:'NodeAtlas 是 VPS 优惠与补货监控站：收录各家商家的套餐、价格与实时库存，热门特价自动发现，缺货套餐可订阅补货通知（不用注册，填邮箱或 TG 即可）。支持按商家、机房、配置、价格、线路标签筛选对比，价格只显示商家实际计费周期，不折算。库存与价格由程序定时探测商家页面，下单前请以商家官网为准。',
+    quickLinks:'快速链接', promoLinks:'推广链接', about:'关于', siteIntroLabel:'站点介绍', privacy:'隐私政策', changelog:'更新日志', coopFeedback:'合作/反馈', leaveMessage:'留言', messageTitle:'给站长留言', messageHint:'留言只有站长能看到，不会公开展示。', messageNickname:'昵称', messageContact:'联系方式（邮箱 / Telegram）', messageContent:'留言内容', messageSubmit:'提交留言', messageSent:'留言已提交，站长会尽快查看。', messageFieldsRequired:'请填写昵称、联系方式和留言内容', messageTooLong:'留言内容太长，请精简后再提交', messageTooFrequent:'提交太频繁，请稍后再试', adminMessages:'留言', unreadMessages:'未读留言', noMessages:'暂无留言', markRead:'标记已读', markUnread:'标记未读', markAllRead:'全部标为已读', messageRead:'已读', messageUnread:'未读', privacyBody:'本站仅收集订阅补货通知所需的邮箱或 Telegram 用户名，以及账号登录信息；访问统计仅用于站点运营，不出售个人数据。订阅可随时取消，取消后相关联系方式即删除。', changelogEmpty:'暂无更新记录。', footerDesc:'NodeAtlas 是 VPS 优惠与补货监控站：收录各家商家的套餐、价格与实时库存，热门特价自动发现，缺货套餐可订阅补货通知（不用注册，填邮箱或 TG 即可）。支持按商家、机房、配置、价格、线路标签筛选对比，价格只显示商家实际计费周期，不折算。库存与价格由程序定时探测商家页面，下单前请以商家官网为准。', aboutBody:'NodeAtlas 是 VPS 优惠与补货监控站：收录各家商家的套餐、价格与实时库存，热门特价自动发现，缺货套餐可订阅补货通知（不用注册，填邮箱或 TG 即可）。支持按商家、机房、配置、价格、线路标签筛选对比，价格只显示商家实际计费周期，不折算。库存与价格由程序定时探测商家页面，下单前请以商家官网为准。',
     contactBody:'如果你是商家，想上架产品或纠正信息，欢迎联系站长；普通访客反馈问题也可以通过以下方式联系我们。',
     coopBody:'我们欢迎 VPS 商家合作：产品收录、促销推广、库存监控对接。合作请先联系站长，说明商家名称、官网和合作方式。',
     copyrightBody:'本站收录的商家名称、Logo 与产品信息版权归各商家所有；本站内容仅供选购参考，价格与库存以商家官网为准。发现侵权内容请联系站长处理。' , bindMethods:'绑定登录方式', bindGoogle:'绑定谷歌', bindTelegram:'绑定 TG', bindAction:'绑定', unbind:'解绑', bound:'已绑定', notBound:'未绑定', sendBindCode:'发送验证码', bindCodeSent:'绑定验证码已发送到 {email}，5 分钟内有效', needBindCode:'请先发送并填写邮箱验证码', confirmBind:'确认绑定', confirmUnbind:'确认解绑', bindSuccess:'绑定成功', unbindSuccess:'解绑成功', alreadyBound:'该登录方式已绑定', alreadyBoundOther:'该账号已绑定其他本站账号', notBoundError:'该登录方式尚未绑定', codeLocked:'验证码错误次数过多，请重新发送验证码', tgBindHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“确认绑定”', tgLoginHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“我已发送，登录”', tgNotConfigured:'管理员尚未配置 Telegram Bot，暂时无法绑定 TG', telegramProofNotFound:'未收到您发送给机器人的验证码，请先在 Telegram 里发送再确认', telegramProofInvalid:'Telegram 验证码不正确或已过期', telegramProofExpired:'Telegram 验证码已过期，请重新获取', googleNotBound:'该谷歌账号已解绑，请重新绑定后再登录', telegramNotBound:'该 TG 账号未绑定本站账号，无法登录', bindHistory:'绑定记录', telegramLogin:'使用 Telegram 登录', tgSentLogin:'我已发送，登录', getTgCode:'获取 TG 验证码', loginId:'用户名或邮箱', username:'用户名', usernameReadonly:'用户名不可修改', changeEmail:'修改邮箱', newEmail:'新邮箱', sendCode:'发送验证码', codeTooFrequent:'验证码发送太频繁，请稍后再试', changeCodeSent:'验证码已发送到 {email}，5 分钟内有效', needChangeCode:'请先发送并填写验证码', adminNoCode:'管理员修改无需验证码', usernameTaken:'该用户名已被占用', usernameRequired:'用户名不能为空', invalidUsername:'用户名不能包含空格或 @，长度不超过 64 个字符', emailChanged:'邮箱已修改', success:'成功', forgotPassword:'忘记密码', forgotHint:'输入用户名或邮箱，我们会把验证码发送到注册邮箱', resetCodeSent:'找回验证码已发送到 {email}，5 分钟内有效', resetPassword:'重置密码', passwordReset:'密码已重置，请使用新密码登录', accountNotFound:'账号不存在', backToLogin:'返回登录' },
@@ -122,7 +122,7 @@ const I18N = {
     navTagsAdmin:'Navigation Tags', navTagName:'Tag name', navTagMatch:'Match rules', matchKeywords:'Keywords', matchTags:'Tags',
     moveUp:'Move up', moveDown:'Move down', navTagTitle:'Page title', navTagDesc:'Page description', addNavTag:'Add tag',
     matchMode:'Match by', matchByKeyword:'Keywords', matchByTag:'Tags', matchPrice:'Price range', minPrice:'Min price', maxPrice:'Max price',
-    quickLinks:'Quick Links', promoLinks:'Promotion Links', about:'About', siteIntroLabel:'About the Site', privacy:'Privacy Policy', changelog:'Changelog', coopFeedback:'Partnership / Feedback', privacyBody:'We only collect the email or Telegram username needed for restock notifications and account login. Visit statistics are used for site operation only; personal data is never sold. Unsubscribing deletes the related contact details.', changelogEmpty:'No changelog entries yet.', footerDesc:'NodeAtlas lists VPS deals and live stock from providers around the world, helping you find the right server at the right price.',
+    quickLinks:'Quick Links', promoLinks:'Promotion Links', about:'About', siteIntroLabel:'About the Site', privacy:'Privacy Policy', changelog:'Changelog', coopFeedback:'Partnership / Feedback', leaveMessage:'Leave a message', messageTitle:'Message the site owner', messageHint:'Only the site owner can see your message. It is never shown publicly.', messageNickname:'Nickname', messageContact:'Contact (email / Telegram)', messageContent:'Message', messageSubmit:'Send message', messageSent:'Message sent. The site owner will review it soon.', messageFieldsRequired:'Please fill in nickname, contact and message', messageTooLong:'Message is too long, please shorten it', messageTooFrequent:'Too many messages, please try again later', adminMessages:'Messages', unreadMessages:'Unread messages', noMessages:'No messages yet', markRead:'Mark read', markUnread:'Mark unread', markAllRead:'Mark all read', messageRead:'Read', messageUnread:'Unread', privacyBody:'We only collect the email or Telegram username needed for restock notifications and account login. Visit statistics are used for site operation only; personal data is never sold. Unsubscribing deletes the related contact details.', changelogEmpty:'No changelog entries yet.', footerDesc:'NodeAtlas lists VPS deals and live stock from providers around the world, helping you find the right server at the right price.',
     contactBody:'Providers who want to list products or correct information are welcome to contact the site owner; visitors can also use the contacts below to report issues.',
     coopBody:'We welcome partnerships with VPS providers: product listings, promo features and stock-monitoring integration. Please contact the site owner with your provider name, website and how you would like to work together.',
     copyrightBody:'Provider names, logos and product information belong to their respective owners. Content on this site is for reference only; prices and stock are authoritative on the provider website. Contact the site owner to report any infringement.' , bindMethods:'Link login methods', bindGoogle:'Link Google', bindTelegram:'Link Telegram', bindAction:'Link', unbind:'Unlink', bound:'Linked', notBound:'Not linked', sendBindCode:'Send code', bindCodeSent:'Binding code sent to {email}, valid for 5 minutes', needBindCode:'Send the email code first and enter it above', confirmBind:'Confirm link', confirmUnbind:'Confirm unlink', bindSuccess:'Linked', unbindSuccess:'Unlinked', alreadyBound:'This login method is already linked', alreadyBoundOther:'This account is already linked to another account here', notBoundError:'This login method is not linked yet', codeLocked:'Too many wrong codes, please request a new code', tgBindHint:'Send the code {code} to the bot {bot} in Telegram, then click “Confirm link”', tgLoginHint:'Send the code {code} to the bot {bot} in Telegram, then click “I sent it, log in”', tgNotConfigured:'The admin has not configured the Telegram bot, linking is unavailable', telegramProofNotFound:'The bot has not received your code yet. Send it in Telegram first, then confirm', telegramProofInvalid:'Telegram code is invalid or expired', telegramProofExpired:'Telegram code expired, please request a new one', googleNotBound:'This Google account was unlinked. Link it again to log in', telegramNotBound:'This Telegram account is not linked to any account here', bindHistory:'Link history', telegramLogin:'Log in with Telegram', tgSentLogin:'I sent it, log in', getTgCode:'Get Telegram code', loginId:'Username or email', username:'Username', usernameReadonly:'Username cannot be changed', changeEmail:'Change email', newEmail:'New email', sendCode:'Send code', codeTooFrequent:'Code sent too frequently, please try again later', changeCodeSent:'Verification code sent to {email}, valid for 5 minutes', needChangeCode:'Please send and enter the verification code first', adminNoCode:'Admins can change this without a verification code', usernameTaken:'This username is already taken', usernameRequired:'Username is required', invalidUsername:'Username cannot contain spaces or @, and must be at most 64 characters', emailChanged:'Email changed', scrapeTestHint:'Dry run only — nothing is saved. Save the config after confirming the result.', reviewSnippet:'Snippet', success:'Done', forgotPassword:'Forgot password', forgotHint:'Enter your username or email — we will send a code to your registered email', resetCodeSent:'Recovery code sent to {email}, valid for 5 minutes', resetPassword:'Reset password', passwordReset:'Password reset. Please log in with your new password', accountNotFound:'Account not found', backToLogin:'Back to login' },
@@ -376,7 +376,7 @@ const state = {
   currency: localStorage.getItem('sim_currency') || 'USD',
   view: localStorage.getItem('sim_view') || 'card',
   compare: new Set(JSON.parse(localStorage.getItem('sim_compare') || '[]')),
-  home: null, list: null, listQuery: null, navTags: null,
+  home: null, list: null, listQuery: null, navTags: null, adminUnreadMessages: 0,
 };
 
 const ICONS = {
@@ -389,6 +389,7 @@ const ICONS = {
   tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4L11 3H4v7l9.6 10.4a2 2 0 0 0 2.8 0l4.2-4.2a2 2 0 0 0 0-2.8z"/><circle cx="7.5" cy="7.5" r="1" fill="currentColor"/></svg>',
   gauge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15l4-6"/><path d="M4 14a8 8 0 1 1 16 0"/><path d="M2 19h20"/></svg>',
   tg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.6L18.8 19a1.5 1.5 0 0 1-2.3 1L12 16.7l-2.2 2.1a1 1 0 0 1-.7.3h-.1a1 1 0 0 1-.8-1.3l.7-2.6L3.6 12a1.1 1.1 0 0 1 .9-1.9l16.3-6.3c.9-.4 1.7.4 1.1 1.8zM8.6 13.3l8.5-5.4c.2-.1.3.2.1.3l-6.9 6.3-.3 2.9-1.4-4.1z"/></svg>',
+  message: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
   mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
   globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.9 5.7 3.9 9s-1.4 6.4-3.9 9c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></svg>',
   sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -887,7 +888,7 @@ function footerContactHtml() {
   const email = String(c.footerEmail || '').trim();
   const tg = String(c.footerTelegram || '').trim();
   const gh = String(c.footerGithub || '').trim() || 'gugetang/NodeAtlas';
-  const items = [];
+  const items = [`<li><a class="footer-contact-link" href="/messages"><span class="footer-ic footer-ic-msg">${ICONS.message}</span>${esc(t('leaveMessage'))}</a></li>`];
   if (email) items.push(`<li><a class="footer-contact-link" href="mailto:${esc(email)}"><span class="footer-ic footer-ic-mail">${ICONS.mail}</span>Email</a></li>`);
   if (tg) items.push(`<li><a class="footer-contact-link" href="${esc(tgUrl(tg))}" target="_blank" rel="noopener"><span class="footer-ic footer-ic-tg">${ICONS.tg}</span>Telegram</a></li>`);
   if (gh) { const ghUrl = /^https?:\/\//i.test(gh) ? gh : 'https://github.com/' + gh.replace(/^@/, ''); const ghLabel = gh.replace(/^https?:\/\/github\.com\//i, ''); items.push(`<li><a class="footer-contact-link" href="${esc(ghUrl)}" target="_blank" rel="noopener"><span class="footer-ic footer-ic-gh"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55v-2.15c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 1.28.41 1.03 1.54 0 1.11-.01 2.24 0 1.6 0 .3.21.51.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></span>GitHub</a></li>`); }
@@ -1068,6 +1069,7 @@ async function route(rerender) {
     else if (page === 'about') { await renderInfoPage(view, 'about'); }
     else if (page === 'contact') { await renderInfoPage(view, 'contact'); }
     else if (page === 'cooperation') { await renderInfoPage(view, 'cooperation'); }
+    else if (page === 'messages') { renderMessagePage(view); }
     else if (page === 'copyright') { await renderInfoPage(view, 'copyright'); }
     else if (page === 'privacy') { await renderInfoPage(view, 'privacy'); }
     else if (page === 'changelog') { await renderInfoPage(view, 'changelog'); }
@@ -1720,8 +1722,51 @@ async function renderInfoPage(view, page) {
       }
     } catch { extra = ''; }
   }
+  if (page === 'cooperation' || page === 'contact') {
+    extra += `<p style="margin-top:16px"><a class="btn primary" href="/messages">${esc(t('leaveMessage'))}</a></p>`;
+  }
   const bodyText = page === 'about' && state.config && state.config.siteIntro ? state.config.siteIntro : page === 'changelog' && state.config && state.config.changelog ? state.config.changelog : t(bodies[page]);
   view.innerHTML = `<h1>${esc(t(titles[page]))}</h1><div class="detail"><p style="white-space:pre-line">${esc(bodyText)}</p>${extra}</div>`;
+}
+
+// Private guest message form. Submissions go only to the site owner;
+// there is no public message wall.
+function renderMessagePage(view) {
+  view.innerHTML = `<div class="form message-form">
+    <h1>${esc(t('messageTitle'))}</h1>
+    <p class="muted">${esc(t('messageHint'))}</p>
+    <div id="messageMsg"></div>
+    <form id="guestMessageForm">
+      <label>${esc(t('messageNickname'))} *</label>
+      <input name="nickname" type="text" required maxlength="40" autocomplete="nickname">
+      <label>${esc(t('messageContact'))} *</label>
+      <input name="contact" type="text" required maxlength="120" autocomplete="email" placeholder="name@example.com / @telegram">
+      <label>${esc(t('messageContent'))} *</label>
+      <textarea name="content" required maxlength="2000" rows="7"></textarea>
+      <input name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" class="message-honeypot">
+      <div class="form-actions"><button class="btn primary" type="submit">${esc(t('messageSubmit'))}</button></div>
+    </form>
+  </div>`;
+  document.getElementById('guestMessageForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const btn = form.querySelector('button[type="submit"]');
+    const msg = document.getElementById('messageMsg');
+    const fd = new FormData(form);
+    btn.disabled = true;
+    try {
+      await api('/api/messages', { method: 'POST', body: JSON.stringify({
+        nickname: String(fd.get('nickname') || '').trim(),
+        contact: String(fd.get('contact') || '').trim(),
+        content: String(fd.get('content') || '').trim(),
+        website: String(fd.get('website') || ''),
+      }) });
+      form.reset();
+      msg.innerHTML = `<div class="success">${esc(t('messageSent'))}</div>`;
+    } catch (err) {
+      msg.innerHTML = `<div class="error">${esc(errorText(err.code || err.message))}</div>`;
+    } finally { btn.disabled = false; }
+  };
 }
 
 // ---------------- products list ----------------
@@ -2165,7 +2210,7 @@ function errorText(code) {
     username_readonly: 'usernameReadonly', name_taken: 'usernameTaken', username_required: 'usernameRequired', invalid_username: 'invalidUsername', code_too_frequent: 'codeTooFrequent',
     account_not_found: 'accountNotFound',
     turnstile_failed: 'turnstileFailed', turnstile_not_configured: 'turnstileNotConfigured',
-    needs_contact: 'needsContact', login_required: 'loginRequired', admin_required: 'adminRequired',
+    needs_contact: 'needsContact', message_fields_required: 'messageFieldsRequired', message_too_long: 'messageTooLong', message_too_frequent: 'messageTooFrequent', login_required: 'loginRequired', admin_required: 'adminRequired',
     google_not_configured: 'google', invalid_google_token: 'google',
   };
   return t(map[code] || code) === code ? code : t(map[code] || code);
@@ -2717,10 +2762,10 @@ async function renderBindings(box) {
 
 // ---------------- admin ----------------
 function adminTabs(view, tab) {
-  const tabs = [['dashboard', '仪表盘'], ['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['tags', 'tagLibrary'], ['navigation', 'navSettings'], ['rules', 'scrapeRules'], ['library', '适配器库'], ['jobs', 'adminJobs'], ['users', 'userManagement'], ['subscriptions', '订阅管理'], ['settings', 'adminSettings']];
+  const tabs = [['dashboard', '仪表盘'], ['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['tags', 'tagLibrary'], ['navigation', 'navSettings'], ['rules', 'scrapeRules'], ['library', '适配器库'], ['jobs', 'adminJobs'], ['users', 'userManagement'], ['subscriptions', '订阅管理'], ['messages', 'adminMessages'], ['settings', 'adminSettings']];
   const visibleTabs = tabs.filter(([k]) => k !== 'rules' || (state.config && state.config.showRulesMenu));
   return `<nav class="admin-sidebar">${visibleTabs.map(([k, label]) =>
-    `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}</button>`).join('')}</nav>`;
+    `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}${k === 'messages' && state.adminUnreadMessages > 0 ? `<span class="admin-unread-badge">${state.adminUnreadMessages > 99 ? '99+' : state.adminUnreadMessages}</span>` : ''}</button>`).join('')}</nav>`;
 }
 async function renderAdmin(view, tab, query) {
   if (!state.user) {
@@ -2739,6 +2784,10 @@ async function renderAdmin(view, tab, query) {
   // “标签库”已重新提为后台主菜单（与系统设置平级），不再重定向。
   // 旧版独立“站点统计”页已并入系统设置：直接跳过去。
   if (tab === 'stats') { navigate('/admin?tab=settings&sub=stats'); return; }
+  try {
+    const d = await api('/api/admin/messages/unread');
+    state.adminUnreadMessages = Number(d.unread || 0);
+  } catch { /* badge is best-effort */ }
   view.innerHTML = `<h1>${esc(t('admin'))}</h1><div class="admin-layout">${adminTabs(view, tab)}<div class="admin-content" id="adminBody"><p>${esc(t('loading'))}</p></div></div>`;
   view.querySelectorAll('[data-tab]').forEach(b => {
     b.onclick = () => { navigate('/admin?tab=' + b.dataset.tab); };
@@ -2747,6 +2796,7 @@ async function renderAdmin(view, tab, query) {
   try {
     if (tab === 'dashboard') await renderAdminDashboard(body);
     else if (tab === 'subscriptions') await renderAdminSubscriptions(body);
+    else if (tab === 'messages') await renderAdminMessages(body);
     else if (tab === 'scrape') await renderAdminScrape(body);
     else if (tab === 'rules') await renderAdminScrapeRules(body);
     else if (tab === 'library') await renderAdminScrapeLibrary(body);
@@ -2822,10 +2872,12 @@ function scrapeResultHtml(d, showApply) {
 
 
 async function renderAdminDashboard(body) {
-  const [stats, events] = await Promise.all([
+  const [stats, events, msgUnread] = await Promise.all([
     api('/api/stats').catch(() => ({})),
     api('/api/stock-events').catch(() => null),
+    api('/api/admin/messages/unread').catch(() => null),
   ]);
+  if (msgUnread) state.adminUnreadMessages = Number(msgUnread.unread || 0);
   const evList = events ? (events.items || events.events || []) : null;
   let todayEvents = '—';
   if (evList) {
@@ -2849,11 +2901,66 @@ async function renderAdminDashboard(body) {
         <a class="btn" href="/admin?tab=jobs">${esc(t('adminJobs'))}</a>
         <a class="btn" href="/admin?tab=users">${esc(t('userManagement'))}</a>
         <a class="btn" href="/admin?tab=subscriptions">订阅管理</a>
+        <a class="btn" href="/admin?tab=messages">${esc(t('adminMessages'))}${state.adminUnreadMessages > 0 ? ` (${state.adminUnreadMessages})` : ''}</a>
         <a class="btn" href="/admin?tab=settings">${esc(t('adminSettings'))}</a>
         <a class="btn" href="/">查看前台</a>
       </div>
     </div>
+    ${state.adminUnreadMessages > 0 ? `<div class="notice admin-message-reminder"><span>${esc(t('unreadMessages'))}: <b>${state.adminUnreadMessages}</b></span><a class="btn small primary" href="/admin?tab=messages">${esc(t('adminMessages'))}</a></div>` : ''}
     ${evList ? stockEventsHtml(evList, { limit: 20, more: false }) : `<div class="panel"><h3>补货快讯</h3><p class="muted">事件接口暂不可用（/api/stock-events），后端上线后这里会显示最近动态。</p></div>`}`;
+}
+
+async function renderAdminMessages(body) {
+  const d = await api('/api/admin/messages?limit=200');
+  const items = d.items || [];
+  state.adminUnreadMessages = Number(d.unread || 0);
+  const fmtTime = (s) => esc(String(s || '').replace('T', ' ').replace(/Z$/, ' UTC'));
+  body.innerHTML = `<div class="panel">
+      <div class="admin-messages-head">
+        <h3>${esc(t('adminMessages'))}${state.adminUnreadMessages > 0 ? ` · ${esc(t('unreadMessages'))} ${state.adminUnreadMessages}` : ''}</h3>
+        ${state.adminUnreadMessages > 0 ? `<button class="btn small" id="msgReadAll">${esc(t('markAllRead'))}</button>` : ''}
+      </div>
+      ${items.length ? `<div class="admin-message-list">${items.map(m => `
+        <article class="admin-message${m.is_read ? '' : ' unread'}">
+          <div class="admin-message-meta">
+            <b>${esc(m.nickname)}</b>
+            <span>${esc(m.contact)}</span>
+            <span class="muted">${fmtTime(m.created_at)}</span>
+            <span class="badge ${m.is_read ? 'unknown' : 'in'}">${esc(t(m.is_read ? 'messageRead' : 'messageUnread'))}</span>
+          </div>
+          <p class="admin-message-content">${esc(m.content)}</p>
+          <div class="admin-message-actions">
+            <button class="btn small" data-msg-toggle="${m.id}" data-read="${m.is_read ? '1' : '0'}">${esc(t(m.is_read ? 'markUnread' : 'markRead'))}</button>
+            <button class="btn small danger" data-msg-del="${m.id}">${esc(t('delete'))}</button>
+          </div>
+        </article>`).join('')}</div>`
+      : `<p class="muted">${esc(t('noMessages'))}</p>`}
+    </div>`;
+  const refreshBadge = () => {
+    document.querySelectorAll('.admin-sidebar [data-tab="messages"]').forEach(btn => {
+      btn.innerHTML = `${esc(t('adminMessages'))}${state.adminUnreadMessages > 0 ? `<span class="admin-unread-badge">${state.adminUnreadMessages > 99 ? '99+' : state.adminUnreadMessages}</span>` : ''}`;
+    });
+  };
+  refreshBadge();
+  const readAll = document.getElementById('msgReadAll');
+  if (readAll) readAll.onclick = async () => {
+    await api('/api/admin/messages/read-all', { method: 'POST' });
+    await renderAdminMessages(body);
+  };
+  body.querySelectorAll('[data-msg-toggle]').forEach(btn => {
+    btn.onclick = async () => {
+      const action = btn.dataset.read === '1' ? 'unread' : 'read';
+      await api(`/api/admin/messages/${btn.dataset.msgToggle}/${action}`, { method: 'POST' });
+      await renderAdminMessages(body);
+    };
+  });
+  body.querySelectorAll('[data-msg-del]').forEach(btn => {
+    btn.onclick = async () => {
+      if (!confirm(t('confirmDelete'))) return;
+      await api(`/api/admin/messages/${btn.dataset.msgDel}`, { method: 'DELETE' });
+      await renderAdminMessages(body);
+    };
+  });
 }
 
 async function renderAdminSubscriptions(body) {

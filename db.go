@@ -339,6 +339,22 @@ CREATE TABLE IF NOT EXISTS stock_events (
 CREATE INDEX IF NOT EXISTS idx_stock_events_created ON stock_events(created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_stock_events_product ON stock_events(product_id, event_type, detail, created_at);
 CREATE INDEX IF NOT EXISTS idx_stock_events_provider ON stock_events(provider_id, id DESC);
+
+-- Private guest messages to the site owner (cooperation / feedback).
+-- Never shown publicly: only the admin endpoints read this table.
+CREATE TABLE IF NOT EXISTS guest_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nickname TEXT NOT NULL,
+  contact TEXT NOT NULL,
+  content TEXT NOT NULL,
+  ip TEXT NOT NULL DEFAULT '',
+  user_agent TEXT NOT NULL DEFAULT '',
+  is_read INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT DEFAULT (datetime('now')),
+  read_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_guest_messages_unread ON guest_messages(is_read, id DESC);
+CREATE INDEX IF NOT EXISTS idx_guest_messages_ip_created ON guest_messages(ip, created_at);
 `
 
 // openDB opens (and creates) the SQLite database, applies the schema and the

@@ -205,6 +205,7 @@ func registerRoutes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("/api/subscriptions/", method("DELETE", handleSubscriptionDelete))
 	mux.HandleFunc("/api/guest-subscriptions", method("POST", handleGuestSubscriptionCreate))
+	mux.HandleFunc("/api/messages", method("POST", handleGuestMessageCreate))
 	mux.HandleFunc("/api/notifications", method("GET", handleNotifications))
 
 	// Admin.
@@ -323,6 +324,10 @@ func registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/rule-subscriptions/", method("DELETE", handleRuleSubscriptionDelete))
 	mux.HandleFunc("/api/admin/probe-history", method("GET", handleAdminProbeHistory))
 	mux.HandleFunc("/api/admin/cleanup-garbage", method("POST", handleAdminCleanupGarbage))
+	mux.HandleFunc("/api/admin/messages", method("GET", handleAdminMessagesList))
+	mux.HandleFunc("/api/admin/messages/unread", method("GET", handleAdminMessagesUnread))
+	mux.HandleFunc("/api/admin/messages/read-all", method("POST", handleAdminMessagesReadAll))
+	mux.HandleFunc("/api/admin/messages/", handleAdminMessageByID)
 
 	// Static SPA + fallback (clean-path routing, e.g. /cooperation).
 	mux.HandleFunc("/", serveSPA)
