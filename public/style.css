@@ -328,7 +328,11 @@ table.admin input, table.admin select { padding: 5px 7px; font-size: 13.5px; }
 td.diff { background: #fef9c3; font-weight: 700; }
 
 footer.site { border-top: 1px solid var(--border); background: var(--surface); padding: 28px 16px 20px; color: var(--muted); font-size: 13.5px; }
-.footer-inner { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 24px; }
+.footer-inner { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 24px; }
+.footer-links-2col { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+.footer-contact-link { display: inline-flex; align-items: center; gap: 7px; word-break: break-all; }
+.footer-ic { display: inline-flex; width: 16px; height: 16px; flex: none; }
+.footer-ic svg { width: 16px; height: 16px; }
 .footer-inner h3 { font-size: 15px; color: var(--text); margin-bottom: 10px; }
 .footer-inner ul { list-style: none; margin: 0; padding: 0; }
 .footer-inner li { margin: 6px 0; }

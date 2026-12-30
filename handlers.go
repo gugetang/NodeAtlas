@@ -176,7 +176,16 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		"siteNameSize":           settingInt("site_name_size", 28),
 		"siteLogoSize":           settingInt("site_logo_size", 38),
 		"siteIntro":              envOrSetting("SITE_INTRO", "site_intro", ""),
+		"footerEmail":            settingOrEmpty("footer_email"),
+		"footerTelegram":         settingOrEmpty("footer_telegram"),
+		"footerGithub":           settingOrEmpty("footer_github"),
+		"changelog":              settingOrEmpty("changelog"),
 	})
+}
+
+func settingOrEmpty(key string) string {
+	v, _ := getSettingString(key)
+	return v
 }
 
 func nilOrEmpty(s string) any {
