@@ -737,3 +737,9 @@ body { background: var(--bg); }
 @media (hover:none),(max-width:640px){
   .popover{position:static;margin-top:4px;box-shadow:none}
 }
+
+/* card price: yearly/monthly stacked close, monthly staggered right */
+.card-footer .card-price{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:1px;line-height:1.12;white-space:normal}
+.card-footer .card-price .y{order:1}
+.card-footer .card-price .m{order:2}
+.card-footer .card-price .y + .m{margin-left:18px}
