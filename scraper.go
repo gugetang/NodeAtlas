@@ -165,7 +165,72 @@ func extractLocations(text, name string, extraCodes []string) []string {
 	return locations
 }
 
-var outWordsRe = regexp.MustCompile(`(?i)out of stock|sold out|缺货|已售罄|no longer available|unavailable`)
+// Stock lexicon for the generic lane, 30 languages:
+// en zh tr de fr ru es pt it nl ja ko ar hi pl cs sv no da fi el hu
+// ro uk vi th id ms fil he. Whole-page matching stays dangerous on
+// shared order pages (see probeRabisuStock) — this only helps
+// per-plan blocks and product-specific buy pages. Out words are
+// always checked before in words: several in-stock phrases are
+// substrings of the sold-out phrase (в наличии ⊂ нет в наличии,
+// available ⊂ unavailable, stokta ⊂ stokta yok).
+var outWordsRe = regexp.MustCompile(`(?i)out of stock|sold out|no longer available|unavailable` +
+	`|缺货|缺貨|已售罄|售罄|无货|沒貨` +
+	`|stokta yok|stok yok|tükendi|tukendi` +
+	`|ausverkauft|nicht verfügbar|nicht verfugbar` +
+	`|rupture de stock|en rupture|épuisé` +
+	`|нет в наличии|нет на складе|распродано` +
+	`|agotado|sin stock|fuera de stock` +
+	`|esgotado|sem estoque` +
+	`|esaurito|non disponibile` +
+	`|uitverkocht|niet beschikbaar` +
+	`|在庫なし|品切れ|売り切れ` +
+	`|품절|재고 없음` +
+	`|غير متوفر|نفدت الكمية|نفد المخزون` +
+	`|स्टॉक में नहीं|उपलब्ध नहीं` +
+	`|brak w magazynie|wyprzedane|niedostępny` +
+	`|vyprodáno|skladem není` +
+	`|slut i lager|utsålt` +
+	`|utsolgt|ikke på lager` +
+	`|udsolgt` +
+	`|loppuunmyyty|ei varastossa` +
+	`|εξαντλήθηκε|μη διαθέσιμο` +
+	`|elfogyott|nincs készleten` +
+	`|stoc epuizat|epuizat|indisponibil` +
+	`|немає в наявності|розпродано` +
+	`|hết hàng` +
+	`|สินค้าหมด|หมดสต็อก` +
+	`|stok habis|kehabisan stok` +
+	`|tiada stok` +
+	`|wala sa stock|ubos na` +
+	`|אזל מהמלאי|לא במלאי`)
+
+var inWordsRe = regexp.MustCompile(`(?i)in stock|available now` +
+	`|有货|有貨|现货|現貨|库存充足` +
+	`|stokta var` +
+	`|auf lager|verfügbar` +
+	`|en stock|disponible` +
+	`|есть в наличии|в наличии` +
+	`|em estoque|disponível` +
+	`|in magazzino|disponibile` +
+	`|op voorraad|beschikbaar` +
+	`|在庫あり|在庫有り` +
+	`|재고 있음|구매 가능` +
+	`|متوفر|في المخزون` +
+	`|स्टॉक में है|उपलब्ध है` +
+	`|w magazynie|dostępny` +
+	`|skladem|dostupné` +
+	`|i lager|tillgänglig` +
+	`|på lager|tilgjengelig|tilgængelig` +
+	`|varastossa|saatavilla` +
+	`|σε απόθεμα|διαθέσιμο` +
+	`|készleten|elérhető` +
+	`|în stoc|disponibil` +
+	`|є в наявності|в наявності` +
+	`|còn hàng|có sẵn` +
+	`|มีสินค้า|พร้อมส่ง` +
+	`|stok tersedia|dalam stok|tersedia` +
+	`|may stock` +
+	`|במלאי|זמין`)
 
 var (
 	priceMoRe1 = regexp.MustCompile(`(?i)\$ ?([\d,]+(?:\.\d{1,2})?)\s*/\s*(mo|month)`)
@@ -542,7 +607,7 @@ func parseBlockWithOpts(s *goquery.Selection, base string, opts *ruleParseOpts) 
 // soldOutControlRe matches buy-control labels that mean "cannot buy
 // right now": a waitlist/notify-me button is the same signal as a
 // sold-out one, just phrased as a queue.
-var soldOutControlRe = regexp.MustCompile(`(?i)notify(\s+me)?|waitlist|join\s+the\s+waitlist`)
+var soldOutControlRe = regexp.MustCompile(`(?i)notify(\s+me)?|waitlist|join\s+the\s+waitlist|haber ver|benachrichtigen|prévenez|prevenez|сообщить|avísame|avisame|通知して|알림`)
 
 // blockSoldOut reports whether a plan block's own buy control says the
 // plan cannot be bought: a disabled order button, or a button whose
@@ -1659,7 +1724,35 @@ func scrapePageProductsWithRules(doc *goquery.Document, base string, seen map[st
 
 // buyLinkRe scores an anchor as a purchase link ("Buy Now", "Order",
 // "Deploy") when choosing a plan's buy URL.
-var buyLinkRe = regexp.MustCompile(`(?i)buy|order|deploy|checkout|purchase|get started`)
+var buyLinkRe = regexp.MustCompile(`(?i)buy|order|deploy|checkout|purchase|get started` +
+	`|购买|購買|订购|訂購|下单|下單` +
+	`|sipariş ver|siparis ver|satın al|satin al` +
+	`|bestellen|kaufen` +
+	`|commander|acheter` +
+	`|заказать|купить` +
+	`|comprar|pedir ahora` +
+	`|encomendar` +
+	`|ordina|acquista` +
+	`|kopen` +
+	`|注文|購入` +
+	`|주문|구매` +
+	`|اطلب|اشتري|شراء` +
+	`|ऑर्डर करें|खरीदें` +
+	`|zamów|kup teraz` +
+	`|objednat|koupit` +
+	`|beställ|köp` +
+	`|bestill|kjøp` +
+	`|bestil|køb` +
+	`|tilaa|osta` +
+	`|παραγγελία|αγορά` +
+	`|rendelés|vásárlás` +
+	`|comandă|cumpără` +
+	`|замовити|купити` +
+	`|đặt hàng|mua ngay` +
+	`|สั่งซื้อ|ซื้อเลย` +
+	`|pesan sekarang|beli` +
+	`|bilhin` +
+	`|הזמן|קנה`)
 
 // scrapeHeadingProducts parses plans from h2/h3 headings: each heading
 // is a product name, and the text after it — up to the next heading —
@@ -2598,6 +2691,12 @@ func probeStock(name, sourceURL, buyURL string) string {
 		}
 		if blockSoldOut(sc) {
 			return "out"
+		}
+		// An explicit in-stock label in this plan's own block settles
+		// it before the wider parent scope can blame a sibling's
+		// sold-out marker on this plan.
+		if inWordsRe.MatchString(sc.Text()) {
+			return "in"
 		}
 	}
 	return "in"
