@@ -765,7 +765,8 @@ async function renderNav() {
     return h === href || h.startsWith(href + '/');
   };
   nav.innerHTML = tags.map(tag =>
-    `<a href="${tagHref(tag)}" class="${isActive(tag) ? 'active' : ''}">${esc(tagLabel(tag))}</a>`).join('');
+    `<a href="${tagHref(tag)}" class="${isActive(tag) ? 'active' : ''}">${esc(tagLabel(tag))}</a>`).join('')
+    + `<a href="/datacenters" class="${h === 'datacenters' ? 'active' : ''}">数据中心</a>`;
 }
 // Header icon menus (language / theme): an icon button with a dropdown,
 // same click-to-toggle behaviour as the account menu (outside click or
@@ -1064,6 +1065,7 @@ async function route(rerender) {
   try {
     if (page === '') { await renderHome(view); }
     else if (page === 'products') { await renderProducts(view, query); }
+    else if (page === 'datacenters') { await renderDcMapPage(view); }
     else if (page === 'events') { await renderEventsPage(view); }
     else if (page === 'topic' && seg[1]) { await renderTopic(view, seg[1], query); }
     else if (page === 'about') { await renderInfoPage(view, 'about'); }
@@ -1745,6 +1747,12 @@ function bindDcMap(view) {
   });
 }
 
+async function renderDcMapPage(view) {
+  const d = await api('/api/home');
+  view.innerHTML = dcMapHtml(d.mapLocations) || '<div class="notice">暂无机房数据</div>';
+  bindDcMap(view);
+}
+
 // ---------------- home ----------------
 async function renderHome(view) {
   const d = await api('/api/home');
@@ -1762,7 +1770,6 @@ async function renderHome(view) {
       ${statCardHtml(stats.inStock, '在售产品')}
       ${statCardHtml(stats.subscriptions || 0, '订阅统计')}
     </div>
-    ${dcMapHtml(d.mapLocations)}
     ${stockEventsHtml(d.events)}
     ${section('hotProducts', d.hot || [], '/products?sort=hot')}
     ${section('featured', d.featured || [], '/products?featured=1')}
