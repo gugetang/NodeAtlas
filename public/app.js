@@ -10,7 +10,7 @@ const LANGS = [
 const I18N = {
   zh: { home:'首页', products:'产品', providers:'全部商家', ranking:'排行', admin:'管理', account:'账号', login:'登录', register:'注册', logout:'退出',
     heroTitle:'便宜 VPS 优惠与实时库存监控', heroSub:'实时监控各家 VPS 商家的库存，帮你第一时间抢到好价。',
-    inStock:'● 有货', totalProviders:'商家总数', totalProducts:'产品总数',
+    inStock:'有货', totalProviders:'商家总数', totalProducts:'产品总数',
     featured:'推荐产品', recent:'最新产品', viewAll:'查看全部',
     filters:'筛选', location:'机房位置', price:'价格（月付）', cpu:'CPU', ram:'内存', storage:'硬盘', traffic:'流量', tags:'标签',
     virt:'虚拟化架构', cpuModel:'CPU 型号', disk:'硬盘类型', port:'端口速度', inStockOnly:'仅看有货', clearAll:'清空筛选', results:'个结果',
@@ -18,7 +18,7 @@ const I18N = {
     cardView:'卡片', listView:'列表', searchPh:'搜索产品、商家、机房…', noResults:'没有找到符合条件的产品', noResultsHint:'试试换个关键词或清空筛选。',
     buy:'购买', outOfStock:'无货', delisted:'已下架', archiveSnapshot:'归档快照 {d}', buyOutOfStock:'缺货', unknownStock:'库存未知', subscribe:'订阅', subscribed:'已订阅',
     details:'详情', compare:'对比', compareAdd:'加入对比', compareRemove:'移除', clearCompare:'清空', compareTitle:'产品对比', compareEmpty:'还没有选择商品，勾选 2–4 个商品进行对比。',
-    perMonth:'/月', perYear:'/年', original:'原价', locations:'机房', locMore:'等 {n} 个', testIp:'测试 IP', views:'浏览', clicks:'点击', sourcePage:'来源页',
+    perMonth:'/月', perYear:'/年', original:'原价', locations:'机房位置', locMore:'等 {n} 个', locCountSuffix:'个机房可选', testIp:'测试 IP', views:'浏览', clicks:'点击', sourcePage:'来源页',
     email:'邮箱', password:'密码', name:'昵称', telegram:'Telegram 用户名', loginTitle:'登录', registerTitle:'注册账号',
     googleLogin:'使用 Google 账号登录', turnstileNotConfigured:'管理员尚未配置人机验证，暂时无法注册', turnstileFailed:'人机验证未通过',
     invalidCredentials:'用户名/邮箱或密码不正确', passwordTooShort:'密码至少 8 位', emailTaken:'该邮箱已被注册', invalidEmail:'邮箱格式不正确', verifyEmailTitle:'验证邮箱', verificationCode:'验证码', verifyCode:'验证', resendCode:'重新发送验证码', codeSent:'验证码已发送到 {email}，15 分钟内有效', codeExpired:'验证码已过期，请重新发送', invalidCode:'验证码不正确', emailNotConfigured:'邮箱发送未配置，请联系管理员', emailSendFailed:'验证码发送失败，请稍后再试', alreadyVerified:'该邮箱已验证', emailNotVerified:'邮箱尚未验证，请先验证',
@@ -77,7 +77,7 @@ const I18N = {
     cardView:'Cards', listView:'List', searchPh:'Search products, providers, locations…', noResults:'No products match your filters', noResultsHint:'Try another keyword or clear the filters.',
     buy:'Buy', outOfStock:'Out of Stock', delisted:'Delisted', archiveSnapshot:'Archive snapshot {d}', buyOutOfStock:'Out of Stock', unknownStock:'Stock unknown', subscribe:'Subscribe', subscribed:'Subscribed',
     details:'Details', compare:'Compare', compareAdd:'Add to compare', compareRemove:'Remove', clearCompare:'Clear', compareTitle:'Product Comparison', compareEmpty:'No products selected yet. Pick 2–4 products to compare.',
-    perMonth:'/mo', perYear:'/yr', original:'Original', locations:'Locations', locMore:'+{n}', testIp:'Test IP', views:'views', clicks:'clicks', sourcePage:'Source page',
+    perMonth:'/mo', perYear:'/yr', original:'Original', locations:'Locations', locMore:'+{n}', locCountSuffix:'locations', testIp:'Test IP', views:'views', clicks:'clicks', sourcePage:'Source page',
     email:'Email', password:'Password', name:'Name', telegram:'Telegram username', loginTitle:'Log in', registerTitle:'Create account',
     googleLogin:'Continue with Google', turnstileNotConfigured:'The admin has not configured human verification, registration is unavailable for now', turnstileFailed:'Human verification failed',
     invalidCredentials:'Wrong username/email or password', passwordTooShort:'Password must be at least 8 characters', emailTaken:'This email is already registered', invalidEmail:'Invalid email format', verifyEmailTitle:'Verify Email', verificationCode:'Verification Code', verifyCode:'Verify', resendCode:'Resend Code', codeSent:'Verification code sent to {email}, valid for 15 minutes', codeExpired:'Code expired, please resend', invalidCode:'Invalid verification code', emailNotConfigured:'Email sending is not configured, please contact the admin', emailSendFailed:'Failed to send the code, please try again later', alreadyVerified:'This email is already verified', emailNotVerified:'Email not verified yet, please verify first',
@@ -576,15 +576,38 @@ function formatLocationFull(city) {
   if (LANG === 'zh') return e[4] ? `${e[0]}${e[1]} ${e[4]} ${e[3]}` : `${e[0]}${e[1]} ${e[3]}`;
   return e[5] ? `${e[0]} ${e[2]} ${e[5]} ${city}` : `${e[0]} ${e[2]} ${city}`;
 }
-// Compact summary for cards/tables: first location + count of the rest,
-// because a whole row cannot fit several flag+country locations.
-// zh: "🇺🇸美国 洛杉矶 等 2 个" / en: "🇺🇸 United States Los Angeles +2".
+// Card/table summary: show up to 4 locations (first with country,
+// the rest flag+city to save room), then "等 N 个" for any remainder.
+// zh: "🇺🇸美国 洛杉矶、🇺🇸纽约、🇺🇸达拉斯、🇺🇸芝加哥 等 2 个".
 function locSummary(locs) {
   const list = locs || [];
   if (!list.length) return '—';
-  const first = formatLocation(list[0]);
-  if (list.length === 1) return first;
-  return `${first} ${t('locMore').replace('{n}', String(list.length - 1))}`;
+  const shown = list.slice(0, 4).map((city, i) => {
+    if (i === 0) return formatLocation(city);
+    const e = LOC_CITY[city];
+    if (!e) return city;
+    return LANG === 'zh' ? `${e[0]}${e[3]}` : `${e[0]} ${city}`;
+  });
+  let out = shown.join('、');
+  if (list.length > 4) out += ` ${t('locMore').replace('{n}', String(list.length - 4))}`;
+  return out;
+}
+// Card location chips (design card): up to 6 flag+city chips, zh UI
+// shows the Chinese city with the English name under it; any remainder
+// collapses into one "+N" chip. Full list stays in the title attr.
+function locChipsHtml(locs) {
+  const list = locs || [];
+  if (!list.length) return `<div class="loc-chips"><span class="loc-chip loc-chip-more">—</span></div>`;
+  const chips = list.slice(0, 6).map(city => {
+    const e = LOC_CITY[city];
+    if (!e) return `<span class="loc-chip" title="${esc(city)}"><span class="loc-chip-city">${esc(city)}</span></span>`;
+    if (LANG === 'zh') {
+      return `<span class="loc-chip" title="${esc(formatLocationFull(city))}"><span class="loc-chip-city">${e[0]} ${esc(e[3])}</span><span class="loc-chip-en">${esc(city)}</span></span>`;
+    }
+    return `<span class="loc-chip" title="${esc(formatLocationFull(city))}"><span class="loc-chip-city">${e[0]} ${esc(city)}</span></span>`;
+  });
+  if (list.length > 6) chips.push(`<span class="loc-chip loc-chip-more" title="${esc(list.map(formatLocationFull).join('、'))}">+${list.length - 6}</span>`);
+  return `<div class="loc-chips">${chips.join('')}</div>`;
 }
 
 // ---------------- api ----------------
@@ -1082,7 +1105,7 @@ function stockBadge(p) {
   const arch = (p.source === 'archive' && p.snapshot_date)
     ? ` <span class="badge archive">${esc(t('archiveSnapshot').replace('{d}', p.snapshot_date))}</span>` : '';
   if (p.delisted) return `<span class="badge delisted">${esc(t('delisted'))}</span>${arch}`;
-  if (p.stock === 'in') return `<span class="badge in">${esc(t('inStock'))}</span>${arch}`;
+  if (p.stock === 'in') return `<span class="badge in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>${esc(t('inStock'))}</span>${arch}`;
   if (p.stock === 'out') return `<span class="badge out">${esc(t('outOfStock'))}</span>${arch}`;
   return `<span class="badge unknown">${esc(t('unknownStock'))}</span>${arch}`;
 }
@@ -1107,7 +1130,8 @@ function subscribeButtonHtml(p, small) {
   // Logged-out users still land on the login page when they click
   // (bindProductButtons), i.e. the same flow as the old long label.
   const label = state.user && p.subscribed ? t('subscribed') : t('subscribe');
-  return `<button class="${cls} ${p.subscribed ? 'active' : ''}" data-sub="${p.id}">${esc(label)}</button>`;
+  const bell = '<svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>';
+  return `<button class="${cls} ${p.subscribed ? 'active' : ''}" data-sub="${p.id}">${bell}${esc(label)}</button>`;
 }
 function specRowsHtml(p, all) {
   // Fixed card order (admin toggles visibility only, never order):
@@ -1208,34 +1232,39 @@ function stockEventsHtml(events) {
     </li>`;
   }).join('')}</ol>`
     : `<div class="notice event-empty">暂无补货动态，商家补货或上新后会在这里第一时间出现。</div>`;
-  return `<div class="section section-head"><h2>⚡ 补货快讯</h2></div>
+  return `<div class="section section-head"><h2>补货快讯</h2></div>
     <div class="panel event-panel">${items}</div>`;
 }
-function statCardHtml(icon, value, label) {
-  return `<div class="stat"><span class="stat-icon" aria-hidden="true">${icon}</span><span class="stat-body"><b>${value ?? 0}</b><span>${esc(label)}</span></span></div>`;
+function statCardHtml(value, label) {
+  return `<div class="stat"><span class="stat-body"><b>${value ?? 0}</b><span>${esc(label)}</span></span></div>`;
 }
 
-function cardHtml(p) {
+function cardHtml(p, opts = {}) {
   const inCompare = state.compare.has(p.id);
-  return `<article class="card" tabindex="0">
+  const star = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
+  const locCount = (p.locations || []).length;
+  return `<article class="card plan-card" tabindex="0">
     <div class="card-row1">
       <span class="provider-tag" role="button" tabindex="0" data-provider-tag="${p.provider_id}" title="${esc(p.provider_name)}">${providerLogoHtml(p)}
-      <span class="provider-name">${esc(p.provider_name)}</span></span>
-      <span class="card-row1-right">${stockBadge(p)}</span>
+      <span class="provider-meta"><span class="provider-name">${esc(p.provider_name)}</span>${p.provider_description ? `<span class="provider-sub">${esc(p.provider_description)}</span>` : ''}</span></span>
+      <span class="card-row1-right">${p.featured ? `<span class="tag tag-featured">${star}推荐</span>` : ''}${stockBadge(p)}</span>
     </div>
     <h3 class="card-name"><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
     <div class="specs">${specRowsHtml(p)}</div>
-    <div class="locs">📍 ${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>
+    <div class="loc-block">
+      <div class="loc-head"><span class="loc-title">${esc(t('locations'))}</span>${locCount ? `<span class="loc-count">${locCount} ${esc(t('locCountSuffix'))}</span>` : ''}</div>
+      ${locChipsHtml(p.locations)}
+    </div>
     ${customTagsHtml(p)}
-    ${p.featured || p.promo_code ? `<div class="tags">${p.featured ? `<span class="tag tag-featured">★ 推荐</span>` : ''}${p.promo_code ? `<span class="tag">优惠码 ${esc(p.promo_code)}</span>` : ''}</div>` : ''}
+    ${p.promo_code ? `<div class="tags"><span class="tag">优惠码 ${esc(p.promo_code)}</span></div>` : ''}
     <div class="card-footer">
       <div class="price card-price">${priceHtml(p)}</div>
       <div class="card-actions">${buyButtonHtml(p, true)}${subscribeButtonHtml(p, true)}${tgButtonHtml(p, true)}</div>
     </div>
-    <label class="compare-check"><input type="checkbox" data-compare="${p.id}" ${inCompare ? 'checked' : ''}> ${esc(t('compareAdd'))}</label>
+    ${opts.compare ? `<label class="compare-check"><input type="checkbox" data-compare="${p.id}" ${inCompare ? 'checked' : ''}> ${esc(t('compareAdd'))}</label>` : ''}
     <div class="popover" aria-hidden="true">
       <div class="pop-provider" data-provider-id="${p.provider_id}">
-        <div class="pop-provider-head">${p.provider_slug ? `<a href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>` : esc(p.provider_name || '')}${p.provider_premium ? ` ★ 推荐` : ''}</div>
+        <div class="pop-provider-head">${p.provider_slug ? `<a href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>` : esc(p.provider_name || '')}${p.provider_premium ? ` 推荐` : ''}</div>
         <div class="pop-provider-body"></div>
       </div>
       <h4>${esc(t('details'))} — ${esc(p.name)}</h4>
@@ -1259,12 +1288,11 @@ function tableHtml(items) {
     <td><b>${priceText(p)}</b></td>
     <td>${stockBadge(p)}</td>
     <td style="white-space:nowrap">${buyButtonHtml(p, true)} ${subscribeButtonHtml(p, true)} ${tgButtonHtml(p, true)}</td>
-    <td><input type="checkbox" data-compare="${p.id}" ${state.compare.has(p.id) ? 'checked' : ''}></td>
   </tr>`).join('');
   return `<div class="table-scroll"><table class="list"><thead><tr>
     <th>${esc(t('products'))}</th><th>${esc(t('cpu'))}</th><th>${esc(t('ram'))}</th><th>${esc(t('storage'))}</th>
     <th>${esc(t('traffic'))}</th><th>${esc(t('location'))}</th><th>${esc(t('price'))}</th><th>${esc(t('stock'))}</th>
-    <th>${esc(t('actions'))}</th><th>${esc(t('compare'))}</th>
+    <th>${esc(t('actions'))}</th>
   </tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function openGuestSubscribe(id, btn) {
@@ -1544,24 +1572,24 @@ function renderCompareTray() {
 async function renderHome(view) {
   const d = await api('/api/home');
   const stats = d.stats || { inStock: 0, providers: 0, totalProducts: 0 };
-  const section = (icon, titleKey, items, href) => {
+  const section = (titleKey, items, href) => {
     const cards = items.length
       ? `<div class="grid">${items.map(p => cardHtml(p)).join('')}</div>`
       : `<div class="notice">${esc(t('homeEmpty'))}</div>`;
-    return `<div class="section section-head"><h2>${icon} ${esc(t(titleKey))}</h2><a href="${href}">${esc(t('viewAll'))} →</a></div>${cards}`;
+    return `<div class="section section-head"><h2>${esc(t(titleKey))}</h2><a href="${href}">${esc(t('viewAll'))} →</a></div>${cards}`;
   };
   view.innerHTML = `
     <div class="stats">
-      ${statCardHtml('🏢', stats.providers, '商家统计')}
-      ${statCardHtml('📦', stats.totalProducts, '产品总数')}
-      ${statCardHtml('✅', stats.inStock, '在售产品')}
-      ${statCardHtml('🔔', stats.subscriptions || 0, '订阅统计')}
+      ${statCardHtml(stats.providers, '商家统计')}
+      ${statCardHtml(stats.totalProducts, '产品总数')}
+      ${statCardHtml(stats.inStock, '在售产品')}
+      ${statCardHtml(stats.subscriptions || 0, '订阅统计')}
     </div>
     ${quickChipsHtml('')}
     ${stockEventsHtml(d.events)}
-    ${section('🔥', 'hotProducts', d.hot || [], '#/products?sort=hot')}
-    ${section('⭐', 'featured', d.featured || [], '#/products?featured=1')}
-    ${section('🆕', 'recent', d.recent || [], '#/products?sort=newest')}`;
+    ${section('hotProducts', d.hot || [], '#/products?sort=hot')}
+    ${section('featured', d.featured || [], '#/products?featured=1')}
+    ${section('recent', d.recent || [], '#/products?sort=newest')}`;
   bindProductButtons(view);
   view.querySelectorAll('[data-del-rule]').forEach(btn => {
     btn.onclick = async () => {
@@ -1830,18 +1858,18 @@ async function renderProductDetail(view, id) {
     (p.cpu || p.ram_mb) ? api(`/api/products?${p.cpu ? 'cpu=' + p.cpu + '&' : ''}${p.ram_mb ? 'ram=' + p.ram_mb + '&' : ''}limit=8&sort=price_asc`).catch(() => ({ items: [] })) : { items: [] },
   ]);
   const relTabs = [
-    [t('providerProducts'), others],
-    ['同价位套餐', samePrice],
-    ['同地区套餐', sameRegion],
-    ['同配置套餐', sameSpec],
-  ].map(([title, list]) => [title, (list.items || []).filter(o => o.id !== p.id).slice(0, 4)]).filter(([, items]) => items.length);
+    [t('providerProducts'), others, false],
+    ['同价位套餐', samePrice, true],
+    ['同地区套餐', sameRegion, true],
+    ['同配置套餐', sameSpec, true],
+  ].map(([title, list, compare]) => [title, (list.items || []).filter(o => o.id !== p.id).slice(0, 4), compare]).filter(([, items]) => items.length);
   const cell = (label, value) => `<div class="spec-cell"><div class="muted spec-cell-label">${esc(label)}</div><b>${value}</b></div>`;
   const locChip = (c) => { const e = LOC_CITY[c]; return `<span class="tag tag-loc">${e ? esc(e[0]) + ' ' + esc(LANG === 'zh' ? e[3] : c) : esc(c)}</span>`; };
   view.innerHTML = `<p><a href="#/products">← ${esc(t('products'))}</a></p>
   <div class="detail">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <span>${p.featured ? `<span class="tag tag-featured">★ 推荐</span>` : ''}</span>
-      <span class="card-row1-right">${stockBadge(p)}</span>
+      <span>${p.featured ? `<span class="tag tag-featured">推荐</span>` : ''}</span>
+      <span class="card-row1-right">${p.featured ? `<span class="tag tag-featured">推荐</span>` : ''}${stockBadge(p)}</span>
     </div>
     <h1 class="detail-name">${esc(p.name)}</h1>
     <a class="tag tag-provider" href="#/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>
@@ -1883,7 +1911,7 @@ async function renderProductDetail(view, id) {
   ${relTabs.length ? `<div style="display:flex;gap:22px;border-bottom:1px solid var(--border);margin:20px 0 14px;flex-wrap:wrap">
     ${relTabs.map(([title], i) => `<button type="button" data-rel-tab="${i}" style="border:0;background:none;cursor:pointer;font-size:16px;padding:8px 2px;${i === 0 ? 'color:#059669;font-weight:700;border-bottom:2px solid #059669' : 'color:#6b7280'}">${esc(title)}</button>`).join('')}
   </div>
-  ${relTabs.map(([, items], i) => `<div class="grid" data-rel-panel="${i}" ${i ? 'hidden' : ''}>${items.map(cardHtml).join('')}</div>`).join('')}` : ''}`;
+  ${relTabs.map(([, items, compare], i) => `<div class="grid" data-rel-panel="${i}" ${i ? 'hidden' : ''}>${items.map(o => cardHtml(o, { compare })).join('')}</div>`).join('')}` : ''}`;
   bindProductButtons(view);
   view.querySelectorAll('[data-rel-tab]').forEach(btn => {
     btn.onclick = () => {
@@ -1911,7 +1939,7 @@ async function renderProviderDetail(view, slug) {
     <div class="head">
       ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" onerror="this.outerHTML='<span class=\'provider-logo-fallback\' style=\'width:48px;height:48px;font-size:20px;flex:none\'>${esc((pr.name || '?')[0])}</span>'">` : `<span class="provider-logo-fallback" style="width:48px;height:48px;font-size:20px;flex:none">${esc((pr.name || '?')[0])}</span>`}
       <div><h1 style="margin:0">${esc(pr.name)}</h1>
-      <div class="muted">${pr.company ? esc(pr.company) + ' · ' : ''}${pr.founded ? esc(t('foundedYear')) + ' ' + pr.founded : ''} · ${pr.product_count} 📦 · ${pr.in_stock_count} ✅</div>
+      <div class="muted">${pr.company ? esc(pr.company) + ' · ' : ''}${pr.founded ? esc(t('foundedYear')) + ' ' + pr.founded : ''} · ${esc(t('products'))} ${pr.product_count} · ${esc(t('inStockCount'))} ${pr.in_stock_count}</div>
       <div style="margin-top:6px">${regionBadge(pr.region)} ${tgUrl(pr.telegram) ? `<a class="btn small tg" href="${esc(tgUrl(pr.telegram))}" target="_blank" rel="noopener"><span class="spec-ic">${ICONS.tg}</span>Telegram</a>` : ''}</div></div>
       ${pr.website ? `<a class="btn" style="margin-inline-start:auto" href="${esc(pr.website)}" target="_blank" rel="noopener">${esc(t('website'))} ↗</a>` : ''}
     </div>
@@ -2728,11 +2756,11 @@ async function renderAdminDashboard(body) {
     }).length;
   }
   body.innerHTML = `<div class="stats stats-5">
-      ${statCardHtml('🏢', stats.providers, '商家')}
-      ${statCardHtml('📦', stats.totalProducts, '产品')}
-      ${statCardHtml('✅', stats.inStock, '现货')}
-      ${statCardHtml('🔔', stats.subscriptions, '订阅')}
-      ${statCardHtml('⚡', todayEvents, '今日事件')}
+      ${statCardHtml(stats.providers, '商家')}
+      ${statCardHtml(stats.totalProducts, '产品')}
+      ${statCardHtml(stats.inStock, '现货')}
+      ${statCardHtml(stats.subscriptions, '订阅')}
+      ${statCardHtml(todayEvents, '今日事件')}
     </div>
     <div class="panel"><h3>快捷入口</h3>
       <div class="quick-entries">
@@ -2745,7 +2773,7 @@ async function renderAdminDashboard(body) {
         <a class="btn" href="#/">查看前台</a>
       </div>
     </div>
-    ${evList ? stockEventsHtml(evList) : `<div class="panel"><h3>⚡ 补货快讯</h3><p class="muted">事件接口暂不可用（/api/stock-events），后端上线后这里会显示最近动态。</p></div>`}`;
+    ${evList ? stockEventsHtml(evList) : `<div class="panel"><h3>补货快讯</h3><p class="muted">事件接口暂不可用（/api/stock-events），后端上线后这里会显示最近动态。</p></div>`}`;
 }
 
 async function renderAdminSubscriptions(body) {
@@ -2758,9 +2786,9 @@ async function renderAdminSubscriptions(body) {
   const items = (users.items || []).filter(u => (u.sub_count || 0) > 0)
     .sort((a, b) => (b.sub_count || 0) - (a.sub_count || 0));
   body.innerHTML = `<div class="stats">
-      ${statCardHtml('🔔', stats.subscriptions, '订阅总数（产品订阅 + 规则订阅）')}
-      ${statCardHtml('👥', (users.items || []).length, '注册用户')}
-      ${statCardHtml('✅', items.length, '有订阅的用户')}
+      ${statCardHtml(stats.subscriptions, '订阅总数（产品订阅 + 规则订阅）')}
+      ${statCardHtml((users.items || []).length, '注册用户')}
+      ${statCardHtml(items.length, '有订阅的用户')}
     </div>
     <div class="panel"><h3>订阅管理</h3>
       <p class="muted">暂无独立的订阅管理接口：下表为各用户的订阅数量（来自用户管理接口），点「查看」可在用户详情里看其订阅产品与通知记录。游客订阅（邮箱/TG）只计入订阅总数。</p>
