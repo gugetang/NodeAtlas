@@ -18,7 +18,7 @@ const I18N = {
     cardView:'卡片', listView:'列表', searchPh:'搜索产品、商家、机房…', noResults:'没有找到符合条件的产品', noResultsHint:'试试换个关键词或清空筛选。',
     buy:'购买', outOfStock:'无货', delisted:'已下架', archiveSnapshot:'归档快照 {d}', buyOutOfStock:'缺货', unknownStock:'库存未知', subscribe:'订阅', subscribed:'已订阅',
     details:'详情', compare:'对比', compareAdd:'加入对比', compareRemove:'移除', clearCompare:'清空', compareTitle:'产品对比', compareEmpty:'还没有选择商品，勾选 2–4 个商品进行对比。',
-    perMonth:'/月', perYear:'/年', original:'原价', locations:'机房位置', locMore:'等 {n} 个', locCountSuffix:'个机房可选', testIp:'测试 IP', views:'浏览', clicks:'点击', sourcePage:'来源页',
+    perMonth:'/月', perYear:'/年', original:'原价', locations:'机房', locMore:'等 {n} 个', testIp:'测试 IP', views:'浏览', clicks:'点击', sourcePage:'来源页',
     email:'邮箱', password:'密码', name:'昵称', telegram:'Telegram 用户名', loginTitle:'登录', registerTitle:'注册账号',
     googleLogin:'使用 Google 账号登录', turnstileNotConfigured:'管理员尚未配置人机验证，暂时无法注册', turnstileFailed:'人机验证未通过',
     invalidCredentials:'用户名/邮箱或密码不正确', passwordTooShort:'密码至少 8 位', emailTaken:'该邮箱已被注册', invalidEmail:'邮箱格式不正确', verifyEmailTitle:'验证邮箱', verificationCode:'验证码', verifyCode:'验证', resendCode:'重新发送验证码', codeSent:'验证码已发送到 {email}，15 分钟内有效', codeExpired:'验证码已过期，请重新发送', invalidCode:'验证码不正确', emailNotConfigured:'邮箱发送未配置，请联系管理员', emailSendFailed:'验证码发送失败，请稍后再试', alreadyVerified:'该邮箱已验证', emailNotVerified:'邮箱尚未验证，请先验证',
@@ -77,7 +77,7 @@ const I18N = {
     cardView:'Cards', listView:'List', searchPh:'Search products, providers, locations…', noResults:'No products match your filters', noResultsHint:'Try another keyword or clear the filters.',
     buy:'Buy', outOfStock:'Out of Stock', delisted:'Delisted', archiveSnapshot:'Archive snapshot {d}', buyOutOfStock:'Out of Stock', unknownStock:'Stock unknown', subscribe:'Subscribe', subscribed:'Subscribed',
     details:'Details', compare:'Compare', compareAdd:'Add to compare', compareRemove:'Remove', clearCompare:'Clear', compareTitle:'Product Comparison', compareEmpty:'No products selected yet. Pick 2–4 products to compare.',
-    perMonth:'/mo', perYear:'/yr', original:'Original', locations:'Locations', locMore:'+{n}', locCountSuffix:'locations', testIp:'Test IP', views:'views', clicks:'clicks', sourcePage:'Source page',
+    perMonth:'/mo', perYear:'/yr', original:'Original', locations:'Locations', locMore:'+{n}', testIp:'Test IP', views:'views', clicks:'clicks', sourcePage:'Source page',
     email:'Email', password:'Password', name:'Name', telegram:'Telegram username', loginTitle:'Log in', registerTitle:'Create account',
     googleLogin:'Continue with Google', turnstileNotConfigured:'The admin has not configured human verification, registration is unavailable for now', turnstileFailed:'Human verification failed',
     invalidCredentials:'Wrong username/email or password', passwordTooShort:'Password must be at least 8 characters', emailTaken:'This email is already registered', invalidEmail:'Invalid email format', verifyEmailTitle:'Verify Email', verificationCode:'Verification Code', verifyCode:'Verify', resendCode:'Resend Code', codeSent:'Verification code sent to {email}, valid for 15 minutes', codeExpired:'Code expired, please resend', invalidCode:'Invalid verification code', emailNotConfigured:'Email sending is not configured, please contact the admin', emailSendFailed:'Failed to send the code, please try again later', alreadyVerified:'This email is already verified', emailNotVerified:'Email not verified yet, please verify first',
@@ -591,23 +591,6 @@ function locSummary(locs) {
   let out = shown.join('、');
   if (list.length > 4) out += ` ${t('locMore').replace('{n}', String(list.length - 4))}`;
   return out;
-}
-// Card location chips (design card): up to 6 flag+city chips, zh UI
-// shows the Chinese city with the English name under it; any remainder
-// collapses into one "+N" chip. Full list stays in the title attr.
-function locChipsHtml(locs) {
-  const list = locs || [];
-  if (!list.length) return `<div class="loc-chips"><span class="loc-chip loc-chip-more">—</span></div>`;
-  const chips = list.slice(0, 6).map(city => {
-    const e = LOC_CITY[city];
-    if (!e) return `<span class="loc-chip" title="${esc(city)}"><span class="loc-chip-city">${esc(city)}</span></span>`;
-    if (LANG === 'zh') {
-      return `<span class="loc-chip" title="${esc(formatLocationFull(city))}"><span class="loc-chip-city">${e[0]} ${esc(e[3])}</span><span class="loc-chip-en">${esc(city)}</span></span>`;
-    }
-    return `<span class="loc-chip" title="${esc(formatLocationFull(city))}"><span class="loc-chip-city">${e[0]} ${esc(city)}</span></span>`;
-  });
-  if (list.length > 6) chips.push(`<span class="loc-chip loc-chip-more" title="${esc(list.map(formatLocationFull).join('、'))}">+${list.length - 6}</span>`);
-  return `<div class="loc-chips">${chips.join('')}</div>`;
 }
 
 // ---------------- api ----------------
@@ -1142,8 +1125,7 @@ function subscribeButtonHtml(p, small) {
   // Logged-out users still land on the login page when they click
   // (bindProductButtons), i.e. the same flow as the old long label.
   const label = state.user && p.subscribed ? t('subscribed') : t('subscribe');
-  const bell = '<svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>';
-  return `<button class="${cls} ${p.subscribed ? 'active' : ''}" data-sub="${p.id}">${bell}${esc(label)}</button>`;
+  return `<button class="${cls} ${p.subscribed ? 'active' : ''}" data-sub="${p.id}">${esc(label)}</button>`;
 }
 function specRowsHtml(p, all) {
   // Fixed card order (admin toggles visibility only, never order):
@@ -1253,20 +1235,15 @@ function statCardHtml(value, label) {
 
 function cardHtml(p, opts = {}) {
   const inCompare = state.compare.has(p.id);
-  const star = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
-  const locCount = (p.locations || []).length;
-  return `<article class="card plan-card" tabindex="0">
+  return `<article class="card" tabindex="0">
     <div class="card-row1">
       <span class="provider-tag" role="button" tabindex="0" data-provider-tag="${p.provider_id}" title="${esc(p.provider_name)}">${providerLogoHtml(p)}
-      <span class="provider-meta"><span class="provider-name">${esc(p.provider_name)}</span>${p.provider_description ? `<span class="provider-sub">${esc(p.provider_description)}</span>` : ''}</span></span>
-      <span class="card-row1-right">${p.featured ? `<span class="tag tag-featured">${star}推荐</span>` : ''}${stockBadge(p)}</span>
+      <span class="provider-name">${esc(p.provider_name)}</span></span>
+      <span class="card-row1-right">${p.featured ? `<span class="tag tag-featured">推荐</span>` : ''}${stockBadge(p)}</span>
     </div>
     <h3 class="card-name"><a href="#/product/${p.id}">${esc(p.name)}</a></h3>
     <div class="specs">${specRowsHtml(p)}</div>
-    <div class="loc-block">
-      <div class="loc-head"><span class="loc-title">${esc(t('locations'))}</span>${locCount ? `<span class="loc-count">${locCount} ${esc(t('locCountSuffix'))}</span>` : ''}</div>
-      ${locChipsHtml(p.locations)}
-    </div>
+    <div class="locs">${esc(t('locations'))}: ${esc(locSummary(p.locations))}</div>
     ${customTagsHtml(p)}
     ${p.promo_code ? `<div class="tags"><span class="tag">优惠码 ${esc(p.promo_code)}</span></div>` : ''}
     <div class="card-footer">
