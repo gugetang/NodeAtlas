@@ -626,8 +626,6 @@ function applySiteBrand() {
   const nameEl = document.getElementById('siteNameText');
   if (nameEl) { nameEl.textContent = name; if (c.siteNameSize) nameEl.style.fontSize = c.siteNameSize + 'px'; }
   if (img && c.siteLogoSize) img.style.height = c.siteLogoSize + 'px';
-  const introEl = document.getElementById('siteIntroText');
-  if (introEl) introEl.textContent = c.siteIntro || '';
   document.title = name + ' — VPS Deals & Stock Monitor';
   syncHeaderHeight();
 }
@@ -744,7 +742,9 @@ async function renderNav() {
     return h === href || h.startsWith(href + '/') || h.startsWith(href + '?');
   };
   nav.innerHTML = tags.map(tag =>
-    `<a href="${tagHref(tag)}" class="${isActive(tag) ? 'active' : ''}">${esc(tagLabel(tag))}</a>`).join('');
+    `<a href="${tagHref(tag)}" class="${isActive(tag) ? 'active' : ''}">${esc(tagLabel(tag))}</a>`).join('')
+    + (tags.some(tag => tagHref(tag) === '#/about') ? ''
+      : `<a href="#/about" class="${h === 'about' ? 'active' : ''}">${esc(t('about'))}</a>`);
 }
 // Header icon menus (language / theme): an icon button with a dropdown,
 // same click-to-toggle behaviour as the account menu (outside click or
@@ -4451,7 +4451,7 @@ async function renderAdminSettings(body, initialSub) {
         <p class="muted">${esc(t('siteLogoHint'))}</p>
         <label>站点名称大小（px）</label>
         <input name="site_name_size" type="number" min="10" max="80" value="${esc(val('site_name_size') || 28)}">
-        <label>站点介绍（显示在名称下面）</label>
+        <label>站点介绍（显示在关于页）</label>
         <textarea name="site_intro" rows="3" style="width:100%">${esc(val('site_intro') || '')}</textarea>
         <label>Logo 大小（px）</label>
         <input name="site_logo_size" type="number" min="10" max="80" value="${esc(val('site_logo_size') || 38)}">
