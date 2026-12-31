@@ -1408,6 +1408,13 @@ func applyStockProbe(p *productJSON) (int, int) {
 	}
 	start := time.Now()
 	next, locs := probeStockEx(p.Name, src, buy)
+	if next == "need_login" {
+		// Undetermined until the admin logs the browser session in
+		// again: keep any known in/out verdict, record a failed probe
+		// for backoff, and let the API show 需登录 for unknown rows.
+		recordProbe(p.ID, "", locs, time.Since(start))
+		return 0, 0
+	}
 	recordProbe(p.ID, next, locs, time.Since(start))
 	if next == "" {
 		return 0, 0

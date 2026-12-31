@@ -278,6 +278,11 @@ func classifyBrowserDOM(dom string) (stock, status string, locs []string) {
 // probeBrowserSession renders probeURL (or override) in headless
 // Chromium with the persistent profile and records the result.
 func probeBrowserSession(s *browserSession, overrideURL string) (string, []string) {
+	stock, locs, _ := probeBrowserSessionStatus(s, overrideURL)
+	return stock, locs
+}
+
+func probeBrowserSessionStatus(s *browserSession, overrideURL string) (string, []string, string) {
 	browserProbeMu.Lock()
 	defer browserProbeMu.Unlock()
 	target := overrideURL
@@ -299,13 +304,13 @@ func probeBrowserSession(s *browserSession, overrideURL string) (string, []strin
 	bin := chromiumBin()
 	if bin == "" {
 		record("", "fail", "chromium not installed in image")
-		return "", nil
+		return "", nil, "fail"
 	}
 	if browserLoginRunning(s.ID) {
 		// Do not record: the automatic stock cycle probes every
 		// ~30s, and clobbering last_status with "login window open"
 		// while the admin is mid-login hides the real state.
-		return "", nil
+		return "", nil, s.LastStatus
 	}
 	profile := browserProfileDir(s.ID)
 	_ = os.MkdirAll(profile, 0o700)
@@ -322,7 +327,7 @@ func probeBrowserSession(s *browserSession, overrideURL string) (string, []strin
 	dom := string(out)
 	if err != nil && len(dom) < 200 {
 		record("", "fail", fmt.Sprintf("chromium: %v", err))
-		return "", nil
+		return "", nil, "fail"
 	}
 	stock, status, locs := classifyBrowserDOM(dom)
 	errMsg := ""
@@ -333,17 +338,22 @@ func probeBrowserSession(s *browserSession, overrideURL string) (string, []strin
 	}
 	record(stock, status, errMsg)
 	log.Printf("[browser] probe %s %s -> stock=%q status=%s", s.Host, target, stock, status)
-	return stock, locs
+	return stock, locs, status
 }
 
 // probeViaBrowserSession is called from probeStockEx for WHMCS links
 // whose host has an enabled browser session.
 func probeViaBrowserSession(buyURL string) (string, []string) {
+	stock, locs, _ := probeViaBrowserSessionStatus(buyURL)
+	return stock, locs
+}
+
+func probeViaBrowserSessionStatus(buyURL string) (string, []string, string) {
 	s := browserSessionForHost(buyURL)
 	if s == nil {
-		return "", nil
+		return "", nil, ""
 	}
-	return probeBrowserSession(s, buyURL)
+	return probeBrowserSessionStatus(s, buyURL)
 }
 
 func notifyBrowserNeedLogin(s *browserSession) {

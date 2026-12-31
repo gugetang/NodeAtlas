@@ -201,6 +201,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 60px; }
 .badge.delisted { background: #e5e7eb; color: #6b7280; }
 .badge.archive { background: #fef3c7; color: #92400e; }
 .badge.unknown { background: #e5e7eb; color: #374151; }
+.badge.need-login { background: #fef3c7; color: #92400e; }
 .card h3 { margin: 0; font-size: 17px; }
 .card h3 a { color: var(--text); }
 .tags { display: flex; flex-wrap: wrap; gap: 4px; min-height: 18px; }

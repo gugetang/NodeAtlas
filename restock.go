@@ -183,8 +183,14 @@ func probeStockEx(name, sourceURL, buyURL string) (string, []string) {
 	if whmcsPID(buyURL) != "" {
 		// Persistent browser session first for Cloudflare-gated hosts
 		// (DMIT): rendered DOM with the admin's manual login session.
-		if stock, locs := probeViaBrowserSession(buyURL); stock != "" {
+		if stock, locs, status := probeViaBrowserSessionStatus(buyURL); stock != "" {
 			return stock, locs
+		} else if status == "need_login" {
+			// Sentinel: session expired/challenged. Callers must not
+			// persist it as stock (DB CHECK) nor fall through to HTTP
+			// probes that only hit the same challenge; the product API
+			// derives the public "need_login" display from the session.
+			return "need_login", nil
 		}
 		if stock, locs := probeWHMCSStock(buyURL); stock != "" {
 			return stock, locs

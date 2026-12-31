@@ -73,3 +73,45 @@ func TestClearStaleSingleton(t *testing.T) {
 		t.Fatalf("profile files must survive: %v", err)
 	}
 }
+
+// Unknown stock on a host whose browser session needs login must
+// surface as need_login (public 需登录), never plain unknown; a known
+// out verdict must not be overwritten by the session state.
+func TestNeedLoginDerivedStock(t *testing.T) {
+	openTestDB(t)
+	res, err := db.Exec(`INSERT INTO providers(name, slug) VALUES ('DMIT', 'dmit-test')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid, _ := res.LastInsertId()
+	if _, err := db.Exec(`INSERT INTO browser_sessions(host, login_url, probe_url, enabled, last_status)
+		VALUES ('www.dmit.io', 'https://www.dmit.io/clientarea.php', 'https://www.dmit.io/cart.php?a=add&pid=186', 1, 'need_login')`); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ slug, stock, buy, want string }{
+		{"dmit-unknown", "unknown", "https://www.dmit.io/cart.php?a=add&pid=186", "need_login"},
+		{"dmit-out", "out", "https://www.dmit.io/cart.php?a=add&pid=188", "out"},
+		{"other-unknown", "unknown", "https://example.com/cart.php?a=add&pid=1", "unknown"},
+	} {
+		if _, err := db.Exec(`INSERT INTO products(provider_id, name, slug, stock, buy_url) VALUES (?, ?, ?, ?, ?)`,
+			pid, tc.slug, tc.slug, tc.stock, tc.buy); err != nil {
+			t.Fatal(err)
+		}
+		rows, err := db.Query(`SELECT `+productCols+` FROM products p WHERE p.slug = ?`, tc.slug)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !rows.Next() {
+			rows.Close()
+			t.Fatalf("%s: no row", tc.slug)
+		}
+		p, err := scanProductRow(rows)
+		rows.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.stockVal() != tc.want {
+			t.Errorf("%s stock = %q, want %q", tc.slug, p.stockVal(), tc.want)
+		}
+	}
+}
