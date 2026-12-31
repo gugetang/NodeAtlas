@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -51,5 +53,23 @@ func TestChromiumArgsSharedBrowserIdentity(t *testing.T) {
 	env := strings.Join(browserEnv(t.TempDir()), " ")
 	if !strings.Contains(env, "TZ=Asia/Hong_Kong") || !strings.Contains(env, "LANG=zh_CN.UTF-8") {
 		t.Fatalf("browser env should match exit locale/timezone: %s", env)
+	}
+}
+
+func TestClearStaleSingleton(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"SingletonLock", "SingletonSocket", "SingletonCookie", "Preferences"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	clearStaleSingleton(dir)
+	for _, name := range []string{"SingletonLock", "SingletonSocket", "SingletonCookie"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); !os.IsNotExist(err) {
+			t.Fatalf("%s should be removed", name)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Preferences")); err != nil {
+		t.Fatalf("profile files must survive: %v", err)
 	}
 }

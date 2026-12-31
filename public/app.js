@@ -3194,7 +3194,10 @@ async function renderAdminBrowserSessions(exits) {
   if (!panel) return;
   let items = [];
   try { items = (await api('/api/admin/browser-sessions')).items || []; } catch (e) { /* older backend */ }
+  // Keep the currently selected exit as an option even if the exits
+  // list failed to load; otherwise saving silently resets it to 直连.
   const exitOpts = (sel) => `<option value="0" ${!sel ? 'selected' : ''}>直连</option>` +
+    (sel && !(exits || []).some(e => e.id === sel) ? `<option value="${sel}" selected>出口 #${sel}</option>` : '') +
     (exits || []).map(e => `<option value="${e.id}" ${sel === e.id ? 'selected' : ''}>${esc(e.name || e.url)}</option>`).join('');
   const status = (c) => c.last_status === 'ok' ? `<span class="badge in">正常</span> <span class="muted">库存 ${esc(c.last_stock || '-')} · ${esc(c.last_probed_at || '')}</span>`
     : c.last_status === 'need_login' ? `<span class="badge out">需重新登录</span> <span class="muted">${esc(c.last_error || '')}</span>`

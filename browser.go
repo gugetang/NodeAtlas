@@ -302,11 +302,14 @@ func probeBrowserSession(s *browserSession, overrideURL string) (string, []strin
 		return "", nil
 	}
 	if browserLoginRunning(s.ID) {
-		record("", "fail", "login window open; finish login first")
+		// Do not record: the automatic stock cycle probes every
+		// ~30s, and clobbering last_status with "login window open"
+		// while the admin is mid-login hides the real state.
 		return "", nil
 	}
 	profile := browserProfileDir(s.ID)
 	_ = os.MkdirAll(profile, 0o700)
+	clearStaleSingleton(profile)
 	args := append(chromiumArgs(bin, profile, s.ExitID, false),
 		"--headless=new", "--disable-gpu",
 		"--virtual-time-budget=20000", "--timeout=45000",
@@ -395,6 +398,7 @@ func notifyBrowserNeedLogin(s *browserSession) {
 // ---- manual login window (Xvfb + Chromium + x11vnc + noVNC) ----
 
 type loginProc struct {
+	mu   sync.Mutex
 	cmds []*exec.Cmd
 	// signature captures the config the window was started with
 	// (exit proxy + login URL). If the admin changes either while
@@ -405,6 +409,12 @@ type loginProc struct {
 	// Cloudflare challenge.
 	signature string
 	exitID    int64
+	session   *browserSession
+	profile   string
+	display   string
+	chromium  *exec.Cmd
+	stopped   bool
+	restarts  int
 }
 
 func browserLoginSignature(s *browserSession) string {
@@ -427,34 +437,180 @@ func browserLoginRunning(id int64) bool {
 	return ok
 }
 
+// clearStaleSingleton removes Chromium's profile singleton files.
+// Callers hold browserProbeMu and have confirmed no login window is
+// using the profile, so any lock left is from a dead process; a
+// stale lock makes the next Chromium hand off to a dead socket and
+// exit immediately, leaving a blank desktop in noVNC.
+func clearStaleSingleton(profile string) {
+	for _, name := range []string{"SingletonLock", "SingletonSocket", "SingletonCookie"} {
+		_ = os.Remove(filepath.Join(profile, name))
+	}
+}
+
+func (p *loginProc) chromiumAlive() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.chromium != nil && p.chromium.Process != nil &&
+		p.chromium.ProcessState == nil
+}
+
+// raiseLoginWindow brings the Chromium window to the front,
+// maximized, on the first workspace. Best effort via xdotool.
+func raiseLoginWindow(display string) {
+	xd, err := exec.LookPath("xdotool")
+	if err != nil {
+		return
+	}
+	go func() {
+		for i := 0; i < 20; i++ {
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			cmd := exec.CommandContext(ctx, xd, "search", "--onlyvisible", "--class", "chromium",
+				"windowactivate", "--sync", "windowraise", "windowmove", "0", "0",
+				"windowsize", "100%", "100%")
+			cmd.Env = append(os.Environ(), "DISPLAY="+display)
+			err := cmd.Run()
+			cancel()
+			if err == nil {
+				return
+			}
+			time.Sleep(500 * time.Millisecond)
+		}
+	}()
+}
+
+// launchChromium starts (or relaunches) the headed Chromium for a
+// login window and arms the watchdog that relaunches it if it dies.
+// Without the watchdog a crashed Chromium left a zombie process and
+// a blank fluxbox desktop, and login-start returned success without
+// restarting anything because the signature still matched.
+func launchChromium(p *loginProc) error {
+	bin := chromiumBin()
+	if bin == "" {
+		return fmt.Errorf("chromium not installed in image")
+	}
+	clearStaleSingleton(p.profile)
+	loginURL := p.session.LoginURL
+	if loginURL == "" {
+		loginURL = "https://" + p.session.Host + "/"
+	}
+	args := append(chromiumArgs(bin, p.profile, p.session.ExitID, true), loginURL)
+	c := exec.Command(bin, args...)
+	c.Env = append(os.Environ(), append(browserEnv(p.profile), "DISPLAY="+p.display)...)
+	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	// Capture stderr so a dying window leaves a reason behind
+	// instead of a silent blank desktop.
+	if lf, err := os.OpenFile(filepath.Join(p.profile, "login-window.log"),
+		os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); err == nil {
+		fmt.Fprintf(lf, "--- chromium start %s ---\n", time.Now().Format(time.RFC3339))
+		c.Stderr = lf
+		defer lf.Close()
+	}
+	if err := c.Start(); err != nil {
+		return err
+	}
+	p.mu.Lock()
+	p.chromium = c
+	p.cmds = append(p.cmds, c)
+	p.mu.Unlock()
+	raiseLoginWindow(p.display)
+	go watchChromium(p, c)
+	return nil
+}
+
+func watchChromium(p *loginProc, c *exec.Cmd) {
+	err := c.Wait() // also reaps the zombie
+	p.mu.Lock()
+	stopped := p.stopped
+	p.mu.Unlock()
+	loginMu.Lock()
+	current := loginProcs[p.session.ID] == p
+	loginMu.Unlock()
+	if stopped || !current {
+		return
+	}
+	log.Printf("[browser] login window %s chromium exited (%v), relaunching", p.session.Host, err)
+	for attempt := 0; attempt < 5; attempt++ {
+		time.Sleep(2 * time.Second)
+		p.mu.Lock()
+		stopped = p.stopped
+		p.restarts++
+		p.mu.Unlock()
+		if stopped {
+			return
+		}
+		loginMu.Lock()
+		current = loginProcs[p.session.ID] == p
+		loginMu.Unlock()
+		if !current {
+			return
+		}
+		if err := launchChromium(p); err == nil {
+			return
+		} else {
+			log.Printf("[browser] login window %s relaunch failed: %v", p.session.Host, err)
+		}
+	}
+	// Give up: tear the whole stack down and unregister so the
+	// next login-start builds a fresh window instead of returning
+	// success over a blank desktop.
+	log.Printf("[browser] login window %s chromium keeps dying, closing window", p.session.Host)
+	stopBrowserLogin(p.session.ID)
+}
+
 func startBrowserLogin(s *browserSession) error {
 	signature := browserLoginSignature(s)
 	loginMu.Lock()
 	if p, ok := loginProcs[s.ID]; ok {
-		if p.signature == signature {
+		if p.signature == signature && p.chromiumAlive() {
+			display := p.display
 			loginMu.Unlock()
+			raiseLoginWindow(display)
 			return nil
 		}
-		// Config changed under an open window: restart it so the
-		// new exit/URL actually applies.
+		// Config changed, or Chromium died under an open window:
+		// restart the whole stack.
 		delete(loginProcs, s.ID)
 		loginMu.Unlock()
 		stopLoginProc(p)
 		loginMu.Lock()
 	}
-	defer loginMu.Unlock()
 	bin := chromiumBin()
 	if bin == "" {
+		loginMu.Unlock()
 		return fmt.Errorf("chromium not installed in image")
 	}
 	for _, tool := range []string{"Xvfb", "x11vnc", "websockify"} {
 		if _, err := exec.LookPath(tool); err != nil {
+			loginMu.Unlock()
 			return fmt.Errorf("%s not installed in image", tool)
 		}
 	}
 	profile := browserProfileDir(s.ID)
 	_ = os.MkdirAll(profile, 0o700)
-	display := ":99"
+	p := &loginProc{
+		signature: signature, exitID: s.ExitID, session: s,
+		profile: profile, display: ":99",
+	}
+	// Reserve the slot BEFORE starting anything: the automatic
+	// probe checks browserLoginRunning and must not grab the
+	// profile while the window is coming up. A headless probe
+	// holding the profile makes the headed Chromium exit on the
+	// singleton lock, leaving a blank desktop.
+	loginProcs[s.ID] = p
+	loginMu.Unlock()
+
+	// Wait for any in-flight headless probe to release the profile.
+	browserProbeMu.Lock()
+	defer browserProbeMu.Unlock()
+
+	p.mu.Lock()
+	stopped := p.stopped
+	p.mu.Unlock()
+	if stopped {
+		return fmt.Errorf("login window closed while starting")
+	}
+
 	var cmds []*exec.Cmd
 	start := func(name string, args []string, env []string) error {
 		c := exec.Command(name, args...)
@@ -467,34 +623,45 @@ func startBrowserLogin(s *browserSession) error {
 		return nil
 	}
 	cleanup := func(err error) error {
-		for _, c := range cmds {
-			if c.Process != nil {
-				_ = syscall.Kill(-c.Process.Pid, syscall.SIGTERM)
-			}
+		loginMu.Lock()
+		if loginProcs[s.ID] == p {
+			delete(loginProcs, s.ID)
 		}
+		loginMu.Unlock()
+		p.mu.Lock()
+		p.stopped = true
+		p.cmds = append(p.cmds, cmds...)
+		p.mu.Unlock()
+		stopLoginProc(p)
 		return err
 	}
 	screen := fmt.Sprintf("%dx%dx24", browserWindowWidth, browserWindowHeight)
-	if err := start("Xvfb", []string{display, "-screen", "0", screen, "-nolisten", "tcp"}, browserEnv(profile)); err != nil {
+	if err := start("Xvfb", []string{p.display, "-screen", "0", screen, "-nolisten", "tcp"}, browserEnv(profile)); err != nil {
 		return cleanup(err)
 	}
 	time.Sleep(800 * time.Millisecond)
 	// A window manager gives Chromium a normal desktop work area
 	// and maximized window instead of the bare-Xvfb 800x600 work
-	// area the profile recorded before. Optional: skip if absent.
+	// area the profile recorded before. The fluxbox apps file
+	// pins Chromium maximized on workspace 1 so it can never open
+	// hidden on another workspace. Optional: skip if absent.
 	if wm, err := exec.LookPath("fluxbox"); err == nil {
-		_ = start(wm, nil, append(browserEnv(profile), "DISPLAY="+display))
+		fluxDir := filepath.Join(profile, "home", ".fluxbox")
+		_ = os.MkdirAll(fluxDir, 0o700)
+		_ = os.WriteFile(filepath.Join(fluxDir, "apps"), []byte(
+			"[app] (class=Chromium)\n  [Workspace] {0}\n  [Maximized] {yes}\n  [Layer] {2}\n[end]\n"+
+				"[app] (class=chromium)\n  [Workspace] {0}\n  [Maximized] {yes}\n  [Layer] {2}\n[end]\n"), 0o600)
+		_ = start(wm, nil, append(browserEnv(profile), "DISPLAY="+p.display))
 		time.Sleep(500 * time.Millisecond)
 	}
-	loginURL := s.LoginURL
-	if loginURL == "" {
-		loginURL = "https://" + s.Host + "/"
-	}
-	args := append(chromiumArgs(bin, profile, s.ExitID, true), loginURL)
-	if err := start(bin, args, append(browserEnv(profile), "DISPLAY="+display)); err != nil {
+	p.mu.Lock()
+	p.cmds = append(p.cmds, cmds...)
+	p.mu.Unlock()
+	if err := launchChromium(p); err != nil {
 		return cleanup(err)
 	}
-	if err := start("x11vnc", []string{"-display", display, "-localhost", "-nopw", "-forever", "-shared", "-rfbport", "5900"}, nil); err != nil {
+	cmds = nil
+	if err := start("x11vnc", []string{"-display", p.display, "-localhost", "-nopw", "-forever", "-shared", "-rfbport", "5900"}, nil); err != nil {
 		return cleanup(err)
 	}
 	webRoot := "/usr/share/novnc"
@@ -504,8 +671,18 @@ func startBrowserLogin(s *browserSession) error {
 	if err := start("websockify", []string{"--web=" + webRoot, "127.0.0.1:6080", "127.0.0.1:5900"}, nil); err != nil {
 		return cleanup(err)
 	}
-	loginProcs[s.ID] = &loginProc{cmds: cmds, signature: signature, exitID: s.ExitID}
-	log.Printf("[browser] login window %s started (exit_id=%d proxy=%q)", s.Host, s.ExitID, proxyArg(s.ExitID))
+	p.mu.Lock()
+	p.cmds = append(p.cmds, cmds...)
+	p.mu.Unlock()
+	// Give Chromium a moment and confirm it survived startup; if
+	// it died instantly the watchdog relaunches it, but surface a
+	// hard failure instead of opening noVNC on a blank desktop.
+	time.Sleep(1500 * time.Millisecond)
+	if !p.chromiumAlive() {
+		time.Sleep(3 * time.Second)
+	}
+	log.Printf("[browser] login window %s started (exit_id=%d proxy=%q chromium_alive=%v)",
+		s.Host, s.ExitID, proxyArg(s.ExitID), p.chromiumAlive())
 	return nil
 }
 
@@ -539,15 +716,21 @@ func stopLoginProc(p *loginProc) {
 	if p == nil {
 		return
 	}
-	// Reverse order: websockify, x11vnc, chromium, Xvfb. SIGTERM lets
-	// Chromium flush cookies to the persistent profile.
-	for i := len(p.cmds) - 1; i >= 0; i-- {
-		if p.cmds[i].Process != nil {
-			_ = syscall.Kill(-p.cmds[i].Process.Pid, syscall.SIGTERM)
+	p.mu.Lock()
+	p.stopped = true
+	cmds := append([]*exec.Cmd(nil), p.cmds...)
+	p.mu.Unlock()
+	// Reverse order: websockify, x11vnc, chromium, fluxbox, Xvfb.
+	// SIGTERM lets Chromium flush cookies to the persistent
+	// profile. The watchdog reaps Chromium via Wait; waiting here
+	// again is harmless (returns an error).
+	for i := len(cmds) - 1; i >= 0; i-- {
+		if cmds[i].Process != nil {
+			_ = syscall.Kill(-cmds[i].Process.Pid, syscall.SIGTERM)
 		}
 	}
 	time.Sleep(2 * time.Second)
-	for _, c := range p.cmds {
+	for _, c := range cmds {
 		if c.Process != nil {
 			_ = syscall.Kill(-c.Process.Pid, syscall.SIGKILL)
 			_, _ = c.Process.Wait()

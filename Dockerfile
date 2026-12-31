@@ -12,7 +12,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags="-s -w" -o /out/nodeatlas .
 
 FROM alpine:latest
-RUN apk --no-cache add ca-certificates tzdata chromium xvfb fluxbox x11vnc novnc websockify font-noto-cjk
+RUN apk --no-cache add ca-certificates tzdata chromium xvfb fluxbox x11vnc novnc websockify xdotool scrot font-noto-cjk
 WORKDIR /app
 COPY --from=builder /out/nodeatlas /app/nodeatlas
 COPY public/ /app/public/
