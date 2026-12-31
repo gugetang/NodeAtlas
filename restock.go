@@ -47,6 +47,66 @@ func whmcsPID(buyURL string) string {
 
 var cloudflareChallengeRe = regexp.MustCompile(`(?i)just a moment|attention required|cf-challenge|challenge-platform`)
 
+// whmcsStrongOutRe is unambiguous sold-out wording on a product/cart
+// page. Bare "unavailable"/"notify me" are excluded: config pages use
+// them for single locations or footer links on orderable plans.
+var whmcsStrongOutRe = regexp.MustCompile(`(?i)out of stock|sold out|currently unavailable|no longer available` +
+	`|(?:stock|quantity|available)\s*[:：]\s*0\b|0\s+(?:available|in stock)\b` +
+	`|缺货|缺貨|已售罄|售罄|无货|沒貨|库存不足|庫存不足|已售完`)
+
+// visiblePageText is the rendered text with script/style/template
+// removed, so i18n bundles and JS templates carrying "Out of Stock"
+// strings cannot flip an orderable plan to out (or vice versa).
+func visiblePageText(html string) string {
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+	if err != nil {
+		return html
+	}
+	doc.Find("script, style, noscript, template").Remove()
+	return strings.Join(strings.Fields(doc.Find("body").Text()), " ")
+}
+
+// whmcsPageOut: strong sold-out wording in the visible page text.
+func whmcsPageOut(html string) bool {
+	return whmcsStrongOutRe.MatchString(visiblePageText(html))
+}
+
+// whmcsPageIn: a real WHMCS configuration form — a form posting to
+// confproduct, or configoption fields under a Configure Product /
+// Order Summary heading. A confproduct link or script mention alone
+// (nav, cart sidebar, JS bundle) is not evidence the plan can be
+// bought, and a sold-out banner on the same page wins (whmcsPageOut
+// is always checked first).
+func whmcsPageIn(html string) bool {
+	if whmcsPageOut(html) {
+		return false
+	}
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+	if err != nil {
+		return false
+	}
+	found := false
+	doc.Find("form").EachWithBreak(func(_ int, f *goquery.Selection) bool {
+		action, _ := f.Attr("action")
+		if strings.Contains(strings.ToLower(action), "confproduct") {
+			found = true
+			return false
+		}
+		if f.Find("select[name^='configoption'], input[name^='configoption'], select[id^='inputConfigOption']").Length() > 0 {
+			visible := strings.ToLower(visiblePageText(html))
+			if strings.Contains(visible, "configure product") ||
+				strings.Contains(visible, "order summary") ||
+				strings.Contains(visible, "配置产品") ||
+				strings.Contains(visible, "订单摘要") {
+				found = true
+				return false
+			}
+		}
+		return true
+	})
+	return found
+}
+
 // probeWHMCSStock probes one WHMCS add-to-cart link, rotating exits
 // when an attempt is blocked (Cloudflare / network): the whole cart
 // flow (add + confproduct, one cookie jar) stays on a single exit.
@@ -90,6 +150,12 @@ func probeWHMCSStockWithClient(client *http.Client, buyURL string) (string, []st
 	if cloudflareChallengeRe.MatchString(html) {
 		return "", nil, true
 	}
+	// Sold-out wording wins over the confproduct redirect: some
+	// themes (DMIT) land on the full config page for a sold-out
+	// plan, banner included — that redirect alone is not 有货.
+	if whmcsPageOut(html) {
+		return "out", nil, false
+	}
 	if strings.Contains(finalURL, "a=confproduct") {
 		var locs []string
 		if doc, err := goquery.NewDocumentFromReader(strings.NewReader(html)); err == nil {
@@ -97,7 +163,7 @@ func probeWHMCSStockWithClient(client *http.Client, buyURL string) (string, []st
 		}
 		return "in", locs, false
 	}
-	if outWordsRe.MatchString(html) || soldOutControlRe.MatchString(html) {
+	if visible := visiblePageText(html); outWordsRe.MatchString(visible) || soldOutControlRe.MatchString(visible) {
 		return "out", nil, false
 	}
 	// Some WHMCS themes land on the product page first and only reach
@@ -115,14 +181,17 @@ func probeWHMCSStockWithClient(client *http.Client, buyURL string) (string, []st
 	if err != nil || cloudflareChallengeRe.MatchString(html) {
 		return "", nil, true
 	}
-	if strings.Contains(finalURL, "a=confproduct") && !outWordsRe.MatchString(html) {
+	if whmcsPageOut(html) {
+		return "out", nil, false
+	}
+	if strings.Contains(finalURL, "a=confproduct") {
 		var locs []string
 		if doc, err := goquery.NewDocumentFromReader(strings.NewReader(html)); err == nil {
 			locs = extractWHMCSConfigLocations(doc)
 		}
 		return "in", locs, false
 	}
-	if outWordsRe.MatchString(html) || soldOutControlRe.MatchString(html) {
+	if visible := visiblePageText(html); outWordsRe.MatchString(visible) || soldOutControlRe.MatchString(visible) {
 		return "out", nil, false
 	}
 	return "", nil, false
@@ -217,7 +286,11 @@ func probeStockEx(name, sourceURL, buyURL string) (string, []string) {
 				return status, nil
 			}
 		}
-		// Undetermined: fall through to the generic page probe.
+		// Undetermined stays undetermined. The generic page probe
+		// defaults any fetched buy page without sold-out words to
+		// "in" — for a WHMCS cart link that guesses 有货 from a
+		// login/cart/listing page, so it must not run here.
+		return "", nil
 	}
 	if stock := probeStock(name, sourceURL, buyURL); stock != "" {
 		return stock, nil

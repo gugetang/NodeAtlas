@@ -20,8 +20,14 @@ func TestProbeWHMCSStock(t *testing.T) {
 			http.Redirect(w, r, "/cart.php?a=confproduct&i=0", http.StatusFound)
 		case q.Get("a") == "add" && q.Get("pid") == "999":
 			_, _ = w.Write([]byte(`<html><body><h1>Out of Stock</h1><p>This product is currently out of stock.</p></body></html>`))
+		case q.Get("a") == "add" && q.Get("pid") == "188":
+			// DMIT-style: sold-out plan still redirects to the full
+			// config page, banner included.
+			http.Redirect(w, r, "/cart.php?a=confproduct&i=0&soldout=1", http.StatusFound)
 		case q.Get("a") == "add" && q.Get("pid") == "777":
 			_, _ = w.Write([]byte(`<html><head><title>Just a moment...</title></head><body>challenge-platform</body></html>`))
+		case q.Get("a") == "confproduct" && q.Get("soldout") == "1":
+			_, _ = w.Write([]byte(`<html><body><h1>Configure Product</h1><div class="alert">Out of Stock</div><form action="/cart.php?a=confproduct"><select name="configoption[1]"><option>Los Angeles</option></select></form><h2>Order Summary</h2></body></html>`))
 		case q.Get("a") == "confproduct":
 			_, _ = w.Write([]byte(`<html><body><form>
 				<div class="form-group"><label for="loc">Server Location</label>
@@ -47,6 +53,9 @@ func TestProbeWHMCSStock(t *testing.T) {
 
 	if stock, _ := probeWHMCSStock(srv.URL + "/cart.php?a=add&pid=999"); stock != "out" {
 		t.Fatalf("pid 999 stock = %q, want out", stock)
+	}
+	if stock, _ := probeWHMCSStock(srv.URL + "/cart.php?a=add&pid=188"); stock != "out" {
+		t.Fatalf("pid 188 config-page sold out stock = %q, want out", stock)
 	}
 	if stock, _ := probeWHMCSStock(srv.URL + "/cart.php?a=add&pid=777"); stock != "" {
 		t.Fatalf("cloudflare challenge stock = %q, want undetermined", stock)

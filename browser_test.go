@@ -14,11 +14,24 @@ func TestClassifyBrowserDOM(t *testing.T) {
 	if stock, status, _ := classifyBrowserDOM(`<form><input type="password"></form>`); stock != "" || status != "need_login" {
 		t.Fatalf("login: %q %q", stock, status)
 	}
-	if stock, status, _ := classifyBrowserDOM(`<h1>Configure Product</h1><a href="cart.php?a=confproduct">x</a>`); stock != "in" || status != "ok" {
+	if stock, status, _ := classifyBrowserDOM(`<h1>Configure Product</h1><form action="cart.php?a=confproduct"><select name="configoption[1]"><option>Los Angeles</option></select><button>Continue</button></form><h2>Order Summary</h2>`); stock != "in" || status != "ok" {
 		t.Fatalf("in: %q %q", stock, status)
 	}
 	if stock, status, _ := classifyBrowserDOM(`<h1>Out of Stock</h1>`); stock != "out" || status != "ok" {
 		t.Fatalf("out: %q %q", stock, status)
+	}
+	// Regression (DMIT pid188): sold-out plan still renders the full
+	// config page — Out of Stock must win over confproduct markers.
+	if stock, status, _ := classifyBrowserDOM(`<h1>Configure Product</h1><div class="alert">Out of Stock</div><form action="cart.php?a=confproduct"><select name="configoption[1]"><option>Los Angeles</option></select></form><h2>Order Summary</h2>`); stock != "out" || status != "ok" {
+		t.Fatalf("config+out: %q %q, want out ok", stock, status)
+	}
+	// A stray confproduct link is not in-stock evidence.
+	if stock, status, _ := classifyBrowserDOM(`<nav><a href="cart.php?a=confproduct">Cart</a></nav><h1>Store</h1>`); stock != "" || status != "fail" {
+		t.Fatalf("link only: %q %q, want undetermined", stock, status)
+	}
+	// i18n/script strings must not flip an orderable config page.
+	if stock, status, _ := classifyBrowserDOM(`<script>var lang={out:"Out of Stock"}</script><h1>Configure Product</h1><form action="cart.php?a=confproduct"><button>Continue</button></form>`); stock != "in" || status != "ok" {
+		t.Fatalf("script out words: %q %q, want in ok", stock, status)
 	}
 }
 

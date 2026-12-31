@@ -400,15 +400,22 @@ func classifyBrowserDOM(dom string) (stock, status string, locs []string) {
 	}
 	lower := strings.ToLower(dom)
 	loginMarkers := []string{`type="password"`, "type='password'", "clientarea.php?login"}
-	// A cart/config page wins over stray login links in the header.
-	if strings.Contains(lower, "confproduct") || strings.Contains(lower, "configure product") ||
-		strings.Contains(lower, "order summary") || strings.Contains(dom, "配置产品") {
+	// Sold-out wording wins over config-page markers: some WHMCS
+	// themes (DMIT) still render the full Configure Product / Order
+	// Summary page for a sold-out plan, with "Out of Stock" on it.
+	// Checking confproduct first flipped DMIT pid188 to 有货.
+	if whmcsPageOut(dom) {
+		return "out", "ok", nil
+	}
+	// A real config form (not a stray confproduct link/script in the
+	// header) is the in-stock evidence.
+	if whmcsPageIn(dom) {
 		if doc, err := goquery.NewDocumentFromReader(strings.NewReader(dom)); err == nil {
 			locs = extractWHMCSConfigLocations(doc)
 		}
 		return "in", "ok", locs
 	}
-	if outWordsRe.MatchString(dom) || soldOutControlRe.MatchString(dom) {
+	if visible := visiblePageText(dom); outWordsRe.MatchString(visible) || soldOutControlRe.MatchString(visible) {
 		return "out", "ok", nil
 	}
 	for _, m := range loginMarkers {
