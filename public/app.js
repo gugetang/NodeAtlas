@@ -3056,7 +3056,11 @@ async function renderAdminExits(body) {
         <button class="btn primary" id="addExitBtn">${esc(t('add'))}出口</button>
       </div>
       <p class="muted" id="exitMsg"></p>
-    </div>`;
+    </div>
+    <div class="panel" id="cookiePanel"><h3>商家 Cookie 续期</h3><p class="muted">加载中…</p></div>
+    <div class="panel" id="browserPanel"><h3>商家浏览器会话</h3><p class="muted">加载中…</p></div>`;
+  renderAdminCookies(items);
+  renderAdminBrowserSessions(items);
   const msg = (text, isErr) => {
     const el = document.getElementById('exitMsg');
     if (el) { el.textContent = text; el.style.color = isErr ? 'var(--danger, #d33)' : ''; }
@@ -3110,6 +3114,162 @@ async function renderAdminExits(body) {
       await api('/api/admin/exits/' + btn.dataset.exitDel, { method: 'DELETE' });
       await renderAdminExits(body);
     };
+  });
+}
+
+async function renderAdminCookies(exits) {
+  const panel = document.getElementById('cookiePanel');
+  if (!panel) return;
+  let items = [];
+  try { items = (await api('/api/admin/cookies')).items || []; } catch (e) { /* older backend */ }
+  const exitOpts = (sel) => `<option value="0" ${!sel ? 'selected' : ''}>直连</option>` +
+    (exits || []).map(e => `<option value="${e.id}" ${sel === e.id ? 'selected' : ''}>${esc(e.name || e.url)}</option>`).join('');
+  const status = (c) => !c.last_refreshed_at ? '<span class="muted">未刷新</span>'
+    : c.last_status === 'ok' ? `<span class="badge in">正常</span> <span class="muted">${esc(c.last_refreshed_at)}</span>`
+    : `<span class="badge out">${c.last_status === 'challenge' ? '被挑战页拦截' : '失败'}</span> <span class="muted">${esc(c.last_error || '')}</span>`;
+  panel.innerHTML = `<h3>商家 Cookie 续期</h3>
+    <p class="muted">按商家域名配置出口、刷新网址和间隔（默认每天）：定时经该出口访问刷新网址续期 cookie，库存探针带 cookie 抓取。cookie 绑定出口 IP 与 UA；如商家有 Cloudflare 挑战，先用该出口正常浏览器访问一次，再把 cookie 粘贴进来（只显示名称，不回显值）。</p>
+    ${items.map(c => `<div class="exit-row" data-cookie="${c.id}">
+      <input data-f="host" value="${esc(c.host)}" aria-label="域名">
+      <input data-f="refresh_url" value="${esc(c.refresh_url)}" aria-label="刷新网址">
+      <select data-f="exit_id" aria-label="出口">${exitOpts(c.exit_id)}</select>
+      <input data-f="interval_hours" type="number" min="1" value="${c.interval_hours || 24}" aria-label="间隔小时" title="间隔（小时）">
+      <input data-f="cookie" placeholder="${c.has_cookie ? '已存：' + esc(c.cookie_names) + '（留空不改）' : '粘贴 Cookie'}" aria-label="Cookie">
+      <label class="promo-enabled"><input data-f="enabled" type="checkbox" ${c.enabled ? 'checked' : ''}> 启用</label>
+      <span class="exit-status">${status(c)}</span>
+      <button class="btn small" data-cookie-refresh="${c.id}">立即刷新</button>
+      <button class="btn small primary" data-cookie-save="${c.id}">${esc(t('save'))}</button>
+      <button class="btn small danger" data-cookie-del="${c.id}">${esc(t('delete'))}</button>
+    </div>`).join('') || '<p class="muted">暂无配置。</p>'}
+    <div class="exit-row exit-add">
+      <input id="newCookieHost" placeholder="域名（如 www.dmit.io）">
+      <input id="newCookieUrl" placeholder="刷新网址（如 https://www.dmit.io/）">
+      <select id="newCookieExit">${exitOpts(0)}</select>
+      <input id="newCookieHours" type="number" min="1" value="24" title="间隔（小时）">
+      <input id="newCookieVal" placeholder="粘贴 Cookie（可空）">
+      <span></span><span></span>
+      <button class="btn primary" id="addCookieBtn">${esc(t('add'))}配置</button>
+    </div>
+    <p class="muted" id="cookieMsg"></p>`;
+  const msg = (text, isErr) => { const el = document.getElementById('cookieMsg'); if (el) { el.textContent = text; el.style.color = isErr ? 'var(--danger, #d33)' : ''; } };
+  document.getElementById('addCookieBtn').onclick = async () => {
+    try {
+      await api('/api/admin/cookies', { method: 'POST', body: JSON.stringify({
+        host: document.getElementById('newCookieHost').value.trim(),
+        refresh_url: document.getElementById('newCookieUrl').value.trim(),
+        exit_id: Number(document.getElementById('newCookieExit').value),
+        interval_hours: Number(document.getElementById('newCookieHours').value) || 24,
+        cookie: document.getElementById('newCookieVal').value.trim(), enabled: true,
+      }) });
+      await renderAdminCookies(exits);
+    } catch (e) { msg(e.code || e.message, true); }
+  };
+  panel.querySelectorAll('[data-cookie-save]').forEach(btn => btn.onclick = async () => {
+    const row = btn.closest('[data-cookie]');
+    const get = (f) => row.querySelector(`[data-f="${f}"]`);
+    try {
+      await api('/api/admin/cookies/' + btn.dataset.cookieSave, { method: 'PUT', body: JSON.stringify({
+        host: get('host').value.trim(), refresh_url: get('refresh_url').value.trim(),
+        exit_id: Number(get('exit_id').value), interval_hours: Number(get('interval_hours').value) || 24,
+        cookie: get('cookie').value.trim(), enabled: !!get('enabled').checked,
+      }) });
+      msg('已保存');
+    } catch (e) { msg(e.code || e.message, true); }
+  });
+  panel.querySelectorAll('[data-cookie-refresh]').forEach(btn => btn.onclick = async () => {
+    btn.disabled = true; msg('刷新中…');
+    try { await api(`/api/admin/cookies/${btn.dataset.cookieRefresh}/refresh`, { method: 'POST' }); await renderAdminCookies(exits); }
+    catch (e) { msg(e.code || e.message, true); btn.disabled = false; }
+  });
+  panel.querySelectorAll('[data-cookie-del]').forEach(btn => btn.onclick = async () => {
+    if (!confirm(t('confirmDelete'))) return;
+    await api('/api/admin/cookies/' + btn.dataset.cookieDel, { method: 'DELETE' });
+    await renderAdminCookies(exits);
+  });
+}
+
+
+async function renderAdminBrowserSessions(exits) {
+  const panel = document.getElementById('browserPanel');
+  if (!panel) return;
+  let items = [];
+  try { items = (await api('/api/admin/browser-sessions')).items || []; } catch (e) { /* older backend */ }
+  const exitOpts = (sel) => `<option value="0" ${!sel ? 'selected' : ''}>直连</option>` +
+    (exits || []).map(e => `<option value="${e.id}" ${sel === e.id ? 'selected' : ''}>${esc(e.name || e.url)}</option>`).join('');
+  const status = (c) => c.last_status === 'ok' ? `<span class="badge in">正常</span> <span class="muted">库存 ${esc(c.last_stock || '-')} · ${esc(c.last_probed_at || '')}</span>`
+    : c.last_status === 'need_login' ? `<span class="badge out">需重新登录</span> <span class="muted">${esc(c.last_error || '')}</span>`
+    : c.last_status ? `<span class="badge out">失败</span> <span class="muted">${esc(c.last_error || '')}</span>`
+    : '<span class="muted">未探针</span>';
+  panel.innerHTML = `<h3>商家浏览器会话</h3>
+    <p class="muted">通用 Cloudflare 拦截商家（DMIT 等）：服务器无头 Chrome 持久目录经出口打开购物车判库存。点「登录窗口」在远程浏览器里手动登录（密码自己输，不保存），登录后点「结束登录」再「测试探针」。会话过期会自动提醒站长重登。</p>
+    ${items.map(c => `<div class="exit-row" data-browser="${c.id}">
+      <input data-f="host" value="${esc(c.host)}" aria-label="域名">
+      <input data-f="login_url" value="${esc(c.login_url)}" aria-label="登录网址">
+      <input data-f="probe_url" value="${esc(c.probe_url)}" aria-label="探针网址">
+      <select data-f="exit_id" aria-label="出口">${exitOpts(c.exit_id)}</select>
+      <label class="promo-enabled"><input data-f="enabled" type="checkbox" ${c.enabled ? 'checked' : ''}> 启用</label>
+      <span class="exit-status">${status(c)}${c.login_running ? ' <span class="badge in">登录窗口开着</span>' : ''}</span>
+      <button class="btn small" data-browser-login="${c.id}">登录窗口</button>
+      <button class="btn small" data-browser-stop="${c.id}">结束登录</button>
+      <button class="btn small" data-browser-probe="${c.id}">测试探针</button>
+      <button class="btn small primary" data-browser-save="${c.id}">${esc(t('save'))}</button>
+      <button class="btn small danger" data-browser-del="${c.id}">${esc(t('delete'))}</button>
+    </div>`).join('') || '<p class="muted">暂无配置。例：DMIT 域名 www.dmit.io，登录 https://www.dmit.io/clientarea.php，探针 https://www.dmit.io/cart.php?a=add&amp;pid=186，出口选香港。</p>'}
+    <div class="exit-row exit-add">
+      <input id="newBrowserHost" placeholder="域名（如 www.dmit.io）">
+      <input id="newBrowserLogin" placeholder="登录网址">
+      <input id="newBrowserProbe" placeholder="探针网址（购物车链接）">
+      <select id="newBrowserExit">${exitOpts(0)}</select>
+      <span></span><span></span>
+      <button class="btn primary" id="addBrowserBtn">${esc(t('add'))}会话</button>
+    </div>
+    <p class="muted" id="browserMsg"></p>`;
+  const msg = (text, isErr) => { const el = document.getElementById('browserMsg'); if (el) { el.textContent = text; el.style.color = isErr ? 'var(--danger, #d33)' : ''; } };
+  document.getElementById('addBrowserBtn').onclick = async () => {
+    try {
+      await api('/api/admin/browser-sessions', { method: 'POST', body: JSON.stringify({
+        host: document.getElementById('newBrowserHost').value.trim(),
+        login_url: document.getElementById('newBrowserLogin').value.trim(),
+        probe_url: document.getElementById('newBrowserProbe').value.trim(),
+        exit_id: Number(document.getElementById('newBrowserExit').value),
+      }) });
+      await renderAdminBrowserSessions(exits);
+    } catch (e) { msg(e.code || e.message, true); }
+  };
+  panel.querySelectorAll('[data-browser-save]').forEach(btn => btn.onclick = async () => {
+    const row = btn.closest('[data-browser]'); const get = (f) => row.querySelector(`[data-f="${f}"]`);
+    try {
+      await api('/api/admin/browser-sessions/' + btn.dataset.browserSave, { method: 'PUT', body: JSON.stringify({
+        host: get('host').value.trim(), login_url: get('login_url').value.trim(),
+        probe_url: get('probe_url').value.trim(), exit_id: Number(get('exit_id').value),
+        enabled: !!get('enabled').checked,
+      }) });
+      msg('已保存');
+    } catch (e) { msg(e.code || e.message, true); }
+  });
+  panel.querySelectorAll('[data-browser-login]').forEach(btn => btn.onclick = async () => {
+    btn.disabled = true; msg('启动登录窗口…');
+    try {
+      const d = await api(`/api/admin/browser-sessions/${btn.dataset.browserLogin}/login-start`, { method: 'POST' });
+      window.open(d.vnc_path, '_blank');
+      msg('登录窗口已开：手动登录后回来点「结束登录」');
+      await renderAdminBrowserSessions(exits);
+    } catch (e) { msg(e.code || e.message, true); btn.disabled = false; }
+  });
+  panel.querySelectorAll('[data-browser-stop]').forEach(btn => btn.onclick = async () => {
+    btn.disabled = true;
+    try { await api(`/api/admin/browser-sessions/${btn.dataset.browserStop}/login-stop`, { method: 'POST' }); await renderAdminBrowserSessions(exits); }
+    catch (e) { msg(e.code || e.message, true); btn.disabled = false; }
+  });
+  panel.querySelectorAll('[data-browser-probe]').forEach(btn => btn.onclick = async () => {
+    btn.disabled = true; msg('浏览器探针中（约30秒）…');
+    try { await api(`/api/admin/browser-sessions/${btn.dataset.browserProbe}/probe`, { method: 'POST' }); await renderAdminBrowserSessions(exits); }
+    catch (e) { msg(e.code || e.message, true); btn.disabled = false; }
+  });
+  panel.querySelectorAll('[data-browser-del]').forEach(btn => btn.onclick = async () => {
+    if (!confirm(t('confirmDelete'))) return;
+    await api('/api/admin/browser-sessions/' + btn.dataset.browserDel, { method: 'DELETE' });
+    await renderAdminBrowserSessions(exits);
   });
 }
 

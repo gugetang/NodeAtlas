@@ -1,0 +1,573 @@
+package main
+
+// Persistent browser-session probe for Cloudflare-gated storefronts.
+//
+// Generic per-host config: exit, login URL, probe URL. A headless
+// Chromium with a persistent profile directory (data/browser/<id>)
+// visits the product/cart URL through the configured exit; the
+// rendered DOM decides stock with the same markers as the HTTP probe.
+// Login is manual only: the admin opens a noVNC window (Xvfb +
+// headed Chromium + x11vnc + websockify, proxied behind admin auth)
+// and types credentials themselves. No password is stored or filled,
+// no CAPTCHA/JS challenge is solved programmatically. When the DOM
+// shows a login page or challenge, status becomes need_login and
+// admins are reminded (throttled) to log in again.
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/PuerkitoBio/goquery"
+)
+
+type browserSession struct {
+	ID           int64  `json:"id"`
+	Host         string `json:"host"`
+	ExitID       int64  `json:"exit_id"`
+	LoginURL     string `json:"login_url"`
+	ProbeURL     string `json:"probe_url"`
+	Enabled      bool   `json:"enabled"`
+	LastStatus   string `json:"last_status"` // ok|need_login|fail|""
+	LastStock    string `json:"last_stock"`
+	LastError    string `json:"last_error"`
+	LastProbedAt string `json:"last_probed_at"`
+	LoginRunning bool   `json:"login_running"`
+}
+
+const browserSessionCols = `id, COALESCE(host,''), COALESCE(exit_id,0), COALESCE(login_url,''),
+	COALESCE(probe_url,''), COALESCE(enabled,1), COALESCE(last_status,''),
+	COALESCE(last_stock,''), COALESCE(last_error,''), COALESCE(last_probed_at,''),
+	COALESCE(last_notified_at,'')`
+
+func scanBrowserSession(scan func(...any) error) (*browserSession, string, error) {
+	var s browserSession
+	var enabled int
+	var notified string
+	err := scan(&s.ID, &s.Host, &s.ExitID, &s.LoginURL, &s.ProbeURL, &enabled,
+		&s.LastStatus, &s.LastStock, &s.LastError, &s.LastProbedAt, &notified)
+	s.Enabled = enabled != 0
+	s.LoginRunning = browserLoginRunning(s.ID)
+	return &s, notified, err
+}
+
+func listBrowserSessions() []*browserSession {
+	if db == nil {
+		return nil
+	}
+	rows, err := db.Query(`SELECT ` + browserSessionCols + ` FROM browser_sessions ORDER BY host, id`)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var out []*browserSession
+	for rows.Next() {
+		if s, _, err := scanBrowserSession(rows.Scan); err == nil {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func getBrowserSession(id int64) (*browserSession, string, error) {
+	return scanBrowserSession(db.QueryRow(`SELECT `+browserSessionCols+` FROM browser_sessions WHERE id=?`, id).Scan)
+}
+
+func browserSessionForHost(rawURL string) *browserSession {
+	u, err := url.Parse(rawURL)
+	if err != nil || u.Hostname() == "" {
+		return nil
+	}
+	host := strings.ToLower(u.Hostname())
+	for _, s := range listBrowserSessions() {
+		if !s.Enabled {
+			continue
+		}
+		h := strings.ToLower(strings.TrimPrefix(s.Host, "."))
+		if host == h || strings.HasSuffix(host, "."+h) {
+			return s
+		}
+	}
+	return nil
+}
+
+func browserProfileDir(id int64) string {
+	base := os.Getenv("BROWSER_DATA_DIR")
+	if base == "" {
+		if dbFilePath != "" {
+			base = filepath.Join(filepath.Dir(dbFilePath), "browser")
+		} else {
+			base = filepath.Join("data", "browser")
+		}
+	}
+	return filepath.Join(base, strconv.FormatInt(id, 10))
+}
+
+func chromiumBin() string {
+	for _, c := range []string{os.Getenv("CHROMIUM_BIN"), "chromium", "chromium-browser", "google-chrome", "google-chrome-stable"} {
+		if c == "" {
+			continue
+		}
+		if p, err := exec.LookPath(c); err == nil {
+			return p
+		}
+	}
+	return ""
+}
+
+// proxyArg converts an exit URL to Chromium --proxy-server value.
+// Credentials in proxy URL are supported by Chromium for http proxies;
+// socks5 with auth is not, so it is passed without (documented limit).
+func proxyArg(exitID int64) string {
+	if exitID <= 0 {
+		return ""
+	}
+	e, err := getExitProxy(exitID)
+	if err != nil {
+		return ""
+	}
+	u, err := url.Parse(e.URL)
+	if err != nil {
+		return ""
+	}
+	scheme := u.Scheme
+	if scheme == "socks5h" {
+		scheme = "socks5"
+	}
+	if u.User != nil && (scheme == "http" || scheme == "https") {
+		return scheme + "://" + u.User.String() + "@" + u.Host
+	}
+	return scheme + "://" + u.Host
+}
+
+var browserProbeMu sync.Mutex
+
+// classifyBrowserDOM: stock verdict + status from rendered DOM.
+func classifyBrowserDOM(dom string) (stock, status string, locs []string) {
+	if cloudflareChallengeRe.MatchString(dom) {
+		return "", "need_login", nil
+	}
+	lower := strings.ToLower(dom)
+	loginMarkers := []string{`type="password"`, "type='password'", "clientarea.php?login", "/login", "sign in", "登录"}
+	// A cart/config page wins over stray login links in the header.
+	if strings.Contains(lower, "confproduct") || strings.Contains(lower, "configure product") ||
+		strings.Contains(lower, "order summary") || strings.Contains(dom, "配置产品") {
+		if doc, err := goquery.NewDocumentFromReader(strings.NewReader(dom)); err == nil {
+			locs = extractWHMCSConfigLocations(doc)
+		}
+		return "in", "ok", locs
+	}
+	if outWordsRe.MatchString(dom) || soldOutControlRe.MatchString(dom) {
+		return "out", "ok", nil
+	}
+	for _, m := range loginMarkers {
+		if strings.Contains(lower, m) {
+			return "", "need_login", nil
+		}
+	}
+	return "", "fail", nil
+}
+
+// probeBrowserSession renders probeURL (or override) in headless
+// Chromium with the persistent profile and records the result.
+func probeBrowserSession(s *browserSession, overrideURL string) (string, []string) {
+	browserProbeMu.Lock()
+	defer browserProbeMu.Unlock()
+	target := overrideURL
+	if target == "" {
+		target = s.ProbeURL
+	}
+	record := func(stock, status, errMsg string) {
+		s.LastStock, s.LastStatus, s.LastError = stock, status, errMsg
+		s.LastProbedAt = time.Now().UTC().Format("2006-01-02 15:04:05")
+		if db != nil && s.ID > 0 {
+			_, _ = db.Exec(`UPDATE browser_sessions SET last_stock=?, last_status=?, last_error=?,
+				last_probed_at=?, updated_at=datetime('now') WHERE id=?`,
+				stock, status, errMsg, s.LastProbedAt, s.ID)
+		}
+		if status == "need_login" {
+			notifyBrowserNeedLogin(s)
+		}
+	}
+	bin := chromiumBin()
+	if bin == "" {
+		record("", "fail", "chromium not installed in image")
+		return "", nil
+	}
+	if browserLoginRunning(s.ID) {
+		record("", "fail", "login window open; finish login first")
+		return "", nil
+	}
+	profile := browserProfileDir(s.ID)
+	_ = os.MkdirAll(profile, 0o700)
+	args := []string{
+		"--headless=new", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage",
+		"--user-data-dir=" + profile,
+		"--virtual-time-budget=20000", "--timeout=45000",
+		"--window-size=1280,900",
+	}
+	if p := proxyArg(s.ExitID); p != "" {
+		args = append(args, "--proxy-server="+p)
+	}
+	args = append(args, "--dump-dom", target)
+	ctx, cancel := context.WithTimeout(context.Background(), 70*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, bin, args...).Output()
+	dom := string(out)
+	if err != nil && len(dom) < 200 {
+		record("", "fail", fmt.Sprintf("chromium: %v", err))
+		return "", nil
+	}
+	stock, status, locs := classifyBrowserDOM(dom)
+	errMsg := ""
+	if status == "need_login" {
+		errMsg = "session expired or challenge; admin must log in again via 后台→出口管理→浏览器会话→登录窗口"
+	} else if status == "fail" {
+		errMsg = "could not determine stock from rendered page"
+	}
+	record(stock, status, errMsg)
+	log.Printf("[browser] probe %s %s -> stock=%q status=%s", s.Host, target, stock, status)
+	return stock, locs
+}
+
+// probeViaBrowserSession is called from probeStockEx for WHMCS links
+// whose host has an enabled browser session.
+func probeViaBrowserSession(buyURL string) (string, []string) {
+	s := browserSessionForHost(buyURL)
+	if s == nil {
+		return "", nil
+	}
+	return probeBrowserSession(s, buyURL)
+}
+
+func notifyBrowserNeedLogin(s *browserSession) {
+	if db == nil {
+		return
+	}
+	_, notified, err := getBrowserSession(s.ID)
+	if err == nil && notified != "" {
+		if t, perr := time.Parse("2006-01-02 15:04:05", notified); perr == nil &&
+			time.Since(t) < 24*time.Hour {
+			return
+		}
+	}
+	_, _ = db.Exec(`UPDATE browser_sessions SET last_notified_at=datetime('now') WHERE id=?`, s.ID)
+	text := fmt.Sprintf("⚠️ NodeAtlas 浏览器会话过期：%s 需要站长重新登录\n后台 → 出口管理 → 商家浏览器会话 → 登录窗口，手动登录后点「结束登录」。\n登录页：%s", s.Host, s.LoginURL)
+	rows, err := db.Query(`SELECT email, telegram_username, tg_chat_id FROM users WHERE is_admin=1`)
+	if err != nil {
+		return
+	}
+	type admin struct{ email, tg, chat string }
+	var admins []admin
+	for rows.Next() {
+		var a admin
+		var tg, chat *string
+		if err := rows.Scan(&a.email, &tg, &chat); err == nil {
+			if tg != nil {
+				a.tg = *tg
+			}
+			if chat != nil {
+				a.chat = *chat
+			}
+			admins = append(admins, a)
+		}
+	}
+	rows.Close()
+	for _, a := range admins {
+		if a.tg != "" && tgToken() != "" {
+			chatID := a.chat
+			if chatID == "" {
+				chatID = resolveTgChatID(a.tg)
+			}
+			if chatID != "" {
+				_ = sendTelegram(chatID, text)
+			}
+		}
+		if a.email != "" && smtpConfig() != nil {
+			_ = sendEmail(a.email, "NodeAtlas browser session needs login: "+s.Host, text)
+		}
+	}
+}
+
+// ---- manual login window (Xvfb + Chromium + x11vnc + noVNC) ----
+
+type loginProc struct {
+	cmds []*exec.Cmd
+}
+
+var (
+	loginMu    sync.Mutex
+	loginProcs = map[int64]*loginProc{}
+)
+
+func browserLoginRunning(id int64) bool {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	_, ok := loginProcs[id]
+	return ok
+}
+
+func startBrowserLogin(s *browserSession) error {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	if _, ok := loginProcs[s.ID]; ok {
+		return nil
+	}
+	bin := chromiumBin()
+	if bin == "" {
+		return fmt.Errorf("chromium not installed in image")
+	}
+	for _, tool := range []string{"Xvfb", "x11vnc", "websockify"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			return fmt.Errorf("%s not installed in image", tool)
+		}
+	}
+	profile := browserProfileDir(s.ID)
+	_ = os.MkdirAll(profile, 0o700)
+	display := ":99"
+	var cmds []*exec.Cmd
+	start := func(name string, args []string, env []string) error {
+		c := exec.Command(name, args...)
+		c.Env = append(os.Environ(), env...)
+		c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+		if err := c.Start(); err != nil {
+			return err
+		}
+		cmds = append(cmds, c)
+		return nil
+	}
+	cleanup := func(err error) error {
+		for _, c := range cmds {
+			if c.Process != nil {
+				_ = syscall.Kill(-c.Process.Pid, syscall.SIGTERM)
+			}
+		}
+		return err
+	}
+	if err := start("Xvfb", []string{display, "-screen", "0", "1280x900x24"}, nil); err != nil {
+		return cleanup(err)
+	}
+	time.Sleep(800 * time.Millisecond)
+	args := []string{
+		"--no-sandbox", "--disable-dev-shm-usage", "--no-first-run",
+		"--user-data-dir=" + profile, "--window-size=1280,900",
+	}
+	if p := proxyArg(s.ExitID); p != "" {
+		args = append(args, "--proxy-server="+p)
+	}
+	loginURL := s.LoginURL
+	if loginURL == "" {
+		loginURL = "https://" + s.Host + "/"
+	}
+	args = append(args, loginURL)
+	if err := start(bin, args, []string{"DISPLAY=" + display}); err != nil {
+		return cleanup(err)
+	}
+	if err := start("x11vnc", []string{"-display", display, "-localhost", "-nopw", "-forever", "-shared", "-rfbport", "5900"}, nil); err != nil {
+		return cleanup(err)
+	}
+	webRoot := "/usr/share/novnc"
+	if _, err := os.Stat(webRoot); err != nil {
+		webRoot = "/usr/share/webapps/novnc"
+	}
+	if err := start("websockify", []string{"--web=" + webRoot, "127.0.0.1:6080", "127.0.0.1:5900"}, nil); err != nil {
+		return cleanup(err)
+	}
+	loginProcs[s.ID] = &loginProc{cmds: cmds}
+	return nil
+}
+
+func stopBrowserLogin(id int64) {
+	loginMu.Lock()
+	p := loginProcs[id]
+	delete(loginProcs, id)
+	loginMu.Unlock()
+	if p == nil {
+		return
+	}
+	// Reverse order: websockify, x11vnc, chromium, Xvfb. SIGTERM lets
+	// Chromium flush cookies to the persistent profile.
+	for i := len(p.cmds) - 1; i >= 0; i-- {
+		if p.cmds[i].Process != nil {
+			_ = syscall.Kill(-p.cmds[i].Process.Pid, syscall.SIGTERM)
+		}
+	}
+	time.Sleep(2 * time.Second)
+	for _, c := range p.cmds {
+		if c.Process != nil {
+			_ = syscall.Kill(-c.Process.Pid, syscall.SIGKILL)
+			_, _ = c.Process.Wait()
+		}
+	}
+}
+
+// ---- admin API ----
+
+func handleAdminBrowserSessionsList(w http.ResponseWriter, r *http.Request) {
+	if requireAdmin(w, r) == nil {
+		return
+	}
+	items := listBrowserSessions()
+	if items == nil {
+		items = []*browserSession{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items, "chromium": chromiumBin() != ""})
+}
+
+func validHTTPURL(raw string) bool {
+	u, err := url.Parse(raw)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
+}
+
+func handleAdminBrowserSessionCreate(w http.ResponseWriter, r *http.Request) {
+	if requireAdmin(w, r) == nil {
+		return
+	}
+	b := decodeBody(r)
+	loginURL := strings.TrimSpace(bodyStr(b, "login_url"))
+	probeURL := strings.TrimSpace(bodyStr(b, "probe_url"))
+	host := strings.ToLower(strings.TrimSpace(bodyStr(b, "host")))
+	if host == "" {
+		for _, raw := range []string{probeURL, loginURL} {
+			if u, err := url.Parse(raw); err == nil && u.Hostname() != "" {
+				host = strings.ToLower(u.Hostname())
+				break
+			}
+		}
+	}
+	if host == "" || !validHTTPURL(loginURL) || !validHTTPURL(probeURL) {
+		writeErr(w, http.StatusBadRequest, "invalid_browser_session")
+		return
+	}
+	exitID, _ := bodyInt(b, "exit_id")
+	enabled := 1
+	if v, ok := bodyBool(b, "enabled"); ok && !v {
+		enabled = 0
+	}
+	res, err := db.Exec(`INSERT INTO browser_sessions(host, exit_id, login_url, probe_url, enabled)
+		VALUES (?, ?, ?, ?, ?)`, host, exitID, loginURL, probeURL, enabled)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	id, _ := res.LastInsertId()
+	s, _, _ := getBrowserSession(id)
+	writeJSON(w, http.StatusCreated, map[string]any{"item": s})
+}
+
+func handleAdminBrowserSessionByID(w http.ResponseWriter, r *http.Request) {
+	if requireAdmin(w, r) == nil {
+		return
+	}
+	rest := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/admin/browser-sessions/"), "/")
+	parts := strings.Split(rest, "/")
+	id, err := strconv.ParseInt(parts[0], 10, 64)
+	if err != nil || id <= 0 {
+		writeErr(w, http.StatusBadRequest, "invalid_id")
+		return
+	}
+	s, _, err := getBrowserSession(id)
+	if err != nil {
+		writeErr(w, http.StatusNotFound, "browser_session_not_found")
+		return
+	}
+	if len(parts) >= 2 {
+		switch parts[1] {
+		case "probe":
+			if r.Method != http.MethodPost {
+				break
+			}
+			stock, locs := probeBrowserSession(s, "")
+			updated, _, _ := getBrowserSession(id)
+			writeJSON(w, http.StatusOK, map[string]any{"item": updated, "stock": stock, "locations": locs})
+			return
+		case "login-start":
+			if r.Method != http.MethodPost {
+				break
+			}
+			if err := startBrowserLogin(s); err != nil {
+				writeErr(w, http.StatusInternalServerError, err.Error())
+				return
+			}
+			writeJSON(w, http.StatusOK, map[string]any{"ok": true, "vnc_path": fmt.Sprintf("/api/admin/browser-sessions/%d/vnc/vnc.html?autoconnect=true&resize=scale", id)})
+			return
+		case "login-stop":
+			if r.Method != http.MethodPost {
+				break
+			}
+			stopBrowserLogin(id)
+			writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+			return
+		case "vnc":
+			// Admin-authenticated reverse proxy to local noVNC.
+			target, _ := url.Parse("http://127.0.0.1:6080")
+			proxy := httputil.NewSingleHostReverseProxy(target)
+			prefix := fmt.Sprintf("/api/admin/browser-sessions/%d/vnc", id)
+			r.URL.Path = strings.TrimPrefix(r.URL.Path, prefix)
+			if r.URL.Path == "" {
+				r.URL.Path = "/"
+			}
+			proxy.ServeHTTP(w, r)
+			return
+		}
+	}
+	switch r.Method {
+	case http.MethodPut:
+		b := decodeBody(r)
+		if _, ok := b["host"]; ok {
+			s.Host = strings.ToLower(strings.TrimSpace(bodyStr(b, "host")))
+		}
+		if _, ok := b["login_url"]; ok {
+			s.LoginURL = strings.TrimSpace(bodyStr(b, "login_url"))
+		}
+		if _, ok := b["probe_url"]; ok {
+			s.ProbeURL = strings.TrimSpace(bodyStr(b, "probe_url"))
+		}
+		if v, ok := bodyInt(b, "exit_id"); ok {
+			s.ExitID = v
+		}
+		enabled := 0
+		if s.Enabled {
+			enabled = 1
+		}
+		if v, ok := bodyBool(b, "enabled"); ok {
+			if v {
+				enabled = 1
+			} else {
+				enabled = 0
+			}
+		}
+		if s.Host == "" || !validHTTPURL(s.LoginURL) || !validHTTPURL(s.ProbeURL) {
+			writeErr(w, http.StatusBadRequest, "invalid_browser_session")
+			return
+		}
+		if _, err := db.Exec(`UPDATE browser_sessions SET host=?, exit_id=?, login_url=?, probe_url=?,
+			enabled=?, updated_at=datetime('now') WHERE id=?`,
+			s.Host, s.ExitID, s.LoginURL, s.ProbeURL, enabled, id); err != nil {
+			writeErr(w, http.StatusInternalServerError, "db_error")
+			return
+		}
+		updated, _, _ := getBrowserSession(id)
+		writeJSON(w, http.StatusOK, map[string]any{"item": updated})
+	case http.MethodDelete:
+		stopBrowserLogin(id)
+		if _, err := db.Exec(`DELETE FROM browser_sessions WHERE id=?`, id); err != nil {
+			writeErr(w, http.StatusInternalServerError, "db_error")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	default:
+		writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+	}
+}

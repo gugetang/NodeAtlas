@@ -124,6 +124,7 @@ func main() {
 	go fastStockLoop()
 	go notifyRetryLoop()
 	go dailyMaintenanceLoop()
+	go cookieRefreshLoop()
 	go ensureProviderLogos()
 	go ensurePromoLogos()
 	log.Printf("[stock] WHMCS fast lane every %ds (min 15s), RackNerd specials discovery every 10 cycles", fastStockIntervalSeconds())
@@ -340,6 +341,28 @@ func registerRoutes(mux *http.ServeMux) {
 		}
 	})
 	mux.HandleFunc("/api/admin/exits/", handleAdminExitByID)
+	mux.HandleFunc("/api/admin/cookies", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handleAdminCookiesList(w, r)
+		case http.MethodPost:
+			handleAdminCookieCreate(w, r)
+		default:
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		}
+	})
+	mux.HandleFunc("/api/admin/cookies/", handleAdminCookieByID)
+	mux.HandleFunc("/api/admin/browser-sessions", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handleAdminBrowserSessionsList(w, r)
+		case http.MethodPost:
+			handleAdminBrowserSessionCreate(w, r)
+		default:
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		}
+	})
+	mux.HandleFunc("/api/admin/browser-sessions/", handleAdminBrowserSessionByID)
 
 	// Static SPA + fallback (clean-path routing, e.g. /cooperation).
 	mux.HandleFunc("/", serveSPA)

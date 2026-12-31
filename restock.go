@@ -54,7 +54,11 @@ func probeWHMCSStock(buyURL string) (string, []string) {
 	if whmcsPID(buyURL) == "" {
 		return "", nil
 	}
-	for _, at := range egressAttempts(true) {
+	attempts := egressAttempts(true)
+	if ca := cookieAttempt(buyURL); ca != nil {
+		attempts = append([]egressAttempt{*ca}, attempts...)
+	}
+	for _, at := range attempts {
 		stock, locs, blocked := probeWHMCSStockWithClient(at.client, buyURL)
 		if stock != "" {
 			return stock, locs
@@ -177,6 +181,11 @@ func probeStockEx(name, sourceURL, buyURL string) (string, []string) {
 		return stock, nil
 	}
 	if whmcsPID(buyURL) != "" {
+		// Persistent browser session first for Cloudflare-gated hosts
+		// (DMIT): rendered DOM with the admin's manual login session.
+		if stock, locs := probeViaBrowserSession(buyURL); stock != "" {
+			return stock, locs
+		}
 		if stock, locs := probeWHMCSStock(buyURL); stock != "" {
 			return stock, locs
 		}

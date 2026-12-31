@@ -389,6 +389,9 @@ func fetchHTMLViaEgress(urlStr string, timeout time.Duration) (string, string, e
 		return fetchHTMLWithClient(http.DefaultClient, urlStr, timeout)
 	}
 	attempts := egressAttempts(false)
+	if ca := cookieAttempt(urlStr); ca != nil {
+		attempts = append([]egressAttempt{*ca}, attempts...)
+	}
 	var lastErr error
 	for i, at := range attempts {
 		body, finalURL, status, header, err := fetchRaw(at.client, urlStr, timeout)

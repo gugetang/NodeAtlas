@@ -372,6 +372,40 @@ CREATE TABLE IF NOT EXISTS exit_proxies (
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
+
+-- Provider cookie renewal: per-host exit + refresh URL + interval.
+-- cookie_header is a credential; the admin API never returns values.
+CREATE TABLE IF NOT EXISTS browser_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  host TEXT NOT NULL,
+  exit_id INTEGER DEFAULT 0,
+  login_url TEXT NOT NULL,
+  probe_url TEXT NOT NULL,
+  enabled INTEGER DEFAULT 1,
+  last_status TEXT DEFAULT '',
+  last_stock TEXT DEFAULT '',
+  last_error TEXT DEFAULT '',
+  last_probed_at TEXT DEFAULT '',
+  last_notified_at TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS provider_cookies (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  host TEXT NOT NULL,
+  exit_id INTEGER DEFAULT 0,
+  refresh_url TEXT NOT NULL,
+  interval_hours INTEGER DEFAULT 24,
+  user_agent TEXT DEFAULT '',
+  cookie_header TEXT DEFAULT '',
+  enabled INTEGER DEFAULT 1,
+  last_status TEXT DEFAULT '',
+  last_error TEXT DEFAULT '',
+  last_refreshed_at TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
 `
 
 // openDB opens (and creates) the SQLite database, applies the schema and the
