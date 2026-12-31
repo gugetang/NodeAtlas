@@ -5534,6 +5534,9 @@ async function renderAdminSettings(body, initialSub) {
         <label>${esc(t('stockInterval'))}</label>
         <input name="stock_check_interval_seconds" type="number" min="1" step="1" value="${Math.max(1, Math.round((s.stock_check_interval_seconds || 300) / 60))}">
         <p class="muted">${esc(t('recheckNote'))}</p>
+        <label>快线间隔（秒，WHMCS 商家）</label>
+        <input name="fast_stock_interval_seconds" type="number" min="15" step="1" value="${Math.max(15, Math.round(s.fast_stock_interval_seconds || 30))}">
+        <p class="muted">快线只探 WHMCS 商家，慢线不再重复探它们。间隔太小容易触发商家限流，最低 15 秒，默认 30 秒。</p>
         <label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" name="show_rules_menu" style="width:auto" ${String(s.show_rules_menu) === 'true' ? 'checked' : ''}> 显示规则库菜单</label>
         <p class="muted">默认隐藏；开启后规则库出现在原位置（导航设置与抓取记录之间）。规则本身始终生效。</p>
         <h3 style="margin-top:18px">${esc(t('footerContact'))}</h3>
@@ -5556,6 +5559,7 @@ async function renderAdminSettings(body, initialSub) {
           site_intro: String(fd.get('site_intro') || '').trim(),
           timezone: fd.get('timezone'),
           stock_check_interval_seconds: Math.max(60, Math.round(Number(fd.get('stock_check_interval_seconds') || 5) * 60)),
+          fast_stock_interval_seconds: Math.max(15, Math.round(Number(fd.get('fast_stock_interval_seconds') || 30))),
           footer_email: fd.get('footer_email'),
           footer_telegram: fd.get('footer_telegram'),
           footer_github: String(fd.get('footer_github') || '').trim(),

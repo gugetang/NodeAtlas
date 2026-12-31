@@ -199,6 +199,7 @@ func handleAdminSettingsGet(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	out["stock_check_interval_seconds"] = stockCheckIntervalSeconds()
+	out["fast_stock_interval_seconds"] = fastStockIntervalSeconds()
 	out["timezone"] = projectTimezone()
 	// Env LET_INGEST_TOKEN wins over the admin setting; tell the UI so
 	// it can warn instead of silently saving an ineffective value.
@@ -266,6 +267,24 @@ func handleAdminSettingsPut(w http.ResponseWriter, r *http.Request) {
 			}
 			continue
 		}
+		if k == "fast_stock_interval_seconds" {
+			f := 0.0
+			switch t := v.(type) {
+			case float64:
+				f = t
+			case string:
+				f, _ = strconv.ParseFloat(strings.TrimSpace(t), 64)
+			}
+			if f == 0 {
+				f = 30
+			}
+			sec := int(jsRound(f))
+			if sec < 15 {
+				sec = 15 // floor: keep the fast lane from hammering merchants into rate limits
+			}
+			setSetting(k, sec)
+			continue
+		}
 		if k == "stock_check_interval_seconds" {
 			f := 0.0
 			switch t := v.(type) {
@@ -290,7 +309,7 @@ func handleAdminSettingsPut(w http.ResponseWriter, r *http.Request) {
 			setSetting(k, v)
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "stock_check_interval_seconds": stockCheckIntervalSeconds()})
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "stock_check_interval_seconds": stockCheckIntervalSeconds(), "fast_stock_interval_seconds": fastStockIntervalSeconds()})
 }
 
 // Change password: any logged-in user may change their own password.
@@ -2097,6 +2116,13 @@ func stockCycle() (checked, changed, notified int) {
 		if err != nil {
 			continue
 		}
+		// Lane split: WHMCS buy-link products belong to the fast
+		// lane only. The slow lane must not re-probe them — two
+		// lanes racing the same product manufactured duplicate
+		// restock events/notifications.
+		if p.BuyURL != nil && whmcsPID(*p.BuyURL) != "" {
+			continue
+		}
 		all = append(all, p)
 	}
 	rows.Close()
@@ -2147,6 +2173,9 @@ func handleAdminStockCheck(w http.ResponseWriter, r *http.Request) {
 		p, err := scanProductRow(rows)
 		if err != nil {
 			continue
+		}
+		if p.BuyURL != nil && whmcsPID(*p.BuyURL) != "" {
+			continue // fast lane covers WHMCS products below
 		}
 		all = append(all, p)
 	}

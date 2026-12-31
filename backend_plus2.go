@@ -238,10 +238,12 @@ func rescrapeKnownSources() {
 			}
 			priceChanged := !floatPtrEq(oldMonth, p.PriceMonth) || !floatPtrEq(oldYear, p.PriceYear)
 			if priceChanged {
+				// Stock is owned by the probe lanes only; a rescrape
+				// must never silently overwrite it (that manufactured
+				// fake restock events with no matching sold-out).
 				_, _ = db.Exec(`UPDATE products SET price_month=?, price_year=?,
-					stock=CASE WHEN ? != '' THEN ? ELSE stock END, updated_at=datetime('now')
-					WHERE id=?`, nullFloat64(p.PriceMonth), nullFloat64(p.PriceYear),
-					p.Stock, p.Stock, id)
+					updated_at=datetime('now')
+					WHERE id=?`, nullFloat64(p.PriceMonth), nullFloat64(p.PriceYear), id)
 				recordPriceHistory(id, p.PriceMonth, p.PriceYear)
 				updated++
 				dropped := (oldMonth != nil && p.PriceMonth != nil && *p.PriceMonth < *oldMonth) ||
