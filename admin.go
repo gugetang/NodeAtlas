@@ -285,6 +285,21 @@ func handleAdminSettingsPut(w http.ResponseWriter, r *http.Request) {
 			setSetting(k, sec)
 			continue
 		}
+		if k == "providers_columns" {
+			f := 0.0
+			switch t := v.(type) {
+			case float64:
+				f = t
+			case string:
+				f, _ = strconv.ParseFloat(strings.TrimSpace(t), 64)
+			}
+			cols := 4
+			if int(jsRound(f)) == 5 {
+				cols = 5
+			}
+			setSetting(k, cols)
+			continue
+		}
 		if k == "stock_check_interval_seconds" {
 			f := 0.0
 			switch t := v.(type) {

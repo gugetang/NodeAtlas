@@ -2652,12 +2652,70 @@ async function renderProductDetail(view, id) {
 // ---------------- providers ----------------
 async function renderProviders(view) {
   const d = await api('/api/providers');
+  const items = [...(d.items || [])].sort((a, b) =>
+    (a.name || '').localeCompare(b.name || '', 'en', { sensitivity: 'base' }));
+  if (!items.length) {
+    view.innerHTML = `<h1>${esc(t('providers'))}</h1><p>${esc(t('noProviders'))}</p>`;
+    return;
+  }
+  const cols = d.columns === 5 ? 5 : 4;
+  const letterOf = (pr) => {
+    const first = (pr.name || '#').trim().charAt(0).toUpperCase();
+    return /[A-Z]/.test(first) ? first : '#';
+  };
+  const groups = new Map();
+  items.forEach(pr => {
+    const letter = letterOf(pr);
+    if (!groups.has(letter)) groups.set(letter, []);
+    groups.get(letter).push(pr);
+  });
+  const letters = [...groups.keys()].sort((a, b) =>
+    (a === '#' ? 1 : 0) - (b === '#' ? 1 : 0) || a.localeCompare(b));
+  const logoHtml = (pr) => {
+    let src = pr.logo_url || '';
+    if (!src && pr.website) {
+      try { src = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(new URL(pr.website).hostname) + '&sz=64'; } catch {}
+    }
+    return src
+      ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=\\'provider-logo-fallback\\'>${esc((pr.name || '?')[0])}</span>'">`
+      : `<span class="provider-logo-fallback">${esc((pr.name || '?')[0])}</span>`;
+  };
+  const cardHtml2 = (pr) => `<a class="provider-rect-card" data-name="${esc((pr.name || '').toLowerCase())}" href="/provider/${esc(pr.slug)}">
+      ${logoHtml(pr)}<b>${esc(pr.name)}</b>
+    </a>`;
   view.innerHTML = `<h1>${esc(t('providers'))}</h1>
-  ${!d.items.length ? `<p>${esc(t('noProviders'))}</p>` : `<div class="provider-grid">${d.items.map(pr => `
-    <a class="provider-card" href="/provider/${esc(pr.slug)}" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit">
-      ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" style="width:48px;height:48px;object-fit:contain;border-radius:10px;flex:none" onerror="this.outerHTML='<span class=\'provider-logo-fallback\' style=\'width:48px;height:48px;font-size:20px;flex:none\'>${esc((pr.name || '?')[0])}</span>'">` : `<span class="provider-logo-fallback" style="width:48px;height:48px;font-size:20px;flex:none">${esc((pr.name || '?')[0])}</span>`}
-      <b>${esc(pr.name)}</b>
-    </a>`).join('')}</div>`}`;
+  <div class="providers-tools">
+    <input class="providers-search" type="search" placeholder="搜索商家…" data-provider-search>
+    <div class="providers-index">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(ch =>
+      `<button type="button" data-letter="${ch}" class="${groups.has(ch) ? 'has' : ''}" ${groups.has(ch) ? '' : 'disabled'}>${ch}</button>`).join('')}${groups.has('#') ? '<button type="button" data-letter="#" class="has">#</button>' : ''}</div>
+  </div>
+  ${letters.map(letter => `<div data-letter-group="${esc(letter)}">
+    <div class="providers-letter" id="providers-${esc(letter)}">${esc(letter)}</div>
+    <div class="providers-cards cols-${cols}">${groups.get(letter).map(cardHtml2).join('')}</div>
+  </div>`).join('')}
+  <p class="muted" data-provider-empty hidden>${esc(t('noResults'))}</p>`;
+  view.querySelectorAll('[data-letter]').forEach(b => {
+    b.onclick = () => {
+      const el = document.getElementById('providers-' + b.dataset.letter);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+  });
+  const search = view.querySelector('[data-provider-search]');
+  search.addEventListener('input', () => {
+    const q = search.value.trim().toLowerCase();
+    let any = false;
+    view.querySelectorAll('[data-letter-group]').forEach(group => {
+      let groupAny = false;
+      group.querySelectorAll('[data-name]').forEach(card => {
+        const show = !q || card.dataset.name.includes(q);
+        card.hidden = !show;
+        if (show) groupAny = true;
+      });
+      group.hidden = !groupAny;
+      if (groupAny) any = true;
+    });
+    view.querySelector('[data-provider-empty]').hidden = any;
+  });
 }
 async function renderProviderDetail(view, slug) {
   const pr = await api('/api/providers/' + encodeURIComponent(slug));
@@ -5510,6 +5568,8 @@ async function renderAdminSettings(body, initialSub) {
         <label>${esc(t('stockInterval'))}</label>
         <input name="stock_check_interval_seconds" type="number" min="1" step="1" value="${Math.max(1, Math.round((s.stock_check_interval_seconds || 300) / 60))}">
         <p class="muted">${esc(t('recheckNote'))}</p>
+        <label>全部商家卡片列数</label>
+        <select name="providers_columns"><option value="4" ${Number(s.providers_columns) === 5 ? '' : 'selected'}>横排 4 列</option><option value="5" ${Number(s.providers_columns) === 5 ? 'selected' : ''}>横排 5 列</option></select>
         <label>快线间隔（秒，WHMCS 商家）</label>
         <input name="fast_stock_interval_seconds" type="number" min="15" step="1" value="${Math.max(15, Math.round(s.fast_stock_interval_seconds || 30))}">
         <p class="muted">快线只探 WHMCS 商家，慢线不再重复探它们。间隔太小容易触发商家限流，最低 15 秒，默认 30 秒。</p>
@@ -5536,6 +5596,7 @@ async function renderAdminSettings(body, initialSub) {
           timezone: fd.get('timezone'),
           stock_check_interval_seconds: Math.max(60, Math.round(Number(fd.get('stock_check_interval_seconds') || 5) * 60)),
           fast_stock_interval_seconds: Math.max(15, Math.round(Number(fd.get('fast_stock_interval_seconds') || 30))),
+          providers_columns: Number(fd.get('providers_columns') || 4),
           footer_email: fd.get('footer_email'),
           footer_telegram: fd.get('footer_telegram'),
           footer_github: String(fd.get('footer_github') || '').trim(),

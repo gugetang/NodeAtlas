@@ -1277,7 +1277,16 @@ func handleProviders(w http.ResponseWriter, r *http.Request) {
 		args = append(args, region)
 	}
 	items := listProvidersWithCounts(where, args)
-	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+	writeJSON(w, http.StatusOK, map[string]any{"items": items, "columns": providersColumns()})
+}
+
+// providersColumns is the admin-controlled card columns (4 or 5) on
+// the all-providers page.
+func providersColumns() int {
+	if v, ok := getSettingRaw("providers_columns"); ok && (v == "5" || v == "5.0") {
+		return 5
+	}
+	return 4
 }
 
 func listProvidersWithCounts(where string, args []any) []map[string]any {

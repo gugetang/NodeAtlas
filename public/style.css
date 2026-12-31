@@ -900,3 +900,26 @@ body { background: var(--bg); }
   .list-toolbar input[type="search"] { flex: 1 1 100%; }
   html, body { overflow-x: clip; }
 }
+
+/* All-providers: ABCD groups, letter index, rectangular logo+name cards. */
+.providers-tools { display: flex; flex-direction: column; gap: 12px; margin-bottom: 8px; }
+.providers-search { max-width: 420px; }
+.providers-index { display: flex; flex-wrap: wrap; gap: 6px; }
+.providers-index button { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+.providers-index button.has { background: var(--tag-bg, var(--surface)); color: var(--tag-text, var(--accent)); }
+.providers-index button:disabled { opacity: .45; cursor: default; }
+.providers-letter { font-size: 22px; font-weight: 800; color: var(--text); margin: 22px 0 10px; scroll-margin-top: 90px; }
+.providers-cards { display: grid; gap: 14px; }
+.providers-cards.cols-4 { grid-template-columns: repeat(4, 1fr); }
+.providers-cards.cols-5 { grid-template-columns: repeat(5, 1fr); }
+.provider-rect-card { display: flex; align-items: center; gap: 14px; padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; min-width: 0; }
+.provider-rect-card:hover { border-color: var(--tag-border, var(--accent)); text-decoration: none; }
+.provider-rect-card img { width: 44px; height: 36px; object-fit: contain; flex: none; }
+.provider-rect-card .provider-logo-fallback { width: 40px; height: 40px; border-radius: 50%; font-size: 17px; }
+.provider-rect-card b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1100px) { .providers-cards.cols-5 { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 860px) {
+  .providers-cards.cols-4, .providers-cards.cols-5 { grid-template-columns: repeat(2, 1fr); }
+  .providers-search { max-width: none; }
+}
+@media (max-width: 480px) { .providers-cards.cols-4, .providers-cards.cols-5 { grid-template-columns: 1fr; } }
