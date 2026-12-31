@@ -393,6 +393,7 @@ func fetchHTMLViaEgress(urlStr string, timeout time.Duration) (string, string, e
 		attempts = append([]egressAttempt{*ca}, attempts...)
 	}
 	var lastErr error
+	sawChallenge := false
 	for i, at := range attempts {
 		body, finalURL, status, header, err := fetchRaw(at.client, urlStr, timeout)
 		if err == nil && status >= 200 && status < 300 && !cloudflareBodyRe.MatchString(body) {
@@ -400,6 +401,10 @@ func fetchHTMLViaEgress(urlStr string, timeout time.Duration) (string, string, e
 				log.Printf("[egress] %s ok via %s after %d blocked attempt(s)", urlStr, at.name, i)
 			}
 			return body, finalURL, nil
+		}
+		if cloudflareBodyRe.MatchString(body) ||
+			(header != nil && strings.Contains(strings.ToLower(header.Get("Cf-Mitigated")), "challenge")) {
+			sawChallenge = true
 		}
 		if err != nil {
 			lastErr = err
@@ -412,6 +417,21 @@ func fetchHTMLViaEgress(urlStr string, timeout time.Duration) (string, string, e
 		if i < len(attempts)-1 {
 			log.Printf("[egress] %s blocked via %s (%v), rotating exit", urlStr, at.name, lastErr)
 		}
+	}
+	// Every exit hit a Cloudflare human-verification challenge: fall
+	// back to the domain's persistent browser session (auto-created
+	// on first sight). After the admin passes verification once by
+	// hand, cf_clearance in that profile lets this render through —
+	// no merchant account needed. Until then the sentinel error
+	// surfaces as 需验证 instead of a generic fetch failure.
+	if sawChallenge {
+		dom, berr := fetchViaBrowserSession(urlStr)
+		if berr == nil {
+			log.Printf("[browser] %s served via browser session after Cloudflare challenge", urlStr)
+			return dom, urlStr, nil
+		}
+		log.Printf("[browser] %s browser-session fallback: %v", urlStr, berr)
+		return "", "", berr
 	}
 	return "", "", lastErr
 }

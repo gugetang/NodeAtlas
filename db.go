@@ -466,6 +466,11 @@ func openDB(dbPath string) error {
 		}
 		setSetting("email_verify_migrated", "1")
 	}
+	// One browser session per domain: merge www/bare duplicates and
+	// enforce it with a unique index.
+	if err := dedupeBrowserSessions(); err != nil {
+		return fmt.Errorf("browser sessions: %w", err)
+	}
 	// Seed the scrape rule library (idempotent: inserts only missing names).
 	if err := seedScrapeRules(); err != nil {
 		return fmt.Errorf("seed scrape rules: %w", err)

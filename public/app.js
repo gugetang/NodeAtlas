@@ -16,7 +16,7 @@ const I18N = {
     virt:'虚拟化架构', cpuModel:'CPU 型号', disk:'硬盘类型', port:'端口速度', inStockOnly:'仅看有货', clearAll:'清空筛选', results:'个结果',
     sortBy:'排序', priceAsc:'价格从低到高', priceDesc:'价格从高到低', hot:'热度', newest:'最新上架', region:'按地区',
     cardView:'卡片', listView:'列表', searchPh:'搜索产品、商家、机房…', noResults:'没有找到符合条件的产品', noResultsHint:'试试换个关键词或清空筛选。',
-    buy:'购买', outOfStock:'无货', delisted:'已下架', archiveSnapshot:'归档快照 {d}', buyOutOfStock:'缺货', unknownStock:'库存未知', needLoginStock:'需登录', subscribe:'订阅', subscribed:'已订阅',
+    buy:'购买', outOfStock:'无货', delisted:'已下架', archiveSnapshot:'归档快照 {d}', buyOutOfStock:'缺货', unknownStock:'库存未知', needLoginStock:'需登录', needVerifyStock:'需验证', subscribe:'订阅', subscribed:'已订阅',
     details:'详情', compare:'对比', compareAdd:'加入对比', compareRemove:'移除', clearCompare:'清空', compareTitle:'产品对比', compareEmpty:'还没有选择商品，勾选 2–4 个商品进行对比。',
     perMonth:'/月', perYear:'/年', original:'原价', locations:'机房', locMore:'等 {n} 个', testIp:'测试 IP', views:'浏览', clicks:'点击', sourcePage:'来源页',
     email:'邮箱', password:'密码', name:'昵称', telegram:'Telegram 用户名', loginTitle:'登录', registerTitle:'注册账号',
@@ -75,7 +75,7 @@ const I18N = {
     virt:'Virtualization', cpuModel:'CPU Model', disk:'Disk Type', port:'Port Speed', inStockOnly:'In-stock only', clearAll:'Clear all', results:'results',
     sortBy:'Sort', priceAsc:'Price: low to high', priceDesc:'Price: high to low', hot:'Popularity', newest:'Newest', region:'By region',
     cardView:'Cards', listView:'List', searchPh:'Search products, providers, locations…', noResults:'No products match your filters', noResultsHint:'Try another keyword or clear the filters.',
-    buy:'Buy', outOfStock:'Out of Stock', delisted:'Delisted', archiveSnapshot:'Archive snapshot {d}', buyOutOfStock:'Out of Stock', unknownStock:'Stock unknown', needLoginStock:'Login required', subscribe:'Subscribe', subscribed:'Subscribed',
+    buy:'Buy', outOfStock:'Out of Stock', delisted:'Delisted', archiveSnapshot:'Archive snapshot {d}', buyOutOfStock:'Out of Stock', unknownStock:'Stock unknown', needLoginStock:'Login required', needVerifyStock:'Verification required', subscribe:'Subscribe', subscribed:'Subscribed',
     details:'Details', compare:'Compare', compareAdd:'Add to compare', compareRemove:'Remove', clearCompare:'Clear', compareTitle:'Product Comparison', compareEmpty:'No products selected yet. Pick 2–4 products to compare.',
     perMonth:'/mo', perYear:'/yr', original:'Original', locations:'Locations', locMore:'+{n}', testIp:'Test IP', views:'views', clicks:'clicks', sourcePage:'Source page',
     email:'Email', password:'Password', name:'Name', telegram:'Telegram username', loginTitle:'Log in', registerTitle:'Create account',
@@ -134,7 +134,7 @@ const I18N = {
     virt:'仮想化', cpuModel:'CPU モデル', disk:'ディスク種別', port:'ポート速度', inStockOnly:'在庫ありのみ', clearAll:'クリア', results:'件',
     sortBy:'並び替え', priceAsc:'価格：安い順', priceDesc:'価格：高い順', hot:'人気順', newest:'新着順', region:'地域順',
     cardView:'カード', listView:'リスト', searchPh:'商品・プロバイダ・地域を検索…', noResults:'条件に合う商品がありません', noResultsHint:'キーワードを変えるか、絞り込みをクリアしてください。',
-    buy:'購入', outOfStock:'在庫なし', delisted:'販売終了', archiveSnapshot:'アーカイブ {d}', buyOutOfStock:'在庫なし', unknownStock:'在庫不明', needLoginStock:'ログイン必要', subscribe:'通知登録', subscribed:'登録済み',
+    buy:'購入', outOfStock:'在庫なし', delisted:'販売終了', archiveSnapshot:'アーカイブ {d}', buyOutOfStock:'在庫なし', unknownStock:'在庫不明', needLoginStock:'ログイン必要', needVerifyStock:'認証必要', subscribe:'通知登録', subscribed:'登録済み',
     details:'詳細', compare:'比較', compareAdd:'比較に追加', compareRemove:'削除', clearCompare:'クリア', compareTitle:'商品比較', compareEmpty:'まだ選択されていません。2〜4件選んで比較してください。',
     perMonth:'/月', perYear:'/年', original:'元の価格', locations:'ロケーション', testIp:'テスト IP', views:'閲覧', clicks:'クリック', sourcePage:'ソースページ',
     email:'メール', password:'パスワード', name:'名前', telegram:'Telegram ユーザー名', loginTitle:'ログイン', registerTitle:'アカウント作成',
@@ -192,7 +192,7 @@ const I18N = {
     virt:'가상화', cpuModel:'CPU 모델', disk:'디스크 종류', port:'포트 속도', inStockOnly:'재고만 보기', clearAll:'초기화', results:'개 결과',
     sortBy:'정렬', priceAsc:'가격 낮은 순', priceDesc:'가격 높은 순', hot:'인기순', newest:'최신순', region:'지역순',
     cardView:'카드', listView:'목록', searchPh:'상품, 업체, 지역 검색…', noResults:'조건에 맞는 상품이 없습니다', noResultsHint:'키워드를 바꾸거나 필터를 초기화해 보세요.',
-    buy:'구매', outOfStock:'품절', delisted:'판매 종료', archiveSnapshot:'아카이브 스냅샷 {d}', buyOutOfStock:'품절', unknownStock:'재고 알 수 없음', needLoginStock:'로그인 필요', subscribe:'알림 구독', subscribed:'구독 중',
+    buy:'구매', outOfStock:'품절', delisted:'판매 종료', archiveSnapshot:'아카이브 스냅샷 {d}', buyOutOfStock:'품절', unknownStock:'재고 알 수 없음', needLoginStock:'로그인 필요', needVerifyStock:'인증 필요', subscribe:'알림 구독', subscribed:'구독 중',
     details:'상세', compare:'비교', compareAdd:'비교에 추가', compareRemove:'제거', clearCompare:'지우기', compareTitle:'상품 비교', compareEmpty:'선택된 상품이 없습니다. 2~4개를 선택해 비교하세요.',
     perMonth:'/월', perYear:'/년', original:'원가', locations:'지역', testIp:'테스트 IP', views:'조회', clicks:'클릭', sourcePage:'원본 페이지',
     email:'이메일', password:'비밀번호', name:'이름', telegram:'Telegram 사용자 이름', loginTitle:'로그인', registerTitle:'계정 만들기',
@@ -250,7 +250,7 @@ const I18N = {
     virt:'Виртуализация', cpuModel:'Модель CPU', disk:'Тип диска', port:'Скорость порта', inStockOnly:'Только в наличии', clearAll:'Сбросить', results:'результатов',
     sortBy:'Сортировка', priceAsc:'Цена: по возрастанию', priceDesc:'Цена: по убыванию', hot:'По популярности', newest:'Сначала новые', region:'По региону',
     cardView:'Карточки', listView:'Список', searchPh:'Поиск товаров, провайдеров, локаций…', noResults:'По вашим фильтрам ничего не найдено', noResultsHint:'Попробуйте другой запрос или сбросьте фильтры.',
-    buy:'Купить', outOfStock:'Нет в наличии', delisted:'Снято с продажи', archiveSnapshot:'Архивный снимок {d}', buyOutOfStock:'Нет в наличии', unknownStock:'Наличие неизвестно', needLoginStock:'Нужен вход', subscribe:'Подписаться', subscribed:'Подписка оформлена',
+    buy:'Купить', outOfStock:'Нет в наличии', delisted:'Снято с продажи', archiveSnapshot:'Архивный снимок {d}', buyOutOfStock:'Нет в наличии', unknownStock:'Наличие неизвестно', needLoginStock:'Нужен вход', needVerifyStock:'Нужна проверка', subscribe:'Подписаться', subscribed:'Подписка оформлена',
     details:'Подробнее', compare:'Сравнить', compareAdd:'В сравнение', compareRemove:'Убрать', clearCompare:'Очистить', compareTitle:'Сравнение товаров', compareEmpty:'Ничего не выбрано. Отметьте 2–4 товара для сравнения.',
     perMonth:'/мес', perYear:'/год', original:'Исходная цена', locations:'Локации', testIp:'Тестовый IP', views:'просмотров', clicks:'кликов', sourcePage:'Страница источника',
     email:'Email', password:'Пароль', name:'Имя', telegram:'Имя в Telegram', loginTitle:'Вход', registerTitle:'Создать аккаунт',
@@ -308,7 +308,7 @@ const I18N = {
     virt:'مجازی‌سازی', cpuModel:'مدل CPU', disk:'نوع دیسک', port:'سرعت پورت', inStockOnly:'فقط موجودها', clearAll:'پاک کردن همه', results:'نتیجه',
     sortBy:'مرتب‌سازی', priceAsc:'قیمت: کم به زیاد', priceDesc:'قیمت: زیاد به کم', hot:'محبوبیت', newest:'جدیدترین', region:'بر اساس منطقه',
     cardView:'کارتی', listView:'فهرستی', searchPh:'جستجوی محصول، ارائه‌دهنده، مکان…', noResults:'محصولی مطابق فیلترها یافت نشد', noResultsHint:'کلیدواژه دیگری را امتحان کنید یا فیلترها را پاک کنید.',
-    buy:'خرید', outOfStock:'ناموجود', delisted:'از فروش خارج شده', archiveSnapshot:'آرشیو {d}', buyOutOfStock:'ناموجود', unknownStock:'موجودی نامشخص', needLoginStock:'نیاز به ورود', subscribe:'اشتراک', subscribed:'مشترک شدید',
+    buy:'خرید', outOfStock:'ناموجود', delisted:'از فروش خارج شده', archiveSnapshot:'آرشیو {d}', buyOutOfStock:'ناموجود', unknownStock:'موجودی نامشخص', needLoginStock:'نیاز به ورود', needVerifyStock:'نیاز به تأیید', subscribe:'اشتراک', subscribed:'مشترک شدید',
     details:'جزئیات', compare:'مقایسه', compareAdd:'افزودن به مقایسه', compareRemove:'حذف', clearCompare:'پاک کردن', compareTitle:'مقایسه محصولات', compareEmpty:'هنوز چیزی انتخاب نشده است. ۲ تا ۴ محصول را برای مقایسه انتخاب کنید.',
     perMonth:'/ماه', perYear:'/سال', original:'قیمت اصلی', locations:'مکان‌ها', testIp:'IP تست', views:'بازدید', clicks:'کلیک', sourcePage:'صفحه منبع',
     email:'ایمیل', password:'گذرواژه', name:'نام', telegram:'نام کاربری تلگرام', loginTitle:'ورود', registerTitle:'ایجاد حساب',
@@ -1166,7 +1166,7 @@ function stockBadge(p) {
   if (p.delisted) return `<span class="badge delisted">${esc(t('delisted'))}</span>${arch}`;
   if (p.stock === 'in') return `<span class="badge in"><span class="stock-dot" aria-hidden="true"></span>${esc(t('inStock'))}</span>${arch}`;
   if (p.stock === 'out') return `<span class="badge out">${esc(t('outOfStock'))}</span>${arch}`;
-  if (p.stock === 'need_login') return `<span class="badge need-login">${esc(t('needLoginStock'))}</span>${arch}`;
+  if (p.stock === 'need_login' || p.stock === 'need_verify') return `<span class="badge need-login">${esc(t(p.stock === 'need_verify' ? 'needVerifyStock' : 'needLoginStock'))}</span>${arch}`;
   return `<span class="badge unknown">${esc(t('unknownStock'))}</span>${arch}`;
 }
 function providerLogoHtml(p, size) {
@@ -1182,7 +1182,7 @@ function buyButtonHtml(p, small) {
   // Out of stock: greyed out and unclickable (existing behaviour, kept);
   // the button reads "缺货" (buyOutOfStock) rather than the badge text.
   if (p.stock === 'out') return `<button class="${cls} out" disabled>${esc(t('buyOutOfStock'))}</button>`;
-  if (p.stock === 'need_login') return `<button class="${cls} out" disabled>${esc(t('needLoginStock'))}</button>`;
+  if (p.stock === 'need_login' || p.stock === 'need_verify') return `<button class="${cls} out" disabled>${esc(t(p.stock === 'need_verify' ? 'needVerifyStock' : 'needLoginStock'))}</button>`;
   return `<button class="${cls} buy" data-buy="${p.id}">${esc(t('buy'))}</button>`;
 }
 function subscribeButtonHtml(p, small) {
@@ -1267,7 +1267,7 @@ const EVENT_META = {
 function eventChangeText(e) {
   if (e.detail) return String(e.detail);
   const bits = [];
-  const stockLabel = v => ({ in: '有货', out: '缺货', unknown: '未知', need_login: '需登录' }[v] || v || '—');
+  const stockLabel = v => ({ in: '有货', out: '缺货', unknown: '未知', need_login: '需登录', need_verify: '需验证' }[v] || v || '—');
   if (e.prev_stock != null || e.new_stock != null) bits.push(`库存 ${stockLabel(e.prev_stock)} → ${stockLabel(e.new_stock)}`);
   if (e.prev_qty != null || e.new_qty != null) bits.push(`数量 ${e.prev_qty ?? '—'} → ${e.new_qty ?? '—'}`);
   if (Array.isArray(e.locations) && e.locations.length) bits.push('机房 ' + e.locations.join('、'));
@@ -2194,7 +2194,7 @@ async function renderComparePage(view) {
   const rows = [
     [t('providers'), p => esc(p.provider_name)],
     [t('priceLbl'), p => priceText(p)],
-    [t('stock'), p => p.stock === 'in' ? t('inStock') : p.stock === 'out' ? t('outOfStock') : p.stock === 'need_login' ? t('needLoginStock') : t('unknownStock')],
+    [t('stock'), p => p.stock === 'in' ? t('inStock') : p.stock === 'out' ? t('outOfStock') : (p.stock === 'need_login' || p.stock === 'need_verify') ? t(p.stock === 'need_verify' ? 'needVerifyStock' : 'needLoginStock') : t('unknownStock')],
     [t('cpuLbl'), p => p.cpu != null ? `${p.cpu} vCPU` : '—'],
     [t('ramLbl'), p => fmtRam(p.ram_mb)],
     [t('storageLbl'), p => fmtGB(p.storage_gb)],
@@ -3144,7 +3144,7 @@ async function renderAdminCookies(exits) {
       <button class="btn small danger" data-cookie-del="${c.id}">${esc(t('delete'))}</button>
     </div>`).join('') || '<p class="muted">暂无配置。</p>'}
     <div class="exit-row exit-add">
-      <input id="newCookieHost" placeholder="域名（如 www.dmit.io）">
+      <input id="newCookieHost" placeholder="域名（如 dmit.io）">
       <input id="newCookieUrl" placeholder="刷新网址（如 https://www.dmit.io/）">
       <select id="newCookieExit">${exitOpts(0)}</select>
       <input id="newCookieHours" type="number" min="1" value="24" title="间隔（小时）">
@@ -3202,27 +3202,28 @@ async function renderAdminBrowserSessions(exits) {
     (sel && !(exits || []).some(e => e.id === sel) ? `<option value="${sel}" selected>出口 #${sel}</option>` : '') +
     (exits || []).map(e => `<option value="${e.id}" ${sel === e.id ? 'selected' : ''}>${esc(e.name || e.url)}</option>`).join('');
   const status = (c) => c.last_status === 'ok' ? `<span class="badge in">正常</span> <span class="muted">库存 ${esc(c.last_stock || '-')} · ${esc(c.last_probed_at || '')}</span>`
-    : c.last_status === 'need_login' ? `<span class="badge out">需重新登录</span> <span class="muted">${esc(c.last_error || '')}</span>`
+    : c.last_status === 'need_verify' ? `<span class="badge out">需手动验证</span> <span class="muted">${esc(c.last_error || '')}</span>`
+    : c.last_status === 'need_login' ? `<span class="badge out">需登录</span> <span class="muted">${esc(c.last_error || '')}</span>`
     : c.last_status ? `<span class="badge out">失败</span> <span class="muted">${esc(c.last_error || '')}</span>`
     : '<span class="muted">未探针</span>';
   panel.innerHTML = `<h3>商家浏览器会话</h3>
-    <p class="muted">通用 Cloudflare 拦截商家（DMIT 等）：服务器无头 Chrome 持久目录经出口打开购物车判库存。点「登录窗口」在远程浏览器里手动登录（密码自己输，不保存），登录后点「结束登录」再「测试探针」。会话过期会自动提醒站长重登。</p>
+    <p class="muted">抓取/探针被 Cloudflare 人机验证拦截时自动走这里（同域名只建一个会话，新域名自动创建）。点「验证窗口」手动过一次人机验证即可，不需要商家账号密码；验证后点「结束验证」，cf_clearance 保存在持久目录里，后续探针自动通过。仅页面本身要求账号时才需在窗口里登录。过期会自动提醒站长重新验证。</p>
     ${items.map(c => `<div class="exit-row" data-browser="${c.id}">
       <input data-f="host" value="${esc(c.host)}" aria-label="域名">
       <input data-f="login_url" value="${esc(c.login_url)}" aria-label="登录网址">
       <input data-f="probe_url" value="${esc(c.probe_url)}" aria-label="探针网址">
       <select data-f="exit_id" aria-label="出口">${exitOpts(c.exit_id)}</select>
       <label class="promo-enabled"><input data-f="enabled" type="checkbox" ${c.enabled ? 'checked' : ''}> 启用</label>
-      <span class="exit-status">${status(c)}${c.login_running ? ' <span class="badge in">登录窗口开着</span>' : ''}</span>
-      <button class="btn small" data-browser-login="${c.id}">登录窗口</button>
-      <button class="btn small" data-browser-stop="${c.id}">结束登录</button>
+      <span class="exit-status">${status(c)}${c.login_running ? ' <span class="badge in">验证窗口开着</span>' : ''}</span>
+      <button class="btn small" data-browser-login="${c.id}">验证窗口</button>
+      <button class="btn small" data-browser-stop="${c.id}">结束验证</button>
       <button class="btn small" data-browser-probe="${c.id}">测试探针</button>
       <button class="btn small primary" data-browser-save="${c.id}">${esc(t('save'))}</button>
       <button class="btn small danger" data-browser-del="${c.id}">${esc(t('delete'))}</button>
-    </div>`).join('') || '<p class="muted">暂无配置。例：DMIT 域名 www.dmit.io，登录 https://www.dmit.io/clientarea.php，探针 https://www.dmit.io/cart.php?a=add&amp;pid=186，出口选香港。</p>'}
+    </div>`).join('') || '<p class="muted">暂无配置。抓取被 Cloudflare 拦截时会自动按域名创建；也可手动添加，例：域名 dmit.io，验证网址 https://www.dmit.io/cart.php?a=add&amp;pid=186，探针同址，出口选香港。</p>'}
     <div class="exit-row exit-add">
-      <input id="newBrowserHost" placeholder="域名（如 www.dmit.io）">
-      <input id="newBrowserLogin" placeholder="登录网址">
+      <input id="newBrowserHost" placeholder="域名（如 dmit.io）">
+      <input id="newBrowserLogin" placeholder="验证网址">
       <input id="newBrowserProbe" placeholder="探针网址（购物车链接）">
       <select id="newBrowserExit">${exitOpts(0)}</select>
       <span></span><span></span>
@@ -3253,11 +3254,11 @@ async function renderAdminBrowserSessions(exits) {
     } catch (e) { msg(e.code || e.message, true); }
   });
   panel.querySelectorAll('[data-browser-login]').forEach(btn => btn.onclick = async () => {
-    btn.disabled = true; msg('启动登录窗口…');
+    btn.disabled = true; msg('启动验证窗口…');
     try {
       const d = await api(`/api/admin/browser-sessions/${btn.dataset.browserLogin}/login-start`, { method: 'POST' });
       window.open(d.vnc_path, '_blank');
-      msg('登录窗口已开：手动登录后回来点「结束登录」');
+      msg('验证窗口已开：手动过人机验证后回来点「结束验证」');
       await renderAdminBrowserSessions(exits);
     } catch (e) { msg(e.code || e.message, true); btn.disabled = false; }
   });
@@ -4495,6 +4496,8 @@ async function renderAdminProviders(body) {
     b.onclick = () => {
       const tr = body.querySelector(`tr[data-id="${b.dataset.editProd}"]`);
       tr.querySelectorAll('[data-f]').forEach(el => { el.disabled = false; });
+      const linkRow = body.querySelector(`tr[data-links="${b.dataset.editProd}"]`);
+      if (linkRow) linkRow.querySelectorAll('[data-f]').forEach(el => { el.disabled = false; });
       b.hidden = true;
       tr.querySelector('[data-save]').hidden = false;
     };
@@ -4741,7 +4744,7 @@ async function renderAdminProviderProducts(body, providerId) {
       <td><select data-f="stock" disabled>
         <option value="in" ${p.stock === 'in' ? 'selected' : ''}>${esc(t('inStock'))}</option>
         <option value="out" ${p.stock === 'out' ? 'selected' : ''}>${esc(t('outOfStock'))}</option>
-        <option value="unknown" ${p.stock === 'unknown' || p.stock === 'need_login' ? 'selected' : ''}>${esc(p.stock === 'need_login' ? t('needLoginStock') : t('unknownStock'))}</option>
+        <option value="unknown" ${p.stock === 'unknown' || p.stock === 'need_login' || p.stock === 'need_verify' ? 'selected' : ''}>${esc((p.stock === 'need_login' || p.stock === 'need_verify') ? t(p.stock === 'need_verify' ? 'needVerifyStock' : 'needLoginStock') : t('unknownStock'))}</option>
       </select></td>
       <td><input type="checkbox" data-f="featured" disabled ${p.featured ? 'checked' : ''} style="width:auto"></td>
       <td style="white-space:nowrap"><button class="btn small" data-tags="${p.id}">${esc(t('tags'))} (${(p.tags || []).length})</button></td>
@@ -4750,7 +4753,15 @@ async function renderAdminProviderProducts(body, providerId) {
         <button class="btn small primary" data-save="${p.id}" hidden>${esc(t('save'))}</button>
         <button class="btn small danger" data-del="${p.id}">${esc(t('delete'))}</button>
       </td></tr>
-      <tr class="tag-picker" data-picker="${p.id}" hidden><td colspan="9">
+      <tr data-links="${p.id}"><td colspan="10">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <label class="muted">购买链接</label>
+          <input value="${esc(p.buy_url || '')}" data-f="buy_url" placeholder="https://…（可加 aff 参数）" disabled style="flex:2;min-width:260px">
+          <label class="muted">来源链接</label>
+          <input value="${esc(p.source_url || '')}" data-f="source_url" placeholder="https://…" disabled style="flex:2;min-width:260px">
+        </div>
+      </td></tr>
+      <tr class="tag-picker" data-picker="${p.id}" hidden><td colspan="10">
         ${tagPickerHtml(library, p.tags, p.locations)}
         <div style="display:flex;gap:8px;margin-top:8px"><button class="btn small primary" data-tags-save="${p.id}">${esc(t('save'))}</button></div>
       </td></tr>`).join('') : `<tr><td colspan="9">${esc(t('noResults'))}</td></tr>`}
@@ -4773,7 +4784,8 @@ async function renderAdminProviderProducts(body, providerId) {
       <input name="disk_type" placeholder="硬盘类型 SSD/NVMe/HDD" style="width:150px">
       <input name="location" placeholder="机房 如 Los Angeles" style="width:160px">
       <input name="promo_code" placeholder="优惠码" style="width:120px">
-      <input name="buy_url" placeholder="购买链接" style="flex:2">
+      <input name="buy_url" placeholder="购买链接（可加 aff）" style="flex:2">
+      <input name="source_url" placeholder="来源链接" style="flex:2">
       <button class="btn primary" type="submit">${esc(t('add'))}</button>
     </form>
     <div id="prodMsg"></div>
@@ -4791,14 +4803,22 @@ async function renderAdminProviderProducts(body, providerId) {
   body.querySelectorAll('[data-save]').forEach(b => {
     b.onclick = async () => {
       const tr = body.querySelector(`tr[data-id="${b.dataset.save}"]`);
+      const linkRow = body.querySelector(`tr[data-links="${b.dataset.save}"]`);
       const get = (f) => tr.querySelector(`[data-f="${f}"]`).value;
-      await api('/api/admin/products/' + b.dataset.save, { method: 'PUT', body: JSON.stringify({
-        name: get('name'), provider_id: providerId,
-        cpu: get('cpu') ? Number(get('cpu')) : null, ram_mb: get('ram_mb') ? Number(get('ram_mb')) : null,
-        storage_gb: get('storage_gb') ? Number(get('storage_gb')) : null,
-        traffic_gb: get('traffic_gb') ? Number(get('traffic_gb')) : null,
-        price_month: get('price_month') ? Number(get('price_month')) : null, stock: get('stock'), featured: tr.querySelector('[data-f="featured"]').checked,
-      }) });
+      const getLink = (f) => linkRow ? linkRow.querySelector(`[data-f="${f}"]`).value.trim() : '';
+      try {
+        await api('/api/admin/products/' + b.dataset.save, { method: 'PUT', body: JSON.stringify({
+          name: get('name'), provider_id: providerId,
+          cpu: get('cpu') ? Number(get('cpu')) : null, ram_mb: get('ram_mb') ? Number(get('ram_mb')) : null,
+          storage_gb: get('storage_gb') ? Number(get('storage_gb')) : null,
+          traffic_gb: get('traffic_gb') ? Number(get('traffic_gb')) : null,
+          price_month: get('price_month') ? Number(get('price_month')) : null, stock: get('stock'), featured: tr.querySelector('[data-f="featured"]').checked,
+          buy_url: getLink('buy_url') || null, source_url: getLink('source_url') || null,
+        }) });
+      } catch (e) {
+        document.getElementById('prodMsg').innerHTML = `<div class="error">${esc(e.code === 'invalid_url' ? '链接格式不对，需 http(s):// 开头' : (e.code || e.message))}</div>`;
+        return;
+      }
       document.getElementById('prodMsg').innerHTML = `<div class="success">${esc(t('saved'))}</div>`;
     };
   });
@@ -4842,7 +4862,7 @@ async function renderAdminProviderProducts(body, providerId) {
       port_speed: fd.get('port_speed') || null, virtualization: fd.get('virtualization') || null,
       cpu_model: fd.get('cpu_model') || null, arch: fd.get('arch') || null, disk_type: fd.get('disk_type') || null,
       locations: fd.get('location') ? [fd.get('location')] : [], promo_code: fd.get('promo_code') || null,
-      buy_url: fd.get('buy_url') || null, stock: 'in',
+      buy_url: fd.get('buy_url') || null, source_url: fd.get('source_url') || null, stock: 'in',
     }) });
     route(true);
   };

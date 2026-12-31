@@ -2,19 +2,26 @@ package main
 
 // Persistent browser-session probe for Cloudflare-gated storefronts.
 //
-// Generic per-host config: exit, login URL, probe URL. A headless
-// Chromium with a persistent profile directory (data/browser/<id>)
-// visits the product/cart URL through the configured exit; the
-// rendered DOM decides stock with the same markers as the HTTP probe.
-// Login is manual only: the admin opens a noVNC window (Xvfb +
-// headed Chromium + x11vnc + websockify, proxied behind admin auth)
-// and types credentials themselves. No password is stored or filled,
-// no CAPTCHA/JS challenge is solved programmatically. When the DOM
-// shows a login page or challenge, status becomes need_login and
-// admins are reminded (throttled) to log in again.
+// One session per domain (www/bare/subdomains share it). Scraping and
+// stock probes that hit a Cloudflare human-verification challenge
+// automatically fall back to this session, auto-creating it for the
+// domain when none exists. A headless Chromium with a persistent
+// profile directory (data/browser/<id>) visits the URL through the
+// configured exit; the rendered DOM decides stock / feeds the scraper.
+//
+// No merchant account is required: the admin opens the noVNC
+// verification window (Xvfb + headed Chromium, behind admin auth),
+// passes the human verification once by hand, and the resulting
+// cf_clearance cookie in the persistent profile lets later headless
+// probes through. Only pages that themselves demand an account
+// (password wall) need a manual login in that same window. No
+// password is stored or filled, no challenge is solved
+// programmatically. Challenge => status need_verify, password wall
+// => need_login; admins are reminded (throttled) either way.
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -40,7 +47,7 @@ type browserSession struct {
 	LoginURL     string `json:"login_url"`
 	ProbeURL     string `json:"probe_url"`
 	Enabled      bool   `json:"enabled"`
-	LastStatus   string `json:"last_status"` // ok|need_login|fail|""
+	LastStatus   string `json:"last_status"` // ok|need_verify|need_login|fail|""
 	LastStock    string `json:"last_stock"`
 	LastError    string `json:"last_error"`
 	LastProbedAt string `json:"last_probed_at"`
@@ -85,22 +92,152 @@ func getBrowserSession(id int64) (*browserSession, string, error) {
 	return scanBrowserSession(db.QueryRow(`SELECT `+browserSessionCols+` FROM browser_sessions WHERE id=?`, id).Scan)
 }
 
+// normalizeBrowserHost folds www/bare variants into one domain key so
+// every product/page of a merchant shares a single browser session
+// (one cf_clearance, one manual verification).
+func normalizeBrowserHost(host string) string {
+	host = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(host, ".")))
+	host = strings.TrimSuffix(host, ".")
+	return strings.TrimPrefix(host, "www.")
+}
+
+func browserHostMatches(host, sessionHost string) bool {
+	h := normalizeBrowserHost(host)
+	sh := normalizeBrowserHost(sessionHost)
+	return h != "" && sh != "" && (h == sh || strings.HasSuffix(h, "."+sh) || strings.HasSuffix(sh, "."+h))
+}
+
+// browserSessionForHost returns the enabled session covering rawURL's
+// domain, or nil.
 func browserSessionForHost(rawURL string) *browserSession {
 	u, err := url.Parse(rawURL)
 	if err != nil || u.Hostname() == "" {
 		return nil
 	}
-	host := strings.ToLower(u.Hostname())
 	for _, s := range listBrowserSessions() {
-		if !s.Enabled {
-			continue
-		}
-		h := strings.ToLower(strings.TrimPrefix(s.Host, "."))
-		if host == h || strings.HasSuffix(host, "."+h) {
+		if s.Enabled && browserHostMatches(u.Hostname(), s.Host) {
 			return s
 		}
 	}
 	return nil
+}
+
+func anyBrowserSessionForHost(rawURL string) *browserSession {
+	u, err := url.Parse(rawURL)
+	if err != nil || u.Hostname() == "" {
+		return nil
+	}
+	for _, s := range listBrowserSessions() {
+		if browserHostMatches(u.Hostname(), s.Host) {
+			return s
+		}
+	}
+	return nil
+}
+
+// ensureBrowserSessionForURL returns the domain's session, auto-creating
+// one (first enabled exit, verification window opens the blocked URL
+// itself so the manual check clears that exact path) when a scrape /
+// probe first hits a Cloudflare challenge on a new domain. A session
+// the admin disabled is respected: no duplicate, no re-enable.
+func ensureBrowserSessionForURL(rawURL string) *browserSession {
+	if s := anyBrowserSessionForHost(rawURL); s != nil {
+		if !s.Enabled {
+			return nil
+		}
+		if u, err := url.Parse(rawURL); err == nil {
+			if h := normalizeBrowserHost(u.Hostname()); len(h) < len(normalizeBrowserHost(s.Host)) &&
+				browserHostMatches(h, s.Host) && db != nil {
+				_, _ = db.Exec(`UPDATE browser_sessions SET host=? WHERE id=?`, h, s.ID)
+				s.Host = h
+			}
+		}
+		return s
+	}
+	u, err := url.Parse(rawURL)
+	if err != nil || u.Hostname() == "" || db == nil {
+		return nil
+	}
+	var exitID int64
+	if exits := listExitProxies(true); len(exits) > 0 {
+		exitID = exits[0].ID
+	}
+	host := normalizeBrowserHost(u.Hostname())
+	res, err := db.Exec(`INSERT INTO browser_sessions(host, exit_id, login_url, probe_url, enabled, last_status, last_error)
+		VALUES (?, ?, ?, ?, 1, 'need_verify', ?)`, host, exitID, rawURL, rawURL,
+		"auto-created after Cloudflare challenge; open 验证窗口 and pass the human verification once (no account needed)")
+	if err != nil {
+		// Lost a race with a concurrent probe: reuse the winner.
+		return browserSessionForHost(rawURL)
+	}
+	id, _ := res.LastInsertId()
+	log.Printf("[browser] auto-created session for %s (exit_id=%d) after Cloudflare challenge on %s", host, exitID, rawURL)
+	s, _, err := getBrowserSession(id)
+	if err != nil {
+		return nil
+	}
+	return s
+}
+
+// dedupeBrowserSessions merges same-domain rows (www vs bare vs
+// subdomain configs created before domain integration), keeping the
+// enabled / verified one, normalizes hosts, and adds a unique index.
+func dedupeBrowserSessions() error {
+	if db == nil {
+		return nil
+	}
+	sessions := listBrowserSessions()
+	type group struct {
+		key  string
+		best *browserSession
+	}
+	score := func(s *browserSession) int {
+		n := 0
+		if s.Enabled {
+			n += 4
+		}
+		if s.LastStatus == "ok" {
+			n += 2
+		}
+		return n
+	}
+	var groups []*group
+	for _, s := range sessions {
+		host := normalizeBrowserHost(s.Host)
+		var g *group
+		for _, cand := range groups {
+			if browserHostMatches(host, cand.key) {
+				g = cand
+				break
+			}
+		}
+		if g == nil {
+			g = &group{key: host, best: s}
+			groups = append(groups, g)
+			continue
+		}
+		if len(host) < len(g.key) {
+			g.key = host
+		}
+		if score(s) > score(g.best) {
+			g.best = s
+		}
+	}
+	kept := map[int64]bool{}
+	for _, g := range groups {
+		kept[g.best.ID] = true
+		if g.best.Host != g.key {
+			_, _ = db.Exec(`UPDATE browser_sessions SET host=? WHERE id=?`, g.key, g.best.ID)
+		}
+	}
+	for _, s := range sessions {
+		if !kept[s.ID] {
+			log.Printf("[browser] merging duplicate session #%d (%s) into domain session", s.ID, s.Host)
+			_, _ = db.Exec(`DELETE FROM browser_sessions WHERE id=?`, s.ID)
+		}
+	}
+	_, err := db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_browser_sessions_host ON browser_sessions(host)`)
+	return err
 }
 
 func browserProfileDir(id int64) string {
@@ -252,10 +389,10 @@ var browserProbeMu sync.Mutex
 // classifyBrowserDOM: stock verdict + status from rendered DOM.
 func classifyBrowserDOM(dom string) (stock, status string, locs []string) {
 	if cloudflareChallengeRe.MatchString(dom) {
-		return "", "need_login", nil
+		return "", "need_verify", nil
 	}
 	lower := strings.ToLower(dom)
-	loginMarkers := []string{`type="password"`, "type='password'", "clientarea.php?login", "/login", "sign in", "登录"}
+	loginMarkers := []string{`type="password"`, "type='password'", "clientarea.php?login"}
 	// A cart/config page wins over stray login links in the header.
 	if strings.Contains(lower, "confproduct") || strings.Contains(lower, "configure product") ||
 		strings.Contains(lower, "order summary") || strings.Contains(dom, "配置产品") {
@@ -282,35 +419,107 @@ func probeBrowserSession(s *browserSession, overrideURL string) (string, []strin
 	return stock, locs
 }
 
-func probeBrowserSessionStatus(s *browserSession, overrideURL string) (string, []string, string) {
-	browserProbeMu.Lock()
-	defer browserProbeMu.Unlock()
-	target := overrideURL
+// errBrowserNeedVerify / errBrowserNeedLogin let fetch callers tell a
+// manual-verification wall from a plain fetch failure.
+var (
+	errBrowserNeedVerify = errors.New("browser session needs manual human verification")
+	errBrowserNeedLogin  = errors.New("browser session needs manual login")
+)
+
+// Rendered-DOM cache: one scrape round often asks for several pages of
+// the same domain; a challenge verdict is also cached briefly so the
+// 30s stock lane does not hammer Cloudflare while waiting for the
+// admin to verify. Ending the verification window clears the cache.
+type browserDOMCacheEntry struct {
+	dom    string
+	status string
+	at     time.Time
+}
+
+var (
+	browserDOMCacheMu sync.Mutex
+	browserDOMCache   = map[string]browserDOMCacheEntry{}
+)
+
+func clearBrowserDOMCache(sessionID int64) {
+	browserDOMCacheMu.Lock()
+	defer browserDOMCacheMu.Unlock()
+	prefix := strconv.FormatInt(sessionID, 10) + "|"
+	for k := range browserDOMCache {
+		if strings.HasPrefix(k, prefix) {
+			delete(browserDOMCache, k)
+		}
+	}
+}
+
+func browserSessionRecentlyBlocked(s *browserSession) bool {
+	if s.LastStatus != "need_verify" && s.LastStatus != "need_login" {
+		return false
+	}
+	t, err := time.Parse("2006-01-02 15:04:05", s.LastProbedAt)
+	return err == nil && time.Since(t) < 5*time.Minute
+}
+
+// fetchBrowserDOM renders target in headless Chromium with the
+// session's persistent profile (cf_clearance from the admin's manual
+// verification rides along; no account login is involved unless the
+// page itself demands one). Returns DOM + status:
+// ok | need_verify (Cloudflare challenge) | need_login (password
+// wall) | fail. Session status is recorded; stock is left to callers.
+func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 	if target == "" {
 		target = s.ProbeURL
 	}
-	record := func(stock, status, errMsg string) {
-		s.LastStock, s.LastStatus, s.LastError = stock, status, errMsg
+	key := strconv.FormatInt(s.ID, 10) + "|" + target
+	browserDOMCacheMu.Lock()
+	if e, ok := browserDOMCache[key]; ok {
+		ttl := 60 * time.Second
+		if e.status != "ok" {
+			ttl = 5 * time.Minute
+		}
+		if time.Since(e.at) < ttl {
+			browserDOMCacheMu.Unlock()
+			return e.dom, e.status
+		}
+	}
+	browserDOMCacheMu.Unlock()
+
+	browserProbeMu.Lock()
+	defer browserProbeMu.Unlock()
+	record := func(status, errMsg string) {
+		s.LastStatus, s.LastError = status, errMsg
 		s.LastProbedAt = time.Now().UTC().Format("2006-01-02 15:04:05")
 		if db != nil && s.ID > 0 {
-			_, _ = db.Exec(`UPDATE browser_sessions SET last_stock=?, last_status=?, last_error=?,
+			_, _ = db.Exec(`UPDATE browser_sessions SET last_status=?, last_error=?,
 				last_probed_at=?, updated_at=datetime('now') WHERE id=?`,
-				stock, status, errMsg, s.LastProbedAt, s.ID)
+				status, errMsg, s.LastProbedAt, s.ID)
 		}
-		if status == "need_login" {
+		if status == "need_verify" || status == "need_login" {
 			notifyBrowserNeedLogin(s)
 		}
 	}
-	bin := chromiumBin()
-	if bin == "" {
-		record("", "fail", "chromium not installed in image")
-		return "", nil, "fail"
+	finish := func(dom, status, errMsg string) (string, string) {
+		record(status, errMsg)
+		browserDOMCacheMu.Lock()
+		browserDOMCache[key] = browserDOMCacheEntry{dom: dom, status: status, at: time.Now()}
+		browserDOMCacheMu.Unlock()
+		log.Printf("[browser] render %s %s -> status=%s", s.Host, target, status)
+		return dom, status
 	}
 	if browserLoginRunning(s.ID) {
-		// Do not record: the automatic stock cycle probes every
-		// ~30s, and clobbering last_status with "login window open"
-		// while the admin is mid-login hides the real state.
-		return "", nil, s.LastStatus
+		// Verification window holds the profile; do not record over
+		// its state mid-verification.
+		if s.LastStatus == "need_verify" || s.LastStatus == "need_login" {
+			return "", s.LastStatus
+		}
+		return "", "need_verify"
+	}
+	if browserSessionRecentlyBlocked(s) {
+		return "", s.LastStatus
+	}
+	bin := chromiumBin()
+	if bin == "" {
+		return finish("", "fail", "chromium not installed in image")
 	}
 	profile := browserProfileDir(s.ID)
 	_ = os.MkdirAll(profile, 0o700)
@@ -326,19 +535,59 @@ func probeBrowserSessionStatus(s *browserSession, overrideURL string) (string, [
 	out, err := cmd.Output()
 	dom := string(out)
 	if err != nil && len(dom) < 200 {
-		record("", "fail", fmt.Sprintf("chromium: %v", err))
-		return "", nil, "fail"
+		return finish("", "fail", fmt.Sprintf("chromium: %v", err))
 	}
-	stock, status, locs := classifyBrowserDOM(dom)
-	errMsg := ""
-	if status == "need_login" {
-		errMsg = "session expired or challenge; admin must log in again via 后台→出口管理→浏览器会话→登录窗口"
-	} else if status == "fail" {
-		errMsg = "could not determine stock from rendered page"
+	if cloudflareChallengeRe.MatchString(dom) {
+		return finish(dom, "need_verify",
+			"Cloudflare human verification required; open 后台→出口管理→商家浏览器会话→验证窗口, pass it once by hand (no account needed), then 结束验证")
 	}
-	record(stock, status, errMsg)
-	log.Printf("[browser] probe %s %s -> stock=%q status=%s", s.Host, target, stock, status)
-	return stock, locs, status
+	lower := strings.ToLower(dom)
+	if (strings.Contains(lower, `type="password"`) || strings.Contains(lower, "type='password'")) &&
+		!strings.Contains(lower, "confproduct") && !strings.Contains(lower, "configure product") {
+		return finish(dom, "need_login",
+			"page requires an account login; open 后台→出口管理→商家浏览器会话→验证窗口 and log in manually")
+	}
+	return finish(dom, "ok", "")
+}
+
+// fetchViaBrowserSession is the scrape/probe fallback when HTTP hits a
+// Cloudflare challenge: ensure the domain session exists, render the
+// URL through it, and hand back the DOM. need_verify/need_login come
+// back as sentinel errors so callers can surface 需验证/需登录.
+func fetchViaBrowserSession(rawURL string) (string, error) {
+	s := ensureBrowserSessionForURL(rawURL)
+	if s == nil {
+		return "", errors.New("browser session disabled for this domain")
+	}
+	dom, status := fetchBrowserDOM(s, rawURL)
+	switch status {
+	case "ok":
+		return dom, nil
+	case "need_verify":
+		return "", errBrowserNeedVerify
+	case "need_login":
+		return "", errBrowserNeedLogin
+	default:
+		return "", fmt.Errorf("browser render failed for %s", rawURL)
+	}
+}
+
+func probeBrowserSessionStatus(s *browserSession, overrideURL string) (string, []string, string) {
+	target := overrideURL
+	if target == "" {
+		target = s.ProbeURL
+	}
+	dom, status := fetchBrowserDOM(s, target)
+	if status != "ok" {
+		return "", nil, status
+	}
+	stock, cstatus, locs := classifyBrowserDOM(dom)
+	if cstatus == "ok" && db != nil && s.ID > 0 {
+		s.LastStock = stock
+		_, _ = db.Exec(`UPDATE browser_sessions SET last_stock=? WHERE id=?`, stock, s.ID)
+	}
+	log.Printf("[browser] probe %s %s -> stock=%q status=%s", s.Host, target, stock, cstatus)
+	return stock, locs, cstatus
 }
 
 // probeViaBrowserSession is called from probeStockEx for WHMCS links
@@ -349,7 +598,7 @@ func probeViaBrowserSession(buyURL string) (string, []string) {
 }
 
 func probeViaBrowserSessionStatus(buyURL string) (string, []string, string) {
-	s := browserSessionForHost(buyURL)
+	s := ensureBrowserSessionForURL(buyURL)
 	if s == nil {
 		return "", nil, ""
 	}
@@ -368,7 +617,11 @@ func notifyBrowserNeedLogin(s *browserSession) {
 		}
 	}
 	_, _ = db.Exec(`UPDATE browser_sessions SET last_notified_at=datetime('now') WHERE id=?`, s.ID)
-	text := fmt.Sprintf("⚠️ NodeAtlas 浏览器会话过期：%s 需要站长重新登录\n后台 → 出口管理 → 商家浏览器会话 → 登录窗口，手动登录后点「结束登录」。\n登录页：%s", s.Host, s.LoginURL)
+	what := "手动过一次人机验证（不需要商家账号密码）"
+	if s.LastStatus == "need_login" {
+		what = "手动登录一次（该页面要求账号）"
+	}
+	text := fmt.Sprintf("⚠️ NodeAtlas 商家浏览器会话待处理：%s 需要站长%s\n后台 → 出口管理 → 商家浏览器会话 → 验证窗口，完成后点「结束验证」，探针会自动恢复。\n验证页：%s", s.Host, what, s.LoginURL)
 	rows, err := db.Query(`SELECT email, telegram_username, tg_chat_id FROM users WHERE is_admin=1`)
 	if err != nil {
 		return
@@ -400,7 +653,7 @@ func notifyBrowserNeedLogin(s *browserSession) {
 			}
 		}
 		if a.email != "" && smtpConfig() != nil {
-			_ = sendEmail(a.email, "NodeAtlas browser session needs login: "+s.Host, text)
+			_ = sendEmail(a.email, "NodeAtlas browser session needs verification: "+s.Host, text)
 		}
 	}
 }
@@ -773,11 +1026,11 @@ func handleAdminBrowserSessionCreate(w http.ResponseWriter, r *http.Request) {
 	b := decodeBody(r)
 	loginURL := strings.TrimSpace(bodyStr(b, "login_url"))
 	probeURL := strings.TrimSpace(bodyStr(b, "probe_url"))
-	host := strings.ToLower(strings.TrimSpace(bodyStr(b, "host")))
+	host := normalizeBrowserHost(bodyStr(b, "host"))
 	if host == "" {
 		for _, raw := range []string{probeURL, loginURL} {
 			if u, err := url.Parse(raw); err == nil && u.Hostname() != "" {
-				host = strings.ToLower(u.Hostname())
+				host = normalizeBrowserHost(u.Hostname())
 				break
 			}
 		}
@@ -790,6 +1043,21 @@ func handleAdminBrowserSessionCreate(w http.ResponseWriter, r *http.Request) {
 	enabled := 1
 	if v, ok := bodyBool(b, "enabled"); ok && !v {
 		enabled = 0
+	}
+	// One session per domain: adding www/bare/subdomain again merges
+	// into the existing row instead of creating a second profile.
+	if existing := anyBrowserSessionForHost("https://" + host + "/"); existing != nil {
+		if _, err := db.Exec(`UPDATE browser_sessions SET host=?, exit_id=?, login_url=?, probe_url=?,
+			enabled=?, updated_at=datetime('now') WHERE id=?`,
+			host, exitID, loginURL, probeURL, enabled, existing.ID); err != nil {
+			writeErr(w, http.StatusInternalServerError, "db_error")
+			return
+		}
+		stopBrowserLogin(existing.ID)
+		clearBrowserDOMCache(existing.ID)
+		updated, _, _ := getBrowserSession(existing.ID)
+		writeJSON(w, http.StatusOK, map[string]any{"item": updated, "merged": true})
+		return
 	}
 	res, err := db.Exec(`INSERT INTO browser_sessions(host, exit_id, login_url, probe_url, enabled)
 		VALUES (?, ?, ?, ?, ?)`, host, exitID, loginURL, probeURL, enabled)
@@ -843,6 +1111,15 @@ func handleAdminBrowserSessionByID(w http.ResponseWriter, r *http.Request) {
 				break
 			}
 			stopBrowserLogin(id)
+			// Verification/login just finished by hand: forget the
+			// blocked verdict and re-probe immediately so cf_clearance
+			// is exercised while it is fresh.
+			clearBrowserDOMCache(id)
+			_, _ = db.Exec(`UPDATE browser_sessions SET last_status='', last_error='',
+				last_probed_at='' WHERE id=?`, id)
+			if fresh, _, err := getBrowserSession(id); err == nil && fresh.Enabled {
+				go probeBrowserSession(fresh, "")
+			}
 			writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 			return
 		case "vnc":
@@ -862,7 +1139,7 @@ func handleAdminBrowserSessionByID(w http.ResponseWriter, r *http.Request) {
 	case http.MethodPut:
 		b := decodeBody(r)
 		if _, ok := b["host"]; ok {
-			s.Host = strings.ToLower(strings.TrimSpace(bodyStr(b, "host")))
+			s.Host = normalizeBrowserHost(bodyStr(b, "host"))
 		}
 		if _, ok := b["login_url"]; ok {
 			s.LoginURL = strings.TrimSpace(bodyStr(b, "login_url"))
@@ -888,6 +1165,10 @@ func handleAdminBrowserSessionByID(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusBadRequest, "invalid_browser_session")
 			return
 		}
+		if other := anyBrowserSessionForHost("https://" + s.Host + "/"); other != nil && other.ID != id {
+			writeErr(w, http.StatusConflict, "browser_session_domain_exists")
+			return
+		}
 		if _, err := db.Exec(`UPDATE browser_sessions SET host=?, exit_id=?, login_url=?, probe_url=?,
 			enabled=?, updated_at=datetime('now') WHERE id=?`,
 			s.Host, s.ExitID, s.LoginURL, s.ProbeURL, enabled, id); err != nil {
@@ -897,6 +1178,7 @@ func handleAdminBrowserSessionByID(w http.ResponseWriter, r *http.Request) {
 		// An open login window still holds the old exit/URL; close
 		// it so the next login-start applies the new config.
 		stopBrowserLogin(id)
+		clearBrowserDOMCache(id)
 		updated, _, _ := getBrowserSession(id)
 		writeJSON(w, http.StatusOK, map[string]any{"item": updated})
 	case http.MethodDelete:

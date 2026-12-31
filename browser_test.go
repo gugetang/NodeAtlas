@@ -8,7 +8,7 @@ import (
 )
 
 func TestClassifyBrowserDOM(t *testing.T) {
-	if stock, status, _ := classifyBrowserDOM(`<html>Just a moment...</html>`); stock != "" || status != "need_login" {
+	if stock, status, _ := classifyBrowserDOM(`<html>Just a moment...</html>`); stock != "" || status != "need_verify" {
 		t.Fatalf("challenge: %q %q", stock, status)
 	}
 	if stock, status, _ := classifyBrowserDOM(`<form><input type="password"></form>`); stock != "" || status != "need_login" {
@@ -85,11 +85,11 @@ func TestNeedLoginDerivedStock(t *testing.T) {
 	}
 	pid, _ := res.LastInsertId()
 	if _, err := db.Exec(`INSERT INTO browser_sessions(host, login_url, probe_url, enabled, last_status)
-		VALUES ('www.dmit.io', 'https://www.dmit.io/clientarea.php', 'https://www.dmit.io/cart.php?a=add&pid=186', 1, 'need_login')`); err != nil {
+		VALUES ('dmit.io', 'https://www.dmit.io/cart.php?a=add&pid=186', 'https://www.dmit.io/cart.php?a=add&pid=186', 1, 'need_verify')`); err != nil {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ slug, stock, buy, want string }{
-		{"dmit-unknown", "unknown", "https://www.dmit.io/cart.php?a=add&pid=186", "need_login"},
+		{"dmit-unknown", "unknown", "https://www.dmit.io/cart.php?a=add&pid=186", "need_verify"},
 		{"dmit-out", "out", "https://www.dmit.io/cart.php?a=add&pid=188", "out"},
 		{"other-unknown", "unknown", "https://example.com/cart.php?a=add&pid=1", "unknown"},
 	} {
@@ -113,5 +113,62 @@ func TestNeedLoginDerivedStock(t *testing.T) {
 		if p.stockVal() != tc.want {
 			t.Errorf("%s stock = %q, want %q", tc.slug, p.stockVal(), tc.want)
 		}
+	}
+}
+
+// A Cloudflare-blocked domain gets exactly one auto-created session,
+// shared by www/bare/subdomain URLs; a disabled session is respected.
+func TestEnsureBrowserSessionSameDomain(t *testing.T) {
+	openTestDB(t)
+	s1 := ensureBrowserSessionForURL("https://www.dmit.io/cart.php?a=add&pid=186")
+	if s1 == nil || s1.Host != "dmit.io" || s1.LastStatus != "need_verify" {
+		t.Fatalf("auto-create: %+v", s1)
+	}
+	for _, u := range []string{
+		"https://dmit.io/cart.php?a=add&pid=188",
+		"https://my.dmit.io/clientarea.php",
+		"https://www.dmit.io/",
+	} {
+		if s := ensureBrowserSessionForURL(u); s == nil || s.ID != s1.ID {
+			t.Fatalf("%s should reuse session %d, got %+v", u, s1.ID, s)
+		}
+	}
+	if n := len(listBrowserSessions()); n != 1 {
+		t.Fatalf("sessions = %d, want 1", n)
+	}
+	if _, err := db.Exec(`UPDATE browser_sessions SET enabled=0 WHERE id=?`, s1.ID); err != nil {
+		t.Fatal(err)
+	}
+	if s := ensureBrowserSessionForURL("https://www.dmit.io/cart.php?a=add&pid=186"); s != nil {
+		t.Fatalf("disabled session must be respected, got %+v", s)
+	}
+	if n := len(listBrowserSessions()); n != 1 {
+		t.Fatalf("disabled domain must not spawn a duplicate, sessions = %d", n)
+	}
+}
+
+// Pre-integration www/bare duplicate rows merge into one domain row.
+func TestDedupeBrowserSessions(t *testing.T) {
+	openTestDB(t)
+	// Drop the unique index openDB created so duplicates can be seeded.
+	if _, err := db.Exec(`DROP INDEX IF EXISTS idx_browser_sessions_host`); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range [][2]string{
+		{"www.example.com", "need_verify"},
+		{"example.com", "ok"},
+		{"my.example.com", ""},
+	} {
+		if _, err := db.Exec(`INSERT INTO browser_sessions(host, login_url, probe_url, enabled, last_status)
+			VALUES (?, 'https://example.com/', 'https://example.com/', 1, ?)`, row[0], row[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := dedupeBrowserSessions(); err != nil {
+		t.Fatal(err)
+	}
+	items := listBrowserSessions()
+	if len(items) != 1 || items[0].Host != "example.com" || items[0].LastStatus != "ok" {
+		t.Fatalf("merged sessions: %+v", items)
 	}
 }

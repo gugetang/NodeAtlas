@@ -51,8 +51,16 @@ var cloudflareChallengeRe = regexp.MustCompile(`(?i)just a moment|attention requ
 // when an attempt is blocked (Cloudflare / network): the whole cart
 // flow (add + confproduct, one cookie jar) stays on a single exit.
 func probeWHMCSStock(buyURL string) (string, []string) {
+	stock, locs, _ := probeWHMCSStockBlocked(buyURL)
+	return stock, locs
+}
+
+// probeWHMCSStockBlocked also reports whether every attempt was
+// blocked (Cloudflare/network), which is the trigger for the
+// browser-session fallback.
+func probeWHMCSStockBlocked(buyURL string) (string, []string, bool) {
 	if whmcsPID(buyURL) == "" {
-		return "", nil
+		return "", nil, false
 	}
 	attempts := egressAttempts(true)
 	if ca := cookieAttempt(buyURL); ca != nil {
@@ -61,14 +69,14 @@ func probeWHMCSStock(buyURL string) (string, []string) {
 	for _, at := range attempts {
 		stock, locs, blocked := probeWHMCSStockWithClient(at.client, buyURL)
 		if stock != "" {
-			return stock, locs
+			return stock, locs, false
 		}
 		if !blocked {
-			return "", nil
+			return "", nil, false
 		}
 		log.Printf("[egress] WHMCS probe %s blocked via %s, rotating exit", buyURL, at.name)
 	}
-	return "", nil
+	return "", nil, true
 }
 
 // probeWHMCSStockWithClient is one attempt. Returns the verdict
@@ -181,24 +189,48 @@ func probeStockEx(name, sourceURL, buyURL string) (string, []string) {
 		return stock, nil
 	}
 	if whmcsPID(buyURL) != "" {
-		// Persistent browser session first for Cloudflare-gated hosts
-		// (DMIT): rendered DOM with the admin's manual login session.
-		if stock, locs, status := probeViaBrowserSessionStatus(buyURL); stock != "" {
-			return stock, locs
-		} else if status == "need_login" {
-			// Sentinel: session expired/challenged. Callers must not
-			// persist it as stock (DB CHECK) nor fall through to HTTP
-			// probes that only hit the same challenge; the product API
-			// derives the public "need_login" display from the session.
-			return "need_login", nil
+		// Known Cloudflare-gated domain with a verified session:
+		// render directly instead of burning every exit first.
+		// Known blocked domain: report 需验证/需登录 without
+		// hammering the challenge every cycle.
+		if s := browserSessionForHost(buyURL); s != nil &&
+			(s.LastStatus == "ok" || browserSessionRecentlyBlocked(s)) {
+			if stock, locs, status := probeBrowserSessionStatus(s, buyURL); stock != "" {
+				return stock, locs
+			} else if status == "need_verify" || status == "need_login" {
+				return status, nil
+			}
 		}
-		if stock, locs := probeWHMCSStock(buyURL); stock != "" {
+		// Normal path: HTTP probe through the exits first.
+		if stock, locs, blocked := probeWHMCSStockBlocked(buyURL); stock != "" {
 			return stock, locs
+		} else if blocked {
+			// Intercepted (Cloudflare human verification): go
+			// straight to the domain browser session, auto-creating
+			// it if this domain is new. Manual verification once
+			// (cf_clearance) is enough — no account required.
+			if stock, locs, status := probeViaBrowserSessionStatus(buyURL); stock != "" {
+				return stock, locs
+			} else if status == "need_verify" || status == "need_login" {
+				// Sentinel: callers must not persist it as stock
+				// (DB CHECK); the API shows 需验证/需登录.
+				return status, nil
+			}
 		}
-		// Undetermined (e.g. Cloudflare): fall through to the generic
-		// page probe rather than reporting nothing at all.
+		// Undetermined: fall through to the generic page probe.
 	}
-	return probeStock(name, sourceURL, buyURL), nil
+	if stock := probeStock(name, sourceURL, buyURL); stock != "" {
+		return stock, nil
+	}
+	// Generic fetch may have hit the challenge and auto-created /
+	// consulted the domain session; surface its blocked state.
+	for _, u := range []string{buyURL, sourceURL} {
+		if s := browserSessionForHost(u); s != nil &&
+			(s.LastStatus == "need_verify" || s.LastStatus == "need_login") {
+			return s.LastStatus, nil
+		}
+	}
+	return "", nil
 }
 
 // fastStockIntervalSeconds: stored seconds (or

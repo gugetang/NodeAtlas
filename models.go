@@ -178,10 +178,18 @@ const productCols = `p.id, p.provider_id, p.name, p.slug, p.cpu, p.ram_mb, p.sto
 	p.price_year, p.currency, p.original_price, p.original_currency, p.original_period,
 	CASE WHEN COALESCE(p.stock,'unknown') = 'unknown' AND EXISTS (
 		SELECT 1 FROM browser_sessions bs WHERE COALESCE(bs.enabled,1) = 1
-		AND bs.last_status = 'need_login'
+		AND bs.last_status IN ('need_verify','need_login')
 		AND (lower(COALESCE(p.buy_url,'')) LIKE '%://' || lower(bs.host) || '/%'
-			OR lower(COALESCE(p.buy_url,'')) LIKE '%://%.' || lower(bs.host) || '/%')
-	) THEN 'need_login' ELSE p.stock END, p.virtualization, p.cpu_model, p.arch, p.disk_type, p.port_speed, p.test_ip,
+			OR lower(COALESCE(p.buy_url,'')) LIKE '%://%.' || lower(bs.host) || '/%'
+			OR lower(COALESCE(p.source_url,'')) LIKE '%://' || lower(bs.host) || '/%'
+			OR lower(COALESCE(p.source_url,'')) LIKE '%://%.' || lower(bs.host) || '/%')
+	) THEN (SELECT bs.last_status FROM browser_sessions bs WHERE COALESCE(bs.enabled,1) = 1
+		AND bs.last_status IN ('need_verify','need_login')
+		AND (lower(COALESCE(p.buy_url,'')) LIKE '%://' || lower(bs.host) || '/%'
+			OR lower(COALESCE(p.buy_url,'')) LIKE '%://%.' || lower(bs.host) || '/%'
+			OR lower(COALESCE(p.source_url,'')) LIKE '%://' || lower(bs.host) || '/%'
+			OR lower(COALESCE(p.source_url,'')) LIKE '%://%.' || lower(bs.host) || '/%')
+		LIMIT 1) ELSE p.stock END, p.virtualization, p.cpu_model, p.arch, p.disk_type, p.port_speed, p.test_ip,
 	p.buy_url, p.source_url, p.tags, p.featured, p.hot_score, p.views, p.created_at, p.updated_at,
 	p.delisted, p.source, p.snapshot_date, p.promo_code, ((SELECT COUNT(*) FROM subscriptions s WHERE s.product_id = p.id) + (SELECT COUNT(*) FROM guest_subscriptions g WHERE g.product_id = p.id)), (SELECT payment_methods FROM providers WHERE id = p.provider_id)`
 

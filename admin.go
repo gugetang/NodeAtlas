@@ -557,6 +557,26 @@ func normalizeProductInput(b map[string]json.RawMessage, cur *productJSON) norma
 			out[f] = toIntOrNil(v)
 		case "storage_gb", "traffic_gb", "price_month", "price_year", "original_price", "hot_score":
 			out[f] = toFloatOrNil(v)
+		case "buy_url", "source_url":
+			// Editable product links (admin adds aff params later):
+			// trim, empty clears to NULL.
+			if s, ok := v.(string); ok {
+				if s = strings.TrimSpace(s); s != "" {
+					out[f] = s
+				} else {
+					out[f] = nil
+				}
+			} else {
+				out[f] = v
+			}
+		case "stock":
+			// need_verify/need_login are derived display states, not
+			// storable stock values (DB CHECK); keep unknown.
+			if s, ok := v.(string); ok && s != "in" && s != "out" && s != "unknown" {
+				out[f] = "unknown"
+			} else {
+				out[f] = v
+			}
 		case "slug":
 			if s, ok := v.(string); ok && s != "" {
 				out[f] = slugify(s)
@@ -573,6 +593,17 @@ func normalizeProductInput(b map[string]json.RawMessage, cur *productJSON) norma
 		}
 	}
 	return out
+}
+
+// validProductLinks: buy/source links are admin-editable (aff params);
+// when present they must be real http(s) URLs.
+func validProductLinks(norm normalizedProduct) bool {
+	for _, f := range []string{"buy_url", "source_url"} {
+		if v, ok := norm[f].(string); ok && v != "" && !validHTTPURL(v) {
+			return false
+		}
+	}
+	return true
 }
 
 // bodyValue converts a raw JSON value to a plain Go value.
@@ -647,6 +678,8 @@ func curField(cur *productJSON, f string) any {
 		return nullInt64(cur.HotScore)
 	case "delisted":
 		return cur.Delisted
+	case "promo_code":
+		return nullStrPtr(cur.PromoCode)
 	}
 	return nil
 }
@@ -794,6 +827,10 @@ func handleAdminProductCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	b := decodeBody(r)
 	norm := normalizeProductInput(b, nil)
+	if !validProductLinks(norm) {
+		writeErr(w, http.StatusBadRequest, "invalid_url")
+		return
+	}
 	providerID, _ := norm["provider_id"].(int64)
 	nameStr, _ := norm["name"].(string)
 	if providerID == 0 || nameStr == "" {
@@ -854,6 +891,10 @@ func handleAdminProductUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	b := decodeBody(r)
 	norm := normalizeProductInput(b, cur)
+	if !validProductLinks(norm) {
+		writeErr(w, http.StatusBadRequest, "invalid_url")
+		return
+	}
 	sets := make([]string, len(productFields))
 	args := make([]any, len(productFields))
 	for i, f := range productFields {
@@ -1408,10 +1449,11 @@ func applyStockProbe(p *productJSON) (int, int) {
 	}
 	start := time.Now()
 	next, locs := probeStockEx(p.Name, src, buy)
-	if next == "need_login" {
-		// Undetermined until the admin logs the browser session in
-		// again: keep any known in/out verdict, record a failed probe
-		// for backoff, and let the API show 需登录 for unknown rows.
+	if next == "need_verify" || next == "need_login" {
+		// Undetermined until the admin passes verification (or logs
+		// in, for account-walled pages) in the browser session: keep
+		// any known in/out verdict, record a failed probe for
+		// backoff, and let the API show 需验证/需登录 for unknowns.
 		recordProbe(p.ID, "", locs, time.Since(start))
 		return 0, 0
 	}
