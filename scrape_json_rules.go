@@ -3,8 +3,8 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"math"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -92,11 +92,11 @@ func jsonNum(m map[string]any, keys ...string) (float64, bool) {
 	for _, k := range keys {
 		switch n := m[k].(type) {
 		case float64:
-			if n > 0 && !math.IsNaN(n) && !math.IsInf(n, 0) {
+			if n > 0 {
 				return n, true
 			}
 		case string:
-			if f, err := parseAmount(n); err == nil && f > 0 && !math.IsInf(f, 0) {
+			if f, err := strconv.ParseFloat(strings.TrimSpace(n), 64); err == nil && f > 0 {
 				return f, true
 			}
 		}
@@ -159,22 +159,11 @@ func jsonPlanToProduct(m map[string]any, base, category string) *ScrapedProduct 
 	priceYear, hasYear := jsonNum(m, "price_year", "yearly_price", "annual_price")
 	if !hasPrice && !hasYear {
 		if p, ok := jsonNum(m, "price", "amount"); ok {
-			// A bare price is only monthly when nothing says
-			// otherwise: honour an explicit billing period
-			// (quarterly/semi-annual -> monthly equivalent,
-			// annual/biennial -> yearly equivalent) instead of
-			// storing a yearly price as monthly (12x error).
-			price, hasPrice, priceYear, hasYear = applyJSONPeriod(p, jsonPeriod(m))
+			price, hasPrice = p, true
 		}
 	}
-	if offers, ok := m["offers"].(map[string]any); ok && !hasPrice && !hasYear {
-		if p, ok := jsonNum(offers, "price", "lowPrice"); ok {
-			period := jsonPeriod(offers)
-			if period == "" {
-				period = jsonPeriod(m)
-			}
-			price, hasPrice, priceYear, hasYear = applyJSONPeriod(p, period)
-		}
+	if offers, ok := m["offers"].(map[string]any); ok && !hasPrice {
+		price, hasPrice = jsonNum(offers, "price", "lowPrice")
 	}
 	if !hasPrice && !hasYear {
 		return nil
@@ -194,90 +183,17 @@ func jsonPlanToProduct(m map[string]any, base, category string) *ScrapedProduct 
 	p.Name = name
 	p.Category = category
 	p.SourceURL = base
-	// Structured prices are authoritative; clear whichever period
-	// the flattened-text parser guessed.
 	if hasPrice {
 		p.PriceMonth = &price
-	} else {
-		p.PriceMonth = nil
 	}
 	if hasYear {
 		p.PriceYear = &priceYear
-	} else {
-		p.PriceYear = nil
 	}
-	if cur := jsonCurrency(m); cur != "" {
+	if cur := jsonStr(m, "currency", "priceCurrency"); cur != "" {
 		p.Currency = cur
 	}
 	if p.BuyURL == nil {
 		p.BuyURL = buyPtr
 	}
 	return p
-}
-
-// jsonPeriod reads an explicit billing period from plan/offer fields,
-// including schema.org priceSpecification billingDuration (ISO 8601
-// durations like P1Y / P3M).
-func jsonPeriod(m map[string]any) string {
-	if v := jsonStr(m, "billing_period", "billingPeriod", "period", "cycle",
-		"billing_cycle", "interval", "price_period", "duration"); v != "" {
-		return strings.ToLower(v)
-	}
-	if spec, ok := m["priceSpecification"].(map[string]any); ok {
-		if v := jsonStr(spec, "billingDuration", "billingIncrement"); v != "" {
-			return strings.ToLower(v)
-		}
-	}
-	return ""
-}
-
-// applyJSONPeriod converts a bare price by its period. Unknown/empty
-// period keeps the historical monthly reading.
-func applyJSONPeriod(p float64, period string) (month float64, hasMonth bool, year float64, hasYear bool) {
-	switch {
-	case strings.Contains(period, "triennial") || period == "p3y":
-		return 0, false, p / 3, true
-	case strings.Contains(period, "biennial") || period == "p2y":
-		return 0, false, p / 2, true
-	case strings.Contains(period, "semi") || period == "p6m":
-		return p / 6, true, 0, false
-	case strings.Contains(period, "quarter") || period == "p3m":
-		return p / 3, true, 0, false
-	case strings.Contains(period, "annual") || strings.Contains(period, "year") ||
-		period == "p1y" || period == "yr" || period == "annually":
-		return 0, false, p, true
-	default:
-		return p, true, 0, false
-	}
-}
-
-// jsonCurrency normalizes currency fields (symbol or code) to an
-// ISO code; junk values yield "" so the parser default stands.
-func jsonCurrency(m map[string]any) string {
-	cur := jsonStr(m, "currency", "priceCurrency")
-	if cur == "" {
-		if offers, ok := m["offers"].(map[string]any); ok {
-			cur = jsonStr(offers, "priceCurrency", "currency")
-		}
-	}
-	switch cur {
-	case "$":
-		return "USD"
-	case "€":
-		return "EUR"
-	case "£":
-		return "GBP"
-	case "¥":
-		return "CNY"
-	}
-	cur = strings.ToUpper(cur)
-	if len(cur) == 3 {
-		for _, c := range cur {
-			if c < 'A' || c > 'Z' {
-				return ""
-			}
-		}
-		return cur
-	}
-	return ""
 }

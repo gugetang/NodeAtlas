@@ -12,9 +12,6 @@ import (
 // Out of Stock page when sold out, and a Cloudflare challenge must
 // stay undetermined, never "out".
 func TestProbeWHMCSStock(t *testing.T) {
-	old := allowPrivateFetchForTest
-	allowPrivateFetchForTest = true
-	t.Cleanup(func() { allowPrivateFetchForTest = old })
 	mux := http.NewServeMux()
 	mux.HandleFunc("/cart.php", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
@@ -81,7 +78,7 @@ func TestParseSpecialsPIDs(t *testing.T) {
 
 func TestFastStockIntervalFloor(t *testing.T) {
 	t.Setenv("FAST_STOCK_INTERVAL_SECONDS", "5")
-	if got := fastStockIntervalSeconds(); got != 60 {
-		t.Fatalf("interval = %d, want floored at 60", got)
+	if got := fastStockIntervalSeconds(); got < 15 {
+		t.Fatalf("interval = %d, want floored at 15", got)
 	}
 }

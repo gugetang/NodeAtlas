@@ -132,17 +132,17 @@ func TestChangeEmailFlow(t *testing.T) {
 	}
 	code := latestAccountCode(t, userID, accountChangeEmail, "alice2@example.com")
 	// Wrong code fails and the email does not change.
-	rec = callBindHandler(t, handleAccountUpdate, token, `{"email":"alice2@example.com","email_code":"000000","current_password":"password123"}`)
+	rec = callBindHandler(t, handleAccountUpdate, token, `{"email":"alice2@example.com","email_code":"000000"}`)
 	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "invalid_code" {
 		t.Fatalf("email change with wrong code: status %d, body %s, want 400 invalid_code", rec.Code, rec.Body.String())
 	}
 	// A code sent to one address cannot be spent on another address.
-	rec = callBindHandler(t, handleAccountUpdate, token, `{"email":"alice3@example.com","current_password":"password123","email_code":`+fmt.Sprintf("%q", code)+`}`)
+	rec = callBindHandler(t, handleAccountUpdate, token, `{"email":"alice3@example.com","email_code":`+fmt.Sprintf("%q", code)+`}`)
 	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "invalid_code" {
 		t.Fatalf("code spent on another address: status %d, body %s, want 400 invalid_code", rec.Code, rec.Body.String())
 	}
 	// Correct code changes the email (and marks it verified).
-	rec = callBindHandler(t, handleAccountUpdate, token, fmt.Sprintf(`{"email":"alice2@example.com","current_password":"password123","email_code":%q}`, code))
+	rec = callBindHandler(t, handleAccountUpdate, token, fmt.Sprintf(`{"email":"alice2@example.com","email_code":%q}`, code))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("email change: status %d, body %s", rec.Code, rec.Body.String())
 	}
@@ -153,7 +153,7 @@ func TestChangeEmailFlow(t *testing.T) {
 		t.Fatalf("after change: email=%q verified=%d, want alice2@example.com/1", email, verified)
 	}
 	// The code is single-use.
-	rec = callBindHandler(t, handleAccountUpdate, token, fmt.Sprintf(`{"email":"alice3@example.com","current_password":"password123","email_code":%q}`, code))
+	rec = callBindHandler(t, handleAccountUpdate, token, fmt.Sprintf(`{"email":"alice3@example.com","email_code":%q}`, code))
 	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "invalid_code" {
 		t.Fatalf("reused code: status %d, body %s, want 400 invalid_code", rec.Code, rec.Body.String())
 	}
@@ -176,7 +176,7 @@ func TestChangeEmailFlow(t *testing.T) {
 		userID, accountChangeEmail, "alice3@example.com"); err != nil {
 		t.Fatalf("expire code: %v", err)
 	}
-	rec = callBindHandler(t, handleAccountUpdate, token, fmt.Sprintf(`{"email":"alice3@example.com","current_password":"password123","email_code":%q}`, code))
+	rec = callBindHandler(t, handleAccountUpdate, token, fmt.Sprintf(`{"email":"alice3@example.com","email_code":%q}`, code))
 	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "code_expired" {
 		t.Fatalf("expired code: status %d, body %s, want 400 code_expired", rec.Code, rec.Body.String())
 	}
@@ -224,11 +224,7 @@ func TestChangePasswordFlow(t *testing.T) {
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("login with old password: status %d, want 401", rec.Code)
 	}
-	// 5 wrong codes lock the attempt. (Backdate past the 60s cooldown,
-	// which is counted from creation even for used codes.)
-	if _, err := db.Exec(`UPDATE account_change_codes SET created_at = datetime('now', '-61 seconds') WHERE user_id = ?`, userID); err != nil {
-		t.Fatalf("backdate account codes: %v", err)
-	}
+	// 5 wrong codes lock the attempt.
 	rec = callBindHandler(t, handleAccountPasswordCode, token, `{}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("password code #2: status %d, body %s", rec.Code, rec.Body.String())
@@ -271,12 +267,8 @@ func TestAdminChangeNoCode(t *testing.T) {
 	}
 	_, userToken := createLoginTestUser(t, "alice", "alice@example.com", "password123", 1)
 
-	// Admin changes email with no code but the current password: succeeds.
+	// Admin changes email with no code at all: succeeds.
 	rec := callBindHandler(t, handleAccountUpdate, adminToken, `{"email":"admin2@example.com"}`)
-	if rec.Code != http.StatusUnauthorized {
-		t.Fatalf("admin email change without password: status %d, want 401", rec.Code)
-	}
-	rec = callBindHandler(t, handleAccountUpdate, adminToken, `{"email":"admin2@example.com","current_password":"password123"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("admin email change without code: status %d, body %s, want 200", rec.Code, rec.Body.String())
 	}
@@ -286,7 +278,7 @@ func TestAdminChangeNoCode(t *testing.T) {
 		t.Fatalf("admin email = %q, want admin2@example.com", email)
 	}
 	// Admin changing to a taken email still fails.
-	rec = callBindHandler(t, handleAccountUpdate, adminToken, `{"email":"alice@example.com","current_password":"password123"}`)
+	rec = callBindHandler(t, handleAccountUpdate, adminToken, `{"email":"alice@example.com"}`)
 	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "email_taken" {
 		t.Fatalf("admin email to taken: status %d, body %s, want 400 email_taken", rec.Code, rec.Body.String())
 	}
@@ -306,7 +298,7 @@ func TestAdminChangeNoCode(t *testing.T) {
 		t.Fatalf("admin wrong current password: status %d, want 401", rec.Code)
 	}
 	// Regular users are unchanged: no code, no change.
-	rec = callBindHandler(t, handleAccountUpdate, userToken, `{"email":"alice2@example.com","current_password":"password123"}`)
+	rec = callBindHandler(t, handleAccountUpdate, userToken, `{"email":"alice2@example.com"}`)
 	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "invalid_code" {
 		t.Fatalf("user email change without code: status %d, body %s, want 400 invalid_code", rec.Code, rec.Body.String())
 	}
@@ -519,7 +511,7 @@ func TestAuthFormPasswordMinlength(t *testing.T) {
 }
 
 // Site stats lives inside system settings now: no standalone admin sidebar
-// tab, a stats sub-tab in settings, and the old #/admin?tab=stats route
+// tab, a stats sub-tab in settings, and the old /admin?tab=stats route
 // redirects into settings.
 func TestSiteStatsInsideSettings(t *testing.T) {
 	src, err := os.ReadFile("public/app.js")
@@ -550,14 +542,14 @@ func TestSiteStatsInsideSettings(t *testing.T) {
 	// Settings must accept stats as a sub page and render stats into it.
 	// (Tags/cards are top-level admin tabs now, so they are no longer in
 	// the settings sub-page whitelist.)
-	if !strings.Contains(js, `'navigation', 'stats'].includes(initialSub)`) {
+	if !strings.Contains(js, `'login', 'stats'].includes(initialSub)`) {
 		t.Fatalf("settings does not accept 'stats' as a sub page")
 	}
 	if !strings.Contains(js, `} else if (sub === 'stats') {`) {
 		t.Fatalf("settings does not render the stats sub page")
 	}
 	// Old standalone stats route redirects into settings.
-	if !strings.Contains(js, `if (tab === 'stats') { location.hash = '#/admin?tab=settings&sub=stats'; return; }`) {
-		t.Fatalf("old #/admin?tab=stats route does not redirect into settings")
+	if !strings.Contains(js, `if (tab === 'stats') { navigate('/admin?tab=settings&sub=stats'); return; }`) {
+		t.Fatalf("old /admin?tab=stats route does not redirect into settings")
 	}
 }

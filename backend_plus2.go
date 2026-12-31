@@ -51,7 +51,7 @@ func dedupeProductsByBuyURL() int {
 		(cpu IS NOT NULL)+(ram_mb IS NOT NULL)+(storage_gb IS NOT NULL)+
 		(traffic_gb IS NOT NULL)+(price_month IS NOT NULL)+(price_year IS NOT NULL)+
 		(locations IS NOT NULL AND locations != '[]') AS completeness
-		FROM products WHERE buy_url IS NOT NULL AND buy_url != '' ORDER BY COALESCE(delisted,0) ASC, completeness DESC, id ASC`)
+		FROM products WHERE buy_url IS NOT NULL AND buy_url != '' ORDER BY completeness DESC, id ASC`)
 	if err != nil {
 		return 0
 	}
@@ -85,59 +85,24 @@ func dedupeProductsByBuyURL() int {
 		}
 		keep := g[0]
 		for _, dup := range g[1:] {
-			// One transaction per duplicate: a half-merged row
-			// (gaps filled but duplicate alive, or subscriptions
-			// moved but history cascade-deleted) is worse than
-			// leaving the duplicate for the next daily run.
-			tx, err := db.Begin()
-			if err != nil {
-				log.Printf("[dedupe] begin merge %d->%d: %v", dup.id, keep.id, err)
-				continue
+			// Fill gaps on the keeper from the duplicate.
+			_, _ = db.Exec(`UPDATE products SET
+				cpu=COALESCE(cpu,(SELECT cpu FROM products WHERE id=?)),
+				ram_mb=COALESCE(ram_mb,(SELECT ram_mb FROM products WHERE id=?)),
+				storage_gb=COALESCE(storage_gb,(SELECT storage_gb FROM products WHERE id=?)),
+				traffic_gb=COALESCE(traffic_gb,(SELECT traffic_gb FROM products WHERE id=?)),
+				price_month=COALESCE(price_month,(SELECT price_month FROM products WHERE id=?)),
+				price_year=COALESCE(price_year,(SELECT price_year FROM products WHERE id=?)),
+				locations=CASE WHEN locations IS NULL OR locations='[]'
+					THEN (SELECT locations FROM products WHERE id=?) ELSE locations END
+				WHERE id=?`,
+				dup.id, dup.id, dup.id, dup.id, dup.id, dup.id, dup.id, keep.id)
+			_, _ = db.Exec(`UPDATE OR IGNORE subscriptions SET product_id=? WHERE product_id=?`, keep.id, dup.id)
+			_, _ = db.Exec(`DELETE FROM subscriptions WHERE product_id=?`, dup.id)
+			_, _ = db.Exec(`UPDATE price_history SET product_id=? WHERE product_id=?`, keep.id, dup.id)
+			if _, err := db.Exec(`DELETE FROM products WHERE id=?`, dup.id); err == nil {
+				merged++
 			}
-			stmts := []struct {
-				q    string
-				args []any
-			}{
-				// Fill gaps on the keeper from the duplicate.
-				{`UPDATE products SET
-					cpu=COALESCE(cpu,(SELECT cpu FROM products WHERE id=?)),
-					ram_mb=COALESCE(ram_mb,(SELECT ram_mb FROM products WHERE id=?)),
-					storage_gb=COALESCE(storage_gb,(SELECT storage_gb FROM products WHERE id=?)),
-					traffic_gb=COALESCE(traffic_gb,(SELECT traffic_gb FROM products WHERE id=?)),
-					price_month=COALESCE(price_month,(SELECT price_month FROM products WHERE id=?)),
-					price_year=COALESCE(price_year,(SELECT price_year FROM products WHERE id=?)),
-					locations=CASE WHEN locations IS NULL OR locations='[]'
-						THEN (SELECT locations FROM products WHERE id=?) ELSE locations END
-					WHERE id=?`,
-					[]any{dup.id, dup.id, dup.id, dup.id, dup.id, dup.id, dup.id, keep.id}},
-				{`UPDATE OR IGNORE subscriptions SET product_id=? WHERE product_id=?`, []any{keep.id, dup.id}},
-				{`DELETE FROM subscriptions WHERE product_id=?`, []any{dup.id}},
-				{`UPDATE price_history SET product_id=? WHERE product_id=?`, []any{keep.id, dup.id}},
-				// History must move, not cascade-delete with the dup.
-				{`UPDATE notifications SET product_id=? WHERE product_id=?`, []any{keep.id, dup.id}},
-				{`UPDATE stock_events SET product_id=? WHERE product_id=?`, []any{keep.id, dup.id}},
-				{`UPDATE probe_history SET product_id=? WHERE product_id=?`, []any{keep.id, dup.id}},
-				{`UPDATE notify_retry_queue SET product_id=? WHERE product_id=?`, []any{keep.id, dup.id}},
-				{`DELETE FROM product_probe_state WHERE product_id=?`, []any{dup.id}},
-				{`DELETE FROM products WHERE id=?`, []any{dup.id}},
-			}
-			failed := false
-			for _, st := range stmts {
-				if _, err := tx.Exec(st.q, st.args...); err != nil {
-					log.Printf("[dedupe] merge %d->%d failed, rolling back: %v", dup.id, keep.id, err)
-					failed = true
-					break
-				}
-			}
-			if failed {
-				_ = tx.Rollback()
-				continue
-			}
-			if err := tx.Commit(); err != nil {
-				log.Printf("[dedupe] commit merge %d->%d: %v", dup.id, keep.id, err)
-				continue
-			}
-			merged++
 		}
 	}
 	if merged > 0 {
@@ -156,10 +121,8 @@ func recordPriceHistory(productID int64, month, year *float64) {
 	if err == nil && floatPtrEq(lastMonth, month) && floatPtrEq(lastYear, year) {
 		return
 	}
-	if _, err := db.Exec(`INSERT INTO price_history(product_id, price_month, price_year) VALUES (?,?,?)`,
-		productID, nullFloat64(month), nullFloat64(year)); err != nil {
-		log.Printf("[price-history] product %d: %v", productID, err)
-	}
+	_, _ = db.Exec(`INSERT INTO price_history(product_id, price_month, price_year) VALUES (?,?,?)`,
+		productID, nullFloat64(month), nullFloat64(year))
 }
 
 // dailyMaintenanceLoop: once a day, back up the DB (keep 7) and
@@ -170,17 +133,10 @@ func dailyMaintenanceLoop() {
 	// path, then every 24h.
 	time.Sleep(2 * time.Minute)
 	for {
-		func() {
-			defer func() {
-				if rec := recover(); rec != nil {
-					log.Printf("[daily] maintenance panic: %v", rec)
-				}
-			}()
-			autoBackup()
-			dedupeProductsByBuyURL()
-			ensureProviderLogos()
-			rescrapeKnownSources()
-		}()
+		autoBackup()
+		dedupeProductsByBuyURL()
+		ensureProviderLogos()
+		rescrapeKnownSources()
 		// Next run at 03:00 project timezone.
 		now := projectNow()
 		next := time.Date(now.Year(), now.Month(), now.Day(), 3, 0, 0, 0, now.Location())
@@ -192,10 +148,7 @@ func dailyMaintenanceLoop() {
 }
 
 func autoBackup() {
-	dir := filepath.Join(filepath.Dir(dbFilePath), "backups")
-	if dbFilePath == "" {
-		dir = filepath.Join("data", "backups")
-	}
+	dir := filepath.Join("data", "backups")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return
 	}
@@ -241,27 +194,13 @@ func rescrapeKnownSources() {
 	}
 	rows.Close()
 	updated, drops := 0, 0
-	adapterDone := map[string]bool{}
 	for _, s := range sources {
-		// Provider adapters return the provider's whole catalog in
-		// one call; running one per stored source URL would refetch
-		// the same pages for every product row.
-		if adapterForURL(s.url) != nil {
-			host := hostOf(s.url)
-			if adapterDone[host] {
-				continue
-			}
-			adapterDone[host] = true
-		}
 		rules := defaultSeedRules()
 		if rs, rerr := loadRulesForScrape(s.providerID); rerr == nil {
 			rules = rs
 		}
-		res, err := scrapeWithAdapters(s.url, nil, rules)
+		res, err := scrapeProviderWithConfig(s.url, nil, rules)
 		if err != nil || res == nil {
-			if err != nil {
-				log.Printf("[rescrape] %s: %v", s.url, err)
-			}
 			continue
 		}
 		for _, p := range res.Products {
@@ -297,38 +236,19 @@ func rescrapeKnownSources() {
 					continue
 				}
 			}
-			// A price the rescrape failed to parse (nil) never
-			// overwrites a known price with NULL; only a parsed
-			// price that differs counts as a change.
-			monthChanged := p.PriceMonth != nil && !floatPtrEq(oldMonth, p.PriceMonth)
-			yearChanged := p.PriceYear != nil && !floatPtrEq(oldYear, p.PriceYear)
-			if monthChanged || yearChanged {
-				effMonth, effYear := oldMonth, oldYear
-				if p.PriceMonth != nil {
-					effMonth = p.PriceMonth
-				}
-				if p.PriceYear != nil {
-					effYear = p.PriceYear
-				}
-				stock := ""
-				if p.Stock == "in" || p.Stock == "out" {
-					stock = p.Stock
-				}
-				if _, err := db.Exec(`UPDATE products SET
-					price_month=COALESCE(?, price_month), price_year=COALESCE(?, price_year),
+			priceChanged := !floatPtrEq(oldMonth, p.PriceMonth) || !floatPtrEq(oldYear, p.PriceYear)
+			if priceChanged {
+				_, _ = db.Exec(`UPDATE products SET price_month=?, price_year=?,
 					stock=CASE WHEN ? != '' THEN ? ELSE stock END, updated_at=datetime('now')
 					WHERE id=?`, nullFloat64(p.PriceMonth), nullFloat64(p.PriceYear),
-					stock, stock, id); err != nil {
-					log.Printf("[rescrape] update product %d: %v", id, err)
-					continue
-				}
-				recordPriceHistory(id, effMonth, effYear)
+					p.Stock, p.Stock, id)
+				recordPriceHistory(id, p.PriceMonth, p.PriceYear)
 				updated++
 				dropped := (oldMonth != nil && p.PriceMonth != nil && *p.PriceMonth < *oldMonth) ||
 					(oldYear != nil && p.PriceYear != nil && *p.PriceYear < *oldYear)
 				if dropped {
 					drops++
-					notifyPriceDrop(id, oldMonth, oldYear, effMonth, effYear)
+					notifyPriceDrop(id, oldMonth, oldYear, p.PriceMonth, p.PriceYear)
 				}
 			}
 		}

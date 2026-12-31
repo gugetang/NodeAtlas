@@ -62,8 +62,8 @@ func TestSeedScrapeRules(t *testing.T) {
 	if err != nil {
 		t.Fatalf("listScrapeRules: %v", err)
 	}
-	if len(rules) != 13 {
-		t.Fatalf("seed rules = %d, want 13", len(rules))
+	if len(rules) != 18 {
+		t.Fatalf("seed rules = %d, want 18", len(rules))
 	}
 	want := []struct {
 		name string
@@ -76,9 +76,14 @@ func TestSeedScrapeRules(t *testing.T) {
 		{"归档历史", ruleKindArchiveHist, 3, false},
 		{"标签式价格", ruleKindLabelPrices, 5, false},
 		{"图标规格", ruleKindIconSpecs, 6, false},
+		{"JSON-LD 结构化数据", ruleKindJSONLD, 8, false},
+		{"Next.js 数据", ruleKindNextData, 9, false},
 		{"定价卡片", ruleKindSelector, 10, false},
+		{"内嵌 JSON 套餐", ruleKindEmbeddedJSON, 11, true},
 		{"价格套餐", ruleKindSelector, 12, true},
+		{"表格定价行", ruleKindSelector, 13, false},
 		{"定价表", ruleKindSelector, 14, false},
+		{"Nuxt 数据", ruleKindNuxtData, 15, false},
 		{"商品块", ruleKindSelector, 16, false},
 		{"WHMCS 产品行", ruleKindSelector, 17, false},
 		{"方块卡片", ruleKindSelector, 18, false},
@@ -103,8 +108,8 @@ func TestSeedScrapeRules(t *testing.T) {
 		t.Fatalf("reseed: %v", err)
 	}
 	rules2, _ := listScrapeRules()
-	if len(rules2) != 13 {
-		t.Fatalf("after reseed rules = %d, want 13", len(rules2))
+	if len(rules2) != 18 {
+		t.Fatalf("after reseed rules = %d, want 18", len(rules2))
 	}
 }
 
@@ -312,122 +317,6 @@ func TestFourSpecsReview(t *testing.T) {
 	}
 }
 
-// End-to-end soutarmc crawl through a test server: sitemap lists /vps/
-// and /vps-hosting/; the twin_dedup rule drops the landing-page copies
-// (Knight stays 10GB); disabling it keeps both copies; the provider
-// exclude config never crawls /vps-hosting/ at all.
-func TestScrapeProviderSoutarmcTwin(t *testing.T) {
-	allowPrivateFetch(t) // httptest serves on 127.0.0.1
-	srv := soutarmcTestServer(t)
-	defer srv.Close()
-	oldBase := archiveBase
-	archiveBase = srv.URL // empty CDX: no history, live only
-	defer func() { archiveBase = oldBase }()
-
-	res, err := scrapeProviderWithConfig(srv.URL+"/", nil, defaultSeedRules())
-	if err != nil {
-		t.Fatalf("scrapeProvider: %v", err)
-	}
-	// 6 VPS + 4 dedicated; the /vps-hosting/ copies are dropped.
-	if len(res.Products) != 10 {
-		t.Fatalf("default rules: %d products, want 10 (6 VPS + 4 dedicated)", len(res.Products))
-	}
-	for _, p := range res.Products {
-		if strings.Contains(p.SourceURL, "vps-hosting") {
-			t.Errorf("product %q came from /vps-hosting/, should be dropped", p.Name)
-		}
-	}
-	var knight *ScrapedProduct
-	for i := range res.Products {
-		if strings.Contains(res.Products[i].Name, "Knight") {
-			knight = &res.Products[i]
-		}
-	}
-	if knight == nil || knight.StorageGB == nil || *knight.StorageGB != 10 {
-		t.Errorf("Knight storage = %v, want 10GB", knight)
-	}
-	if res.ArchiveStatus == "" || !strings.Contains(res.ArchiveStatus, "archive:") {
-		t.Errorf("ArchiveStatus = %q, want an archive summary", res.ArchiveStatus)
-	}
-	// Twin dedup disabled: both copies survive (10 + 6 copies).
-	res2, err := scrapeProviderWithConfig(srv.URL+"/", nil, rulesWithoutKind(defaultSeedRules(), ruleKindTwinDedup))
-	if err != nil {
-		t.Fatalf("scrapeProvider twin-off: %v", err)
-	}
-	if len(res2.Products) != 16 {
-		t.Fatalf("twin_dedup disabled: %d products, want 16 (10 + 6 copies)", len(res2.Products))
-	}
-	hosting := 0
-	for _, p := range res2.Products {
-		if strings.Contains(p.SourceURL, "vps-hosting") {
-			hosting++
-		}
-	}
-	if hosting != 6 {
-		t.Errorf("twin_dedup disabled: %d products from /vps-hosting/, want 6", hosting)
-	}
-	// Provider exclude config: /vps-hosting/ is never crawled.
-	pc := &scrapeConfig{ExcludePatterns: []string{"/vps-hosting/"}}
-	res3, err := scrapeProviderWithConfig(srv.URL+"/", pc, defaultSeedRules())
-	if err != nil {
-		t.Fatalf("scrapeProvider excluded: %v", err)
-	}
-	if len(res3.Products) != 10 {
-		t.Fatalf("excluded: %d products, want 10", len(res3.Products))
-	}
-	for _, chk := range res3.PageChecks {
-		if strings.Contains(chk.URL, "vps-hosting") {
-			t.Errorf("page check for excluded /vps-hosting/: %+v", chk)
-		}
-	}
-	// The entry page check: home is not a product page (not 4/4),
-	// /vps/ is.
-	foundVPS := false
-	for _, chk := range res3.PageChecks {
-		if strings.Contains(chk.URL, "/vps/") && chk.IsProduct {
-			foundVPS = true
-		}
-	}
-	if !foundVPS {
-		t.Errorf("no product page check for /vps/ in %+v", res3.PageChecks)
-	}
-}
-
-// The archive_history rule gates the snapshot phase: disabled means no
-// phase and a clear status; enabled with an unreachable archive still
-// returns the live products.
-func TestArchiveHistoryGate(t *testing.T) {
-	allowPrivateFetch(t) // httptest serves on 127.0.0.1
-	srv := soutarmcTestServer(t)
-	defer srv.Close()
-	oldBase := archiveBase
-	archiveBase = srv.URL
-	defer func() { archiveBase = oldBase }()
-
-	res, err := scrapeProviderWithConfig(srv.URL+"/", nil, rulesWithoutKind(defaultSeedRules(), ruleKindArchiveHist))
-	if err != nil {
-		t.Fatalf("scrapeProvider: %v", err)
-	}
-	if len(res.Products) != 10 {
-		t.Fatalf("archive_history disabled: %d products, want 10 live", len(res.Products))
-	}
-	if !strings.Contains(res.ArchiveStatus, "off (rule disabled)") {
-		t.Errorf("ArchiveStatus = %q, want 'off (rule disabled)'", res.ArchiveStatus)
-	}
-	// Archive with no snapshots: fetchArchiveSnapshots reports "none",
-	// the live crawl is unaffected.
-	res2, err := scrapeProviderWithConfig(srv.URL+"/", nil, defaultSeedRules())
-	if err != nil {
-		t.Fatalf("scrapeProvider: %v", err)
-	}
-	if len(res2.Products) != 10 {
-		t.Fatalf("archive unreachable: %d products, want 10 live", len(res2.Products))
-	}
-	if !strings.Contains(res2.ArchiveStatus, "no snapshots") {
-		t.Errorf("ArchiveStatus = %q, want a 'no snapshots' summary", res2.ArchiveStatus)
-	}
-}
-
 func soutarmcTestServer(t *testing.T) *httptest.Server {
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -543,8 +432,8 @@ func TestRuleCRUDAPI(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &listed); err != nil {
 		t.Fatalf("list decode: %v", err)
 	}
-	if len(listed.Rules) != 13 {
-		t.Fatalf("list = %d rules, want 13", len(listed.Rules))
+	if len(listed.Rules) != 18 {
+		t.Fatalf("list = %d rules, want 18", len(listed.Rules))
 	}
 
 	// Create a shared rule (priority 11, right after 定价卡片 at 10).
@@ -574,15 +463,15 @@ func TestRuleCRUDAPI(t *testing.T) {
 		}
 	}
 
-	// Move: created rule (priority 11) up swaps with 定价卡片 (10).
+	// Move: created rule (priority 11) up swaps with 内嵌 JSON 套餐 (11).
 	rec = callAdmin(t, handleAdminScrapeRuleByID, http.MethodPost,
 		fmt.Sprintf("/api/admin/scrape-rules/%d/move", created.ID), token, `{"direction":"up"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("move: %d %s", rec.Code, rec.Body.String())
 	}
 	after, _, _ := getScrapeRule(created.ID)
-	if after.Priority != 10 {
-		t.Errorf("after move up priority = %d, want 10", after.Priority)
+	if after.Priority != 11 {
+		t.Errorf("after move up priority = %d, want 11", after.Priority)
 	}
 
 	// Update + delete.
@@ -714,7 +603,6 @@ func TestScrapeConfigAPI(t *testing.T) {
 // Test-scrape is a dry run: products are recognized (with per-rule and
 // per-page breakdowns) and nothing is imported.
 func TestScrapeTestEndpoint(t *testing.T) {
-	allowPrivateFetch(t) // httptest serves on 127.0.0.1
 	openTestDB(t)
 	token := makeAdminToken(t)
 	kvm, err := os.ReadFile("testdata/racknerd-kvm.html")

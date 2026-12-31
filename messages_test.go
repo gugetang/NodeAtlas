@@ -14,7 +14,6 @@ func postMessage(t *testing.T, ip, body string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, "/api/messages", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("CF-Connecting-IP", ip)
-	req.RemoteAddr = ip + ":12345"
 	rec := httptest.NewRecorder()
 	handleGuestMessageCreate(rec, req)
 	return rec
@@ -104,30 +103,5 @@ func TestGuestMessagesPrivateAdminFlow(t *testing.T) {
 		fmt.Sprintf("/api/admin/messages/%d", id), token, "")
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("delete missing: %d", rec.Code)
-	}
-}
-
-func TestMessageClientIPTrustProxy(t *testing.T) {
-	req := httptest.NewRequest(http.MethodPost, "/api/messages", nil)
-	req.RemoteAddr = "198.51.100.9:5555"
-	req.Header.Set("CF-Connecting-IP", "203.0.113.77")
-	req.Header.Set("X-Forwarded-For", "203.0.113.78, 10.0.0.1")
-	// Default: forged proxy headers ignored, TCP peer wins.
-	t.Setenv("TRUST_PROXY_HEADERS", "")
-	if got := messageClientIP(req); got != "198.51.100.9" {
-		t.Fatalf("untrusted proxy headers: got %q, want RemoteAddr", got)
-	}
-	// Opt-in: CF header trusted; invalid values fall back.
-	t.Setenv("TRUST_PROXY_HEADERS", "1")
-	if got := messageClientIP(req); got != "203.0.113.77" {
-		t.Fatalf("trusted CF header: got %q", got)
-	}
-	req.Header.Set("CF-Connecting-IP", "not-an-ip")
-	if got := messageClientIP(req); got != "203.0.113.78" {
-		t.Fatalf("trusted XFF fallback: got %q", got)
-	}
-	req.Header.Set("X-Forwarded-For", "garbage")
-	if got := messageClientIP(req); got != "198.51.100.9" {
-		t.Fatalf("invalid proxy headers fallback: got %q", got)
 	}
 }

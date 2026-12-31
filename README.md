@@ -1,4 +1,4 @@
-# ServerNavigation — Go 版
+# NodeAtlas — Go 版
 
 VPS 优惠与库存目录的 Go 后端实现。
 前端 `public/`（`app.js`、`index.html`、`style.css`）与 Node 版完全相同，原样复制；
@@ -10,13 +10,13 @@ VPS 优惠与库存目录的 Go 后端实现。
 - **抓取**：`goquery` + `net/http`
 - **密码**：`golang.org/x/crypto/bcrypt`
 - **配置**：手写 `.env` 解析（无第三方依赖），环境变量优先于数据库设置
-- **数据库**：SQLite（`data/servernavigation.db`），表结构与 Node 版 `src/db.js` 一致，
+- **数据库**：SQLite（`data/nodeatlas.db`），表结构与 Node 版 `src/db.js` 一致，
   旧库字段缺失时启动自动迁移补上
 - **前端**：无构建步骤的静态 SPA，直接由 Go 服务托管
 
 ## 部署（Docker Compose）
 
-与 CDT 面板同样的部署方式。部署只用 `/opt/ServerNavigation` 这一个目录：
+与 CDT 面板同样的部署方式。部署只用 `/opt/NodeAtlas` 这一个目录：
 代码直接在该目录下，`docker-compose.yml`、`Dockerfile`、`.env.example`、`.env`、`public/`
 都在里面；数据随容器挂载持久化。
 
@@ -30,16 +30,16 @@ VPS 优惠与库存目录的 Go 后端实现。
 **1. 克隆仓库**
 
 ```bash
-git clone https://github.com/gugetang/ServerNavigation.git /opt/ServerNavigation
-cd /opt/ServerNavigation
+git clone https://github.com/gugetang/NodeAtlas.git /opt/NodeAtlas
+cd /opt/NodeAtlas
 ```
 
-已部署过的主机上直接用现有的 `/opt/ServerNavigation`，不用重新克隆。
+已部署过的主机上直接用现有的 `/opt/NodeAtlas`，不用重新克隆。
 
 **2. 配置环境变量**
 
 ```bash
-cd /opt/ServerNavigation
+cd /opt/NodeAtlas
 cp .env.example .env
 ```
 
@@ -55,22 +55,22 @@ Telegram 提醒（`TG_BOT_TOKEN`）、SMTP 邮件（`SMTP_*`）。
 
 **3. 启动**
 
-在 `/opt/ServerNavigation`（`docker-compose.yml` 所在目录）执行：
+在 `/opt/NodeAtlas`（`docker-compose.yml` 所在目录）执行：
 
 ```bash
 docker compose pull
 docker compose up -d
 ```
 
-`docker-compose.yml`（仓库里已有，直接用）：镜像 `ghcr.io/gugetang/servernavigation:latest`，
-容器名 `ServerNavigation`，端口 `9999:9999`，`restart: unless-stopped`，
+`docker-compose.yml`（仓库里已有，直接用）：镜像 `ghcr.io/gugetang/nodeatlas:latest`，
+容器名 `NodeAtlas`，端口 `9999:9999`，`restart: unless-stopped`，
 数据随容器挂载持久化，`.env` 由 `env_file` 引入。
 
 **4. 验证**
 
 ```bash
 curl http://127.0.0.1:9999/   # 应返回 200
-docker compose logs -f        # 在 /opt/ServerNavigation 下执行
+docker compose logs -f        # 在 /opt/NodeAtlas 下执行
 ```
 
 打开 http://服务器IP:9999，能看到首页即成功。
@@ -87,7 +87,7 @@ docker compose logs -f        # 在 /opt/ServerNavigation 下执行
 用默认账号 `admin` / 密码 `admin` 登录（或 `.env` 里填的 `ADMIN_EMAIL` / `ADMIN_PASSWORD`），先做两件事：
 
 - 立即修改管理员密码
-- 如 `.env` 里的 `SESSION_SECRET` 还是示例值，换成随机串后重启（在 `/opt/ServerNavigation` 下执行 `docker compose up -d`），旧登录会话会失效
+- 如 `.env` 里的 `SESSION_SECRET` 还是示例值，换成随机串后重启（在 `/opt/NodeAtlas` 下执行 `docker compose up -d`），旧登录会话会失效
 
 然后进「管理」：
 - 填 Google OAuth 和 Turnstile 的 key（没有 key 时注册不可用）
@@ -96,11 +96,11 @@ docker compose logs -f        # 在 /opt/ServerNavigation 下执行
 ### 更新
 
 ```bash
-cd /opt/ServerNavigation
+cd /opt/NodeAtlas
 docker compose pull && docker compose up -d
 ```
 
-镜像是 `ghcr.io/gugetang/servernavigation:latest`，由 GitHub Actions 在打 v* 发布标签时
+镜像是 `ghcr.io/gugetang/nodeatlas:latest`，由 GitHub Actions 在打 v* 发布标签时
 构建并推送，多架构 amd64 + arm64。
 
 ## 本地运行（不用 Docker）
@@ -109,8 +109,8 @@ docker compose pull && docker compose up -d
 cp .env.example .env   # 填好 SESSION_SECRET 等
 go run .               # 默认监听 0.0.0.0:9999
 # 或先编译再跑：
-go build -o servernavigation .
-./servernavigation
+go build -o nodeatlas .
+./nodeatlas
 ```
 
 ## 多架构构建（amd64 + arm64）
@@ -119,7 +119,7 @@ go build -o servernavigation .
 同时打出两个架构：
 
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 -t servernavigation:latest .
+docker buildx build --platform linux/amd64,linux/arm64 -t nodeatlas:latest .
 ```
 
 `docker-compose.yml` 用的是预构建镜像，不指定平台，Docker 会按宿主机架构自动选择；
@@ -131,7 +131,7 @@ ARM 服务器（如 Phoenix）上直接 `docker compose pull && docker compose u
 |---|---|---|---|
 | `PORT` | 否 | `9999` | 监听端口 |
 | `HOST` | 否 | `0.0.0.0` | 监听地址 |
-| `DB_PATH` | 否 | `data/servernavigation.db` | SQLite 路径（Compose 里为 `/app/data/servernavigation.db`） |
+| `DB_PATH` | 否 | `data/nodeatlas.db` | SQLite 路径（Compose 里为 `/app/data/nodeatlas.db`） |
 | `SESSION_SECRET` | 是 | — | 会话密钥，任意长随机串；更换后所有登录失效 |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | 否 | `admin` / `admin` | 初始管理员账号，仅首次启动、库里无管理员时创建；不填也按 `admin`/`admin` 创建，首次登录后请改掉 |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | 否 | — | Google 一键登录；验证时调 `oauth2.googleapis.com/tokeninfo`，aud 必须等于 Client ID |
@@ -144,6 +144,13 @@ ARM 服务器（如 Phoenix）上直接 `docker compose pull && docker compose u
 
 库存检查间隔 `stock_check_interval_seconds` 最小 60 秒（小于 60 会被钳到 60），
 每轮抽查最多 15 个产品，库存从 out 变 in 时通知订阅者（Telegram + 邮件）。
+
+WHMCS 购买链接（`cart.php?a=add&pid=N`）走快速通道：默认每 30 秒全量探测
+（`fast_stock_interval_seconds` 设置或 `FAST_STOCK_INTERVAL_SECONDS` 环境变量，
+最小 15 秒），以购物车跳转配置页判定有货、Out of Stock 页判定缺货，
+配置页地区下拉即当前可订地区，某地区重新出现也会通知订阅者；
+通知带直达订购链接。RackNerd 特价页每 10 个快速周期抓一次，
+新出现的特价 pid 自动加入监控并通知管理员。
 
 ## 与 Node 版的对应关系
 
@@ -172,3 +179,42 @@ ARM 服务器（如 Phoenix）上直接 `docker compose pull && docker compose u
 
 见 [SELFTEST.md](SELFTEST.md)。
 
+## 补货快讯（2026-12-30 升级）
+
+- **补货快讯**：探针记录补货/售罄/机房新增/可订机房数变化/新产品事件
+  （`stock_events` 表，同产品同类型同内容 60 秒去重），首页快讯区展示最近 20 条，
+  接口 `GET /api/stock-events?limit=20`，`/api/home` 亦带 `events`。
+- **快捷筛选**：`quick=in|cn2|9929|cheap`，可逗号组合。
+- **商家模板**：后台一键添加搬瓦工/DMIT/GreenCloud/RackNerd/BuyVM/Rabisu/RakSmart，
+  或按 WHMCS 产品链接自动解析 pid 添加产品（同商家同 pid 去重）。
+- 前后台统一设计系统（同一套色彩/间距/卡片/按钮/导航），深浅色与手机适配；
+  页脚 © 2026 NodeAtlas · GitHub。
+
+## 出口功能（2026-12-31）
+
+- 后台「出口管理」可添加多条 HTTP/HTTPS/SOCKS5 出口（备注、启停），
+  抓取与库存探针按策略走出口：默认直连优先，被 Cloudflare 拦截
+  （403/429/503/挑战页/网络错误）自动换下一条出口重试；也可切
+  「出口优先轮换」。如 DMIT 的 `cart.php?a=add&pid=186` 链接被拦时
+  会自动换出口探库存。
+- 每条出口可单独/全部健康检测，显示出口 IP 与延迟；出口密码在
+  接口中只以 `****` 返回。
+- 环境变量 `EXIT_PROXIES`（逗号分隔）可在首次启动时预置出口，
+  `EXIT_ENABLED` / `EXIT_STRATEGY=direct_first|proxy_first` 可覆盖设置。
+
+## 优惠实时推送 / Webhook（2026-12-31）
+
+- 实时推送：Token 由发送方提供（如 LowEndTalk_Bot 后台「Token设置」添加）；
+  接收方在后台「设置 → 通知设置 → 优惠推送 Webhook」填发送方域名 + Token
+  （环境变量 `LET_INGEST_TOKEN` 优先），本站保持长连接
+  `GET {域名}/api/offers/stream?since=<游标>`，发送方提取后立即推送到
+  「实时优惠」，发送方不用填本站地址，本站也不定时拉取；断线自动重连补齐。
+- 通用 Webhook：任何站带 Token 也能推优惠，`POST /api/ingest/webhook`
+  （兼容 `/api/ingest/let`），请求头 `X-Ingest-Token` /
+  `X-Webhook-Token` / `Authorization: Bearer <token>`。
+  未设置 Token 时接口拒绝所有请求。
+- JSON 字段：`source`（发送站名）、`source_id`（同站内幂等）、
+  `merchant`、`product_name`/`title`、`cpu`、`memory`、`disk`、
+  `bandwidth`、`traffic`、`location`、`price`、`price_period`、
+  `currency`、`coupon`、`buy_url`、`source_url`、`virtualization`、
+  `published_at`。商家/产品自动建档，重复 `source_id` 只更新不重复发事件。

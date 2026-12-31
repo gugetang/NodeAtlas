@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"log"
 	"regexp"
 	"strconv"
 	"strings"
@@ -37,65 +36,6 @@ func adapterForURL(rawURL string) scrapeAdapter {
 	return providerAdapters[hostOf(rawURL)]
 }
 
-// scrapeWithAdapters is the scrape entry point that actually wires
-// the provider adapters and the structured parsers in:
-//   - a registered adapter (RakSmart/BandwagonHost/Rabisu) runs first;
-//     on error or zero products it falls back to the generic crawl;
-//   - otherwise the generic crawl runs, then the entry page is
-//     re-read once for the WHMCS store parser and the JSON rule
-//     parsers (JSON-LD / __NEXT_DATA__ / embedded JSON), merging in
-//     plans the generic rules missed (deduped by scrape key and by
-//     WHMCS pid identity).
-//
-// Used by the daily rescrape; the admin scrape handler still calls
-// the generic crawl directly (admin.go is outside this change).
-func scrapeWithAdapters(rawURL string, pc *scrapeConfig, rules []scrapeRule) (*scrapeResult, error) {
-	if ad := adapterForURL(rawURL); ad != nil {
-		res, err := ad(rawURL, rules)
-		if err == nil && res != nil && len(res.Products) > 0 {
-			return res, nil
-		}
-		log.Printf("[adapter] %s adapter failed (%v), falling back to generic crawl", rawURL, err)
-	}
-	res, err := scrapeProviderWithConfig(rawURL, pc, rules)
-	if err != nil || res == nil {
-		return res, err
-	}
-	html, base, ferr := fetchHTML(rawURL, 20*time.Second)
-	if ferr != nil {
-		return res, nil
-	}
-	seen := map[string]bool{}
-	knownPID := map[string]bool{}
-	for i := range res.Products {
-		seen[scrapeDedupKey(res.Products[i].Category, &res.Products[i])] = true
-		if res.Products[i].BuyURL != nil {
-			if pid := whmcsPID(*res.Products[i].BuyURL); pid != "" {
-				knownPID[pid] = true
-			}
-		}
-	}
-	var extra []ScrapedProduct
-	if doc, derr := goquery.NewDocumentFromReader(strings.NewReader(html)); derr == nil {
-		extra = append(extra, scrapeWHMCSStoreProducts(doc, base, "", seen)...)
-	}
-	for _, kind := range []string{ruleKindJSONLD, ruleKindNextData, ruleKindEmbeddedJSON} {
-		extra = append(extra, scrapeJSONRuleProducts(html, base, "", kind, seen)...)
-	}
-	for _, p := range extra {
-		if p.BuyURL != nil {
-			if pid := whmcsPID(*p.BuyURL); pid != "" && knownPID[pid] {
-				continue
-			}
-		}
-		if p.Source == "" {
-			p.Source = "live"
-		}
-		res.Products = append(res.Products, p)
-	}
-	return res, nil
-}
-
 // RakSmart 产品线页：套餐卡（名称/价格/规格/Buy Now JS 调用）都在
 // 这些页面上。billing.raksmart.com 商店页对自动抓取返回 200 空 body，
 // 抓它只会得到 0 个商品。
@@ -117,16 +57,13 @@ func scrapeRakSmart(rawURL string, rules []scrapeRule) (*scrapeResult, error) {
 	seen := map[string]bool{}
 	products := []ScrapedProduct{}
 	var pageChecks []scrapePageCheck
-	var incomplete []string
 	for _, page := range rakSmartLinePages {
 		html, base, err := fetchHTML(page, 20*time.Second)
 		if err != nil {
-			incomplete = append(incomplete, "subpage_fetch_failed: "+page)
 			continue
 		}
 		doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
 		if err != nil {
-			incomplete = append(incomplete, "subpage_parse_failed: "+page)
 			continue
 		}
 		cat := categoryLabel(strings.TrimPrefix(base, "https://www.raksmart.com"))
@@ -147,15 +84,11 @@ func scrapeRakSmart(rawURL string, rules []scrapeRule) (*scrapeResult, error) {
 			Website: "https://www.raksmart.com/",
 			LogoURL: strPtr("https://www.raksmart.com/static/images/logo3.png"),
 		},
-		Products:  products,
-		FetchedAt: time.Now().UTC().Format(time.RFC3339),
-		Note:      fmt.Sprintf("%d plan(s) recognized via RakSmart adapter. Review and edit before saving.", len(products)),
-		// Full only when every product-line page was read: a partial
-		// crawl must never let apply mass-delist the missing lines.
-		Full:              len(incomplete) == 0,
-		IncompleteReason:  strings.Join(incomplete, "; "),
-		IncompleteReasons: incomplete,
-		PageChecks:        pageChecks,
+		Products:   products,
+		FetchedAt:  time.Now().UTC().Format(time.RFC3339),
+		Note:       fmt.Sprintf("%d plan(s) recognized via RakSmart adapter. Review and edit before saving.", len(products)),
+		Full:       true,
+		PageChecks: pageChecks,
 	}, nil
 }
 
@@ -193,21 +126,9 @@ func scrapeBandwagonHost(rawURL string, rules []scrapeRule) (*scrapeResult, erro
 	if err := json.Unmarshal([]byte(body), &catalog); err != nil {
 		return nil, err
 	}
-	// One catalog offer = product x location x period. The stored
-	// row carries the minimum price, so its locations/buy URL must
-	// be the ones actually offering that minimum — pairing the
-	// cheapest price with every datacenter advertises locations
-	// where the plan costs more (or is sold out).
-	type offer struct {
-		city      string
-		period    string
-		price     float64
-		available bool
-		cartURL   string
-	}
 	type agg struct {
-		product ScrapedProduct
-		offers  []offer
+		product   ScrapedProduct
+		locations map[string]bool
 	}
 	byID := map[int]*agg{}
 	order := []int{}
@@ -233,54 +154,29 @@ func scrapeBandwagonHost(rawURL string, rules []scrapeRule) (*scrapeResult, erro
 			} else if o.Specifications.PortSpeedMbps > 0 {
 				p.PortSpeed = strPtr(fmt.Sprintf("%dMbps", o.Specifications.PortSpeedMbps))
 			}
-			a = &agg{product: p}
+			a = &agg{product: p, locations: map[string]bool{}}
 			byID[o.ProductID] = a
 			order = append(order, o.ProductID)
 		}
-		price := float64(o.Price.AmountCents) / 100
-		if price <= 0 {
-			continue
+		if o.Location.City != "" && !a.locations[o.Location.City] {
+			a.locations[o.Location.City] = true
+			a.product.Locations = append(a.product.Locations, o.Location.City)
 		}
+		price := float64(o.Price.AmountCents) / 100
 		switch o.Price.BillingPeriod {
 		case "monthly":
 			if a.product.PriceMonth == nil || price < *a.product.PriceMonth {
-				v := price
-				a.product.PriceMonth = &v
+				a.product.PriceMonth = &price
 			}
 		case "annually":
 			if a.product.PriceYear == nil || price < *a.product.PriceYear {
-				v := price
-				a.product.PriceYear = &v
+				a.product.PriceYear = &price
 			}
-		default:
-			continue
 		}
-		a.offers = append(a.offers, offer{city: o.Location.City,
-			period: o.Price.BillingPeriod, price: price,
-			available: o.Available, cartURL: o.CartURL})
-	}
-	for _, id := range order {
-		a := byID[id]
-		// Reference price: monthly minimum when present, else yearly.
-		period, ref := "monthly", a.product.PriceMonth
-		if ref == nil {
-			period, ref = "annually", a.product.PriceYear
-		}
-		if ref == nil {
-			continue
-		}
-		seenCity := map[string]bool{}
-		for _, o := range a.offers {
-			if o.period != period || o.price != *ref || !o.available {
-				continue
-			}
+		if o.Available {
 			a.product.Stock = "in"
-			if o.city != "" && !seenCity[o.city] {
-				seenCity[o.city] = true
-				a.product.Locations = append(a.product.Locations, o.city)
-			}
-			if a.product.BuyURL == nil && o.cartURL != "" {
-				u := o.cartURL
+			if a.product.BuyURL == nil && o.CartURL != "" {
+				u := o.CartURL
 				a.product.BuyURL = &u
 			}
 		}
@@ -498,21 +394,7 @@ func parseRabisuHTML(html, page string) (*scrapeResult, error) {
 		p.SourceURL = page
 		p.Category = it.Group.Name
 		if len(p.Locations) == 0 {
-			// Only assign page cities this plan actually mentions
-			// (features/group/name); stamping every city on every
-			// plan claims locations it cannot be ordered in. A
-			// single-city page is unambiguous.
-			cities := rabisuLocations(html)
-			if len(cities) == 1 {
-				p.Locations = cities
-			} else {
-				hay := strings.ToLower(it.Name + " " + it.Group.Name + " " + text)
-				for _, c := range cities {
-					if strings.Contains(hay, strings.ToLower(c)) {
-						p.Locations = append(p.Locations, c)
-					}
-				}
-			}
+			p.Locations = rabisuLocations(html)
 		}
 		p.Source = "live"
 		products = append(products, *p)
@@ -551,33 +433,6 @@ func rabisuLocations(html string) []string {
 	return out
 }
 
-// parseAmount parses catalog amounts: "2.99", "$1,299.00",
-// "1.299,00" (European) and "1299" all work; junk errors.
 func parseAmount(s string) (float64, error) {
-	t := strings.TrimSpace(s)
-	t = strings.NewReplacer("$", "", "€", "", "£", "", "¥", "", " ", "", "\u00a0", "").Replace(t)
-	if strings.Contains(t, ",") && strings.Contains(t, ".") {
-		if strings.LastIndex(t, ",") > strings.LastIndex(t, ".") {
-			// 1.299,00 -> 1299.00
-			t = strings.ReplaceAll(strings.ReplaceAll(t, ".", ""), ",", ".")
-		} else {
-			// 1,299.00 -> 1299.00
-			t = strings.ReplaceAll(t, ",", "")
-		}
-	} else if strings.Contains(t, ",") {
-		parts := strings.Split(t, ",")
-		if len(parts) == 2 && len(parts[1]) != 3 {
-			t = strings.Replace(t, ",", ".", 1) // 2,99 -> 2.99
-		} else {
-			t = strings.ReplaceAll(t, ",", "") // 1,299 -> 1299
-		}
-	}
-	v, err := strconv.ParseFloat(t, 64)
-	if err != nil {
-		return 0, err
-	}
-	if v < 0 {
-		return 0, fmt.Errorf("negative amount %q", s)
-	}
-	return v, nil
+	return strconv.ParseFloat(strings.TrimSpace(s), 64)
 }

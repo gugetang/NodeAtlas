@@ -51,7 +51,7 @@ func sendAccountChangeCode(u *userRow, kind, targetEmail string) error {
 	}
 	var recent int
 	_ = db.QueryRow(`SELECT COUNT(*) FROM account_change_codes
-		WHERE user_id = ? AND kind = ? AND target_email = ?
+		WHERE user_id = ? AND kind = ? AND target_email = ? AND used = 0
 		AND datetime(created_at) > datetime('now', ?)`,
 		u.ID, kind, targetEmail, fmt.Sprintf("-%d seconds", int(accountChangeCodeResendInterval.Seconds()))).Scan(&recent)
 	if recent > 0 {
@@ -69,7 +69,7 @@ func sendAccountChangeCode(u *userRow, kind, targetEmail string) error {
 		u.ID, kind, targetEmail, code, fmt.Sprintf("+%d minutes", int(accountChangeCodeTTL.Minutes()))); err != nil {
 		return err
 	}
-	siteName := getSetting("site_name", "ServerNavigation")
+	siteName := getSetting("site_name", "NodeAtlas")
 	subject := fmt.Sprintf("[%s] %s", siteName, "账号修改验证码")
 	what := "修改邮箱"
 	if kind == accountChangePassword {
@@ -82,10 +82,7 @@ func sendAccountChangeCode(u *userRow, kind, targetEmail string) error {
 }
 
 // verifyAccountChangeCode checks the latest unused code for the scope.
-// Returns "ok"|"invalid_code"|"code_expired"|"code_locked". Consumption
-// and attempt counting are single conditional UPDATEs checked via
-// RowsAffected, so concurrent guesses cannot exceed the attempt cap or
-// replay a correct code.
+// Returns "ok"|"invalid_code"|"code_expired"|"code_locked".
 func verifyAccountChangeCode(userID int64, kind, targetEmail, code string) string {
 	var id int64
 	var stored, expires string
@@ -99,37 +96,22 @@ func verifyAccountChangeCode(userID int64, kind, targetEmail, code string) strin
 	var expired int
 	_ = db.QueryRow(`SELECT CASE WHEN datetime(?) > datetime('now') THEN 0 ELSE 1 END`, expires).Scan(&expired)
 	if expired != 0 {
-		_, _ = db.Exec(`UPDATE account_change_codes SET used = 1 WHERE id = ? AND used = 0`, id)
+		_, _ = db.Exec(`UPDATE account_change_codes SET used = 1 WHERE id = ?`, id)
 		return "code_expired"
 	}
 	if attempts >= accountChangeCodeMaxAttempts {
-		_, _ = db.Exec(`UPDATE account_change_codes SET used = 1 WHERE id = ? AND used = 0`, id)
+		_, _ = db.Exec(`UPDATE account_change_codes SET used = 1 WHERE id = ?`, id)
 		return "code_locked"
 	}
 	if stored != strings.TrimSpace(code) {
-		res, err := db.Exec(`UPDATE account_change_codes SET attempts = attempts + 1
-			WHERE id = ? AND used = 0 AND attempts < ?`, id, accountChangeCodeMaxAttempts)
-		if err != nil {
-			return "invalid_code"
-		}
-		if n, _ := res.RowsAffected(); n == 0 {
-			return "code_locked"
-		}
+		_, _ = db.Exec(`UPDATE account_change_codes SET attempts = attempts + 1 WHERE id = ?`, id)
 		if attempts+1 >= accountChangeCodeMaxAttempts {
-			_, _ = db.Exec(`UPDATE account_change_codes SET used = 1 WHERE id = ? AND used = 0`, id)
+			_, _ = db.Exec(`UPDATE account_change_codes SET used = 1 WHERE id = ?`, id)
 			return "code_locked"
 		}
 		return "invalid_code"
 	}
-	res, err := db.Exec(`UPDATE account_change_codes SET used = 1
-		WHERE id = ? AND used = 0 AND attempts < ? AND datetime(expires_at) > datetime('now')`,
-		id, accountChangeCodeMaxAttempts)
-	if err != nil {
-		return "invalid_code"
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return "invalid_code"
-	}
+	_, _ = db.Exec(`UPDATE account_change_codes SET used = 1 WHERE id = ?`, id)
 	return "ok"
 }
 

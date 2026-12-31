@@ -28,19 +28,3 @@ func TestEmbeddedJSONRule(t *testing.T) {
 		t.Fatalf("embedded = %+v", got)
 	}
 }
-
-func TestJSONRuleYearlyPeriod(t *testing.T) {
-	html := `<script>[{"name":"Yearly VPS","price":120,"billing_period":"annually","currency":"€","specs":"2 vCPU 4GB RAM"}]</script>`
-	got := scrapeJSONRuleProducts(html, "https://example.com/", "", ruleKindEmbeddedJSON, map[string]bool{})
-	if len(got) != 1 || got[0].PriceYear == nil || *got[0].PriceYear != 120 || got[0].PriceMonth != nil {
-		t.Fatalf("yearly json = %+v", got)
-	}
-	if got[0].Currency != "EUR" {
-		t.Fatalf("currency = %q, want EUR", got[0].Currency)
-	}
-	html = `<script>[{"name":"Quarterly VPS","price":"$90.00","cycle":"quarterly","specs":"2 vCPU 4GB RAM"}]</script>`
-	got = scrapeJSONRuleProducts(html, "https://example.com/", "", ruleKindEmbeddedJSON, map[string]bool{})
-	if len(got) != 1 || got[0].PriceMonth == nil || *got[0].PriceMonth != 30 {
-		t.Fatalf("quarterly json = %+v", got)
-	}
-}

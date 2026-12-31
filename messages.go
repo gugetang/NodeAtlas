@@ -4,10 +4,7 @@
 package main
 
 import (
-	"log"
-	"net"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -36,28 +33,6 @@ type guestMessage struct {
 	IsRead    bool   `json:"is_read"`
 	CreatedAt string `json:"created_at"`
 	ReadAt    string `json:"read_at,omitempty"`
-}
-
-// messageClientIP is the rate-limit identity. Proxy headers are
-// forgeable by any direct caller, so CF-Connecting-IP /
-// X-Forwarded-For are trusted only when the operator opts in with
-// TRUST_PROXY_HEADERS=1 (site actually behind Cloudflare/a reverse
-// proxy that overwrites them); otherwise the TCP peer is used.
-func messageClientIP(r *http.Request) string {
-	if v := strings.TrimSpace(os.Getenv("TRUST_PROXY_HEADERS")); v == "1" || strings.EqualFold(v, "true") {
-		if ip := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); net.ParseIP(ip) != nil {
-			return ip
-		}
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			if ip := strings.TrimSpace(strings.Split(xff, ",")[0]); net.ParseIP(ip) != nil {
-				return ip
-			}
-		}
-	}
-	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
-		return host
-	}
-	return r.RemoteAddr
 }
 
 func cleanMessageField(s string) string {
@@ -89,7 +64,7 @@ func handleGuestMessageCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ip := messageClientIP(r)
+	ip := clientIP(r)
 	shortCount := countQuery(
 		`SELECT COUNT(*) FROM guest_messages WHERE ip = ? AND created_at >= datetime('now', ?)`,
 		ip, messageRateShortWindow)
@@ -110,14 +85,10 @@ func handleGuestMessageCreate(w http.ResponseWriter, r *http.Request) {
 		`INSERT INTO guest_messages(nickname, contact, content, ip, user_agent)
 		 VALUES (?, ?, ?, ?, ?)`, nickname, contact, content, ip, ua)
 	if err != nil {
-		log.Printf("[messages] insert: %v", err)
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
-	id, err := res.LastInsertId()
-	if err != nil {
-		log.Printf("[messages] last insert id: %v", err)
-	}
+	id, _ := res.LastInsertId()
 	writeJSON(w, http.StatusCreated, map[string]any{"ok": true, "id": id})
 }
 
@@ -143,7 +114,6 @@ func handleAdminMessagesList(w http.ResponseWriter, r *http.Request) {
 		        created_at, COALESCE(read_at, '')
 		 FROM guest_messages ORDER BY is_read ASC, id DESC LIMIT ?`, limit)
 	if err != nil {
-		log.Printf("[messages] list query: %v", err)
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
@@ -154,16 +124,10 @@ func handleAdminMessagesList(w http.ResponseWriter, r *http.Request) {
 		var isRead int64
 		if err := rows.Scan(&m.ID, &m.Nickname, &m.Contact, &m.Content,
 			&m.IP, &m.UserAgent, &isRead, &m.CreatedAt, &m.ReadAt); err != nil {
-			log.Printf("[messages] list scan: %v", err)
 			continue
 		}
 		m.IsRead = isRead != 0
 		items = append(items, m)
-	}
-	if err := rows.Err(); err != nil {
-		log.Printf("[messages] list rows: %v", err)
-		writeErr(w, http.StatusInternalServerError, "db_error")
-		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"items":  items,
@@ -214,15 +178,10 @@ func handleAdminMessageByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if execErr != nil {
-		log.Printf("[messages] admin action id=%d: %v", id, execErr)
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
-	if n, err := res.RowsAffected(); err != nil {
-		log.Printf("[messages] rows affected id=%d: %v", id, err)
-		writeErr(w, http.StatusInternalServerError, "db_error")
-		return
-	} else if n == 0 {
+	if n, _ := res.RowsAffected(); n == 0 {
 		writeErr(w, http.StatusNotFound, "not_found")
 		return
 	}
@@ -236,7 +195,6 @@ func handleAdminMessagesReadAll(w http.ResponseWriter, r *http.Request) {
 	}
 	if _, err := db.Exec(
 		`UPDATE guest_messages SET is_read = 1, read_at = datetime('now') WHERE is_read = 0`); err != nil {
-		log.Printf("[messages] read-all: %v", err)
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}

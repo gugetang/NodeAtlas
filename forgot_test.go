@@ -16,31 +16,25 @@ func TestForgotPasswordFlow(t *testing.T) {
 
 	carolID, carolToken := createLoginTestUser(t, "carol", "carol@example.com", "oldpassword123", 1)
 
-	// Unknown account: same generic ok, no enumeration, no email leaked.
+	// Unknown account: no code is sent.
 	rec := callBindHandler(t, handleForgotCode, "", `{"account":"nobody"}`)
-	if rec.Code != http.StatusOK || bindJSONField(t, rec, "email") != "" {
-		t.Fatalf("forgot code for unknown account: status %d, body %s, want generic 200 without email", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "account_not_found" {
+		t.Fatalf("forgot code for unknown account: status %d, body %s, want 400 account_not_found", rec.Code, rec.Body.String())
 	}
 
-	// Send the code by username; the response does not contain the email.
+	// Send the code by username; the response returns the target email.
 	rec = callBindHandler(t, handleForgotCode, "", `{"account":"carol"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("forgot code: status %d, body %s", rec.Code, rec.Body.String())
 	}
-	if got := bindJSONField(t, rec, "email"); got != "" {
-		t.Fatalf("forgot code email field = %q, want empty (no leak)", got)
+	if got := bindJSONField(t, rec, "email"); got != "carol@example.com" {
+		t.Fatalf("forgot code email field = %q, want carol@example.com", got)
 	}
 
-	// Resend within 60 s: still generic ok (cooldown swallowed), and no
-	// second code is issued.
+	// Resend within 60 s is refused.
 	rec = callBindHandler(t, handleForgotCode, "", `{"account":"carol@example.com"}`)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("forgot resend too soon: status %d, body %s, want generic 200", rec.Code, rec.Body.String())
-	}
-	var codeCount int
-	_ = db.QueryRow(`SELECT COUNT(*) FROM account_change_codes WHERE user_id = ? AND kind = ?`, carolID, accountChangePasswordReset).Scan(&codeCount)
-	if codeCount != 1 {
-		t.Fatalf("forgot codes issued = %d, want 1 (cooldown)", codeCount)
+	if rec.Code != http.StatusTooManyRequests || bindErrCode(t, rec) != "code_too_frequent" {
+		t.Fatalf("forgot resend too soon: status %d, body %s, want 429 code_too_frequent", rec.Code, rec.Body.String())
 	}
 
 	code := latestAccountCode(t, carolID, accountChangePasswordReset, "carol@example.com")

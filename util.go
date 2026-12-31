@@ -2,19 +2,14 @@
 package main
 
 import (
-	"bytes"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	"io"
 	"math"
 	"net/http"
-	"os"
 	"regexp"
 	"strconv"
 	"strings"
-	"sync"
-	"time"
 	"unicode/utf8"
 )
 
@@ -74,119 +69,19 @@ func writeErr(w http.ResponseWriter, status int, code string) {
 	writeJSON(w, status, map[string]any{"error": code})
 }
 
-// maxJSONBodyBytes caps JSON request bodies (1 MiB is far above any
-// legitimate payload this API accepts).
-const maxJSONBodyBytes = 1 << 20
-
-// decodeBody reads a JSON object body into a map of raw values. The body
-// is size-capped here as a backstop; jsonBodyMiddleware rejects oversized
-// or malformed JSON with a real HTTP error before handlers run.
+// decodeBody reads a JSON object body into a map of raw values. A missing or
+// invalid body yields an empty map (Node treats it as {}).
 func decodeBody(r *http.Request) map[string]json.RawMessage {
 	out := map[string]json.RawMessage{}
 	if r.Body == nil {
 		return out
 	}
-	data, err := io.ReadAll(io.LimitReader(r.Body, maxJSONBodyBytes+1))
-	if err != nil || len(data) > maxJSONBodyBytes {
-		return out
-	}
-	if len(bytes.TrimSpace(data)) == 0 {
-		return out
-	}
 	var raw map[string]json.RawMessage
-	if err := json.Unmarshal(data, &raw); err == nil && raw != nil {
+	dec := json.NewDecoder(r.Body)
+	if err := dec.Decode(&raw); err == nil && raw != nil {
 		return raw
 	}
 	return out
-}
-
-// jsonBodyMiddleware enforces the JSON body size cap and rejects
-// malformed JSON instead of silently treating it as {}. Multipart
-// uploads (backup restore) and bodyless methods pass through.
-func jsonBodyMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Body == nil || r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodDelete {
-			next.ServeHTTP(w, r)
-			return
-		}
-		ct := r.Header.Get("Content-Type")
-		if strings.HasPrefix(ct, "multipart/") {
-			next.ServeHTTP(w, r)
-			return
-		}
-		data, err := io.ReadAll(io.LimitReader(r.Body, maxJSONBodyBytes+1))
-		_ = r.Body.Close()
-		if err != nil {
-			writeErr(w, http.StatusBadRequest, "invalid_json")
-			return
-		}
-		if len(data) > maxJSONBodyBytes {
-			writeErr(w, http.StatusRequestEntityTooLarge, "body_too_large")
-			return
-		}
-		if len(bytes.TrimSpace(data)) > 0 {
-			var raw map[string]json.RawMessage
-			if err := json.Unmarshal(data, &raw); err != nil {
-				writeErr(w, http.StatusBadRequest, "invalid_json")
-				return
-			}
-		}
-		r.Body = io.NopCloser(bytes.NewReader(data))
-		r.ContentLength = int64(len(data))
-		next.ServeHTTP(w, r)
-	})
-}
-
-// ---- in-memory rate limiting (per-process; resets on restart) ----
-
-var (
-	rateMu     sync.Mutex
-	rateEvents = map[string][]time.Time{}
-)
-
-// rateLimitHit records an event for key and reports whether it is within
-// limit events per window. When over the limit the event is not recorded,
-// so the window can drain.
-func rateLimitHit(key string, limit int, window time.Duration) bool {
-	now := time.Now()
-	rateMu.Lock()
-	defer rateMu.Unlock()
-	cutoff := now.Add(-window)
-	ev := rateEvents[key][:0]
-	for _, t := range rateEvents[key] {
-		if t.After(cutoff) {
-			ev = append(ev, t)
-		}
-	}
-	if len(ev) >= limit {
-		rateEvents[key] = ev
-		return false
-	}
-	rateEvents[key] = append(ev, now)
-	return true
-}
-
-// rateLimitExceeded reports whether key already has limit events in the
-// window, without recording a new one.
-func rateLimitExceeded(key string, limit int, window time.Duration) bool {
-	now := time.Now()
-	rateMu.Lock()
-	defer rateMu.Unlock()
-	cutoff := now.Add(-window)
-	n := 0
-	for _, t := range rateEvents[key] {
-		if t.After(cutoff) {
-			n++
-		}
-	}
-	return n >= limit
-}
-
-// rateLimitClear forgets all events for key (e.g. after a good login).
-func rateLimitClear(key string) {
-	rateMu.Lock()
-	defer rateMu.Unlock()
-	delete(rateEvents, key)
 }
 
 // bodyStr returns the body field as a string ("" when absent/null).
@@ -303,6 +198,20 @@ func floatPtr(f float64) *float64 { return &f }
 func intPtr(i int64) *int64       { return &i }
 func boolPtr(b bool) *bool        { return &b }
 
+// strSliceEq reports whether two string slices hold the same strings in
+// the same order. nil and empty count as equal: both mean "no values".
+func strSliceEq(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
 // nullStr returns nil for empty strings (Node stores ” as NULL in several places).
 func nullStr(s string) *string {
 	if s == "" {
@@ -363,43 +272,24 @@ func getToken(r *http.Request) string {
 	return ""
 }
 
-// requestIsHTTPS reports whether the request arrived over HTTPS,
-// directly or via a TLS-terminating proxy.
-func requestIsHTTPS(r *http.Request) bool {
-	if r == nil {
-		return false
-	}
-	if r.TLS != nil {
-		return true
-	}
-	if strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Forwarded-Proto")), "https") {
-		return true
-	}
-	return os.Getenv("COOKIE_SECURE") == "1"
-}
-
-// setSessionCookie: 14 days, HttpOnly, SameSite=Lax, Path=/, and Secure
-// whenever the request is HTTPS (plain-HTTP local dev still works).
-func setSessionCookie(w http.ResponseWriter, r *http.Request, token string) {
+// setSessionCookie mirrors Node's res.cookie('sim_token', ...) — 14 days,
+// HttpOnly, SameSite=Lax, Path=/.
+func setSessionCookie(w http.ResponseWriter, token string) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     "sim_token",
 		Value:    token,
 		Path:     "/",
 		MaxAge:   14 * 24 * 3600,
 		HttpOnly: true,
-		Secure:   requestIsHTTPS(r),
 		SameSite: http.SameSiteLaxMode,
 	})
 }
 
-func clearSessionCookie(w http.ResponseWriter, r *http.Request) {
+func clearSessionCookie(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     "sim_token",
-		Value:    "",
-		Path:     "/",
-		MaxAge:   -1,
-		HttpOnly: true,
-		Secure:   requestIsHTTPS(r),
-		SameSite: http.SameSiteLaxMode,
+		Name:   "sim_token",
+		Value:  "",
+		Path:   "/",
+		MaxAge: -1,
 	})
 }

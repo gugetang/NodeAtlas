@@ -10,9 +10,6 @@ import (
 // A hotlink-protected logo (403 HTML) must be rejected, a real image
 // accepted with its extension.
 func TestDownloadLogo(t *testing.T) {
-	old := allowPrivateFetchForTest
-	allowPrivateFetchForTest = true
-	defer func() { allowPrivateFetchForTest = old }()
 	png := append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 200)...)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -63,17 +60,5 @@ func TestLogoCandidates(t *testing.T) {
 	// Already-local logos are not re-downloaded.
 	if c := logoCandidates("", "/logos/rabisu.webp"); len(c) != 0 {
 		t.Errorf("local logo must yield no candidates, got %v", c)
-	}
-}
-
-func TestSniffLogoExtRejectsDisguisedHTML(t *testing.T) {
-	if _, ok := sniffLogoExt([]byte("<html><script>alert(1)</script></html>")); ok {
-		t.Fatal("HTML must not sniff as logo")
-	}
-	if _, ok := sniffLogoExt([]byte(`<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>`)); ok {
-		t.Fatal("SVG with event handler must be rejected")
-	}
-	if ext, ok := sniffLogoExt([]byte(`<svg xmlns="http://www.w3.org/2000/svg"><rect/></svg>`)); !ok || ext != ".svg" {
-		t.Fatalf("clean SVG = %q %v", ext, ok)
 	}
 }

@@ -460,13 +460,6 @@ function fmtGB(gb) {
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-function safeUrl(u) {
-  const v = String(u == null ? '' : u).trim();
-  if (/^https?:\/\//i.test(v)) return v;
-  if (/^\/(?!\/)/.test(v)) return v;
-  if (/^\/\//.test(v)) return 'https:' + v;
-  return '';
-}
 // Display price: only billing periods the merchant actually offers.
 // A yearly-only plan shows the yearly price alone — never a derived
 // monthly figure the merchant does not sell.
@@ -1231,7 +1224,7 @@ function promoLinksHtml() {
     .filter(it => it && it.name && /^https?:\/\//i.test(it.url || ''));
   return `<div class="footer-col footer-promo">
       <h3>${esc(t('promoLinks'))}</h3>
-      ${links.length ? `<ul class="${links.length > 4 ? 'footer-links-2col' : ''}">${links.map(it => `<li><a class="promo-link" href="${esc(safeUrl(it.url))}" target="_blank" rel="noopener sponsored">${it.logo ? `<img class="promo-logo" src="${esc(safeUrl(it.logo))}" alt="" onerror="this.outerHTML='<span class=\'promo-logo-fallback\'>${esc((it.name || '?')[0])}</span>'">` : `<span class="promo-logo-fallback">${esc((it.name || '?')[0])}</span>`}${esc(it.name)}</a></li>`).join('')}</ul>` : ''}
+      ${links.length ? `<ul class="${links.length > 4 ? 'footer-links-2col' : ''}">${links.map(it => `<li><a class="promo-link" href="${esc(it.url)}" target="_blank" rel="noopener sponsored">${it.logo ? `<img class="promo-logo" src="${esc(it.logo)}" alt="" onerror="this.outerHTML='<span class=\'promo-logo-fallback\'>${esc((it.name || '?')[0])}</span>'">` : `<span class="promo-logo-fallback">${esc((it.name || '?')[0])}</span>`}${esc(it.name)}</a></li>`).join('')}</ul>` : ''}
     </div>`;
 }
 function footerContactHtml() {
@@ -1373,7 +1366,7 @@ function initHeroCarousel() {
     carousel.querySelector('.slides').addEventListener('click', (e) => {
       const slide = e.target.closest('.slide');
       const link = slide && slide.dataset.link;
-      if (safeUrl(link)) window.open(safeUrl(link), '_blank', 'noopener');
+      if (link) window.open(link, '_blank', 'noopener');
     });
     dots.addEventListener('click', (e) => {
       const b = e.target.closest('button');
@@ -1521,7 +1514,7 @@ function stockBadge(p) {
 }
 function providerLogoHtml(p, size) {
   if (p.provider_logo) {
-    return `<img class="provider-logo" src="${esc(safeUrl(p.provider_logo))}" alt="${esc(p.provider_name)}" onerror="this.outerHTML='<span class=\\'provider-logo-fallback\\'>${esc((p.provider_name || '?')[0])}</span>'">`;
+    return `<img class="provider-logo" src="${esc(p.provider_logo)}" alt="${esc(p.provider_name)}" onerror="this.outerHTML='<span class=\\'provider-logo-fallback\\'>${esc((p.provider_name || '?')[0])}</span>'">`;
   }
   return `<span class="provider-logo-fallback">${esc((p.provider_name || '?')[0])}</span>`;
 }
@@ -1748,7 +1741,7 @@ function bindProductButtons(root) {
       const id = Number(b.dataset.buy);
       try {
         const d = await api('/api/products/' + id + '/click', { method: 'POST' });
-        if (safeUrl(d.url)) window.open(safeUrl(d.url), '_blank', 'noopener');
+        if (d.url) window.open(d.url, '_blank', 'noopener');
       } catch { /* ignore */ }
     };
   });
@@ -1815,7 +1808,7 @@ function providerInfoBodyHtml(pr) {
   let h = '';
   if (pr.description) h += `<p class="muted pop-provider-desc">${esc(pr.description)}</p>`;
   h += `<div class="pop-provider-meta">`;
-  if (pr.website) h += `<a href="${esc(safeUrl(pr.website))}" target="_blank" rel="noopener">${esc(t('website'))} ↗</a>`;
+  if (pr.website) h += `<a href="${esc(pr.website)}" target="_blank" rel="noopener">${esc(t('website'))} ↗</a>`;
   if (pr.in_stock_count != null) h += `<span>${esc(t('inStock'))}: ${pr.in_stock_count}</span>`;
   const tg = tgUrl(pr.telegram);
   if (tg) h += `<a class="btn small tg" href="${esc(tg)}" target="_blank" rel="noopener"><span class="spec-ic">${ICONS.tg}</span>Telegram</a>`;
@@ -2660,7 +2653,7 @@ async function renderProviders(view) {
   view.innerHTML = `<h1>${esc(t('providers'))}</h1>
   ${!d.items.length ? `<p>${esc(t('noProviders'))}</p>` : `<div class="provider-grid">${d.items.map(pr => `
     <a class="provider-card" href="/provider/${esc(pr.slug)}" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit">
-      ${pr.logo_url ? `<img src="${esc(safeUrl(pr.logo_url))}" alt="" style="width:48px;height:48px;object-fit:contain;border-radius:10px;flex:none" onerror="this.outerHTML='<span class=\'provider-logo-fallback\' style=\'width:48px;height:48px;font-size:20px;flex:none\'>${esc((pr.name || '?')[0])}</span>'">` : `<span class="provider-logo-fallback" style="width:48px;height:48px;font-size:20px;flex:none">${esc((pr.name || '?')[0])}</span>`}
+      ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" style="width:48px;height:48px;object-fit:contain;border-radius:10px;flex:none" onerror="this.outerHTML='<span class=\'provider-logo-fallback\' style=\'width:48px;height:48px;font-size:20px;flex:none\'>${esc((pr.name || '?')[0])}</span>'">` : `<span class="provider-logo-fallback" style="width:48px;height:48px;font-size:20px;flex:none">${esc((pr.name || '?')[0])}</span>`}
       <b>${esc(pr.name)}</b>
     </a>`).join('')}</div>`}`;
 }
@@ -2669,11 +2662,11 @@ async function renderProviderDetail(view, slug) {
   view.innerHTML = `<p><a href="/providers">← ${esc(t('providers'))}</a></p>
   <div class="detail">
     <div class="head">
-      ${pr.logo_url ? `<img src="${esc(safeUrl(pr.logo_url))}" alt="" onerror="this.outerHTML='<span class=\'provider-logo-fallback\' style=\'width:48px;height:48px;font-size:20px;flex:none\'>${esc((pr.name || '?')[0])}</span>'">` : `<span class="provider-logo-fallback" style="width:48px;height:48px;font-size:20px;flex:none">${esc((pr.name || '?')[0])}</span>`}
+      ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" onerror="this.outerHTML='<span class=\'provider-logo-fallback\' style=\'width:48px;height:48px;font-size:20px;flex:none\'>${esc((pr.name || '?')[0])}</span>'">` : `<span class="provider-logo-fallback" style="width:48px;height:48px;font-size:20px;flex:none">${esc((pr.name || '?')[0])}</span>`}
       <div><h1 style="margin:0">${esc(pr.name)}</h1>
       <div class="muted">${pr.company ? esc(pr.company) + ' · ' : ''}${pr.founded ? esc(t('foundedYear')) + ' ' + pr.founded : ''} · ${esc(t('products'))} ${pr.product_count} · ${esc(t('inStockCount'))} ${pr.in_stock_count}</div>
       <div style="margin-top:6px">${regionBadge(pr.region)} ${tgUrl(pr.telegram) ? `<a class="btn small tg" href="${esc(tgUrl(pr.telegram))}" target="_blank" rel="noopener"><span class="spec-ic">${ICONS.tg}</span>Telegram</a>` : ''}</div></div>
-      ${pr.website ? `<a class="btn" style="margin-inline-start:auto" href="${esc(safeUrl(pr.website))}" target="_blank" rel="noopener">${esc(t('website'))} ↗</a>` : ''}
+      ${pr.website ? `<a class="btn" style="margin-inline-start:auto" href="${esc(pr.website)}" target="_blank" rel="noopener">${esc(t('website'))} ↗</a>` : ''}
     </div>
     <p style="margin-top:12px">${esc(pr.description || '')}</p>
     ${pr.payment_methods ? `<p class="muted">支持支付：${esc(pr.payment_methods)}</p>` : ''}
@@ -2703,12 +2696,12 @@ async function renderComparePage(view) {
     [t('trafficLbl'), p => p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)],
     [t('ipv4Lbl'), p => p.ipv4 != null ? String(p.ipv4) : '—'],
     [t('ipv6Lbl'), p => p.ipv6 != null ? String(p.ipv6) : '—'],
-    [t('virtLbl'), p => esc(p.virtualization || '—')],
-    [t('cpuModelLbl'), p => esc(p.cpu_model || '—')],
-    [t('diskLbl'), p => esc(p.disk_type || '—')],
-    [t('portLbl'), p => esc(p.port_speed || '—')],
+    [t('virtLbl'), p => p.virtualization || '—'],
+    [t('cpuModelLbl'), p => p.cpu_model || '—'],
+    [t('diskLbl'), p => p.disk_type || '—'],
+    [t('portLbl'), p => p.port_speed || '—'],
     [t('locations'), p => esc(locSummary(p.locations))],
-    [t('tags'), p => esc((p.tags || []).join(', ') || '—')],
+    [t('tags'), p => (p.tags || []).join(', ') || '—'],
   ];
   const header = items.map(p => `<th><a href="/product/${p.id}">${esc(p.name)}</a><br>
     <span class="muted">${esc(p.provider_name)}</span><br>
@@ -2845,7 +2838,7 @@ async function renderAuthPage(view, mode) {
     <h1>${esc(isLogin ? t('loginTitle') : t('registerTitle'))}</h1>
     <div id="authMsg"></div>
     ${!isLogin && turnstileOff ? `<div class="notice">${esc(t('turnstileNotConfigured'))}</div>` : ''}
-    <form id="authForm" method="post" onsubmit="return false">
+    <form id="authForm">
       ${isLogin ? '' : `<label>${esc(t('username'))} *</label><input name="name" type="text" required autocomplete="username">`}
       ${isLogin ? `<label>${esc(t('loginId'))} *</label><input name="login" type="text" required autocomplete="username">`
         : `<label>${esc(t('email'))} *</label><input name="email" type="email" required autocomplete="email">`}
@@ -2910,7 +2903,7 @@ async function renderAuthPage(view, mode) {
     const msg = document.getElementById('authMsg');
     msg.innerHTML = `<div class="success">${esc(t('codeSent').replace('{email}', email))}</div>`;
     const form = document.getElementById('authForm');
-    form.outerHTML = `<form id="verifyForm" method="post" onsubmit="return false">
+    form.outerHTML = `<form id="verifyForm">
       <p class="muted">${esc(email)}</p>
       <label>${esc(t('verificationCode'))} *</label>
       <input name="code" type="text" inputmode="numeric" maxlength="6" required autocomplete="one-time-code">
@@ -2948,7 +2941,7 @@ async function renderAuthPage(view, mode) {
     const msg = document.getElementById('authMsg');
     msg.innerHTML = '';
     const form = document.getElementById('authForm');
-    form.outerHTML = `<form id="forgotForm" method="post" onsubmit="return false">
+    form.outerHTML = `<form id="forgotForm">
       <p class="muted">${esc(t('forgotHint'))}</p>
       <label>${esc(t('loginId'))} *</label>
       <input name="account" type="text" required autocomplete="username">
@@ -3090,7 +3083,7 @@ async function renderAccount(view, query) {
   <tbody>${notes.items.map(n => `<tr><td>${esc(t(n.status) || n.status)}</td><td>${esc(n.product_name)}</td><td>${esc((n.created_at || '').replace('T', ' ').slice(0, 19))}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">—</p>`}
   <h2 id="acct-password" style="margin-top:28px">${esc(t('changePassword'))}</h2>
   <div class="form" style="margin:0 0 20px;max-width:640px">
-    <form id="passwordForm" method="post" onsubmit="return false">
+    <form id="passwordForm">
       <label>${esc(t('currentPassword'))}</label>
       <input name="current_password" type="password" autocomplete="current-password">
       <label>${esc(t('newPassword'))}</label>
@@ -5473,7 +5466,7 @@ async function renderAdminSettings(body, initialSub) {
       })();
     };
     const renderAccountInto = (sb) => {
-      sb.innerHTML = `<div class="panel"><form id="passwordForm" method="post" onsubmit="return false">
+      sb.innerHTML = `<div class="panel"><form id="passwordForm">
         <h3>${esc(t('changePassword'))}</h3>
         <label>${esc(t('currentPassword'))}</label>
         <input name="current_password" type="password" autocomplete="current-password">
@@ -5606,7 +5599,7 @@ async function renderAdminSettings(body, initialSub) {
         <p class="muted">${esc(t('bannerEmptyHint'))}</p>
         <div id="bannerRows">${bannerItems.map((it, i) => `<div class="panel" data-row="${i}" style="margin-bottom:12px">
           <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
-            <img src="${esc(safeUrl(it.image))}" alt="" style="width:160px;height:70px;object-fit:cover;border-radius:8px" onerror="this.style.display='none'">
+            <img src="${esc(it.image)}" alt="" style="width:160px;height:70px;object-fit:cover;border-radius:8px" onerror="this.style.display='none'">
             <div style="flex:1;min-width:200px">
               <label>${esc(t('bannerImage'))}</label><input data-f="image" value="${esc(it.image)}" placeholder="/banner/banner1.jpg">
               <label>${esc(t('bannerTitle'))}</label><input data-f="title" value="${esc(it.title)}">
@@ -5785,7 +5778,7 @@ async function renderAdminSettings(body, initialSub) {
         letInput.value = '';
       };
     } else if (sub === 'login') {
-      sb.innerHTML = `<div class="panel"><form id="loginForm" method="post" onsubmit="return false">
+      sb.innerHTML = `<div class="panel"><form id="loginForm">
         <h3>${esc(t('loginSettings'))}</h3>
         <label>${esc(t('googleClientId'))}</label><input name="google_client_id" value="${val('google_client_id')}">
         <label>${esc(t('googleClientSecret'))}</label><input name="google_client_secret" type="password" value="${secretVal('google_client_secret')}">
