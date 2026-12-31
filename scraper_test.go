@@ -1352,10 +1352,10 @@ func TestExtractLocationsUppercaseCityNotCode(t *testing.T) {
 	}
 	// WHMCS dropdown in RackNerd's uppercase style.
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(
-		`<html><body><form><label>Server Location</label><select name="configoption[1]">
+		`<html><body><form><div class="form-group"><label for="inputConfigOption1">Server Location</label><select name="configoption[1]" id="inputConfigOption1">
 		<option value="LOS ANGELES">LOS ANGELES, CA</option>
 		<option value="CHICAGO">CHICAGO, IL</option>
-		</select></form></body></html>`))
+		</select></div></form></body></html>`))
 	if err != nil {
 		t.Fatal(err)
 	}
