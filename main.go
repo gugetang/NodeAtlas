@@ -402,7 +402,13 @@ func serveSPA(w http.ResponseWriter, r *http.Request) {
 	}
 	full := filepath.Join(publicDir, filepath.Clean("/"+path))
 	if info, err := os.Stat(full); err == nil && !info.IsDir() {
-		w.Header().Set("Cache-Control", "public, max-age=3600")
+		// HTML must never be cached: it pins the app.js/style.css version,
+		// a cached copy keeps loading stale assets after a deploy/restore.
+		if strings.HasSuffix(strings.ToLower(path), ".html") {
+			w.Header().Set("Cache-Control", "no-cache")
+		} else {
+			w.Header().Set("Cache-Control", "public, max-age=3600")
+		}
 		http.ServeFile(w, r, full)
 		return
 	}
