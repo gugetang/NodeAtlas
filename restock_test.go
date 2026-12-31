@@ -81,7 +81,7 @@ func TestParseSpecialsPIDs(t *testing.T) {
 
 func TestFastStockIntervalFloor(t *testing.T) {
 	t.Setenv("FAST_STOCK_INTERVAL_SECONDS", "5")
-	if got := fastStockIntervalSeconds(); got < 15 {
-		t.Fatalf("interval = %d, want floored at 15", got)
+	if got := fastStockIntervalSeconds(); got != 60 {
+		t.Fatalf("interval = %d, want floored at 60", got)
 	}
 }

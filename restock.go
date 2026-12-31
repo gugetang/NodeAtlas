@@ -10,8 +10,8 @@ package main
 // "Server Location" select also lists exactly the datacenters that can
 // be ordered right now, so a single location coming back is detectable.
 //
-// Products with a WHMCS buy link are probed on a fast interval (default
-// 30s, all of them, no 15-per-round rotation) because flash sales sell
+// Products with a WHMCS buy link are probed every minute (default
+// 60s, all of them, no 15-per-round rotation) because flash sales sell
 // out in minutes. RackNerd's specials page is additionally re-read on a
 // slower cadence so new special pids are discovered and added to the
 // watch list without manual entry.
@@ -124,17 +124,19 @@ func probeWHMCSStockBlocked(buyURL string) (string, []string, bool) {
 		return "", nil, false
 	}
 	attempts := egressAttempts(true)
-	if ca := cookieAttempt(buyURL); ca != nil {
+	if ca := cookieAttempt(buyURL); ca != nil && !exitInCooldown(ca.proxyID) {
 		attempts = append([]egressAttempt{*ca}, attempts...)
 	}
 	for _, at := range attempts {
 		stock, locs, blocked := probeWHMCSStockWithClient(at.client, buyURL)
 		if stock != "" {
+			clearExitCooldown(at.proxyID)
 			return stock, locs, false
 		}
 		if !blocked {
 			return "", nil, false
 		}
+		markExitBlocked(at.proxyID, at.name)
 		log.Printf("[egress] WHMCS probe %s blocked via %s, rotating exit", buyURL, at.name)
 	}
 	return "", nil, true
@@ -308,7 +310,8 @@ func probeStockEx(name, sourceURL, buyURL string) (string, []string) {
 }
 
 // fastStockIntervalSeconds: stored seconds (or
-// FAST_STOCK_INTERVAL_SECONDS env), default 30, floored at 15.
+// FAST_STOCK_INTERVAL_SECONDS env), default 60, floored at 60:
+// every product is probed once a minute, no faster (CPU).
 func fastStockIntervalSeconds() int {
 	s := 0.0
 	if db != nil {
@@ -326,11 +329,11 @@ func fastStockIntervalSeconds() int {
 		}
 	}
 	if s == 0 || s != s {
-		s = 30
+		s = 60
 	}
 	n := int(jsRound(s))
-	if n < 15 {
-		n = 15
+	if n < 60 {
+		n = 60
 	}
 	return n
 }
@@ -389,7 +392,7 @@ func fastStockCycle() (checked, changed, notified int) {
 				src = *p.SourceURL
 			}
 			start := time.Now()
-			stock, locs := probeStockEx(p.Name, src, buy)
+			stock, locs := probeStockExCached(p.Name, src, buy)
 			resMu.Lock()
 			results[buy] = probeResult{stock, locs, time.Since(start)}
 			resMu.Unlock()
@@ -467,7 +470,7 @@ func fastStockCycle() (checked, changed, notified int) {
 
 // fastStockLoop runs the WHMCS fast lane forever; RackNerd specials
 // discovery runs on the first cycle (so a restart backfills placeholder
-// rows immediately) and then every 10th cycle (~5min at the default
+// rows immediately) and then every 10th cycle (~10min at the default
 // interval).
 func fastStockLoop() {
 	cycle := 0

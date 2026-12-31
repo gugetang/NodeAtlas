@@ -64,3 +64,51 @@ func TestProbeConcurrencyAndTTL(t *testing.T) {
 		t.Fatalf("probeCacheTTL=%v, want <=50s", probeCacheTTL)
 	}
 }
+
+// Fast lane and generic cycle share one cache: a WHMCS pair probed via
+// probeStockExCached is not re-probed by probeStockCached (and vice
+// versa) within the TTL.
+func TestProbeCacheSharedFastGeneric(t *testing.T) {
+	origEx, orig := probeStockExFn, probeStockFn
+	defer func() { probeStockExFn, probeStockFn = origEx, orig }()
+	exCalls, calls := 0, 0
+	probeStockExFn = func(name, src, buy string) (string, []string) {
+		exCalls++
+		return "in", []string{"Los Angeles"}
+	}
+	probeStockFn = func(src, buy string) string { calls++; return "out" }
+	probeCacheMu.Lock()
+	probeCache = map[string]probeCacheEntry{}
+	probeCacheMu.Unlock()
+
+	buy := "https://my.racknerd.com/cart.php?a=add&pid=1"
+	stock, locs := probeStockExCached("plan", "", buy)
+	if stock != "in" || len(locs) != 1 || exCalls != 1 {
+		t.Fatalf("ex: %q %v calls=%d", stock, locs, exCalls)
+	}
+	if got := probeStockCached("", buy); got != "in" || calls != 0 {
+		t.Fatalf("generic re-probed WHMCS pair: got %q calls=%d", got, calls)
+	}
+	if _, locs := probeStockExCached("plan", "", buy); len(locs) != 1 || exCalls != 1 {
+		t.Fatalf("fast lane re-probed: locs=%v calls=%d", locs, exCalls)
+	}
+}
+
+// Stored 300s interval is migrated to 60 once; a later admin value
+// survives because the marker is set.
+func TestStockIntervalMigration60(t *testing.T) {
+	openTestDB(t) // fresh DB: migration already ran
+	if got := stockCheckIntervalSeconds(); got != 60 {
+		t.Fatalf("interval=%d, want 60", got)
+	}
+	if v, ok := getSettingRaw("stock_interval_60_migrated"); !ok || v != "1" {
+		t.Fatalf("marker=%q ok=%v", v, ok)
+	}
+	if v, _ := getSettingRaw("fast_stock_interval_seconds"); v != "60" {
+		t.Fatalf("fast interval setting=%q, want 60", v)
+	}
+	setSetting("stock_check_interval_seconds", "120")
+	if got := stockCheckIntervalSeconds(); got != 120 {
+		t.Fatalf("admin value overridden: %d, want 120", got)
+	}
+}

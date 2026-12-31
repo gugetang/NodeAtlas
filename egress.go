@@ -332,6 +332,59 @@ type egressAttempt struct {
 
 var egressCounter atomic.Uint64
 
+// exitCooldown: an exit that just got blocked (403/429/503/CF/network)
+// is skipped for 10 minutes instead of being retried (and re-blocked)
+// on every probe cycle — the Hong Kong exit 403ing every round was
+// pure CPU/bandwidth waste. In-memory only; a restart retries it.
+const exitCooldownTTL = 10 * time.Minute
+
+var (
+	exitCooldownMu    sync.Mutex
+	exitCooldownUntil = map[int64]time.Time{}
+)
+
+func markExitBlocked(proxyID int64, name string) {
+	if proxyID <= 0 {
+		return // direct has nowhere to rotate to; never cool it down
+	}
+	exitCooldownMu.Lock()
+	until, already := exitCooldownUntil[proxyID]
+	exitCooldownUntil[proxyID] = time.Now().Add(exitCooldownTTL)
+	exitCooldownMu.Unlock()
+	if !already || time.Until(until) <= 0 {
+		log.Printf("[egress] exit %s blocked, cooling down %s", name, exitCooldownTTL)
+	}
+}
+
+func clearExitCooldown(proxyID int64) {
+	if proxyID <= 0 {
+		return
+	}
+	exitCooldownMu.Lock()
+	delete(exitCooldownUntil, proxyID)
+	exitCooldownMu.Unlock()
+}
+
+func exitInCooldown(proxyID int64) bool {
+	exitCooldownMu.Lock()
+	defer exitCooldownMu.Unlock()
+	until, ok := exitCooldownUntil[proxyID]
+	if !ok {
+		return false
+	}
+	if time.Until(until) <= 0 {
+		delete(exitCooldownUntil, proxyID)
+		return false
+	}
+	return true
+}
+
+func resetExitCooldowns() {
+	exitCooldownMu.Lock()
+	exitCooldownUntil = map[int64]time.Time{}
+	exitCooldownMu.Unlock()
+}
+
 // egressAttempts returns the ordered clients to try for one fetch.
 // jar=true gives every attempt its own cookie jar (WHMCS cart flow:
 // the session must stay on one exit, and must not leak across exits).
@@ -350,6 +403,15 @@ func egressAttempts(jar bool) []egressAttempt {
 		return []egressAttempt{direct}
 	}
 	exits := listExitProxies(true)
+	// Skip exits in blocked-cooldown; if all are cooling down, direct
+	// alone is tried rather than re-hammering a known-blocked exit.
+	live := exits[:0]
+	for _, e := range exits {
+		if !exitInCooldown(e.ID) {
+			live = append(live, e)
+		}
+	}
+	exits = live
 	if len(exits) == 0 {
 		return []egressAttempt{direct}
 	}
@@ -496,7 +558,7 @@ func fetchHTMLViaEgressMode(urlStr string, timeout time.Duration, allowBrowser b
 		return fetchHTMLWithClient(nil, urlStr, timeout)
 	}
 	attempts := egressAttempts(false)
-	if ca := cookieAttempt(urlStr); ca != nil {
+	if ca := cookieAttempt(urlStr); ca != nil && !exitInCooldown(ca.proxyID) {
 		attempts = append([]egressAttempt{*ca}, attempts...)
 	}
 	var lastErr error
@@ -526,6 +588,7 @@ func fetchHTMLViaEgressMode(urlStr string, timeout time.Duration, allowBrowser b
 		}
 		body, finalURL, status, header, err := fetchRawMode(at.client, urlStr, attemptTimeout, at.proxied || at.proxyID > 0)
 		if err == nil && status >= 200 && status < 300 && !cloudflareBodyRe.MatchString(body) {
+			clearExitCooldown(at.proxyID)
 			if i > 0 {
 				log.Printf("[egress] %s ok via %s after %d blocked attempt(s)", urlStr, at.name, i)
 			}
@@ -547,6 +610,7 @@ func fetchHTMLViaEgressMode(urlStr string, timeout time.Duration, allowBrowser b
 		if !isBlockedResponse(status, header, body, err) {
 			return "", "", lastErr
 		}
+		markExitBlocked(at.proxyID, at.name)
 		if i < len(attempts)-1 {
 			log.Printf("[egress] %s blocked via %s (%v), rotating exit", urlStr, at.name, lastErr)
 		}
@@ -611,6 +675,7 @@ func checkExitHealth(e *exitProxy) *exitProxy {
 			e = &exitProxy{Name: "direct"}
 		}
 		e.LastIP, e.LastLatencyMS, e.LastStatus, e.LastError = ip, latency, "ok", ""
+		clearExitCooldown(e.ID)
 		recordExitHealth(e)
 		return e
 	}

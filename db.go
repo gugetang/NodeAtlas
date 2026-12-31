@@ -405,6 +405,17 @@ func openDB(dbPath string) error {
 		}
 		setSetting("email_verify_migrated", "1")
 	}
+	// One-time: probe every product once a minute. Older deployments
+	// stored stock_check_interval_seconds=300 (and a 30s fast lane),
+	// which kept the generic cycle at 5min while WHMCS hammered every
+	// 30s. Reset both stored intervals to 60 once; the marker keeps a
+	// later admin change from being overwritten on restart.
+	if _, ok := getSettingRaw("stock_interval_60_migrated"); !ok {
+		setSetting("stock_check_interval_seconds", "60")
+		setSetting("fast_stock_interval_seconds", "60")
+		setSetting("stock_interval_60_migrated", "1")
+	}
+	resetExitCooldowns()
 	// Seed the scrape rule library (idempotent: inserts only missing names).
 	if err := seedScrapeRules(); err != nil {
 		return fmt.Errorf("seed scrape rules: %w", err)

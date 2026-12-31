@@ -1921,30 +1921,48 @@ const probeCacheTTL = 50 * time.Second
 
 type probeCacheEntry struct {
 	result string
+	locs   []string
 	at     time.Time
 }
 
 var (
 	probeCacheMu sync.Mutex
 	probeCache   = map[string]probeCacheEntry{}
-	// probeStockFn is indirected for tests.
-	probeStockFn = probeStock
+	// probeStockFn / probeStockExFn are indirected for tests.
+	probeStockFn   = probeStock
+	probeStockExFn = probeStockEx
 )
 
 // probeStockCached returns the probe result for a src|buy pair,
 // reusing this cycle's and recent cycles' results: identical URLs
 // are probed at most once per probeCacheTTL.
 func probeStockCached(src, buy string) string {
+	result, _ := probeCached(src, buy, func() (string, []string) {
+		return probeStockFn(src, buy), nil
+	})
+	return result
+}
+
+// probeStockExCached is the WHMCS-aware twin sharing the same cache:
+// the fast lane and the generic cycle must never probe the same
+// src|buy pair twice within a minute.
+func probeStockExCached(name, src, buy string) (string, []string) {
+	return probeCached(src, buy, func() (string, []string) {
+		return probeStockExFn(name, src, buy)
+	})
+}
+
+func probeCached(src, buy string, probe func() (string, []string)) (string, []string) {
 	key := src + "|" + buy
 	now := time.Now()
 	probeCacheMu.Lock()
 	if e, ok := probeCache[key]; ok && now.Sub(e.at) < probeCacheTTL {
 		probeCacheMu.Unlock()
-		return e.result
+		return e.result, e.locs
 	}
 	probeCacheMu.Unlock()
 
-	result := probeStockFn(src, buy)
+	result, locs := probe()
 
 	probeCacheMu.Lock()
 	// Prune expired entries so the map stays bounded by live URLs.
@@ -1953,9 +1971,9 @@ func probeStockCached(src, buy string) string {
 			delete(probeCache, k)
 		}
 	}
-	probeCache[key] = probeCacheEntry{result: result, at: now}
+	probeCache[key] = probeCacheEntry{result: result, locs: locs, at: now}
 	probeCacheMu.Unlock()
-	return result
+	return result, locs
 }
 
 // stockCycle runs one probe pass over ALL products and notifies
@@ -2011,6 +2029,12 @@ func stockCycle() (checked, changed, notified int) {
 		if p.BuyURL != nil {
 			buy = *p.BuyURL
 		}
+		// WHMCS products belong to the fast lane (same 60s cadence,
+		// authoritative cart probe + locations). Probing them here
+		// too meant every WHMCS product was fetched twice a minute.
+		if whmcsPID(buy) != "" {
+			continue
+		}
 		key := src + "|" + buy
 		keys[i] = key
 		targets[key] = probeTarget{src, buy}
@@ -2035,6 +2059,9 @@ func stockCycle() (checked, changed, notified int) {
 
 	// Apply phase: serial DB writes + notifications, original order.
 	for i, p := range all {
+		if keys[i] == "" {
+			continue // WHMCS: fast lane owns it
+		}
 		checked++
 		next := results[keys[i]]
 		if next != "in" && next != "out" {
