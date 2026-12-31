@@ -35,3 +35,15 @@ func TestCookieRefreshDue(t *testing.T) {
 		t.Fatal("disabled never due")
 	}
 }
+
+func TestCookieRefreshHostMustMatch(t *testing.T) {
+	if err := validateCookieConfig(&providerCookie{Host: "example.com", RefreshURL: "https://evil.example.net/"}); err == nil {
+		t.Fatal("refresh_url on third-party host must be rejected")
+	}
+	if err := validateCookieConfig(&providerCookie{Host: "example.com", RefreshURL: "https://my.example.com/"}); err != nil {
+		t.Fatalf("subdomain refresh should pass: %v", err)
+	}
+	if err := validateCookieConfig(&providerCookie{Host: "example.com", RefreshURL: "http://127.0.0.1/"}); err == nil {
+		t.Fatal("private refresh_url must be rejected")
+	}
+}

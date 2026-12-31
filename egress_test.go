@@ -126,3 +126,16 @@ func TestAdminExitsCRUD(t *testing.T) {
 		t.Fatalf("delete: %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+// Redirects to private addresses are rejected and never rotated.
+func TestFetchRawRejectsPrivateRedirect(t *testing.T) {
+	old := allowPrivateFetchForTest
+	allowPrivateFetchForTest = false
+	defer func() { allowPrivateFetchForTest = old }()
+	if _, _, _, _, err := fetchRawMode(safeHTTPClient(), "http://169.254.169.254/latest/meta-data/", 5*time.Second, false); err == nil || !isSSRFError(err) {
+		t.Fatalf("metadata IP must be SSRF-rejected, got %v", err)
+	}
+	if _, _, _, _, err := fetchRawMode(safeHTTPClient(), "http://127.0.0.1:9999/", 5*time.Second, true); err == nil || !isSSRFError(err) {
+		t.Fatalf("loopback literal must be rejected even proxied, got %v", err)
+	}
+}

@@ -9,6 +9,8 @@ package main
 
 import (
 	"fmt"
+	"log"
+	"math"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -22,7 +24,44 @@ import (
 // ---- WHMCS store parser ----
 
 var whmcsProductIDRe = regexp.MustCompile(`^product(\d+)$`)
-var whmcsPriceRe = regexp.MustCompile(`([$€£¥])\s*([0-9]+(?:\.[0-9]+)?)`)
+var whmcsPriceRe = regexp.MustCompile(`([$€£¥])\s*([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?)`)
+var whmcsCurrencyCodeRe = regexp.MustCompile(`(?i)\b(USD|EUR|GBP|CNY|JPY|HKD|SGD|AUD|CAD)\b`)
+
+// whmcsPricing parses a WHMCS pricing block ("$1,299.00 USD Annually",
+// "€9.99 EUR Quarterly", "£60 Semi-Annually") into a normalized
+// price + period + currency. Quarterly/semi-annual prices become a
+// monthly equivalent, biennial/triennial a yearly equivalent, so a
+// "$90 Quarterly" plan is never stored as $90/mo (3x) or $90/yr.
+// Explicit currency code wins over the symbol; ¥ alone is CNY.
+func whmcsPricing(pricing string) (amount float64, isYear bool, currency string, ok bool) {
+	pm := whmcsPriceRe.FindStringSubmatch(pricing)
+	if pm == nil {
+		return 0, false, "", false
+	}
+	v, err := strconv.ParseFloat(strings.ReplaceAll(pm[2], ",", ""), 64)
+	if err != nil || v <= 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+		return 0, false, "", false
+	}
+	currency = map[string]string{"$": "USD", "€": "EUR", "£": "GBP", "¥": "CNY"}[pm[1]]
+	if cm := whmcsCurrencyCodeRe.FindStringSubmatch(pricing); cm != nil {
+		currency = strings.ToUpper(cm[1])
+	}
+	lower := strings.ToLower(pricing)
+	switch {
+	case strings.Contains(lower, "triennial") || strings.Contains(lower, "3 year"):
+		return v / 3, true, currency, true
+	case strings.Contains(lower, "biennial") || strings.Contains(lower, "2 year"):
+		return v / 2, true, currency, true
+	case strings.Contains(lower, "semi") && (strings.Contains(lower, "annual") || strings.Contains(lower, "year")):
+		return v / 6, false, currency, true
+	case strings.Contains(lower, "quarter"):
+		return v / 3, false, currency, true
+	case strings.Contains(lower, "annual") || strings.Contains(lower, "year") || strings.Contains(lower, "/yr"):
+		return v, true, currency, true
+	default: // monthly / per month / no period word: WHMCS default cycle
+		return v, false, currency, true
+	}
+}
 
 // scrapeWHMCSStoreProducts parses a WHMCS store group page
 // (index.php?rp=/store/<group>): each plan is
@@ -56,15 +95,16 @@ func scrapeWHMCSStoreProducts(doc *goquery.Document, base, category string, seen
 		desc := wsRe.ReplaceAllString(strings.TrimSpace(el.Find(".product-desc").First().Text()), " ")
 		pricing := wsRe.ReplaceAllString(strings.TrimSpace(el.Find(".product-pricing").First().Text()), " ")
 		// Normalise "$21.99 USD Annually" into the suffixed form the
-		// shared price parser understands.
+		// shared price parser understands, with period conversion and
+		// thousands separators handled by whmcsPricing.
 		priceText := ""
-		if pm := whmcsPriceRe.FindStringSubmatch(pricing); pm != nil {
+		priceAmount, priceIsYear, priceCurrency, priceOK := whmcsPricing(pricing)
+		if priceOK {
 			suffix := "/mo"
-			lower := strings.ToLower(pricing)
-			if strings.Contains(lower, "annual") || strings.Contains(lower, "year") {
+			if priceIsYear {
 				suffix = "/yr"
 			}
-			priceText = pm[1] + pm[2] + suffix
+			priceText = "$" + strconv.FormatFloat(priceAmount, 'f', 2, 64) + suffix + " " + priceCurrency
 		}
 		text := strings.TrimSpace(name + " " + desc + " " + priceText)
 		buyURL := origin + "/cart.php?a=add&pid=" + pid
@@ -76,20 +116,34 @@ func scrapeWHMCSStoreProducts(doc *goquery.Document, base, category string, seen
 			if priceText == "" {
 				return
 			}
-			p = &ScrapedProduct{Name: name, BuyURL: &buyURL, Currency: "USD",
+			p = &ScrapedProduct{Name: name, BuyURL: &buyURL, Currency: priceCurrency,
 				Stock: "in", Locations: []string{}, Tags: []string{}, IPv4: 1}
-			if pm := whmcsPriceRe.FindStringSubmatch(pricing); pm != nil {
-				if v, err := strconv.ParseFloat(pm[2], 64); err == nil {
-					if strings.HasSuffix(priceText, "/yr") {
-						p.PriceYear = &v
-					} else {
-						p.PriceMonth = &v
-					}
+			if priceOK {
+				v := priceAmount
+				if priceIsYear {
+					p.PriceYear = &v
+				} else {
+					p.PriceMonth = &v
 				}
 			}
 			if strings.Contains(strings.ToUpper(name), "KVM") {
 				p.Virtualization = strPtr("KVM")
 			}
+		}
+		if priceOK {
+			// The pricing block is authoritative: the shared parser
+			// may have picked a setup fee / crossed-out price from the
+			// description, or defaulted the currency to USD.
+			if priceIsYear {
+				v := priceAmount
+				p.PriceYear = &v
+				p.PriceMonth = nil
+			} else {
+				v := priceAmount
+				p.PriceMonth = &v
+				p.PriceYear = nil
+			}
+			p.Currency = priceCurrency
 		}
 		// Sold-out WHMCS plans disable the order button / say so.
 		btn := el.Find("a.btn-order-now, a[id$='-order-button']").First()
@@ -261,7 +315,11 @@ func notifyRetryLoop() {
 	for {
 		time.Sleep(time.Minute)
 		func() {
-			defer func() { _ = recover() }()
+			defer func() {
+				if rec := recover(); rec != nil {
+					log.Printf("[notify-retry] panic: %v", rec)
+				}
+			}()
 			notifyRetryCycle()
 		}()
 	}
@@ -303,10 +361,14 @@ func ruleMatchesProduct(r *ruleSubscription, p *productJSON) bool {
 			return false
 		}
 	}
-	if r.MaxPriceYear != nil && (p.PriceYear == nil || *p.PriceYear > *r.MaxPriceYear) {
+	// A stored NaN cap (pre-validation rows) must not silently match
+	// everything: NaN comparisons are always false.
+	if r.MaxPriceYear != nil && (math.IsNaN(*r.MaxPriceYear) || math.IsInf(*r.MaxPriceYear, 0) ||
+		p.PriceYear == nil || *p.PriceYear > *r.MaxPriceYear) {
 		return false
 	}
-	if r.MaxPriceMonth != nil && (p.PriceMonth == nil || *p.PriceMonth > *r.MaxPriceMonth) {
+	if r.MaxPriceMonth != nil && (math.IsNaN(*r.MaxPriceMonth) || math.IsInf(*r.MaxPriceMonth, 0) ||
+		p.PriceMonth == nil || *p.PriceMonth > *r.MaxPriceMonth) {
 		return false
 	}
 	if r.MinRAMMB != nil && (p.RAMMB == nil || *p.RAMMB < *r.MinRAMMB) {
@@ -383,26 +445,60 @@ func handleRuleSubscriptions(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"items": items})
 	case http.MethodPost:
 		b := decodeBody(r)
+		// Validate before storing: bodyFloat accepts "NaN"/"+Inf"
+		// strings, and a NaN price cap would match everything while
+		// an Inf cap breaks JSON encoding of the rule list.
+		name := strings.TrimSpace(bodyStr(b, "name"))
+		location := strings.TrimSpace(bodyStr(b, "location"))
+		keyword := strings.TrimSpace(bodyStr(b, "keyword"))
+		if len([]rune(name)) > 80 || len([]rune(location)) > 80 || len([]rune(keyword)) > 80 {
+			writeErr(w, http.StatusBadRequest, "invalid_rule")
+			return
+		}
 		var providerID, minRAM, minCPU any
 		if v, ok := bodyInt(b, "provider_id"); ok {
+			var exists int
+			if v <= 0 || db.QueryRow(`SELECT COUNT(*) FROM providers WHERE id = ?`, v).Scan(&exists) != nil || exists == 0 {
+				writeErr(w, http.StatusBadRequest, "invalid_rule")
+				return
+			}
 			providerID = v
 		}
 		if v, ok := bodyInt(b, "min_ram_mb"); ok {
+			if v < 0 || v > 1048576 {
+				writeErr(w, http.StatusBadRequest, "invalid_rule")
+				return
+			}
 			minRAM = v
 		}
 		if v, ok := bodyInt(b, "min_cpu"); ok {
+			if v < 0 || v > 1024 {
+				writeErr(w, http.StatusBadRequest, "invalid_rule")
+				return
+			}
 			minCPU = v
 		}
 		var maxYear, maxMonth any
-		if v, ok := bodyFloat(b, "max_price_year"); ok {
-			maxYear = v
+		for _, f := range []struct {
+			key string
+			dst *any
+		}{{"max_price_year", &maxYear}, {"max_price_month", &maxMonth}} {
+			if v, ok := bodyFloat(b, f.key); ok {
+				if v <= 0 || v > 1000000 || math.IsNaN(v) || math.IsInf(v, 0) {
+					writeErr(w, http.StatusBadRequest, "invalid_rule")
+					return
+				}
+				*f.dst = v
+			}
 		}
-		if v, ok := bodyFloat(b, "max_price_month"); ok {
-			maxMonth = v
+		var ruleCount int
+		if err := db.QueryRow(`SELECT COUNT(*) FROM rule_subscriptions WHERE user_id = ?`, u.ID).Scan(&ruleCount); err == nil && ruleCount >= 20 {
+			writeErr(w, http.StatusBadRequest, "too_many_rules")
+			return
 		}
 		res, err := db.Exec(`INSERT INTO rule_subscriptions(user_id, name, provider_id, location, max_price_year, max_price_month, min_ram_mb, min_cpu, keyword)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, u.ID, bodyStr(b, "name"), providerID,
-			bodyStr(b, "location"), maxYear, maxMonth, minRAM, minCPU, bodyStr(b, "keyword"))
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, u.ID, name, providerID,
+			location, maxYear, maxMonth, minRAM, minCPU, keyword)
 		if err != nil {
 			writeErr(w, http.StatusInternalServerError, "db_error")
 			return
@@ -425,7 +521,15 @@ func handleRuleSubscriptionDelete(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "not_found")
 		return
 	}
-	_, _ = db.Exec(`DELETE FROM rule_subscriptions WHERE user_id = ? AND id = ?`, u.ID, id)
+	res, err := db.Exec(`DELETE FROM rule_subscriptions WHERE user_id = ? AND id = ?`, u.ID, id)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		writeErr(w, http.StatusNotFound, "not_found")
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
@@ -511,12 +615,27 @@ func nameFromStoreURL(raw string) string {
 
 // handleAdminCleanupGarbage renames garbage-named products from their
 // store URL slug; products with no derivable name are marked delisted
-// (kept, never deleted).
+// (kept, never deleted). Conservative by design, because a wrong
+// rename/delist hits a legitimate plan:
+//   - only exact page-chrome names qualify;
+//   - rename requires a /store/ slug (a generic buy URL proves nothing);
+//   - delist requires no price and no subscribers;
+//   - ?preview=1 (or {"preview":true}) reports without writing;
+//   - failed writes are counted as failed, never as success.
 func handleAdminCleanupGarbage(w http.ResponseWriter, r *http.Request) {
 	if requireAdmin(w, r) == nil {
 		return
 	}
-	rows, err := db.Query(`SELECT id, name, COALESCE(buy_url,''), COALESCE(source_url,'') FROM products`)
+	preview := r.URL.Query().Get("preview") == "1"
+	if !preview && r.Body != nil {
+		if v, ok := decodeBody(r)["preview"]; ok && string(v) == "true" {
+			preview = true
+		}
+	}
+	rows, err := db.Query(`SELECT p.id, p.name, COALESCE(p.buy_url,''), COALESCE(p.source_url,''),
+		(p.price_month IS NOT NULL OR p.price_year IS NOT NULL),
+		(SELECT COUNT(*) FROM subscriptions s WHERE s.product_id = p.id)
+		FROM products p WHERE COALESCE(p.delisted, 0) = 0`)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
@@ -525,30 +644,80 @@ func handleAdminCleanupGarbage(w http.ResponseWriter, r *http.Request) {
 		id        int64
 		name, buy string
 		source    string
+		hasPrice  bool
+		subs      int64
 	}
 	var all []row
 	for rows.Next() {
 		var it row
-		if err := rows.Scan(&it.id, &it.name, &it.buy, &it.source); err == nil {
+		var priced int
+		if err := rows.Scan(&it.id, &it.name, &it.buy, &it.source, &priced, &it.subs); err == nil {
+			it.hasPrice = priced != 0
 			all = append(all, it)
 		}
 	}
 	rows.Close()
-	renamed, delisted := 0, 0
+	renamed, delisted, skipped, failed := 0, 0, 0, 0
+	items := []map[string]any{}
 	for _, it := range all {
 		if !garbageProductNames[strings.ToLower(strings.TrimSpace(it.name))] {
 			continue
 		}
-		if newName := nameFromStoreURL(it.buy); newName != "" {
-			_, _ = db.Exec(`UPDATE products SET name = ?, updated_at = datetime('now') WHERE id = ?`, newName, it.id)
-			renamed++
-		} else if newName := nameFromStoreURL(it.source); newName != "" {
-			_, _ = db.Exec(`UPDATE products SET name = ?, updated_at = datetime('now') WHERE id = ?`, newName, it.id)
+		newName := ""
+		for _, u := range []string{it.buy, it.source} {
+			if strings.Contains(u, "/store/") {
+				if n := nameFromStoreURL(u); n != "" {
+					newName = n
+					break
+				}
+			}
+		}
+		action := "skip"
+		if newName != "" {
+			action = "rename"
+		} else if !it.hasPrice && it.subs == 0 {
+			action = "delist"
+		}
+		items = append(items, map[string]any{"id": it.id, "name": it.name,
+			"action": action, "new_name": newName})
+		if preview {
+			switch action {
+			case "rename":
+				renamed++
+			case "delist":
+				delisted++
+			default:
+				skipped++
+			}
+			continue
+		}
+		var res interface{ RowsAffected() (int64, error) }
+		var err error
+		switch action {
+		case "rename":
+			res, err = db.Exec(`UPDATE products SET name = ?, updated_at = datetime('now') WHERE id = ?`, newName, it.id)
+		case "delist":
+			res, err = db.Exec(`UPDATE products SET delisted = 1, updated_at = datetime('now') WHERE id = ?`, it.id)
+		default:
+			skipped++
+			continue
+		}
+		if err != nil {
+			log.Printf("[cleanup-garbage] product %d %s failed: %v", it.id, action, err)
+			failed++
+			continue
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			failed++
+			continue
+		}
+		if action == "rename" {
 			renamed++
 		} else {
-			_, _ = db.Exec(`UPDATE products SET delisted = 1, updated_at = datetime('now') WHERE id = ?`, it.id)
 			delisted++
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "renamed": renamed, "delisted": delisted})
+	writeJSON(w, http.StatusOK, map[string]any{"ok": failed == 0, "preview": preview,
+		"renamed": renamed, "delisted": delisted, "skipped": skipped,
+		"failed": failed, "items": items})
 }

@@ -34,3 +34,17 @@ func TestSameBuyIdentitySharedOrderPage(t *testing.T) {
 		t.Error("different pid must not match")
 	}
 }
+
+func TestParseAmountFormats(t *testing.T) {
+	for in, want := range map[string]float64{
+		"2.99": 2.99, "$1,299.00": 1299, "1.299,00": 1299, "2,99": 2.99, "1,299": 1299,
+	} {
+		got, err := parseAmount(in)
+		if err != nil || got != want {
+			t.Errorf("parseAmount(%q) = %v, %v; want %v", in, got, err, want)
+		}
+	}
+	if _, err := parseAmount("junk"); err == nil {
+		t.Error("junk amount should error")
+	}
+}

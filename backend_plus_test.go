@@ -101,3 +101,28 @@ func TestNameFromStoreURL(t *testing.T) {
 		t.Fatalf("php slug should give empty, got %q", got)
 	}
 }
+
+func TestWHMCSPricingPeriodsAndCurrency(t *testing.T) {
+	cases := []struct {
+		in       string
+		amount   float64
+		isYear   bool
+		currency string
+	}{
+		{"$1,299.00 USD Annually", 1299, true, "USD"},
+		{"$90.00 USD Quarterly", 30, false, "USD"},
+		{"€60 EUR Semi-Annually", 10, false, "EUR"},
+		{"£120 GBP Biennially", 60, true, "GBP"},
+		{"$9.99 USD Monthly", 9.99, false, "USD"},
+		{"¥299 CNY Annually", 299, true, "CNY"},
+	}
+	for _, c := range cases {
+		amt, isYear, cur, ok := whmcsPricing(c.in)
+		if !ok || amt != c.amount || isYear != c.isYear || cur != c.currency {
+			t.Errorf("whmcsPricing(%q) = %v,%v,%q,%v want %v,%v,%q", c.in, amt, isYear, cur, ok, c.amount, c.isYear, c.currency)
+		}
+	}
+	if _, _, _, ok := whmcsPricing("Free"); ok {
+		t.Error("no price should not parse")
+	}
+}

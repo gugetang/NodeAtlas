@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -397,5 +398,63 @@ func TestUpgradeRoutesRegistered(t *testing.T) {
 	rec = callAdmin(t, mux.ServeHTTP, http.MethodGet, "/api/admin/provider-templates", "", "")
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("GET provider-templates unauthenticated: %d", rec.Code)
+	}
+}
+
+func TestStockEventSanitizesURLs(t *testing.T) {
+	openTestDB(t)
+	providerID := upgradeInsertProvider(t, "SecretHost", "secrethost")
+	productID := upgradeInsertProduct(t, providerID, "Secret Plan", "in", `[]`, 1.0, nil)
+	if _, err := db.Exec(`UPDATE products SET buy_url=?, source_url=? WHERE id=?`,
+		"https://secrethost.example.com/cart.php?a=add&pid=5&token=TOPSECRET",
+		"https://secrethost.example.com/deal?api_key=TOPSECRET", productID); err != nil {
+		t.Fatal(err)
+	}
+	recordStockEvent(stockEventInput{ProductID: productID, ProviderID: providerID,
+		EventType: "new", NewStock: "unknown",
+		Detail: "https://secrethost.example.com/cart.php?a=add&pid=5&token=TOPSECRET"})
+	events := listStockEvents(5)
+	if len(events) != 1 {
+		t.Fatalf("events = %d, want 1", len(events))
+	}
+	ev := events[0]
+	if strings.Contains(ev.Detail, "TOPSECRET") || strings.Contains(ev.Detail, "?") {
+		t.Fatalf("detail leaks URL query: %q", ev.Detail)
+	}
+	if ev.BuyURL == nil || strings.Contains(*ev.BuyURL, "TOPSECRET") ||
+		!strings.Contains(*ev.BuyURL, "pid=5") {
+		t.Fatalf("buy_url not sanitized/kept: %v", ev.BuyURL)
+	}
+	if got := sanitizeEventDetail("see https://x.example.com/a?token=1 now"); strings.Contains(got, "token") {
+		t.Fatalf("embedded URL not sanitized: %q", got)
+	}
+}
+
+func TestStockEventConcurrentDedup(t *testing.T) {
+	openTestDB(t)
+	providerID := upgradeInsertProvider(t, "RaceHost", "racehost")
+	productID := upgradeInsertProduct(t, providerID, "Race Plan", "in", `[]`, 1.0, nil)
+	var wg sync.WaitGroup
+	recorded := make(chan bool, 16)
+	for i := 0; i < 16; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			recorded <- recordStockEvent(stockEventInput{
+				ProductID: productID, ProviderID: providerID,
+				EventType: "restock", PrevStock: "out", NewStock: "in",
+				Detail: "Los Angeles"})
+		}()
+	}
+	wg.Wait()
+	close(recorded)
+	n := 0
+	for ok := range recorded {
+		if ok {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Fatalf("concurrent dedup recorded %d, want exactly 1", n)
 	}
 }

@@ -97,7 +97,10 @@ func hostOf(rawURL string) string {
 		return ""
 	}
 	h := strings.ToLower(u.Hostname())
-	return strings.TrimPrefix(h, "www.")
+	for _, p := range []string{"www.", "my.", "client.", "billing.", "clients."} {
+		h = strings.TrimPrefix(h, p)
+	}
+	return h
 }
 
 func findProviderByURL(rawURL string) (int64, string, bool) {

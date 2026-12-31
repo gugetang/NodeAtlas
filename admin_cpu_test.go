@@ -46,8 +46,21 @@ func TestProbeStockCached(t *testing.T) {
 	}
 }
 
-func TestStockBatchSizeSmall(t *testing.T) {
-	if stockBatchSize != 5 {
-		t.Fatalf("stockBatchSize=%d, want 5", stockBatchSize)
+func TestStockIntervalDefault60(t *testing.T) {
+	openTestDB(t)
+	t.Setenv("STOCK_CHECK_INTERVAL_SECONDS", "")
+	if got := stockCheckIntervalSeconds(); got != 60 {
+		t.Fatalf("default interval=%d, want 60", got)
+	}
+}
+
+func TestProbeConcurrencyAndTTL(t *testing.T) {
+	if probeConcurrency != 4 {
+		t.Fatalf("probeConcurrency=%d, want 4", probeConcurrency)
+	}
+	// Cache must expire before the next 60s cycle so every minute
+	// really re-probes.
+	if probeCacheTTL > 50*time.Second {
+		t.Fatalf("probeCacheTTL=%v, want <=50s", probeCacheTTL)
 	}
 }

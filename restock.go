@@ -24,6 +24,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
@@ -292,7 +293,7 @@ func probeStockEx(name, sourceURL, buyURL string) (string, []string) {
 		// login/cart/listing page, so it must not run here.
 		return "", nil
 	}
-	if stock := probeStock(name, sourceURL, buyURL); stock != "" {
+	if stock := probeStock(sourceURL, buyURL); stock == "in" || stock == "out" {
 		return stock, nil
 	}
 	// Generic fetch may have hit the challenge and auto-created /
@@ -335,11 +336,17 @@ func fastStockIntervalSeconds() int {
 }
 
 // fastStockCycle probes every product with a WHMCS buy link (bounded),
-// applying the same flip/notify logic as the slow cycle.
+// applying flip/notify logic plus the pieces that were previously
+// dead code: per-product backoff gate (probeDue), probe history
+// (recordProbe), timeline events (recordProbeEvents) and rule
+// subscriptions (notifyRuleSubscribers, skipping direct subscribers).
+// Products sharing one buy URL probe once per cycle; unique URLs
+// probe concurrently (bounded) and results apply serially.
 func fastStockCycle() (checked, changed, notified int) {
 	rows, err := db.Query(`SELECT ` + productCols + ` FROM products p
 		WHERE buy_url IS NOT NULL AND COALESCE(p.delisted, 0) = 0 ORDER BY id`)
 	if err != nil {
+		log.Printf("[stock] fast cycle query: %v", err)
 		return 0, 0, 0
 	}
 	all := []*productJSON{}
@@ -354,11 +361,106 @@ func fastStockCycle() (checked, changed, notified int) {
 		}
 	}
 	rows.Close()
+
+	type probeResult struct {
+		stock string
+		locs  []string
+		dur   time.Duration
+	}
+	// Probe phase (no DB writes): dedupe by buy URL, honour backoff.
+	results := map[string]probeResult{}
+	var resMu sync.Mutex
+	sem := make(chan struct{}, 4)
+	var wg sync.WaitGroup
+	queued := map[string]bool{}
 	for _, p := range all {
+		buy := *p.BuyURL
+		if queued[buy] || !probeDue(p.ID) {
+			continue
+		}
+		queued[buy] = true
+		wg.Add(1)
+		go func(p *productJSON, buy string) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			src := ""
+			if p.SourceURL != nil {
+				src = *p.SourceURL
+			}
+			start := time.Now()
+			stock, locs := probeStockEx(p.Name, src, buy)
+			resMu.Lock()
+			results[buy] = probeResult{stock, locs, time.Since(start)}
+			resMu.Unlock()
+		}(p, buy)
+	}
+	wg.Wait()
+
+	// Apply phase: serial DB writes + notifications, original order.
+	for _, p := range all {
+		res, ok := results[*p.BuyURL]
+		if !ok {
+			continue // backoff gate: not probed this cycle
+		}
 		checked++
-		c, n := applyStockProbe(p)
-		changed += c
-		notified += n
+		next, locs := res.stock, res.locs
+		recordProbe(p.ID, next, locs, res.dur)
+		if next != "in" && next != "out" {
+			continue // undetermined / need_verify: never persist
+		}
+		prev := p.stockVal()
+		prevLocs := p.Locations
+		if len(locs) > 0 {
+			if _, err := db.Exec(`UPDATE products SET locations = ?, updated_at = datetime('now') WHERE id = ?`,
+				toJSONStr(locs), p.ID); err != nil {
+				log.Printf("[stock] fast cycle locations product %d: %v", p.ID, err)
+			} else {
+				p.Locations = locs
+			}
+		}
+		recordProbeEvents(p, prev, next, prevLocs, locs)
+		if next == prev {
+			continue
+		}
+		upd, err := db.Exec(`UPDATE products SET stock = ?, updated_at = datetime('now')
+			WHERE id = ? AND COALESCE(stock, '') = ?`, next, p.ID, prev)
+		if err != nil {
+			log.Printf("[stock] fast cycle update product %d: %v", p.ID, err)
+			continue
+		}
+		if n, err := upd.RowsAffected(); err != nil || n == 0 {
+			continue
+		}
+		changed++
+		if next != "in" {
+			continue
+		}
+		// Restock: direct subscribers first, then rule subscribers
+		// who were not already notified for this event.
+		p2 := *p
+		p2.Stock = &next
+		already := map[int64]bool{}
+		urows, err := db.Query(`SELECT `+userColsPrefixed()+` FROM subscriptions s JOIN users u ON u.id = s.user_id WHERE s.product_id = ?`, p.ID)
+		if err == nil {
+			users := []*userRow{}
+			for urows.Next() {
+				if u, err := scanUserFrom(urows.Scan); err == nil {
+					users = append(users, u)
+				}
+			}
+			urows.Close()
+			for _, u := range users {
+				already[u.ID] = true
+				for _, o := range notifySubscriberLoc(u, &p2, locs) {
+					if o.Status == "sent" {
+						notified++
+						break
+					}
+				}
+			}
+		}
+		notified += notifyRuleSubscribers(&p2, locs, already)
 	}
 	return checked, changed, notified
 }
@@ -370,9 +472,13 @@ func fastStockCycle() (checked, changed, notified int) {
 func fastStockLoop() {
 	cycle := 0
 	for {
-		time.Sleep(time.Duration(fastStockIntervalSeconds()) * time.Second)
+		start := time.Now()
 		func() {
-			defer func() { _ = recover() }()
+			defer func() {
+				if rec := recover(); rec != nil {
+					log.Printf("[stock] fast lane panic: %v", rec)
+				}
+			}()
 			cycle++
 			fastStockCycle()
 			if cycle == 1 || cycle%10 == 0 {
@@ -381,6 +487,9 @@ func fastStockLoop() {
 				}
 			}
 		}()
+		if wait := time.Duration(fastStockIntervalSeconds())*time.Second - time.Since(start); wait > 0 {
+			time.Sleep(wait)
+		}
 	}
 }
 
@@ -469,6 +578,22 @@ func discoverRackNerdSpecials() int {
 		"https://my.racknerd.com/index.php?rp=/store/special-promos",
 		rackNerdSpecialsURL,
 	} {
+		// WHMCS store cards are authoritative for name/price/pid;
+		// the generic single-page rules are the fallback.
+		if html, base, ferr := fetchHTML(page, 20*time.Second); ferr == nil {
+			if doc, derr := goquery.NewDocumentFromReader(strings.NewReader(html)); derr == nil {
+				for _, sp := range scrapeWHMCSStoreProducts(doc, base, "", map[string]bool{}) {
+					sp := sp
+					if sp.BuyURL != nil {
+						if pid := whmcsPID(*sp.BuyURL); pid != "" {
+							if _, exists := byPID[pid]; !exists {
+								byPID[pid] = &sp
+							}
+						}
+					}
+				}
+			}
+		}
 		res, err := scrapeSinglePageWithConfig(page, nil, nil)
 		if err != nil || res == nil {
 			continue

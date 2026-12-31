@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func letPost(t *testing.T, token, body string) *httptest.ResponseRecorder {
@@ -243,5 +244,107 @@ func TestStreamLETOffers(t *testing.T) {
 	}
 	if gotSince != "5" {
 		t.Fatalf("reconnect since = %q, want 5", gotSince)
+	}
+}
+
+func resetIngestAuthFails() {
+	ingestAuthFails.Lock()
+	ingestAuthFails.byIP = map[string][]time.Time{}
+	ingestAuthFails.Unlock()
+}
+
+func TestIngestSourceIsolationAndValidation(t *testing.T) {
+	openTestDB(t)
+	resetIngestAuthFails()
+	defer resetIngestAuthFails()
+	// Per-source tokens: strict, shared token stops working.
+	t.Setenv("LET_INGEST_TOKEN", "shared-token")
+	t.Setenv("LET_INGEST_TOKENS", `{"LowEndTalk":"let-token","ExampleSite":"site-token"}`)
+	if rec := letPost(t, "shared-token", letSample); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("shared token in per-source mode = %d, want 401", rec.Code)
+	}
+	if rec := letPost(t, "site-token", letSample); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("other source token on LET = %d, want 401", rec.Code)
+	}
+	if rec := letPost(t, "let-token", letSample); rec.Code != http.StatusOK {
+		t.Fatalf("LET own token = %d %s", rec.Code, rec.Body.String())
+	}
+	// LET endpoint rejects payloads claiming another source.
+	claim := strings.Replace(letSample, `"source_id"`, `"source":"ExampleSite","source_id"`, 1)
+	claim = strings.Replace(claim, "let-12345", "let-99999", 1)
+	if rec := letPost(t, "let-token", claim); rec.Code != http.StatusForbidden {
+		t.Fatalf("source claim mismatch = %d, want 403", rec.Code)
+	}
+	// Oversized field rejected before write.
+	long := strings.Replace(letSample, `"RackNerd"`, `"`+strings.Repeat("x", 201)+`"`, 1)
+	long = strings.Replace(long, "let-12345", "let-88888", 1)
+	if rec := letPost(t, "let-token", long); rec.Code != http.StatusBadRequest {
+		t.Fatalf("oversized merchant = %d, want 400", rec.Code)
+	}
+}
+
+func TestIngestMerchantDomainAndProductScope(t *testing.T) {
+	openTestDB(t)
+	resetIngestAuthFails()
+	defer resetIngestAuthFails()
+	t.Setenv("LET_INGEST_TOKEN", "test-token")
+	t.Setenv("LET_INGEST_TOKENS", "")
+	if rec := letPost(t, "test-token", letSample); rec.Code != http.StatusOK {
+		t.Fatalf("seed ingest = %d %s", rec.Code, rec.Body.String())
+	}
+	// Same merchant name, buy link on an unrelated domain: conflict,
+	// not silently attached to RackNerd.
+	bad := strings.Replace(letSample, "let-12345", "let-20001", 1)
+	bad = strings.Replace(bad, "https://my.racknerd.com/cart.php?a=add&pid=999",
+		"https://evil.example.com/cart.php?a=add&pid=1", 1)
+	if rec := letPost(t, "test-token", bad); rec.Code != http.StatusConflict {
+		t.Fatalf("merchant domain mismatch = %d %s, want 409", rec.Code, rec.Body.String())
+	}
+	// Another merchant reusing RackNerd's source_url must not rewrite
+	// RackNerd's product: it gets its own product under its provider.
+	other := strings.Replace(letSample, "let-12345", "let-20002", 1)
+	other = strings.Replace(other, `"merchant":"RackNerd"`, `"merchant":"OtherHost"`, 1)
+	other = strings.Replace(other, "https://my.racknerd.com/cart.php?a=add&pid=999",
+		"https://otherhost.example.com/order", 1)
+	other = strings.Replace(other, `"product_name":"2GB KVM VPS Special"`,
+		`"product_name":"Hijack Attempt"`, 1)
+	rec := letPost(t, "test-token", other)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("other merchant ingest = %d %s", rec.Code, rec.Body.String())
+	}
+	out := upgradeJSON(t, rec.Body.Bytes())
+	if out["product_created"] != true {
+		t.Fatalf("other merchant reused product: %v", out)
+	}
+	var name string
+	if err := db.QueryRow(`SELECT name FROM products WHERE source_url LIKE '%lowendtalk%' AND name='2GB KVM VPS Special'`).Scan(&name); err != nil {
+		t.Fatalf("original product rewritten or gone: %v", err)
+	}
+}
+
+func TestIngestQuotaAndAuthRateLimit(t *testing.T) {
+	openTestDB(t)
+	resetIngestAuthFails()
+	defer resetIngestAuthFails()
+	t.Setenv("LET_INGEST_TOKEN", "test-token")
+	t.Setenv("LET_INGEST_TOKENS", "")
+	t.Setenv("INGEST_MAX_PER_HOUR", "1")
+	if rec := letPost(t, "test-token", letSample); rec.Code != http.StatusOK {
+		t.Fatalf("first ingest = %d", rec.Code)
+	}
+	second := strings.Replace(letSample, "let-12345", "let-30001", 1)
+	if rec := letPost(t, "test-token", second); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("quota second ingest = %d, want 429", rec.Code)
+	}
+	// Replay of the same id is free even at quota.
+	if rec := letPost(t, "test-token", letSample); rec.Code != http.StatusOK {
+		t.Fatalf("quota replay = %d, want 200", rec.Code)
+	}
+	// Auth failures rate-limit the IP.
+	for i := 0; i < ingestAuthFailLimit; i++ {
+		letPost(t, "wrong", letSample)
+	}
+	if rec := letPost(t, "test-token", letSample); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("after auth failures = %d, want 429", rec.Code)
 	}
 }

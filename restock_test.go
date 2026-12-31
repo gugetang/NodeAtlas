@@ -12,6 +12,9 @@ import (
 // Out of Stock page when sold out, and a Cloudflare challenge must
 // stay undetermined, never "out".
 func TestProbeWHMCSStock(t *testing.T) {
+	old := allowPrivateFetchForTest
+	allowPrivateFetchForTest = true
+	t.Cleanup(func() { allowPrivateFetchForTest = old })
 	mux := http.NewServeMux()
 	mux.HandleFunc("/cart.php", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()

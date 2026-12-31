@@ -26,11 +26,13 @@ import (
 	"net"
 	"net/http"
 	"net/http/cookiejar"
+	"net/netip"
 	"net/url"
 	"os"
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -162,8 +164,34 @@ func mergeMaskedExitURL(newURL, oldURL string) string {
 	return newURL
 }
 
-// transportForExit builds an http.Transport that egresses via one exit.
+// exitTransports caches one Transport per exit URL so repeated
+// fetches reuse idle connections instead of leaking a fresh
+// Transport (and its FDs/TLS sessions) per attempt. Edited/deleted
+// exits are evicted and their idle conns closed.
+var (
+	exitTransportMu    sync.Mutex
+	exitTransportCache = map[string]*http.Transport{}
+)
+
+func evictExitTransport(raw string) {
+	exitTransportMu.Lock()
+	tr := exitTransportCache[raw]
+	delete(exitTransportCache, raw)
+	exitTransportMu.Unlock()
+	if tr != nil {
+		tr.CloseIdleConnections()
+	}
+}
+
+// transportForExit builds (or reuses) an http.Transport that egresses
+// via one exit.
 func transportForExit(raw string) (*http.Transport, error) {
+	exitTransportMu.Lock()
+	if tr, ok := exitTransportCache[raw]; ok {
+		exitTransportMu.Unlock()
+		return tr, nil
+	}
+	exitTransportMu.Unlock()
 	u, err := url.Parse(raw)
 	if err != nil {
 		return nil, err
@@ -174,10 +202,14 @@ func transportForExit(raw string) (*http.Transport, error) {
 		TLSHandshakeTimeout:   10 * time.Second,
 		ResponseHeaderTimeout: 20 * time.Second,
 		MaxIdleConns:          10,
+		MaxIdleConnsPerHost:   4,
 		IdleConnTimeout:       60 * time.Second,
 	}
 	switch u.Scheme {
 	case "http", "https":
+		// Target host is validated (literal private IPs rejected)
+		// before the request and on every redirect; the proxy
+		// resolves hostnames remotely.
 		tr.Proxy = http.ProxyURL(u)
 	case "socks5", "socks5h":
 		var auth *proxy.Auth
@@ -189,16 +221,45 @@ func transportForExit(raw string) (*http.Transport, error) {
 		if err != nil {
 			return nil, err
 		}
+		// The SOCKS dialer sees the real target: refuse private
+		// literal targets here too (defense in depth behind the
+		// URL/redirect validation).
+		guard := func(addr string) error {
+			host, _, err := net.SplitHostPort(addr)
+			if err != nil {
+				return err
+			}
+			if ip, err := netip.ParseAddr(host); err == nil && !allowPrivateFetchForTest && isBlockedFetchIP(ip) {
+				return fmt.Errorf("socks target %s is a non-public IP", host)
+			}
+			return nil
+		}
 		if cd, ok := d.(proxy.ContextDialer); ok {
-			tr.DialContext = cd.DialContext
+			tr.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+				if err := guard(addr); err != nil {
+					return nil, err
+				}
+				return cd.DialContext(ctx, network, addr)
+			}
 		} else {
 			tr.DialContext = func(_ context.Context, network, addr string) (net.Conn, error) {
+				if err := guard(addr); err != nil {
+					return nil, err
+				}
 				return d.Dial(network, addr)
 			}
 		}
 	default:
 		return nil, fmt.Errorf("unsupported exit scheme %q", u.Scheme)
 	}
+	exitTransportMu.Lock()
+	if existing, ok := exitTransportCache[raw]; ok {
+		exitTransportMu.Unlock()
+		tr.CloseIdleConnections()
+		return existing, nil
+	}
+	exitTransportCache[raw] = tr
+	exitTransportMu.Unlock()
 	return tr, nil
 }
 
@@ -265,6 +326,7 @@ func seedExitProxiesFromEnv() {
 type egressAttempt struct {
 	name    string // "direct" or the exit remark
 	proxyID int64  // 0 = direct
+	proxied bool   // remote resolution: literal-IP checks only
 	client  *http.Client
 }
 
@@ -275,13 +337,14 @@ var egressCounter atomic.Uint64
 // the session must stay on one exit, and must not leak across exits).
 func egressAttempts(jar bool) []egressAttempt {
 	direct := egressAttempt{name: "direct"}
+	// Direct attempts use the SSRF-safe dialer (blocks private IPs at
+	// dial time, incl. DNS rebinding); proxy attempts resolve remotely
+	// through the admin-configured exit.
+	direct.client = safeHTTPClient() // shared transport, SSRF-safe dialer
 	if jar {
 		if j, err := cookiejar.New(nil); err == nil {
-			direct.client = &http.Client{Jar: j}
+			direct.client.Jar = j
 		}
-	}
-	if direct.client == nil {
-		direct.client = http.DefaultClient
 	}
 	if !exitEnabled() {
 		return []egressAttempt{direct}
@@ -309,7 +372,7 @@ func egressAttempts(jar bool) []egressAttempt {
 		if name == "" {
 			name = maskExitURL(e.URL)
 		}
-		proxies = append(proxies, egressAttempt{name: name, proxyID: e.ID, client: c})
+		proxies = append(proxies, egressAttempt{name: name, proxyID: e.ID, proxied: true, client: c})
 	}
 	if len(proxies) == 0 {
 		return []egressAttempt{direct}
@@ -357,21 +420,56 @@ func isBlockedResponse(status int, header http.Header, body string, err error) b
 
 // fetchRaw performs one GET and returns body/finalURL/status/headers
 // even for non-2xx (the caller needs the body to spot a CF challenge).
+// The initial URL and every redirect hop are SSRF-validated: literal
+// private IPs always, DNS answers too when direct (proxied fetches
+// resolve remotely, so only the literal check applies there — the
+// SOCKS dialer additionally guards literal targets).
 func fetchRaw(client *http.Client, urlStr string, timeout time.Duration) (string, string, int, http.Header, error) {
+	return fetchRawMode(client, urlStr, timeout, true)
+}
+
+func fetchRawMode(client *http.Client, urlStr string, timeout time.Duration, proxied bool) (string, string, int, http.Header, error) {
+	if _, err := validateFetchURL(urlStr); err != nil {
+		return "", "", 0, nil, err
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
+	if !proxied {
+		if _, _, err := validatePublicFetchURL(ctx, urlStr); err != nil {
+			return "", "", 0, nil, err
+		}
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, urlStr, nil)
 	if err != nil {
 		return "", "", 0, nil, err
 	}
 	req.Header.Set("User-Agent", scraperUA)
 	req.Header.Set("Accept", "text/html,application/xhtml+xml")
-	resp, err := client.Do(req)
+	c := *client
+	prevRedirect := c.CheckRedirect
+	c.CheckRedirect = func(r *http.Request, via []*http.Request) error {
+		if len(via) >= maxFetchRedirects {
+			return fmt.Errorf("too many redirects fetching %s", urlStr)
+		}
+		if _, err := validateFetchURL(r.URL.String()); err != nil {
+			return err
+		}
+		if !proxied {
+			if _, _, err := validatePublicFetchURL(r.Context(), r.URL.String()); err != nil {
+				return err
+			}
+		}
+		if prevRedirect != nil {
+			return prevRedirect(r, via)
+		}
+		return nil
+	}
+	resp, err := c.Do(req)
 	if err != nil {
 		return "", "", 0, nil, err
 	}
 	defer resp.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 10<<20))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxFetchBody))
 	if err != nil {
 		return "", "", resp.StatusCode, resp.Header, err
 	}
@@ -393,7 +491,9 @@ func fetchHTMLViaEgress(urlStr string, timeout time.Duration) (string, string, e
 // overwrite a merchant session's verification state.
 func fetchHTMLViaEgressMode(urlStr string, timeout time.Duration, allowBrowser bool) (string, string, error) {
 	if egressBypassHost(urlStr) {
-		return fetchHTMLWithClient(http.DefaultClient, urlStr, timeout)
+		// nil client => shared safe-dialer client (archive.org
+		// redirects are validated like any other fetch).
+		return fetchHTMLWithClient(nil, urlStr, timeout)
 	}
 	attempts := egressAttempts(false)
 	if ca := cookieAttempt(urlStr); ca != nil {
@@ -401,8 +501,30 @@ func fetchHTMLViaEgressMode(urlStr string, timeout time.Duration, allowBrowser b
 	}
 	var lastErr error
 	sawChallenge := false
+	// Total deadline across all attempts: each exit used to get a
+	// full timeout, so one fetch could drag (N+2)x timeout and the
+	// next stock cycle immediately hammered the site again.
+	total := 3 * timeout
+	if total > 120*time.Second {
+		total = 120 * time.Second
+	}
+	if total < timeout {
+		total = timeout
+	}
+	deadline := time.Now().Add(total)
 	for i, at := range attempts {
-		body, finalURL, status, header, err := fetchRaw(at.client, urlStr, timeout)
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			if lastErr == nil {
+				lastErr = fmt.Errorf("fetch %s: total deadline exceeded", urlStr)
+			}
+			break
+		}
+		attemptTimeout := timeout
+		if remaining < attemptTimeout {
+			attemptTimeout = remaining
+		}
+		body, finalURL, status, header, err := fetchRawMode(at.client, urlStr, attemptTimeout, at.proxied || at.proxyID > 0)
 		if err == nil && status >= 200 && status < 300 && !cloudflareBodyRe.MatchString(body) {
 			if i > 0 {
 				log.Printf("[egress] %s ok via %s after %d blocked attempt(s)", urlStr, at.name, i)
@@ -417,6 +539,10 @@ func fetchHTMLViaEgressMode(urlStr string, timeout time.Duration, allowBrowser b
 			lastErr = err
 		} else {
 			lastErr = fmt.Errorf("HTTP %d fetching %s", status, urlStr)
+		}
+		if isSSRFError(err) {
+			// Blocked private target: never retry via a proxy.
+			return "", "", err
 		}
 		if !isBlockedResponse(status, header, body, err) {
 			return "", "", lastErr
@@ -453,7 +579,7 @@ var exitIPCheckURLs = []string{
 // checkExitHealth queries an IP-echo service through one exit (proxyID
 // 0 = direct) and records IP + latency on the row.
 func checkExitHealth(e *exitProxy) *exitProxy {
-	client := http.DefaultClient
+	client := safeHTTPClient()
 	if e != nil && e.ID > 0 {
 		tr, err := transportForExit(e.URL)
 		if err != nil {
@@ -466,7 +592,7 @@ func checkExitHealth(e *exitProxy) *exitProxy {
 	var lastErr error
 	for _, u := range exitIPCheckURLs {
 		start := time.Now()
-		body, _, status, _, err := fetchRaw(client, u, 12*time.Second)
+		body, _, status, _, err := fetchRawMode(client, u, 12*time.Second, e != nil && e.ID > 0)
 		latency := time.Since(start).Milliseconds()
 		if err != nil || status < 200 || status >= 300 {
 			if err != nil {
@@ -654,6 +780,7 @@ func handleAdminExitByID(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusInternalServerError, "db_error")
 			return
 		}
+		evictExitTransport(e.URL)
 		stopBrowserLoginsForExit(id)
 		updated, _ := getExitProxy(id)
 		writeJSON(w, http.StatusOK, map[string]any{"item": exitProxyPublic(updated)})
@@ -662,6 +789,7 @@ func handleAdminExitByID(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusInternalServerError, "db_error")
 			return
 		}
+		evictExitTransport(e.URL)
 		stopBrowserLoginsForExit(id)
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	default:

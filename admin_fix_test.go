@@ -352,9 +352,9 @@ func TestAdminBackupRestoreGuards(t *testing.T) {
 	}
 }
 
-// Manual stock checks rotate through all products (cursor advances)
-// and unknown -> in notifies subscribers.
-func TestStockCheckRotatesAndNotifiesUnknownToIn(t *testing.T) {
+// One stock cycle probes ALL products (no batch rotation) and
+// unknown -> in notifies subscribers.
+func TestStockCheckAllProductsAndNotifiesUnknownToIn(t *testing.T) {
 	openTestDB(t)
 	t.Setenv("SMTP_HOST", "")
 	t.Setenv("TG_BOT_TOKEN", "")
@@ -385,40 +385,22 @@ func TestStockCheckRotatesAndNotifiesUnknownToIn(t *testing.T) {
 		t.Fatal(err)
 	}
 	userID, _ := res.LastInsertId()
-	// Subscribe to a product in the second batch (index 17).
+	// Subscribe to a late product (index 17).
 	if _, err := db.Exec(`INSERT INTO subscriptions(user_id, product_id) VALUES (?, ?)`,
 		userID, ids[17]); err != nil {
 		t.Fatal(err)
 	}
 
-	probeMu.Lock()
-	probeCursor = 0
-	probeMu.Unlock()
-
 	checked, changed, _ := stockCycle()
-	if checked != stockBatchSize || changed != stockBatchSize {
-		t.Fatalf("first cycle checked/changed = %d/%d, want %d/%d", checked, changed, stockBatchSize, stockBatchSize)
+	if checked != 20 || changed != 20 {
+		t.Fatalf("one cycle checked/changed = %d/%d, want 20/20 (all products)", checked, changed)
 	}
 	var stock string
 	if err := db.QueryRow(`SELECT stock FROM products WHERE id = ?`, ids[17]).Scan(&stock); err != nil {
 		t.Fatal(err)
 	}
-	if stock != "unknown" {
-		t.Fatalf("second-batch product probed in first cycle: stock = %q", stock)
-	}
-
-	// Rotate through the remaining batches until index 17 is covered.
-	for i := 0; i < 3; i++ {
-		checked, changed, _ = stockCycle()
-		if checked != stockBatchSize {
-			t.Fatalf("rotation cycle %d checked = %d, want %d", i, checked, stockBatchSize)
-		}
-	}
-	if err := db.QueryRow(`SELECT stock FROM products WHERE id = ?`, ids[17]).Scan(&stock); err != nil {
-		t.Fatal(err)
-	}
 	if stock != "in" {
-		t.Fatalf("second-batch product stock = %q after rotation, want in", stock)
+		t.Fatalf("late product stock = %q after one cycle, want in", stock)
 	}
 	// unknown -> in notified the subscriber (parked: no SMTP config).
 	var n int

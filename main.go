@@ -134,6 +134,14 @@ func main() {
 	bootstrapAdmin()
 	go stockLoop()
 	log.Printf("[stock] recheck every %ds (min 60s)", stockCheckIntervalSeconds())
+	// WHMCS fast lane (30s default) + RackNerd specials discovery.
+	go fastStockLoop()
+	log.Printf("[stock] WHMCS fast lane every %ds", fastStockIntervalSeconds())
+	// Failed notification deliveries retry with backoff.
+	go notifyRetryLoop()
+	// Daily maintenance: auto-backup (keep 7), duplicate merge,
+	// provider logos, rescrape known sources (price history + drops).
+	go dailyMaintenanceLoop()
 
 	mux := http.NewServeMux()
 	registerRoutes(mux)
@@ -175,6 +183,7 @@ func registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/providers", method("GET", handleProviders))
 	mux.HandleFunc("/api/providers/", method("GET", handleProviderDetail))
 	mux.HandleFunc("/api/ranking", method("GET", handleRanking))
+	mux.HandleFunc("/api/stock-events", method("GET", handleStockEvents))
 
 	// Auth.
 	mux.HandleFunc("/api/auth/register", method("POST", handleRegister))
@@ -315,12 +324,61 @@ func registerRoutes(mux *http.ServeMux) {
 			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
 		}
 	})
+	mux.HandleFunc("/api/admin/providers/from-template", method("POST", handleAdminProviderFromTemplate))
+	mux.HandleFunc("/api/admin/provider-templates", method("GET", handleAdminProviderTemplates))
+	mux.HandleFunc("/api/admin/products/from-url", method("POST", handleAdminProductFromURL))
 	mux.HandleFunc("/api/admin/scrape", method("POST", handleAdminScrape))
 	mux.HandleFunc("/api/admin/scrape/apply", method("POST", handleAdminScrapeApply))
 	mux.HandleFunc("/api/admin/scrape-jobs", method("GET", handleAdminScrapeJobs))
 	mux.HandleFunc("/api/admin/scrape-rules", handleAdminScrapeRules)
 	mux.HandleFunc("/api/admin/scrape-rules/", handleAdminScrapeRuleByID)
 	mux.HandleFunc("/api/admin/stock-check", method("POST", handleAdminStockCheck))
+
+	mux.HandleFunc("/api/messages", method("POST", handleGuestMessageCreate))
+	mux.HandleFunc("/api/ingest/let", method("POST", handleIngestLET))
+	mux.HandleFunc("/api/ingest/webhook", method("POST", handleIngestWebhook))
+	mux.HandleFunc("/api/admin/messages", method("GET", handleAdminMessagesList))
+	mux.HandleFunc("/api/admin/messages/unread", method("GET", handleAdminMessagesUnread))
+	mux.HandleFunc("/api/admin/messages/read-all", method("POST", handleAdminMessagesReadAll))
+	mux.HandleFunc("/api/admin/messages/", handleAdminMessageByID)
+	mux.HandleFunc("/api/rule-subscriptions", handleRuleSubscriptions)
+	mux.HandleFunc("/api/rule-subscriptions/", method("DELETE", handleRuleSubscriptionDelete))
+	mux.HandleFunc("/api/admin/probe-history", method("GET", handleAdminProbeHistory))
+	mux.HandleFunc("/api/admin/cleanup-garbage", method("POST", handleAdminCleanupGarbage))
+	mux.HandleFunc("/api/admin/browser-sessions", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handleAdminBrowserSessionsList(w, r)
+		case http.MethodPost:
+			handleAdminBrowserSessionCreate(w, r)
+		default:
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		}
+	})
+	mux.HandleFunc("/api/admin/browser-sessions/", handleAdminBrowserSessionByID)
+	mux.HandleFunc("/api/admin/exits", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handleAdminExitsList(w, r)
+		case http.MethodPost:
+			handleAdminExitCreate(w, r)
+		default:
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		}
+	})
+	mux.HandleFunc("/api/admin/exits/", handleAdminExitByID)
+	mux.HandleFunc("/api/admin/cookies", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handleAdminCookiesList(w, r)
+		case http.MethodPost:
+			handleAdminCookieCreate(w, r)
+		default:
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+		}
+	})
+	mux.HandleFunc("/api/admin/cookies/", handleAdminCookieByID)
+	mux.HandleFunc("/logos/", method("GET", handleProviderLogo))
 
 	// Static SPA + fallback (hash routing handles the rest).
 	mux.HandleFunc("/", serveSPA)
@@ -357,6 +415,10 @@ func serveSPA(w http.ResponseWriter, r *http.Request) {
 	if info, err := os.Stat(full); err == nil && !info.IsDir() {
 		w.Header().Set("Cache-Control", "public, max-age=3600")
 		http.ServeFile(w, r, full)
+		return
+	}
+	if strings.Contains(filepath.Base(path), ".") {
+		writeErr(w, http.StatusNotFound, "not_found")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-cache")

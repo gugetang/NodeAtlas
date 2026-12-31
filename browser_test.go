@@ -210,3 +210,39 @@ func TestNormalizeBrowserHost(t *testing.T) {
 		}
 	}
 }
+
+func TestBrowserProxyFailureNeverDirect(t *testing.T) {
+	openTestDB(t)
+	if _, err := chromiumArgsE("/bin/true", "/tmp/profile", 42, false, "", ""); err == nil {
+		t.Fatal("configured exit without resolved proxy must fail, not go direct")
+	}
+	if _, _, err := resolveBrowserProxy(4242); err == nil {
+		t.Fatal("missing exit must fail, not go direct")
+	}
+	for _, e := range browserEnv(t.TempDir()) {
+		if strings.HasPrefix(e, "ADMIN_") || strings.Contains(e, "SECRET") || strings.Contains(e, "TOKEN") {
+			t.Fatalf("browser env leaks container vars: %s", e)
+		}
+	}
+}
+
+func TestBrowserDOMCacheCaps(t *testing.T) {
+	browserDOMCacheMu.Lock()
+	browserDOMCache = map[string]browserDOMCacheEntry{}
+	browserDOMBytes = 0
+	browserDOMCacheMu.Unlock()
+	big := strings.Repeat("x", browserDOMCacheMaxEntry+1)
+	putBrowserDOMCache("1|big", big, "ok")
+	if _, ok := getBrowserDOMCache("1|big"); ok {
+		t.Fatal("oversized DOM must not be cached")
+	}
+	for i := 0; i < browserDOMCacheMaxEntries+10; i++ {
+		putBrowserDOMCache("1|"+strings.Repeat("a", i+1), "dom", "ok")
+	}
+	browserDOMCacheMu.Lock()
+	n := len(browserDOMCache)
+	browserDOMCacheMu.Unlock()
+	if n > browserDOMCacheMaxEntries {
+		t.Fatalf("cache entries = %d, cap %d", n, browserDOMCacheMaxEntries)
+	}
+}

@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS products (
   test_ip TEXT,
   buy_url TEXT,
   source_url TEXT,
+  promo_code TEXT,
   tags TEXT DEFAULT '[]',
   featured INTEGER DEFAULT 0,
   hot_score INTEGER DEFAULT 0,
@@ -197,6 +198,96 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
 );
+
+CREATE TABLE IF NOT EXISTS stock_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL, provider_id INTEGER NOT NULL,
+  event_type TEXT NOT NULL CHECK (event_type IN ('restock','soldout','location','qty','new','let_offer')),
+  prev_stock TEXT DEFAULT '', new_stock TEXT DEFAULT '',
+  prev_qty INTEGER DEFAULT 0, new_qty INTEGER DEFAULT 0,
+  locations TEXT DEFAULT '[]', detail TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_stock_events_product ON stock_events(product_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_stock_events_created ON stock_events(created_at);
+CREATE INDEX IF NOT EXISTS idx_stock_events_type ON stock_events(event_type, created_at);
+CREATE TABLE IF NOT EXISTS let_ingests (
+  source_id TEXT PRIMARY KEY,
+  product_id INTEGER NOT NULL, provider_id INTEGER NOT NULL,
+  event_id INTEGER DEFAULT 0, payload TEXT DEFAULT '', source TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS guest_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nickname TEXT DEFAULT '', contact TEXT DEFAULT '', content TEXT NOT NULL,
+  ip TEXT DEFAULT '', user_agent TEXT DEFAULT '',
+  is_read INTEGER DEFAULT 0, read_at TEXT,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS browser_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, host TEXT, exit_id INTEGER DEFAULT 0,
+  login_url TEXT DEFAULT '', probe_url TEXT DEFAULT '', enabled INTEGER DEFAULT 1,
+  last_status TEXT DEFAULT '', last_stock TEXT DEFAULT '', last_error TEXT DEFAULT '',
+  last_probed_at TEXT, last_notified_at TEXT
+);
+CREATE TABLE IF NOT EXISTS exit_proxies (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT DEFAULT '', url TEXT DEFAULT '',
+  enabled INTEGER DEFAULT 1, sort_order INTEGER DEFAULT 0, last_ip TEXT DEFAULT '',
+  last_latency_ms INTEGER DEFAULT 0, last_status TEXT DEFAULT '', last_error TEXT DEFAULT '',
+  last_checked_at TEXT, created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS provider_cookies (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, host TEXT, exit_id INTEGER DEFAULT 0,
+  refresh_url TEXT DEFAULT '', interval_hours INTEGER DEFAULT 24, user_agent TEXT DEFAULT '',
+  cookie_header TEXT DEFAULT '', enabled INTEGER DEFAULT 1, last_status TEXT DEFAULT '',
+  last_error TEXT DEFAULT '', last_refreshed_at TEXT
+);
+CREATE TABLE IF NOT EXISTS rule_subscriptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, name TEXT DEFAULT '',
+  provider_id INTEGER, location TEXT DEFAULT '', max_price_year REAL, max_price_month REAL,
+  min_ram_mb INTEGER, min_cpu INTEGER, keyword TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS price_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER NOT NULL,
+  price_month REAL, price_year REAL, created_at TEXT DEFAULT (datetime('now'))
+);
+
+-- Notification retry queue: failed Telegram/email deliveries retried
+-- by notifyRetryLoop (backend_plus.go) with exponential spacing.
+CREATE TABLE IF NOT EXISTS notify_retry_queue (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  channel TEXT NOT NULL,
+  message TEXT DEFAULT '',
+  attempts INTEGER DEFAULT 0,
+  next_at TEXT NOT NULL,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_notify_retry_due ON notify_retry_queue(next_at);
+-- Per-product stock probe outcomes (admin probe-history view), pruned
+-- to the last 200 rows per product by recordProbe.
+CREATE TABLE IF NOT EXISTS probe_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  result TEXT DEFAULT '',
+  locations TEXT DEFAULT '[]',
+  duration_ms INTEGER DEFAULT 0,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_probe_history_product ON probe_history(product_id, id);
+-- Exponential backoff state for undetermined probes (probeDue gate).
+CREATE TABLE IF NOT EXISTS product_probe_state (
+  product_id INTEGER PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+  fail_streak INTEGER DEFAULT 0,
+  next_probe_at TEXT DEFAULT '',
+  last_result TEXT DEFAULT '',
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS scrape_jobs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   url TEXT NOT NULL,
@@ -269,6 +360,9 @@ func openDB(dbPath string) error {
 	if _, err := db.Exec(schemaSQL); err != nil {
 		return fmt.Errorf("schema: %w", err)
 	}
+	if err := migrateStockEventsLetOffer(); err != nil {
+		return fmt.Errorf("stock_events migration: %w", err)
+	}
 	for _, m := range []struct{ table, column, ddl string }{
 		{"providers", "telegram", "TEXT"},
 		{"providers", "region", "TEXT"},
@@ -284,6 +378,7 @@ func openDB(dbPath string) error {
 		// web.archive.org snapshots and must carry their capture date).
 		{"products", "source", "TEXT"},
 		{"products", "snapshot_date", "TEXT"},
+		{"products", "promo_code", "TEXT"},
 		{"users", "email_verified", "INTEGER DEFAULT 0"},
 		// Login-method bindings: tg_bound marks an explicit TG *login*
 		// binding (tg_chat_id alone is not one — notifications resolve and
@@ -403,7 +498,7 @@ func envOrSetting(envKey, settingKey, fallback string) string {
 }
 
 // stockCheckIntervalSeconds: stored seconds (or STOCK_CHECK_INTERVAL_SECONDS
-// env), floored at 60s.
+// env), default 60s (probe all products once a minute), floored at 60s.
 func stockCheckIntervalSeconds() int {
 	s := 0.0
 	if v, ok := getSettingRaw("stock_check_interval_seconds"); ok && v != "" {
@@ -419,10 +514,10 @@ func stockCheckIntervalSeconds() int {
 		}
 	}
 	if s == 0 {
-		s = 300
+		s = 60
 	}
 	if s <= 0 || s != s { // NaN guard
-		s = 300
+		s = 60
 	}
 	n := int(jsRound(s))
 	if n < 60 {
@@ -551,8 +646,8 @@ func bannerItems() []bannerItem {
 // both the IPv4 and IPv6 rows; "arch" is the CPU architecture
 // (x86_64 / ARM64); "cpu_model" is the CPU model string;
 // "virtualization" is the container type (KVM / LXC / OpenVZ ...).
-var cardFieldKeys = []string{"cpu", "ram", "storage", "port_speed", "traffic", "price", "stock",
-	"ip", "arch", "cpu_model", "virtualization"}
+var cardFieldKeys = []string{"cpu", "ram", "storage", "traffic", "ip", "port_speed",
+	"virtualization", "locations", "custom_tags", "price", "stock", "cpu_model", "arch"}
 
 // cardFields returns the enabled product-card fields. Unset means all
 // fields (existing display unchanged); an explicitly saved empty list

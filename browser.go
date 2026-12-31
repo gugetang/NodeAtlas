@@ -20,10 +20,15 @@ package main
 // => need_login; admins are reminded (throttled) either way.
 
 import (
+	"bufio"
+	"bytes"
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
+	"io"
 	"log"
+	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -310,14 +315,15 @@ func browserUserAgent(bin string) string {
 	return fmt.Sprintf("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/%s.0.0.0 Safari/537.36", major)
 }
 
-// browserEnv gives Chromium a real HOME inside the profile tree plus
-// language/timezone matching the exit, instead of inheriting the
-// container's root HOME and defaults.
+// browserEnv is the ONLY environment Chromium/Xvfb helpers get: a
+// whitelist (HOME inside the profile, locale/timezone, PATH for
+// helper lookup). The container environment — which carries secrets
+// — is never inherited.
 func browserEnv(profile string) []string {
 	home := filepath.Join(profile, "home")
 	_ = os.MkdirAll(filepath.Join(home, ".config"), 0o700)
 	_ = os.MkdirAll(filepath.Join(home, ".cache"), 0o700)
-	return []string{
+	env := []string{
 		"HOME=" + home,
 		"XDG_CONFIG_HOME=" + filepath.Join(home, ".config"),
 		"XDG_CACHE_HOME=" + filepath.Join(home, ".cache"),
@@ -325,6 +331,10 @@ func browserEnv(profile string) []string {
 		"LANG=zh_CN.UTF-8",
 		"LANGUAGE=zh_CN:zh",
 	}
+	if path := os.Getenv("PATH"); path != "" {
+		env = append(env, "PATH="+path)
+	}
+	return env
 }
 
 // chromiumArgs is shared by the manual login window (headed, Xvfb)
@@ -340,7 +350,25 @@ func browserEnv(profile string) []string {
 // headed window therefore also passes --test-type purely to hide
 // the "unsupported command-line flag: --no-sandbox" infobar from
 // the admin; it does not change page-visible behaviour.
+//
+// proxyServer is a pre-resolved --proxy-server value WITHOUT
+// credentials (see resolveBrowserProxy); pinHost/pinIP optionally
+// pin the target host's DNS answer to the validated public IP so a
+// rebinding second resolution inside Chromium cannot reach private
+// addresses. Private-network requests from public pages are blocked
+// via PNA feature flags as a second layer.
 func chromiumArgs(bin, profile string, exitID int64, headed bool) []string {
+	args, _ := chromiumArgsE(bin, profile, exitID, headed, "", "")
+	return args
+}
+
+func chromiumArgsE(bin, profile string, exitID int64, headed bool, proxyServer, pinRule string) ([]string, error) {
+	if exitID > 0 && proxyServer == "" {
+		// An exit is configured but no proxy was resolved: fail
+		// loudly instead of silently browsing direct (real-IP leak
+		// + cf_clearance bound to the wrong IP).
+		return nil, fmt.Errorf("exit %d configured but proxy not resolved; refusing direct browser", exitID)
+	}
 	args := []string{
 		"--user-data-dir=" + profile,
 		"--no-sandbox",
@@ -356,42 +384,152 @@ func chromiumArgs(bin, profile string, exitID int64, headed bool) []string {
 		// Never let WebRTC UDP bypass the configured exit and leak
 		// the container's real IP next to the exit IP.
 		"--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+		"--enable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights",
 	}
-	if p := proxyArg(exitID); p != "" {
-		args = append(args, "--proxy-server="+p, "--proxy-bypass-list=<-loopback>")
+	if pinRule != "" {
+		args = append(args, "--host-resolver-rules="+pinRule)
+	}
+	if proxyServer != "" {
+		args = append(args, "--proxy-server="+proxyServer, "--proxy-bypass-list=<-loopback>")
 	}
 	if headed {
 		args = append(args, "--test-type", "--start-maximized")
 	}
-	return args
+	return args, nil
 }
 
-// proxyArg converts an exit URL to Chromium --proxy-server value.
-// Credentials in proxy URL are supported by Chromium for http proxies;
-// socks5 with auth is not, so it is passed without (documented limit).
-func proxyArg(exitID int64) string {
+// resolveBrowserProxy returns a credential-free --proxy-server value
+// for the session's exit plus a cleanup func. HTTP(S) exits with
+// auth go through a throwaway loopback forwarding proxy that adds
+// Proxy-Authorization upstream, so the password never appears in
+// Chromium's command line (visible in ps) or logs. SOCKS5 with auth
+// cannot be expressed to Chromium: that is an error, never a silent
+// unauthenticated/direct fallback.
+func resolveBrowserProxy(exitID int64) (string, func(), error) {
+	noop := func() {}
 	if exitID <= 0 {
-		return ""
+		return "", noop, nil
 	}
 	e, err := getExitProxy(exitID)
 	if err != nil {
-		return ""
+		return "", noop, fmt.Errorf("exit %d not found; refusing direct browser", exitID)
 	}
 	u, err := url.Parse(e.URL)
-	if err != nil {
-		return ""
+	if err != nil || u.Host == "" {
+		return "", noop, fmt.Errorf("exit %d url invalid; refusing direct browser", exitID)
 	}
-	scheme := u.Scheme
+	scheme := strings.ToLower(u.Scheme)
 	if scheme == "socks5h" {
 		scheme = "socks5"
 	}
-	if u.User != nil && (scheme == "http" || scheme == "https") {
-		return scheme + "://" + u.User.String() + "@" + u.Host
+	switch scheme {
+	case "socks5":
+		if u.User != nil {
+			if _, has := u.User.Password(); has {
+				return "", noop, fmt.Errorf("exit %d is socks5 with auth, unsupported by Chromium; refusing direct browser", exitID)
+			}
+		}
+		return "socks5://" + u.Host, noop, nil
+	case "http", "https":
+		if u.User == nil {
+			return scheme + "://" + u.Host, noop, nil
+		}
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			return "", noop, err
+		}
+		upstream := *u
+		go serveProxyForwarder(ln, &upstream)
+		return "http://" + ln.Addr().String(), func() { _ = ln.Close() }, nil
+	default:
+		return "", noop, fmt.Errorf("exit %d scheme %q unsupported; refusing direct browser", exitID, scheme)
 	}
-	return scheme + "://" + u.Host
 }
 
-var browserProbeMu sync.Mutex
+// serveProxyForwarder is a minimal loopback HTTP proxy that forwards
+// CONNECT and plain requests to the authenticated upstream exit,
+// injecting Proxy-Authorization so Chromium never sees the password.
+func serveProxyForwarder(ln net.Listener, upstream *url.URL) {
+	for {
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		go handleProxyForward(conn, upstream)
+	}
+}
+
+func handleProxyForward(client net.Conn, upstream *url.URL) {
+	defer client.Close()
+	_ = client.SetDeadline(time.Now().Add(90 * time.Second))
+	br := bufio.NewReader(client)
+	req, err := http.ReadRequest(br)
+	if err != nil {
+		return
+	}
+	up, err := net.DialTimeout("tcp", upstream.Host, 15*time.Second)
+	if err != nil {
+		_, _ = io.WriteString(client, "HTTP/1.1 502 Bad Gateway\r\n\r\n")
+		return
+	}
+	defer up.Close()
+	_ = up.SetDeadline(time.Now().Add(90 * time.Second))
+	if pw, has := upstream.User.Password(); has {
+		cred := upstream.User.Username() + ":" + pw
+		req.Header.Set("Proxy-Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte(cred)))
+	}
+	if req.Method == http.MethodConnect {
+		// Ask upstream for the tunnel, relay its response, then pipe.
+		var b strings.Builder
+		fmt.Fprintf(&b, "CONNECT %s HTTP/1.1\r\nHost: %s\r\n", req.Host, req.Host)
+		if v := req.Header.Get("Proxy-Authorization"); v != "" {
+			fmt.Fprintf(&b, "Proxy-Authorization: %s\r\n", v)
+		}
+		b.WriteString("\r\n")
+		if _, err := io.WriteString(up, b.String()); err != nil {
+			return
+		}
+		ubr := bufio.NewReader(up)
+		resp, err := http.ReadResponse(ubr, req)
+		if err != nil {
+			return
+		}
+		_ = resp.Write(client)
+		if resp.StatusCode != http.StatusOK {
+			return
+		}
+		go func() { _, _ = io.Copy(up, br) }()
+		_, _ = io.Copy(client, ubr)
+		return
+	}
+	req.RequestURI = req.URL.String()
+	if err := req.Write(up); err != nil {
+		return
+	}
+	go func() { _, _ = io.Copy(up, br) }()
+	_, _ = io.Copy(client, up)
+}
+
+// Per-session render locks (one profile = one Chromium at a time)
+// plus a global semaphore capping concurrent renders at 2, so one
+// slow domain no longer blocks every other session and renders
+// cannot saturate CPU.
+var (
+	browserSessionLocksMu sync.Mutex
+	browserSessionLocks   = map[int64]*sync.Mutex{}
+	browserRenderSem      = make(chan struct{}, 2)
+)
+
+func browserSessionLock(id int64) *sync.Mutex {
+	browserSessionLocksMu.Lock()
+	defer browserSessionLocksMu.Unlock()
+	m, ok := browserSessionLocks[id]
+	if !ok {
+		m = &sync.Mutex{}
+		browserSessionLocks[id] = m
+	}
+	return m
+}
 
 // classifyBrowserDOM: stock verdict + status from rendered DOM.
 func classifyBrowserDOM(dom string) (stock, status string, locs []string) {
@@ -450,20 +588,78 @@ type browserDOMCacheEntry struct {
 	at     time.Time
 }
 
+const (
+	browserDOMCacheMaxEntries = 32
+	browserDOMCacheMaxBytes   = 16 << 20
+	browserDOMCacheMaxEntry   = 2 << 20
+)
+
 var (
 	browserDOMCacheMu sync.Mutex
 	browserDOMCache   = map[string]browserDOMCacheEntry{}
+	browserDOMBytes   int
+	browserInflight   = map[string]chan struct{}{}
 )
 
 func clearBrowserDOMCache(sessionID int64) {
 	browserDOMCacheMu.Lock()
 	defer browserDOMCacheMu.Unlock()
 	prefix := strconv.FormatInt(sessionID, 10) + "|"
-	for k := range browserDOMCache {
+	for k, e := range browserDOMCache {
 		if strings.HasPrefix(k, prefix) {
+			browserDOMBytes -= len(e.dom)
 			delete(browserDOMCache, k)
 		}
 	}
+}
+
+// putBrowserDOMCache stores an entry under entry/byte caps, evicting
+// oldest first. Oversized DOMs are returned to the caller but never
+// cached.
+func putBrowserDOMCache(key, dom, status string) {
+	if len(dom) > browserDOMCacheMaxEntry {
+		return
+	}
+	browserDOMCacheMu.Lock()
+	defer browserDOMCacheMu.Unlock()
+	if old, ok := browserDOMCache[key]; ok {
+		browserDOMBytes -= len(old.dom)
+	}
+	browserDOMCache[key] = browserDOMCacheEntry{dom: dom, status: status, at: time.Now()}
+	browserDOMBytes += len(dom)
+	for len(browserDOMCache) > browserDOMCacheMaxEntries || browserDOMBytes > browserDOMCacheMaxBytes {
+		oldestKey, varOldest := "", time.Time{}
+		for k, e := range browserDOMCache {
+			if k == key {
+				continue
+			}
+			if oldestKey == "" || e.at.Before(varOldest) {
+				oldestKey, varOldest = k, e.at
+			}
+		}
+		if oldestKey == "" {
+			break
+		}
+		browserDOMBytes -= len(browserDOMCache[oldestKey].dom)
+		delete(browserDOMCache, oldestKey)
+	}
+}
+
+func getBrowserDOMCache(key string) (browserDOMCacheEntry, bool) {
+	browserDOMCacheMu.Lock()
+	defer browserDOMCacheMu.Unlock()
+	e, ok := browserDOMCache[key]
+	if !ok {
+		return e, false
+	}
+	ttl := 60 * time.Second
+	if e.status != "ok" {
+		ttl = 5 * time.Minute
+	}
+	if time.Since(e.at) >= ttl {
+		return e, false
+	}
+	return e, true
 }
 
 func browserSessionRecentlyBlocked(s *browserSession) bool {
@@ -485,21 +681,36 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 		target = s.ProbeURL
 	}
 	key := strconv.FormatInt(s.ID, 10) + "|" + target
-	browserDOMCacheMu.Lock()
-	if e, ok := browserDOMCache[key]; ok {
-		ttl := 60 * time.Second
-		if e.status != "ok" {
-			ttl = 5 * time.Minute
-		}
-		if time.Since(e.at) < ttl {
-			browserDOMCacheMu.Unlock()
+	// Singleflight: concurrent requests for the same URL share one
+	// render instead of queueing up identical 70s Chromium runs.
+	for {
+		if e, ok := getBrowserDOMCache(key); ok {
 			return e.dom, e.status
 		}
+		browserDOMCacheMu.Lock()
+		if done, flying := browserInflight[key]; flying {
+			browserDOMCacheMu.Unlock()
+			<-done
+			continue
+		}
+		done := make(chan struct{})
+		browserInflight[key] = done
+		browserDOMCacheMu.Unlock()
+		defer func() {
+			browserDOMCacheMu.Lock()
+			delete(browserInflight, key)
+			browserDOMCacheMu.Unlock()
+			close(done)
+		}()
+		break
 	}
-	browserDOMCacheMu.Unlock()
+	return fetchBrowserDOMRender(s, target, key)
+}
 
-	browserProbeMu.Lock()
-	defer browserProbeMu.Unlock()
+func fetchBrowserDOMRender(s *browserSession, target, key string) (string, string) {
+	lock := browserSessionLock(s.ID)
+	lock.Lock()
+	defer lock.Unlock()
 	record := func(status, errMsg string) {
 		s.LastStatus, s.LastError = status, errMsg
 		s.LastProbedAt = time.Now().UTC().Format("2006-01-02 15:04:05")
@@ -514,15 +725,11 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 	}
 	finish := func(dom, status, errMsg string) (string, string) {
 		record(status, errMsg)
-		browserDOMCacheMu.Lock()
-		browserDOMCache[key] = browserDOMCacheEntry{dom: dom, status: status, at: time.Now()}
-		browserDOMCacheMu.Unlock()
+		putBrowserDOMCache(key, dom, status)
 		log.Printf("[browser] render %s %s -> status=%s", s.Host, target, status)
 		return dom, status
 	}
 	if browserLoginRunning(s.ID) {
-		// Verification window holds the profile; do not record over
-		// its state mid-verification.
 		if s.LastStatus == "need_verify" || s.LastStatus == "need_login" {
 			return "", s.LastStatus
 		}
@@ -531,23 +738,66 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 	if browserSessionRecentlyBlocked(s) {
 		return "", s.LastStatus
 	}
+	// SSRF: target must be a public URL on this session's own domain
+	// (the persistent profile's cookies must never be carried to a
+	// third-party or private address), and its DNS answer is pinned
+	// into Chromium so rebinding cannot swap in a private IP.
+	ctx, cancel := context.WithTimeout(context.Background(), 75*time.Second)
+	defer cancel()
+	u, ips, err := validatePublicFetchURL(ctx, target)
+	if err != nil {
+		return finish("", "fail", "render target rejected: "+err.Error())
+	}
+	if !browserHostMatches(u.Hostname(), s.Host) {
+		return finish("", "fail", "render target host does not match session domain")
+	}
+	pinRule := ""
+	if len(ips) > 0 && net.ParseIP(u.Hostname()) == nil {
+		pinRule = "MAP " + u.Hostname() + " " + ips[0].String()
+	}
 	bin := chromiumBin()
 	if bin == "" {
 		return finish("", "fail", "chromium not installed in image")
 	}
+	proxyServer, cleanupProxy, err := resolveBrowserProxy(s.ExitID)
+	if err != nil {
+		return finish("", "fail", err.Error())
+	}
+	defer cleanupProxy()
 	profile := browserProfileDir(s.ID)
 	_ = os.MkdirAll(profile, 0o700)
 	clearStaleSingleton(profile)
-	args := append(chromiumArgs(bin, profile, s.ExitID, false),
+	baseArgs, err := chromiumArgsE(bin, profile, s.ExitID, false, proxyServer, pinRule)
+	if err != nil {
+		return finish("", "fail", err.Error())
+	}
+	args := append(baseArgs,
 		"--headless=new", "--disable-gpu",
 		"--virtual-time-budget=20000", "--timeout=45000",
 		"--dump-dom", target)
-	ctx, cancel := context.WithTimeout(context.Background(), 70*time.Second)
-	defer cancel()
+	// Cap concurrent renders; waiters share via singleflight above.
+	select {
+	case browserRenderSem <- struct{}{}:
+		defer func() { <-browserRenderSem }()
+	case <-ctx.Done():
+		return finish("", "fail", "render queue timeout")
+	}
 	cmd := exec.CommandContext(ctx, bin, args...)
-	cmd.Env = append(os.Environ(), browserEnv(profile)...)
-	out, err := cmd.Output()
-	dom := string(out)
+	cmd.Env = browserEnv(profile)
+	// Kill the whole process group on timeout: Chromium's renderer/
+	// GPU children otherwise survive and keep eating CPU.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error {
+		if cmd.Process != nil {
+			return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		}
+		return nil
+	}
+	cmd.WaitDelay = 5 * time.Second
+	var outBuf bytes.Buffer
+	cmd.Stdout = &limitedWriter{buf: &outBuf, max: maxFetchBody}
+	err = cmd.Run()
+	dom := outBuf.String()
 	if err != nil && len(dom) < 200 {
 		return finish("", "fail", fmt.Sprintf("chromium: %v", err))
 	}
@@ -562,6 +812,23 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 	return finish(dom, "ok", "")
 }
 
+// limitedWriter caps captured DOM size so a huge page cannot balloon
+// memory; excess is discarded, not an error.
+type limitedWriter struct {
+	buf *bytes.Buffer
+	max int
+}
+
+func (w *limitedWriter) Write(p []byte) (int, error) {
+	if room := w.max - w.buf.Len(); room > 0 {
+		if len(p) > room {
+			w.buf.Write(p[:room])
+		} else {
+			w.buf.Write(p)
+		}
+	}
+	return len(p), nil
+}
 
 // browserDOMNeedsLogin: a real account wall, not a header login modal
 // (DMIT's homepage carries a password field yet renders fine after
@@ -719,7 +986,10 @@ type loginProc struct {
 	session   *browserSession
 	profile   string
 	display   string
+	rfbPort   int
+	wsPort    int
 	chromium  *exec.Cmd
+	proxyStop func()
 	stopped   bool
 	restarts  int
 }
@@ -729,13 +999,53 @@ func browserLoginSignature(s *browserSession) string {
 	if loginURL == "" {
 		loginURL = "https://" + s.Host + "/"
 	}
-	return proxyArg(s.ExitID) + "\n" + loginURL
+	// Masked exit identity only — never the proxy password. Exit
+	// edits/deletes stop open windows, so a password-only change
+	// cannot leave a stale window behind.
+	exitDesc := "direct"
+	if s.ExitID > 0 {
+		exitDesc = fmt.Sprintf("exit-%d", s.ExitID)
+		if e, err := getExitProxy(s.ExitID); err == nil {
+			exitDesc += ":" + maskExitURL(e.URL)
+		}
+	}
+	return exitDesc + "\n" + loginURL
 }
 
 var (
 	loginMu    sync.Mutex
 	loginProcs = map[int64]*loginProc{}
+	// loginOpMu serializes whole start/stop operations so a stop
+	// racing a start cannot leave orphan Xvfb/Chromium/VNC stacks
+	// behind (previously start released loginMu mid-startup).
+	loginOpMu sync.Mutex
 )
+
+// allocLoginDisplayLocked picks an unused display/RFB/WS port set so
+// concurrent login windows never share a desktop (admin typing a
+// password into the wrong merchant profile). Caller holds loginMu.
+func allocLoginDisplayLocked() (string, int, int, error) {
+	used := map[string]bool{}
+	for _, p := range loginProcs {
+		used[p.display] = true
+	}
+	for n := 99; n < 149; n++ {
+		display := fmt.Sprintf(":%d", n)
+		if !used[display] {
+			return display, 5900 + (n - 99), 6080 + (n - 99), nil
+		}
+	}
+	return "", 0, 0, fmt.Errorf("too many login windows open")
+}
+
+func loginWSPort(id int64) int {
+	loginMu.Lock()
+	defer loginMu.Unlock()
+	if p, ok := loginProcs[id]; ok {
+		return p.wsPort
+	}
+	return 0
+}
 
 func browserLoginRunning(id int64) bool {
 	loginMu.Lock()
@@ -745,7 +1055,7 @@ func browserLoginRunning(id int64) bool {
 }
 
 // clearStaleSingleton removes Chromium's profile singleton files.
-// Callers hold browserProbeMu and have confirmed no login window is
+// Callers hold the session lock and have confirmed no login window is
 // using the profile, so any lock left is from a dead process; a
 // stale lock makes the next Chromium hand off to a dead socket and
 // exit immediately, leaving a blank desktop in noVNC.
@@ -775,7 +1085,7 @@ func raiseLoginWindow(display string) {
 			cmd := exec.CommandContext(ctx, xd, "search", "--onlyvisible", "--class", "chromium",
 				"windowactivate", "--sync", "windowraise", "windowmove", "0", "0",
 				"windowsize", "100%", "100%")
-			cmd.Env = append(os.Environ(), "DISPLAY="+display)
+			cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "DISPLAY=" + display}
 			err := cmd.Run()
 			cancel()
 			if err == nil {
@@ -801,12 +1111,32 @@ func launchChromium(p *loginProc) error {
 	if loginURL == "" {
 		loginURL = "https://" + p.session.Host + "/"
 	}
-	args := append(chromiumArgs(bin, p.profile, p.session.ExitID, true), loginURL)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	u, ips, err := validatePublicFetchURL(ctx, loginURL)
+	cancel()
+	if err != nil {
+		return fmt.Errorf("login url rejected: %w", err)
+	}
+	if !browserHostMatches(u.Hostname(), p.session.Host) {
+		return fmt.Errorf("login url host does not match session domain")
+	}
+	pinRule := ""
+	if len(ips) > 0 && net.ParseIP(u.Hostname()) == nil {
+		pinRule = "MAP " + u.Hostname() + " " + ips[0].String()
+	}
+	proxyServer, cleanupProxy, err := resolveBrowserProxy(p.session.ExitID)
+	if err != nil {
+		return err
+	}
+	baseArgs, err := chromiumArgsE(bin, p.profile, p.session.ExitID, true, proxyServer, pinRule)
+	if err != nil {
+		cleanupProxy()
+		return err
+	}
+	args := append(baseArgs, loginURL)
 	c := exec.Command(bin, args...)
-	c.Env = append(os.Environ(), append(browserEnv(p.profile), "DISPLAY="+p.display)...)
+	c.Env = append(browserEnv(p.profile), "DISPLAY="+p.display)
 	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	// Capture stderr so a dying window leaves a reason behind
-	// instead of a silent blank desktop.
 	if lf, err := os.OpenFile(filepath.Join(p.profile, "login-window.log"),
 		os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); err == nil {
 		fmt.Fprintf(lf, "--- chromium start %s ---\n", time.Now().Format(time.RFC3339))
@@ -814,9 +1144,14 @@ func launchChromium(p *loginProc) error {
 		defer lf.Close()
 	}
 	if err := c.Start(); err != nil {
+		cleanupProxy()
 		return err
 	}
 	p.mu.Lock()
+	if p.proxyStop != nil {
+		p.proxyStop()
+	}
+	p.proxyStop = cleanupProxy
 	p.chromium = c
 	p.cmds = append(p.cmds, c)
 	p.mu.Unlock()
@@ -866,6 +1201,8 @@ func watchChromium(p *loginProc, c *exec.Cmd) {
 }
 
 func startBrowserLogin(s *browserSession) error {
+	loginOpMu.Lock()
+	defer loginOpMu.Unlock()
 	signature := browserLoginSignature(s)
 	loginMu.Lock()
 	if p, ok := loginProcs[s.ID]; ok {
@@ -895,9 +1232,14 @@ func startBrowserLogin(s *browserSession) error {
 	}
 	profile := browserProfileDir(s.ID)
 	_ = os.MkdirAll(profile, 0o700)
+	display, rfbPort, wsPort, err := allocLoginDisplayLocked()
+	if err != nil {
+		loginMu.Unlock()
+		return err
+	}
 	p := &loginProc{
 		signature: signature, exitID: s.ExitID, session: s,
-		profile: profile, display: ":99",
+		profile: profile, display: display, rfbPort: rfbPort, wsPort: wsPort,
 	}
 	// Reserve the slot BEFORE starting anything: the automatic
 	// probe checks browserLoginRunning and must not grab the
@@ -908,8 +1250,9 @@ func startBrowserLogin(s *browserSession) error {
 	loginMu.Unlock()
 
 	// Wait for any in-flight headless probe to release the profile.
-	browserProbeMu.Lock()
-	defer browserProbeMu.Unlock()
+	profileLock := browserSessionLock(s.ID)
+	profileLock.Lock()
+	defer profileLock.Unlock()
 
 	p.mu.Lock()
 	stopped := p.stopped
@@ -921,7 +1264,10 @@ func startBrowserLogin(s *browserSession) error {
 	var cmds []*exec.Cmd
 	start := func(name string, args []string, env []string) error {
 		c := exec.Command(name, args...)
-		c.Env = append(os.Environ(), env...)
+		if env == nil {
+			env = browserEnv(profile)
+		}
+		c.Env = env
 		c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 		if err := c.Start(); err != nil {
 			return err
@@ -968,14 +1314,15 @@ func startBrowserLogin(s *browserSession) error {
 		return cleanup(err)
 	}
 	cmds = nil
-	if err := start("x11vnc", []string{"-display", p.display, "-localhost", "-nopw", "-forever", "-shared", "-rfbport", "5900"}, nil); err != nil {
+	if err := start("x11vnc", []string{"-display", p.display, "-localhost", "-nopw", "-forever", "-shared", "-rfbport", strconv.Itoa(p.rfbPort)}, nil); err != nil {
 		return cleanup(err)
 	}
 	webRoot := "/usr/share/novnc"
 	if _, err := os.Stat(webRoot); err != nil {
 		webRoot = "/usr/share/webapps/novnc"
 	}
-	if err := start("websockify", []string{"--web=" + webRoot, "127.0.0.1:6080", "127.0.0.1:5900"}, nil); err != nil {
+	if err := start("websockify", []string{"--web=" + webRoot,
+		"127.0.0.1:" + strconv.Itoa(p.wsPort), "127.0.0.1:" + strconv.Itoa(p.rfbPort)}, nil); err != nil {
 		return cleanup(err)
 	}
 	p.mu.Lock()
@@ -988,12 +1335,14 @@ func startBrowserLogin(s *browserSession) error {
 	if !p.chromiumAlive() {
 		time.Sleep(3 * time.Second)
 	}
-	log.Printf("[browser] login window %s started (exit_id=%d proxy=%q chromium_alive=%v)",
-		s.Host, s.ExitID, proxyArg(s.ExitID), p.chromiumAlive())
+	log.Printf("[browser] login window %s started (exit_id=%d display=%s chromium_alive=%v)",
+		s.Host, s.ExitID, p.display, p.chromiumAlive())
 	return nil
 }
 
 func stopBrowserLogin(id int64) {
+	loginOpMu.Lock()
+	defer loginOpMu.Unlock()
 	loginMu.Lock()
 	p := loginProcs[id]
 	delete(loginProcs, id)
@@ -1005,6 +1354,8 @@ func stopBrowserLogin(id int64) {
 // was just edited/deleted, so they cannot keep browsing through the
 // stale proxy configuration.
 func stopBrowserLoginsForExit(exitID int64) {
+	loginOpMu.Lock()
+	defer loginOpMu.Unlock()
 	loginMu.Lock()
 	var procs []*loginProc
 	for id, p := range loginProcs {
@@ -1026,7 +1377,12 @@ func stopLoginProc(p *loginProc) {
 	p.mu.Lock()
 	p.stopped = true
 	cmds := append([]*exec.Cmd(nil), p.cmds...)
+	proxyStop := p.proxyStop
+	p.proxyStop = nil
 	p.mu.Unlock()
+	if proxyStop != nil {
+		defer proxyStop()
+	}
 	// Reverse order: websockify, x11vnc, chromium, fluxbox, Xvfb.
 	// SIGTERM lets Chromium flush cookies to the persistent
 	// profile. The watchdog reaps Chromium via Wait; waiting here
@@ -1167,8 +1523,15 @@ func handleAdminBrowserSessionByID(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 			return
 		case "vnc":
-			// Admin-authenticated reverse proxy to local noVNC.
-			target, _ := url.Parse("http://127.0.0.1:6080")
+			// Admin-authenticated reverse proxy to THIS session's
+			// noVNC port; no window => 409, never another session's
+			// desktop.
+			wsPort := loginWSPort(id)
+			if wsPort == 0 {
+				writeErr(w, http.StatusConflict, "login_window_not_running")
+				return
+			}
+			target, _ := url.Parse("http://127.0.0.1:" + strconv.Itoa(wsPort))
 			proxy := httputil.NewSingleHostReverseProxy(target)
 			prefix := fmt.Sprintf("/api/admin/browser-sessions/%d/vnc", id)
 			r.URL.Path = strings.TrimPrefix(r.URL.Path, prefix)

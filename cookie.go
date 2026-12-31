@@ -108,6 +108,32 @@ func cookieConfigForHost(rawURL string) *providerCookie {
 	return nil
 }
 
+// cookieHostMatches: refresh/final URL host must be the configured
+// host or a subdomain of it, otherwise stored cookies could be sent
+// to (or harvested from) a third-party site.
+func cookieHostMatches(configHost, rawURL string) bool {
+	h := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(configHost), "."))
+	u, err := url.Parse(rawURL)
+	if err != nil || h == "" || u.Hostname() == "" {
+		return false
+	}
+	host := strings.ToLower(u.Hostname())
+	return host == h || strings.HasSuffix(host, "."+h)
+}
+
+func validateCookieConfig(c *providerCookie) error {
+	if c == nil || strings.TrimSpace(c.Host) == "" {
+		return fmt.Errorf("cookie config host empty")
+	}
+	if _, err := validateFetchURL(c.RefreshURL); err != nil {
+		return err
+	}
+	if !cookieHostMatches(c.Host, c.RefreshURL) {
+		return fmt.Errorf("refresh_url host does not match configured host %s", c.Host)
+	}
+	return nil
+}
+
 // parseCookieHeader parses "a=1; b=2" into cookies (values kept verbatim).
 func parseCookieHeader(header string) []*http.Cookie {
 	var out []*http.Cookie
@@ -171,7 +197,7 @@ func (t uaTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 	base := t.base
 	if base == nil {
-		base = http.DefaultTransport
+		base = sharedSafeTransport
 	}
 	return base.RoundTrip(req)
 }
@@ -180,7 +206,10 @@ func (t uaTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 // direct) with a jar seeded from the stored cookie and the configured
 // UA, so clearance cookies stay bound to the IP/UA they were issued to.
 func clientForCookieConfig(c *providerCookie) (*http.Client, *cookiejar.Jar, error) {
-	var tr http.RoundTripper
+	if err := validateCookieConfig(c); err != nil {
+		return nil, nil, err
+	}
+	var tr http.RoundTripper = sharedSafeTransport // direct: SSRF-safe dialer, reused
 	if c.ExitID > 0 {
 		e, err := getExitProxy(c.ExitID)
 		if err != nil {
@@ -218,7 +247,7 @@ func cookieAttempt(rawURL string) *egressAttempt {
 	if err != nil {
 		return nil
 	}
-	return &egressAttempt{name: "cookie:" + c.Host, proxyID: c.ExitID, client: client}
+	return &egressAttempt{name: "cookie:" + c.Host, proxyID: c.ExitID, proxied: c.ExitID > 0, client: client}
 }
 
 // refreshProviderCookie visits the refresh URL through the configured
@@ -231,7 +260,7 @@ func refreshProviderCookie(c *providerCookie) *providerCookie {
 		recordCookieRefresh(c)
 		return c
 	}
-	body, finalURL, status, header, err := fetchRaw(client, c.RefreshURL, 25*time.Second)
+	body, finalURL, status, header, err := fetchRawMode(client, c.RefreshURL, 25*time.Second, c.ExitID > 0)
 	c.LastRefreshedAt = time.Now().UTC().Format("2006-01-02 15:04:05")
 	switch {
 	case err != nil:
@@ -241,7 +270,7 @@ func refreshProviderCookie(c *providerCookie) *providerCookie {
 		c.LastError = fmt.Sprintf("HTTP %d challenge page; cookie not renewed (needs a normal browser visit through this exit, then paste the cookie)", status)
 	default:
 		c.LastStatus, c.LastError = "ok", ""
-		if u, perr := url.Parse(finalURL); perr == nil {
+		if u, perr := url.Parse(finalURL); perr == nil && cookieHostMatches(c.Host, finalURL) {
 			if fresh := jar.Cookies(u); len(fresh) > 0 {
 				c.cookieHeader = mergeCookieHeaders(c.cookieHeader, fresh)
 			}
@@ -322,8 +351,7 @@ func handleAdminCookieCreate(w http.ResponseWriter, r *http.Request) {
 			host = strings.ToLower(u.Hostname())
 		}
 	}
-	u, perr := url.Parse(refreshURL)
-	if host == "" || perr != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+	if err := validateCookieConfig(&providerCookie{Host: host, RefreshURL: refreshURL}); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid_cookie_config")
 		return
 	}
@@ -403,6 +431,10 @@ func handleAdminCookieByID(w http.ResponseWriter, r *http.Request) {
 			} else {
 				enabled = 0
 			}
+		}
+		if err := validateCookieConfig(c); err != nil {
+			writeErr(w, http.StatusBadRequest, "invalid_cookie_config")
+			return
 		}
 		if _, err := db.Exec(`UPDATE provider_cookies SET host = ?, exit_id = ?, refresh_url = ?,
 			interval_hours = ?, user_agent = ?, cookie_header = ?, enabled = ?,

@@ -64,6 +64,7 @@ type tagEntry struct {
 	NavID     string `json:"navId,omitempty"`
 	Continent string `json:"continent,omitempty"`
 	Country   string `json:"country,omitempty"`
+	State     string `json:"state,omitempty"`
 }
 
 // getTagLibrary returns the canonical tag list, trimmed, de-duplicated,
@@ -110,7 +111,8 @@ func parseTagLibraryValue(v any) []tagEntry {
 			navID, _ := t["navId"].(string)
 			continent, _ := t["continent"].(string)
 			country, _ := t["country"].(string)
-			ent = tagEntry{Name: strings.TrimSpace(name), Type: typ, NavID: strings.TrimSpace(navID), Continent: strings.TrimSpace(continent), Country: strings.TrimSpace(country)}
+			state, _ := t["state"].(string)
+			ent = tagEntry{Name: strings.TrimSpace(name), Type: typ, NavID: strings.TrimSpace(navID), Continent: strings.TrimSpace(continent), Country: strings.TrimSpace(country), State: strings.TrimSpace(state)}
 			if ent.Type != tagTypeNav && ent.Type != tagTypeCustom && ent.Type != tagTypeLocation {
 				ent.Type = tagTypeCustom
 			}
@@ -122,6 +124,7 @@ func parseTagLibraryValue(v any) []tagEntry {
 			if ent.Type != tagTypeLocation {
 				ent.Continent = ""
 				ent.Country = ""
+				ent.State = ""
 			}
 		default:
 			continue
@@ -395,7 +398,12 @@ func createTagEntry(name, typ, navID, continent, country string) (string, string
 	if findTagEntry(tags, name) != nil {
 		return "", "tag_exists"
 	}
-	tags = append(tags, tagEntry{Name: name, Type: typ, NavID: navID, Continent: strings.TrimSpace(continent), Country: strings.TrimSpace(country)})
+	continent, country = strings.TrimSpace(continent), strings.TrimSpace(country)
+	state := ""
+	if typ == tagTypeLocation && continent == "" && country == "" {
+		continent, country, state = autoLocationGroup(name)
+	}
+	tags = append(tags, tagEntry{Name: name, Type: typ, NavID: navID, Continent: continent, Country: country, State: state})
 	if err := setTagLibrary(tags); err != nil {
 		log.Printf("tags: create %q: %v", name, err)
 		return "", "db_error"

@@ -322,6 +322,7 @@ func handleHome(w http.ResponseWriter, r *http.Request) {
 		"hot":      query(`ORDER BY p.hot_score DESC, p.views DESC LIMIT 3`),
 		"featured": query(`AND p.featured = 1 ORDER BY p.hot_score DESC LIMIT 3`),
 		"recent":   query(`ORDER BY p.created_at DESC, p.id DESC LIMIT 3`),
+		"events":   listStockEvents(20),
 	})
 }
 
@@ -351,6 +352,14 @@ func expandSearchTerms(q string) []string {
 		}
 		return false
 	}
+	for _, c := range locCityInfo {
+		stateZh, stateEn := locStateNames(c.city)
+		if (strings.Contains(q, c.countryZh) || strings.Contains(strings.ToLower(q), strings.ToLower(c.countryEn)) ||
+			(stateZh != "" && strings.Contains(q, stateZh)) ||
+			(stateEn != "" && strings.Contains(strings.ToLower(q), strings.ToLower(stateEn)))) && !contains(terms, c.city) {
+			terms = append(terms, c.city)
+		}
+	}
 	for _, pair := range locAliases {
 		zh, en := pair[0], pair[1]
 		if strings.Contains(q, zh) && !contains(terms, en) {
@@ -377,6 +386,7 @@ func buildProductQuery(r *http.Request) (string, []any) {
 	where := []string{}
 	params := []any{}
 	monthly := `COALESCE(p.price_month, p.price_year / 12.0)`
+	applyQuickFilters(r, &where, &params)
 	if s := get("q"); s != "" {
 		terms := expandSearchTerms(s)
 		group := `(p.name LIKE ? OR pr.name LIKE ? OR p.locations LIKE ? OR p.tags LIKE ? OR p.cpu_model LIKE ? OR p.virtualization LIKE ?)`

@@ -148,6 +148,7 @@ type productJSON struct {
 	PortSpeed      *string  `json:"port_speed"`
 	TestIP         *string  `json:"test_ip"`
 	BuyURL         *string  `json:"buy_url"`
+	PromoCode      *string  `json:"promo_code,omitempty"`
 	SourceURL      *string  `json:"source_url"`
 	Tags           []string `json:"tags"`
 	Featured       bool     `json:"featured"`
@@ -188,7 +189,7 @@ const productCols = `p.id, p.provider_id, p.name, p.slug, p.cpu, p.ram_mb, p.sto
 	p.price_year, p.currency, p.original_price, p.original_currency, p.original_period,
 	p.stock, p.virtualization, p.cpu_model, p.arch, p.disk_type, p.port_speed, p.test_ip,
 	p.buy_url, p.source_url, p.tags, p.featured, p.hot_score, p.views, p.created_at, p.updated_at,
-	p.delisted, p.source, p.snapshot_date`
+	p.delisted, p.source, p.snapshot_date, p.promo_code`
 
 func scanProductRow(row *sql.Rows) (*productJSON, error) {
 	p := &productJSON{}
@@ -202,7 +203,7 @@ func scanProductRow(row *sql.Rows) (*productJSON, error) {
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
 		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
-		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate)
+		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate, &p.PromoCode)
 	if err != nil {
 		return nil, err
 	}
@@ -211,6 +212,7 @@ func scanProductRow(row *sql.Rows) (*productJSON, error) {
 	p.Delisted = del.Bool
 	p.Locations = jsonStrSlice(locs.String)
 	p.Tags = jsonStrSlice(tags.String)
+	applyDerivedStock(p)
 	return p, nil
 }
 
@@ -226,7 +228,7 @@ func scanProductRowJoined(row *sql.Rows, extra int) (*productJSON, error) {
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
 		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
-		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate}
+		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate, &p.PromoCode}
 	switch extra {
 	case 1: // provider_name only (admin products list)
 		vals = append(vals, &p.ProviderName)
@@ -251,6 +253,7 @@ func scanProductRowJoined(row *sql.Rows, extra int) (*productJSON, error) {
 	p.Delisted = del.Bool
 	p.Locations = jsonStrSlice(locs.String)
 	p.Tags = jsonStrSlice(tags.String)
+	applyDerivedStock(p)
 	return p, nil
 }
 

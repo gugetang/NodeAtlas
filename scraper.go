@@ -38,12 +38,12 @@ var knownCities = []string{"Los Angeles", "New York", "San Jose", "Seattle", "Ch
 	"Toronto", "Montreal", "Vancouver", "Melbourne", "Auckland", "Johannesburg",
 	"Worcestershire", "Roubaix", "Falkenstein", "Helsinki", "Stockholm", "Zurich", "Vienna"}
 
-var outWordsRe = regexp.MustCompile(`(?i)out of stock|sold out|缺货|已售罄|售罄|无货|没货|没有货|暂无库存|库存不足|no longer available|unavailable|not available`)
+var outWordsRe = regexp.MustCompile(`(?i)out of stock|sold out|缺货|已售罄|售罄|无货|没货|没有货|暂无库存|库存不足|no longer available|unavailable|not available|stokta yok|ausverkauft|rupture de stock|нет в наличии|agotado|esgotado|esaurito|uitverkocht|在庫なし|품절|غير متوفر|स्टॉक में नहीं|brak w magazynie|vyprodáno|slut i lager|utsolgt|udsolgt|loppuunmyyty|εξαντλήθηκε|elfogyott|stoc epuizat|немає в наявності|hết hàng|สินค้าหมด|stok habis|kehabisan stok|wala sa stock|אזל מהמלאי`)
 
 // inWordsRe is an explicit in-stock signal. A plan with neither this
 // (nor a buy/order link or button in its own block) nor an out-of-stock
 // marker is "unknown" — never assumed in stock.
-var inWordsRe = regexp.MustCompile(`(?i)\bin[ -]?stock\b|available now|有货|现货|库存充足`)
+var inWordsRe = regexp.MustCompile(`(?i)\bin[ -]?stock\b|available now|有货|现货|库存充足|stokta var|auf lager|en stock|в наличии|em estoque|disponibile|op voorraad|在庫あり|재고 있음|متوفر|स्टॉक में है|w magazynie|skladem|i lager|på lager|varastossa|σε απόθεμα|készleten|în stoc|в наявності|còn hàng|มีสินค้า|stok tersedia|dalam stok|may stock|במלאי`)
 
 // buySignalRe matches buy/order call-to-action text inside a product
 // block (link or button label). It is deliberately narrower than
@@ -78,8 +78,8 @@ var (
 	priceYearlyLabelRe    = regexp.MustCompile(`(?i)\b(?:yearly|annually|annual):?\s*\$ ?` + priceToken)
 	cpuRe                 = regexp.MustCompile(`(?i)(\d+)\s*(?:vCPU|Virtual Cores?|vCores?|CPU|Cores?)\b`)
 	ramRe                 = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(GB|MB)\s*(?:RAM|Memory|DDR\d?)`)
-	storageRe             = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:RAID-?\d*\s*)?(?:SSD|NVMe|HDD|Disk|Storage)`)
-	trafficRe1            = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:Monthly\s*)?(?:Traffic|Bandwidth|Transfer)`)
+	storageRe             = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:(?:PURE|RAID-?\d*|protected|Enterprise|Gen\d)\s+){0,3}?(?:SSD|NVMe|HDD|Disk|Storage)\b`)
+	trafficRe1            = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:[A-Za-z]+\s+){0,2}?(?:Traffic|Bandwidth|Transfer)`)
 	trafficRe2            = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*@`)
 	// trafficRe3: "1000GB Max" — a bare cap with no Traffic/Bandwidth
 	// word (DMIT pricing cards). Only used when the two patterns above
@@ -933,11 +933,16 @@ func fetchHTMLFull(urlStr string, timeout time.Duration) (fetchResult, error) {
 }
 
 func fetchHTML(urlStr string, timeout time.Duration) (string, string, error) {
-	res, err := fetchHTMLFull(urlStr, timeout)
-	if err != nil {
-		return "", "", err
+	// Scheme + private-IP-literal validation always; DNS-level SSRF
+	// protection is in the direct dialer (safeFetchDialContext) and
+	// validateFetchURL for direct fetches. When exits are enabled the
+	// proxy resolves remotely, so a local DNS verdict must not block.
+	if u, err := url.Parse(urlStr); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return "", "", fmt.Errorf("invalid fetch URL %q", urlStr)
+	} else if ip, err := netip.ParseAddr(u.Hostname()); err == nil && !allowPrivateFetchForTest && isBlockedFetchIP(ip) {
+		return "", "", fmt.Errorf("fetch URL host %s is a non-public IP", u.Hostname())
 	}
-	return res.body, res.finalURL, nil
+	return fetchHTMLViaEgress(urlStr, timeout)
 }
 
 // productLinkKeywords scores a link as a likely product/plans page.
@@ -1248,7 +1253,7 @@ func scrapePageProductsWithRules(doc *goquery.Document, base string, seen map[st
 
 // buyLinkRe scores an anchor as a purchase link ("Buy Now", "Order",
 // "Deploy") when choosing a plan's buy URL.
-var buyLinkRe = regexp.MustCompile(`(?i)buy|order|deploy|checkout|purchase|get started`)
+var buyLinkRe = regexp.MustCompile(`(?i)buy|order|deploy|checkout|purchase|get started|立即购买|购买|订购|sipariş ver|jetzt bestellen|commander|заказать|comprar|ordina|bestellen|注文する|주문하기|اطلب الآن|ऑर्डर करें|zamów teraz|objednat|beställ|bestill|bestil|tilaa|παραγγελία|rendelés|comandă|замовити|đặt hàng|สั่งซื้อ|pesan sekarang|bilhin|הזמן עכשיו`)
 
 // scrapeHeadingProducts parses plans from h2/h3 headings: each heading
 // is a product name, and the text after it — up to the next heading —
@@ -2227,7 +2232,7 @@ func probeStock(sourceURL, buyURL string) string {
 
 // visiblePageText strips script/style/noscript so stock words in
 // code or templates do not count as page signals.
-func visiblePageText(doc *goquery.Document) string {
+func visibleDocText(doc *goquery.Document) string {
 	doc.Find("script, style, noscript, template").Remove()
 	return wsRe.ReplaceAllString(strings.TrimSpace(doc.Find("body").Text()), " ")
 }
@@ -2238,7 +2243,7 @@ func stockFromPageHTML(html string) string {
 	if err != nil {
 		return "unknown"
 	}
-	text := visiblePageText(doc)
+	text := visibleDocText(doc)
 	return stockFromSignals(text, blockBuySignal(doc.Find("body")))
 }
 

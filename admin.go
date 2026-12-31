@@ -1903,29 +1903,21 @@ func handleAdminScrapeJobs(w http.ResponseWriter, r *http.Request) {
 
 // ---- stock monitor ----
 
-// probeCursor is the rotation offset into the probables list; each
-// cycle (background loop or manual admin check) probes the next batch
-// and advances it, so successive checks cover every product instead of
-// re-probing the first 15 forever. stockCycleMu serializes cycles: a
-// manual check racing the loop must not double-probe or double-notify.
-var (
-	probeCursor  = 0
-	probeMu      sync.Mutex
-	stockCycleMu sync.Mutex
-)
+// stockCycleMu serializes cycles: a manual check racing the loop
+// must not double-probe or double-notify.
+var stockCycleMu sync.Mutex
 
-// stockBatchSize is how many products one cycle probes. Kept small:
-// probing can trigger a headless-browser render, so a big batch at a
-// short interval burns CPU; the cursor rotates through all products.
-const stockBatchSize = 5
+// probeConcurrency bounds parallel probes within one cycle. Every
+// cycle probes ALL products (one cycle per minute by default), and
+// probing can trigger a headless-browser render, so serial probing
+// could overrun the minute; 4 in flight keeps CPU bounded.
+const probeConcurrency = 4
 
-// probeCacheTTL bounds how often the same source/buy URL pair is
-// actually probed. Many products share one category/buy page, and the
-// background loop may run every minute; without this each cycle
-// re-renders the same pages. Manual checks share the cache too —
-// stock rarely flips inside 10 minutes, and restock alerts still
-// fire on the first probe after expiry.
-const probeCacheTTL = 10 * time.Minute
+// probeCacheTTL dedupes identical source/buy URL pairs: many
+// products share one category/buy page, so within a cycle each pair
+// is probed once. Kept under the 60s cycle interval so the next
+// minute's cycle always re-probes for real.
+const probeCacheTTL = 50 * time.Second
 
 type probeCacheEntry struct {
 	result string
@@ -1966,7 +1958,7 @@ func probeStockCached(src, buy string) string {
 	return result
 }
 
-// stockCycle runs one probe pass over the next batch and notifies
+// stockCycle runs one probe pass over ALL products and notifies
 // subscribers when a product flips to "in" from anything else ("out",
 // "unknown" or unset — a subscriber who signed up before the first
 // probe still wants the restock alert; notification dedup/cooldown in
@@ -2003,28 +1995,48 @@ func stockCycle() (checked, changed, notified int) {
 	if len(all) == 0 {
 		return 0, 0, notified
 	}
-	probeMu.Lock()
-	if probeCursor < 0 || probeCursor >= len(all) {
-		probeCursor = 0
-	}
-	batch := []*productJSON{}
-	for i := 0; i < len(all) && i < stockBatchSize; i++ {
-		batch = append(batch, all[(probeCursor+i)%len(all)])
-	}
-	probeCursor = (probeCursor + len(batch)) % len(all)
-	probeMu.Unlock()
 
-	for _, p := range batch {
-		checked++
-		src := ""
+	// Probe phase: every product, deduplicated by src|buy (products
+	// sharing a page probe once), unique pairs probed concurrently
+	// (bounded) so a full pass fits inside the minute. No DB access
+	// here; results are applied serially below.
+	type probeTarget struct{ src, buy string }
+	targets := map[string]probeTarget{}
+	keys := make([]string, len(all))
+	for i, p := range all {
+		src, buy := "", ""
 		if p.SourceURL != nil {
 			src = *p.SourceURL
 		}
-		buy := ""
 		if p.BuyURL != nil {
 			buy = *p.BuyURL
 		}
-		next := probeStockCached(src, buy)
+		key := src + "|" + buy
+		keys[i] = key
+		targets[key] = probeTarget{src, buy}
+	}
+	results := make(map[string]string, len(targets))
+	var resMu sync.Mutex
+	sem := make(chan struct{}, probeConcurrency)
+	var wg sync.WaitGroup
+	for key, tg := range targets {
+		wg.Add(1)
+		go func(key string, tg probeTarget) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			r := probeStockCached(tg.src, tg.buy)
+			resMu.Lock()
+			results[key] = r
+			resMu.Unlock()
+		}(key, tg)
+	}
+	wg.Wait()
+
+	// Apply phase: serial DB writes + notifications, original order.
+	for i, p := range all {
+		checked++
+		next := results[keys[i]]
 		if next != "in" && next != "out" {
 			continue // cannot determine; leave stock untouched
 		}
@@ -2090,10 +2102,13 @@ func stockCycle() (checked, changed, notified int) {
 	return checked, changed, notified
 }
 
-// stockLoop runs the background recheck loop forever.
+// stockLoop runs the background recheck loop forever: one full pass
+// per interval (60s by default), first pass immediately. The sleep
+// is the interval minus the cycle's own duration, so passes start
+// one interval apart instead of drifting by the probe time.
 func stockLoop() {
 	for {
-		time.Sleep(time.Duration(stockCheckIntervalSeconds()) * time.Second)
+		start := time.Now()
 		func() {
 			defer func() {
 				if rec := recover(); rec != nil {
@@ -2102,13 +2117,15 @@ func stockLoop() {
 			}()
 			stockCycle()
 		}()
+		if wait := time.Duration(stockCheckIntervalSeconds())*time.Second - time.Since(start); wait > 0 {
+			time.Sleep(wait)
+		}
 	}
 }
 
-// handleAdminStockCheck runs one immediate cycle — the same rotating
-// batch logic as the background loop, so repeated manual checks walk
-// through every product (and retry pending notifications) instead of
-// always re-probing the first 15.
+// handleAdminStockCheck runs one immediate full cycle — the same
+// all-products logic as the background loop (and retries pending
+// notifications).
 func handleAdminStockCheck(w http.ResponseWriter, r *http.Request) {
 	if requireAdmin(w, r) == nil {
 		return

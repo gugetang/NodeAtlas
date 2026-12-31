@@ -63,7 +63,6 @@ func defaultNavTags() []navTag {
 	tags = append(tags, defaultPlaceholderNavTags()...)
 	tags = append(tags, []navTag{
 		{ID: "providers", LabelKey: strPtr("providers"), Kind: "providers"},
-		{ID: "ranking", LabelKey: strPtr("ranking"), Kind: "ranking"},
 	}...)
 	return tags
 }
@@ -77,9 +76,10 @@ func defaultNavTags() []navTag {
 // starts empty until the admin binds a tag in the tag library and checks
 // that tag on products.
 func defaultPlaceholderNavTags() []navTag {
+	labels := []string{"特价优惠", "KVM VPS", "大内存", "高性能", "洛杉矶"}
 	tags := make([]navTag, 0, 5)
 	for i := 1; i <= 5; i++ {
-		label := "标签 " + strconv.Itoa(i)
+		label := labels[i-1]
 		tags = append(tags, navTag{
 			ID:    "default-tag-" + strconv.Itoa(i),
 			Label: strPtr(label),
@@ -176,7 +176,14 @@ func parseNavTagsRaw(raw string) ([]navTag, bool) {
 func getNavTags() []navTag {
 	if v, ok := getSettingRaw("nav_tags"); ok {
 		if tags, ok := parseNavTagsRaw(v); ok {
-			return tags
+			out := []navTag{}
+			for _, t := range tags {
+				if t.Kind == "admin" || t.Kind == "ranking" {
+					continue
+				}
+				out = append(out, t)
+			}
+			return out
 		}
 	}
 	return defaultNavTags()
@@ -320,11 +327,11 @@ func legacyTopicCondition(m *navMatch) (string, []any) {
 // fields, cap array sizes, keep ids unique, keep at least one home tag.
 func cleanNavTags(items []navTag) []navTag {
 	clean := []navTag{}
-	validKinds := map[string]bool{"home": true, "topic": true, "providers": true, "ranking": true, "subscriptions": true}
+	validKinds := map[string]bool{"home": true, "topic": true, "providers": true, "subscriptions": true}
 	for _, t := range items {
 		// 'admin' is dropped on save too, so a stored 管理 item is gone
 		// for good once the admin saves the nav settings.
-		if t.Kind == "admin" {
+		if t.Kind == "admin" || t.Kind == "ranking" {
 			continue
 		}
 		kind := t.Kind

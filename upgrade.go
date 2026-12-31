@@ -7,13 +7,16 @@ package main
 // original_price/original_period display data are untouched.
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
-	"time"
+	"sync"
 )
 
 // ---- quick filters ----
@@ -68,10 +71,54 @@ var stockEventTypes = map[string]bool{
 	"restock": true, "soldout": true, "location": true, "qty": true, "new": true, "let_offer": true,
 }
 
+var sensitiveQueryKey = regexp.MustCompile(`(?i)(token|secret|passw|auth|api[_-]?key|access[_-]?key|sign|session|cookie|credential)`)
+
+// sanitizePublicURL strips credentials and sensitive query params
+// from a URL that will be shown publicly (stock-events timeline).
+// Ordinary params (pid, a=add, ...) are kept so buy links still work.
+func sanitizePublicURL(raw string) string {
+	raw = strings.TrimSpace(raw)
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return raw
+	}
+	u.User = nil
+	u.Fragment = ""
+	q := u.Query()
+	for k := range q {
+		if sensitiveQueryKey.MatchString(k) {
+			q.Del(k)
+		}
+	}
+	u.RawQuery = q.Encode()
+	return u.String()
+}
+
+// sanitizeEventDetail: a detail that is (or contains) a URL is
+// reduced to scheme://host/path — an admin-pasted order link must
+// never publish its query string (tokens, affiliate/session ids)
+// on the public timeline. Plain text details pass through.
+func sanitizeEventDetail(detail string) string {
+	detail = strings.TrimSpace(detail)
+	if u, err := url.Parse(detail); err == nil && u.Host != "" &&
+		(u.Scheme == "http" || u.Scheme == "https") {
+		return u.Scheme + "://" + u.Host + u.Path
+	}
+	// Embedded URL inside text: strip its query/fragment too.
+	return regexp.MustCompile(`https?://[^\s]+`).ReplaceAllStringFunc(detail, func(m string) string {
+		if u, err := url.Parse(m); err == nil && u.Host != "" {
+			return u.Scheme + "://" + u.Host + u.Path
+		}
+		return m
+	})
+}
+
 // recordStockEvent inserts one timeline event, deduplicated: the same
 // product + type + detail within 60 seconds is recorded only once
 // (the fast lane probes every ~30s, so a flapping verdict must not
-// spam the timeline). Returns true when a row was inserted.
+// spam the timeline). The check-and-insert is a single statement, so
+// concurrent probes cannot both pass the dedup check. Returns true
+// when a row was inserted.
 func recordStockEvent(in stockEventInput) bool {
 	if db == nil || in.ProductID <= 0 || in.ProviderID <= 0 || !stockEventTypes[in.EventType] {
 		return false
@@ -79,20 +126,26 @@ func recordStockEvent(in stockEventInput) bool {
 	if in.EventType == "new" && in.NewStock == "" {
 		in.NewStock = "unknown"
 	}
-	var dup int
-	err := db.QueryRow(`SELECT COUNT(*) FROM stock_events
-		WHERE product_id = ? AND event_type = ? AND detail = ?
-		AND created_at >= datetime('now', '-60 seconds')`,
-		in.ProductID, in.EventType, in.Detail).Scan(&dup)
-	if err != nil || dup > 0 {
+	in.Detail = sanitizeEventDetail(in.Detail)
+	res, err := db.Exec(`INSERT INTO stock_events(product_id, provider_id, event_type,
+		prev_stock, new_stock, prev_qty, new_qty, locations, detail)
+		SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+		WHERE NOT EXISTS (SELECT 1 FROM stock_events
+			WHERE product_id = ? AND event_type = ? AND detail = ?
+			AND created_at >= datetime('now', '-60 seconds'))`,
+		in.ProductID, in.ProviderID, in.EventType, in.PrevStock, in.NewStock,
+		in.PrevQty, in.NewQty, toJSONStr(in.Locations), in.Detail,
+		in.ProductID, in.EventType, in.Detail)
+	if err != nil {
+		log.Printf("[upgrade] record stock event product=%d type=%s: %v", in.ProductID, in.EventType, err)
 		return false
 	}
-	_, err = db.Exec(`INSERT INTO stock_events(product_id, provider_id, event_type,
-		prev_stock, new_stock, prev_qty, new_qty, locations, detail)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		in.ProductID, in.ProviderID, in.EventType, in.PrevStock, in.NewStock,
-		in.PrevQty, in.NewQty, toJSONStr(in.Locations), in.Detail)
-	return err == nil
+	n, err := res.RowsAffected()
+	if err != nil {
+		log.Printf("[upgrade] stock event rows affected: %v", err)
+		return false
+	}
+	return n > 0
 }
 
 // recordProbeEvents translates one probe verdict into timeline events.
@@ -220,6 +273,7 @@ func listStockEvents(limit int) []stockEventJSON {
 		LEFT JOIN let_ingests li ON li.event_id = e.id
 		ORDER BY e.created_at DESC, e.id DESC LIMIT ?`, limit)
 	if err != nil {
+		log.Printf("[upgrade] list stock events: %v", err)
 		return out
 	}
 	defer rows.Close()
@@ -231,7 +285,17 @@ func listStockEvents(limit int) []stockEventJSON {
 			&ev.CreatedAt, &ev.ProviderName, &ev.ProviderSlug, &ev.ProductName,
 			&ev.PriceMonth, &ev.PriceYear, &ev.Currency,
 			&ev.OriginalPrice, &ev.OriginalPeriod, &ev.BuyURL, &ev.Stock, &ev.SourceURL, &ingestSource); err != nil {
+			log.Printf("[upgrade] stock event scan: %v", err)
 			continue
+		}
+		ev.Detail = sanitizeEventDetail(ev.Detail)
+		if ev.BuyURL != nil {
+			clean := sanitizePublicURL(*ev.BuyURL)
+			ev.BuyURL = &clean
+		}
+		if ev.SourceURL != nil {
+			clean := sanitizePublicURL(*ev.SourceURL)
+			ev.SourceURL = &clean
 		}
 		ev.Locations = jsonStrSlice(locs)
 		if ev.EventType == "let_offer" {
@@ -250,6 +314,9 @@ func listStockEvents(limit int) []stockEventJSON {
 			ev.Price = &m
 		}
 		out = append(out, ev)
+	}
+	if err := rows.Err(); err != nil {
+		log.Printf("[upgrade] stock events rows: %v", err)
 	}
 	return out
 }
@@ -376,6 +443,12 @@ func handleAdminProviderTemplates(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"items": providerTemplates})
 }
 
+// upgradeCreateMu serializes the check-then-create admin paths
+// (from-template, from-url) so concurrent clicks cannot create
+// duplicates; single-instance deployment, and the slug UNIQUE
+// constraint remains the backstop for providers.
+var upgradeCreateMu sync.Mutex
+
 // handleAdminProviderFromTemplate creates a provider from a preset.
 // Idempotent: when the slug already exists the existing row is
 // returned (existed=true) and nothing is duplicated or overwritten.
@@ -383,6 +456,8 @@ func handleAdminProviderFromTemplate(w http.ResponseWriter, r *http.Request) {
 	if requireAdmin(w, r) == nil {
 		return
 	}
+	upgradeCreateMu.Lock()
+	defer upgradeCreateMu.Unlock()
 	b := decodeBody(r)
 	key := bodyStr(b, "template")
 	if key == "" {
@@ -406,6 +481,7 @@ func handleAdminProviderFromTemplate(w http.ResponseWriter, r *http.Request) {
 	res, err := db.Exec(`INSERT INTO providers(name, slug, website, description, verified)
 		VALUES (?, ?, ?, ?, 1)`, tpl.Name, tpl.Slug, tpl.Website, tpl.Description)
 	if err != nil {
+		log.Printf("[upgrade] from-template insert slug=%s: %v", tpl.Slug, err)
 		// Slug race / unique conflict: return whoever won.
 		if existing, err2 := getProviderBySlug(tpl.Slug); err2 == nil {
 			writeJSON(w, http.StatusOK, map[string]any{
@@ -417,13 +493,23 @@ func handleAdminProviderFromTemplate(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "db_error")
 		return
 	}
-	id, _ := res.LastInsertId()
+	id, err := res.LastInsertId()
+	if err != nil {
+		log.Printf("[upgrade] from-template last insert id: %v", err)
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
 	// Point the scraper at the template's entry page (only for the
 	// freshly created provider; existing configs are never touched).
 	if _, ok := getScrapeConfig(id); !ok && tpl.ScrapeURL != "" {
-		_ = putScrapeConfig(id, &scrapeConfig{EntryURL: tpl.ScrapeURL})
+		if err := putScrapeConfig(id, &scrapeConfig{EntryURL: tpl.ScrapeURL}); err != nil {
+			log.Printf("[upgrade] from-template scrape config provider=%d: %v", id, err)
+		}
 	}
-	created, _ := getProviderByID(id)
+	created, err := getProviderByID(id)
+	if err != nil {
+		log.Printf("[upgrade] from-template reload provider=%d: %v", id, err)
+	}
 	out := map[string]any{
 		"id": id, "existed": false, "created": true, "template": tpl,
 	}
@@ -471,6 +557,8 @@ func handleAdminProductFromURL(w http.ResponseWriter, r *http.Request) {
 	if requireAdmin(w, r) == nil {
 		return
 	}
+	upgradeCreateMu.Lock()
+	defer upgradeCreateMu.Unlock()
 	b := decodeBody(r)
 	providerID, _ := bodyInt(b, "provider_id")
 	rawURL := strings.TrimSpace(bodyStr(b, "url"))
@@ -492,6 +580,7 @@ func handleAdminProductFromURL(w http.ResponseWriter, r *http.Request) {
 	rows, err := db.Query(`SELECT id, COALESCE(buy_url,''), COALESCE(source_url,'')
 		FROM products WHERE provider_id = ?`, providerID)
 	if err != nil {
+		log.Printf("[upgrade] from-url dedup query provider=%d: %v", providerID, err)
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
@@ -500,6 +589,7 @@ func handleAdminProductFromURL(w http.ResponseWriter, r *http.Request) {
 		var id int64
 		var buy, src string
 		if err := rows.Scan(&id, &buy, &src); err != nil {
+			log.Printf("[upgrade] from-url dedup scan: %v", err)
 			continue
 		}
 		if pid != "" {
@@ -516,6 +606,9 @@ func handleAdminProductFromURL(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 	}
+	if err := rows.Err(); err != nil {
+		log.Printf("[upgrade] from-url dedup rows: %v", err)
+	}
 	rows.Close()
 	if existingID > 0 {
 		out := map[string]any{
@@ -524,6 +617,8 @@ func handleAdminProductFromURL(w http.ResponseWriter, r *http.Request) {
 		}
 		if p, err := getProductRowByID(existingID); err == nil {
 			out["product"] = p
+		} else {
+			log.Printf("[upgrade] from-url reload existing product=%d: %v", existingID, err)
 		}
 		writeJSON(w, http.StatusOK, out)
 		return
@@ -538,21 +633,35 @@ func handleAdminProductFromURL(w http.ResponseWriter, r *http.Request) {
 	if name == "" {
 		name = provider.Name + " Plan"
 	}
-	slug := slugify(name) + "-" + strconv.FormatInt(time.Now().UnixMilli(), 10)
+	// Deterministic slug (provider + pid, else URL hash): a repeated
+	// or concurrent create converges on the same identity instead of
+	// minting timestamped duplicates.
+	slug := slugify(name) + "-" + strconv.FormatInt(providerID, 10)
 	if pid != "" {
 		slug += "-" + pid
+	} else {
+		sum := sha256.Sum256([]byte(buyURL))
+		slug += "-" + hex.EncodeToString(sum[:6])
 	}
 	tags := []string{"restock-watch"}
 	res, err := db.Exec(`INSERT INTO products(provider_id, name, slug, locations,
 		currency, stock, delisted, buy_url, source_url, tags)
 		VALUES (?, ?, ?, '[]', 'USD', 'unknown', 0, ?, ?, ?)`,
-		providerID, name, slug, buyURL, rawURL, toJSONStr(tags))
+		providerID, name, slug, buyURL, sanitizePublicURL(rawURL), toJSONStr(tags))
 	if err != nil {
+		log.Printf("[upgrade] from-url insert provider=%d: %v", providerID, err)
 		writeErr(w, http.StatusBadRequest, "db_error")
 		return
 	}
-	id, _ := res.LastInsertId()
-	detail := rawURL
+	id, err := res.LastInsertId()
+	if err != nil {
+		log.Printf("[upgrade] from-url last insert id: %v", err)
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	// Detail is public: never the raw pasted URL (recordStockEvent
+	// also sanitizes, this keeps the stored value clean by design).
+	detail := sanitizeEventDetail(rawURL)
 	if pid != "" {
 		detail = "pid=" + pid
 	}
@@ -566,6 +675,8 @@ func handleAdminProductFromURL(w http.ResponseWriter, r *http.Request) {
 	}
 	if p, err := getProductRowByID(id); err == nil {
 		out["product"] = p
+	} else {
+		log.Printf("[upgrade] from-url reload product=%d: %v", id, err)
 	}
 	writeJSON(w, http.StatusOK, out)
 }

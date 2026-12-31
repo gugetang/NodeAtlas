@@ -38,9 +38,17 @@ func providerLogoDir() string {
 }
 
 // handleProviderLogo serves a localized logo from <data>/logos/.
+// Content is sniffed (never trusted from the filename alone) and
+// served with nosniff + a sandbox CSP so a disguised HTML/SVG-script
+// upload cannot execute same-origin.
 func handleProviderLogo(w http.ResponseWriter, r *http.Request) {
 	name := path.Base(r.URL.Path)
 	if name == "" || name == "." || strings.Contains(name, "..") {
+		http.NotFound(w, r)
+		return
+	}
+	ext := strings.ToLower(path.Ext(name))
+	if _, ok := logoExtByExt[ext]; !ok {
 		http.NotFound(w, r)
 		return
 	}
@@ -50,13 +58,62 @@ func handleProviderLogo(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	ct := http.DetectContentType(data)
-	if strings.HasSuffix(strings.ToLower(name), ".svg") {
-		ct = "image/svg+xml"
+	sniffed, ok := sniffLogoExt(data)
+	if !ok || sniffed != ext {
+		http.NotFound(w, r)
+		return
 	}
-	w.Header().Set("Content-Type", ct)
+	w.Header().Set("Content-Type", logoExtByExt[ext])
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 	w.Header().Set("Cache-Control", "public, max-age=604800")
 	_, _ = w.Write(data)
+}
+
+var logoExtByExt = map[string]string{
+	".png": "image/png", ".jpg": "image/jpeg", ".gif": "image/gif",
+	".webp": "image/webp", ".svg": "image/svg+xml", ".ico": "image/x-icon",
+	".avif": "image/avif",
+}
+
+// sniffLogoExt identifies an image by magic bytes / structure only —
+// the remote Content-Type is never trusted. SVG must look like SVG
+// and carry no script/event-handler/javascript: payload.
+func sniffLogoExt(data []byte) (string, bool) {
+	switch {
+	case bytes.HasPrefix(data, []byte("\x89PNG\r\n\x1a\n")):
+		return ".png", true
+	case bytes.HasPrefix(data, []byte{0xff, 0xd8, 0xff}):
+		return ".jpg", true
+	case bytes.HasPrefix(data, []byte("GIF87a")), bytes.HasPrefix(data, []byte("GIF89a")):
+		return ".gif", true
+	case len(data) >= 12 && string(data[:4]) == "RIFF" && string(data[8:12]) == "WEBP":
+		return ".webp", true
+	case bytes.HasPrefix(data, []byte{0, 0, 1, 0}), bytes.HasPrefix(data, []byte{0, 0, 2, 0}):
+		return ".ico", true
+	case len(data) >= 12 && string(data[4:8]) == "ftyp" &&
+		(string(data[8:12]) == "avif" || string(data[8:12]) == "avis"):
+		return ".avif", true
+	}
+	head := bytes.ToLower(data[:min(len(data), 4096)])
+	trimmed := bytes.TrimSpace(head)
+	if bytes.HasPrefix(trimmed, []byte("<svg")) || bytes.HasPrefix(trimmed, []byte("<?xml")) {
+		full := bytes.ToLower(data)
+		if !bytes.Contains(full, []byte("<svg")) {
+			return "", false
+		}
+		for _, bad := range [][]byte{
+			[]byte("<script"), []byte("javascript:"), []byte("<foreignobject"),
+			[]byte("onload="), []byte("onerror="), []byte("onclick="),
+			[]byte("<iframe"), []byte("<a "), []byte("xlink:href=\"http"),
+		} {
+			if bytes.Contains(full, bad) {
+				return "", false
+			}
+		}
+		return ".svg", true
+	}
+	return "", false
 }
 
 var logoExtByType = map[string]string{
@@ -70,12 +127,16 @@ var logoExtByType = map[string]string{
 	"image/avif":               ".avif",
 }
 
-// downloadLogo fetches one candidate image URL. It returns the bytes
-// and file extension only for a real image of sane size; HTML error
-// pages (hotlink 403s) and tracking pixels are rejected.
+// downloadLogo fetches one candidate image URL through the shared
+// SSRF-safe client (DNS + redirect private-IP checks). It returns
+// bytes+extension only for a real image (magic-byte sniffed, remote
+// Content-Type ignored) of sane size.
 func downloadLogo(rawURL, referer string) ([]byte, string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
+	if _, _, err := validatePublicFetchURL(ctx, rawURL); err != nil {
+		return nil, "", err
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
 		return nil, "", err
@@ -83,9 +144,22 @@ func downloadLogo(rawURL, referer string) ([]byte, string, error) {
 	req.Header.Set("User-Agent", scraperUA)
 	req.Header.Set("Accept", "image/avif,image/webp,image/png,image/svg+xml,image/*,*/*;q=0.8")
 	if referer != "" {
-		req.Header.Set("Referer", referer)
+		if _, err := validateFetchURL(referer); err == nil {
+			req.Header.Set("Referer", referer)
+		}
 	}
-	resp, err := http.DefaultClient.Do(req)
+	client := safeHTTPClient()
+	c := *client
+	c.CheckRedirect = func(r *http.Request, via []*http.Request) error {
+		if len(via) >= maxFetchRedirects {
+			return fmt.Errorf("too many redirects fetching logo")
+		}
+		if _, _, err := validatePublicFetchURL(r.Context(), r.URL.String()); err != nil {
+			return err
+		}
+		return nil
+	}
+	resp, err := c.Do(req)
 	if err != nil {
 		return nil, "", err
 	}
@@ -93,24 +167,19 @@ func downloadLogo(rawURL, referer string) ([]byte, string, error) {
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, "", fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 512<<10))
+	data, err := io.ReadAll(io.LimitReader(resp.Body, (512<<10)+1))
 	if err != nil {
 		return nil, "", err
+	}
+	if len(data) > 512<<10 {
+		return nil, "", fmt.Errorf("logo too large (%d bytes)", len(data))
 	}
 	if len(data) < 100 {
 		return nil, "", fmt.Errorf("logo too small (%d bytes)", len(data))
 	}
-	ct := strings.ToLower(strings.TrimSpace(strings.Split(resp.Header.Get("Content-Type"), ";")[0]))
-	ext, ok := logoExtByType[ct]
+	ext, ok := sniffLogoExt(data)
 	if !ok {
-		// Some servers serve images as octet-stream; sniff instead.
-		ext, ok = logoExtByType[http.DetectContentType(data)]
-		if !ok && bytes.Contains(data[:min(len(data), 512)], []byte("<svg")) {
-			ext, ok = ".svg", true
-		}
-		if !ok {
-			return nil, "", fmt.Errorf("not an image (%s)", ct)
-		}
+		return nil, "", fmt.Errorf("not an image (sniffed %s)", http.DetectContentType(data))
 	}
 	return data, ext, nil
 }
@@ -191,7 +260,7 @@ func ensureProviderLogos() {
 			if err := os.MkdirAll(dir, 0o755); err != nil {
 				break
 			}
-			name := p.slug + ext
+			name := promoLogoBase("https://"+p.slug+".invalid") + ext
 			if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
 				break
 			}
