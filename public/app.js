@@ -2468,7 +2468,6 @@ async function renderProducts(view, query) {
     <label class="check-inline"><input type="checkbox" id="quickInStock" ${f.inStockOnly ? 'checked' : ''}> 只看有货</label>
     <button class="btn primary" id="toggleFilters" type="button">${esc(t('filters'))}</button>
   </div>
-  ${quickChipsHtml(f.quick)}
   <div class="layout" style="flex-direction:column">
     <aside class="filters filters-wide" id="filterPanel" hidden>
       <button class="btn small" id="clearFilters">${esc(t('clearAll'))}</button>
