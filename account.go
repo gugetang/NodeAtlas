@@ -45,7 +45,7 @@ const (
 	emailCodeMaxAttempts    = 5
 	emailCodeResendInterval = 60 * time.Second
 	// Sends per target email / per IP within an hour, per code scope.
-	emailCodeSendPerEmailHour = 5
+	emailCodeSendPerEmailHour = 10
 	emailCodeSendPerIPHour    = 20
 )
 
