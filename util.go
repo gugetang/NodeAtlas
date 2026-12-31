@@ -291,6 +291,19 @@ func bodyStr(b map[string]json.RawMessage, key string) string {
 	return ""
 }
 
+// bodyNum reads a JSON number field.
+func bodyNum(b map[string]json.RawMessage, key string) (float64, bool) {
+	raw, ok := b[key]
+	if !ok {
+		return 0, false
+	}
+	var n float64
+	if err := json.Unmarshal(raw, &n); err != nil {
+		return 0, false
+	}
+	return n, true
+}
+
 // bodyHas reports whether the key is present (even if null).
 func bodyHas(b map[string]json.RawMessage, key string) bool {
 	_, ok := b[key]

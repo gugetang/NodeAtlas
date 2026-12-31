@@ -17,6 +17,7 @@ package main
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -25,6 +26,7 @@ import (
 	"fmt"
 	"math/big"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -931,4 +933,135 @@ func handleTelegramLoginConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	issueAuth(w, user)
+}
+
+// ---- Telegram one-click login (official Login Widget) ----
+// The widget (telegram.org/js/telegram-widget.js) returns the user
+// payload signed with HMAC-SHA256 keyed by SHA256(bot token). Verify
+// the signature and freshness, then log in the bound account or
+// create one on first use (like Google login). Requires the bot
+// domain to be set in BotFather (/setdomain) for the widget to work.
+
+func verifyTelegramWidget(fields map[string]string, hash string) bool {
+	token := tgToken()
+	if token == "" || hash == "" {
+		return false
+	}
+	keys := make([]string, 0, len(fields))
+	for k := range fields {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, k := range keys {
+		parts = append(parts, k+"="+fields[k])
+	}
+	secret := sha256.Sum256([]byte(token))
+	mac := hmac.New(sha256.New, secret[:])
+	mac.Write([]byte(strings.Join(parts, "\n")))
+	expected := hex.EncodeToString(mac.Sum(nil))
+	return hmac.Equal([]byte(expected), []byte(strings.ToLower(hash)))
+}
+
+func handleTelegramWidgetAuth(w http.ResponseWriter, r *http.Request) {
+	if tgToken() == "" {
+		writeErr(w, http.StatusServiceUnavailable, "telegram_not_configured")
+		return
+	}
+	if _, allowed := authRateAllow(
+		authRateRule{"tg_widget|ip|" + clientIP(r), 20, 10 * time.Minute},
+	); !allowed {
+		writeErr(w, http.StatusTooManyRequests, "code_too_frequent")
+		return
+	}
+	b := decodeBody(r)
+	fields := map[string]string{}
+	for _, k := range []string{"id", "first_name", "last_name", "username", "photo_url", "auth_date"} {
+		if v := strings.TrimSpace(bodyStr(b, k)); v != "" {
+			fields[k] = v
+		}
+	}
+	// id/auth_date may arrive as JSON numbers.
+	if fields["id"] == "" {
+		if n, ok := bodyNum(b, "id"); ok {
+			fields["id"] = strconv.FormatInt(int64(n), 10)
+		}
+	}
+	if fields["auth_date"] == "" {
+		if n, ok := bodyNum(b, "auth_date"); ok {
+			fields["auth_date"] = strconv.FormatInt(int64(n), 10)
+		}
+	}
+	if fields["id"] == "" || fields["auth_date"] == "" || !verifyTelegramWidget(fields, bodyStr(b, "hash")) {
+		writeErr(w, http.StatusUnauthorized, "telegram_auth_invalid")
+		return
+	}
+	authDate, err := strconv.ParseInt(fields["auth_date"], 10, 64)
+	if err != nil || time.Since(time.Unix(authDate, 0)) > 24*time.Hour || time.Until(time.Unix(authDate, 0)) > 5*time.Minute {
+		writeErr(w, http.StatusUnauthorized, "telegram_auth_expired")
+		return
+	}
+	chatID := fields["id"]
+	if isLoginUnbound("telegram", chatID) {
+		writeErr(w, http.StatusForbidden, "telegram_not_bound")
+		return
+	}
+	user, err := getUserByTgChatID(chatID)
+	if err == nil && user != nil && isTgBound(user.ID) {
+		issueAuth(w, user)
+		return
+	}
+	// First one-click login: create the account bound to this TG id.
+	username := strings.TrimPrefix(fields["username"], "@")
+	base := username
+	if base == "" {
+		base = cleanTextField(fields["first_name"])
+	}
+	if base == "" {
+		base = "tg" + chatID
+	}
+	displayName := base
+	for i := 2; ; i++ {
+		var taken int
+		if err := db.QueryRow(`SELECT id FROM users WHERE name = ?`, displayName).Scan(&taken); err != nil {
+			break
+		}
+		displayName = fmt.Sprintf("%s%d", base, i)
+	}
+	var total int64
+	_ = db.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&total)
+	email := "tg" + chatID + "@telegram.local"
+	res, err := db.Exec(`INSERT INTO users(email, password_hash, name, telegram_username, tg_chat_id, tg_bound, is_admin, email_verified)
+		VALUES (?, NULL, ?, ?, ?, 1, ?, 0)`, email, displayName, nullStr(username), chatID, boolInt(total == 0))
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	id, _ := res.LastInsertId()
+	user, err = getUserByID(id)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	recordBindEvent(user.ID, "telegram", "bind", "ok", "@"+username)
+	issueAuth(w, user)
+}
+
+// cachedBotUsername caches getMe for an hour so /api/config stays cheap.
+var botNameCache struct {
+	sync.Mutex
+	name string
+	at   time.Time
+}
+
+func cachedBotUsername() string {
+	botNameCache.Lock()
+	defer botNameCache.Unlock()
+	if time.Since(botNameCache.at) < time.Hour {
+		return botNameCache.name
+	}
+	name := botUsername()
+	botNameCache.name = name
+	botNameCache.at = time.Now()
+	return name
 }

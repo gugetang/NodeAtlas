@@ -64,7 +64,7 @@ func safeHTTPURL(raw string) (string, bool) {
 }
 
 // safeImageURL is safeHTTPURL plus same-origin absolute paths
-// (/logos/x.png, /banner/banner1.jpg) and raster data: images.
+// (/logos/x.png) and raster data: images.
 // data:image/svg+xml is rejected (scriptable).
 func safeImageURL(raw string) (string, bool) {
 	raw = strings.TrimSpace(raw)
@@ -119,34 +119,9 @@ func cleanTextSlice(in []string) []string {
 	return out
 }
 
-// sanitizeBannerItems / sanitizePromoLinks filter admin-saved
-// settings lists to entries whose URLs pass the whitelist; a bad
-// link is dropped (banner) or the entry dropped (promo), never
+// sanitizePromoLinks filters admin-saved promo links to entries
+// whose URLs pass the whitelist; bad entries are dropped, never
 // stored for the public config to hand to the frontend.
-func sanitizeBannerItems(v any) []map[string]any {
-	arr, ok := v.([]any)
-	if !ok {
-		return nil
-	}
-	out := []map[string]any{}
-	for _, e := range arr {
-		m, ok := e.(map[string]any)
-		if !ok {
-			continue
-		}
-		image, _ := m["image"].(string)
-		img, ok := safeImageURL(image)
-		if !ok {
-			continue
-		}
-		title, _ := m["title"].(string)
-		link, _ := m["link"].(string)
-		safeLink, _ := safeHTTPURL(link)
-		out = append(out, map[string]any{"image": img, "title": cleanTextField(title), "link": safeLink})
-	}
-	return out
-}
-
 func sanitizePromoLinks(v any) []map[string]any {
 	arr, ok := v.([]any)
 	if !ok {
@@ -232,12 +207,6 @@ func handleAdminSettingsPut(w http.ResponseWriter, r *http.Request) {
 				} else if safe, ok := safeHTTPURL(s); ok {
 					setSetting(k, safe)
 				}
-			}
-			continue
-		}
-		if k == "banner_items" {
-			if items := sanitizeBannerItems(v); items != nil {
-				setSetting(k, items)
 			}
 			continue
 		}

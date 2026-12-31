@@ -210,17 +210,17 @@ func main() {
 
 // contentSecurityPolicy is deliberately loose enough for the frozen
 // frontend: inline theme script + inline styles/handlers require
-// 'unsafe-inline', provider logos/banners are remote http(s) images,
+// 'unsafe-inline', provider logos are remote http(s) images,
 // and Turnstile/Google sign-in load from their CDNs. It still blocks
 // external script injection, <object>/<base> hijacking and framing
 // by other origins (audit #5).
 const contentSecurityPolicy = "default-src 'self'; " +
-	"script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://accounts.google.com; " +
+	"script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://accounts.google.com https://telegram.org; " +
 	"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
 	"font-src 'self' https://fonts.gstatic.com data:; " +
 	"img-src 'self' data: blob: https: http:; " +
-	"connect-src 'self' https://challenges.cloudflare.com https://accounts.google.com; " +
-	"frame-src https://challenges.cloudflare.com https://accounts.google.com; " +
+	"connect-src 'self' https://challenges.cloudflare.com https://accounts.google.com https://telegram.org; " +
+	"frame-src https://challenges.cloudflare.com https://accounts.google.com https://telegram.org; " +
 	"worker-src 'self' blob:; object-src 'none'; base-uri 'self'; " +
 	"form-action 'self'; frame-ancestors 'self'"
 
@@ -270,6 +270,7 @@ func registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/auth/forgot/code", method("POST", handleForgotCode))
 	mux.HandleFunc("/api/auth/forgot/reset", method("POST", handleForgotReset))
 	mux.HandleFunc("/api/auth/google", method("POST", handleGoogleAuth))
+	mux.HandleFunc("/api/auth/telegram/widget", method("POST", handleTelegramWidgetAuth))
 	mux.HandleFunc("/api/auth/telegram/start", method("POST", handleTelegramLoginStart))
 	mux.HandleFunc("/api/auth/telegram/confirm", method("POST", handleTelegramLoginConfirm))
 	mux.HandleFunc("/api/auth/logout", method("POST", handleLogout))

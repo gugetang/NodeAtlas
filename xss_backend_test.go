@@ -29,8 +29,8 @@ func TestSafeHTTPAndImageURLs(t *testing.T) {
 	if _, ok := safeImageURL("/logos/abc.png"); !ok {
 		t.Error("safeImageURL rejected local logo path")
 	}
-	if _, ok := safeImageURL("/banner/banner1.jpg"); !ok {
-		t.Error("safeImageURL rejected local banner path")
+	if _, ok := safeImageURL("/logos/x.png"); !ok {
+		t.Error("safeImageURL rejected local logo path")
 	}
 	for _, bad := range []string{"//evil.example/x.png", "data:image/svg+xml,<svg onload=alert(1)>", "javascript:alert(1)"} {
 		if _, ok := safeImageURL(bad); ok {
@@ -39,18 +39,7 @@ func TestSafeHTTPAndImageURLs(t *testing.T) {
 	}
 }
 
-func TestSanitizeBannerAndPromoSettings(t *testing.T) {
-	banners := sanitizeBannerItems([]any{
-		map[string]any{"image": "/banner/banner1.jpg", "title": "<b>hi</b>", "link": "javascript:alert(1)"},
-		map[string]any{"image": "javascript:alert(1)", "title": "x", "link": "https://example.com"},
-		map[string]any{"image": "https://cdn.example/b.jpg", "title": "ok", "link": "https://example.com"},
-	})
-	if len(banners) != 2 {
-		t.Fatalf("banners = %+v, want 2 kept", banners)
-	}
-	if banners[0]["link"] != "" || banners[0]["title"] != "bhi/b" {
-		t.Fatalf("banner[0] not sanitized: %+v", banners[0])
-	}
+func TestSanitizePromoSettings(t *testing.T) {
 	promos := sanitizePromoLinks([]any{
 		map[string]any{"name": "good", "url": "https://example.com", "enabled": true},
 		map[string]any{"name": "bad", "url": "javascript:alert(1)"},

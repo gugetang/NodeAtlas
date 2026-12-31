@@ -9,7 +9,6 @@ const LANGS = [
 ];
 const I18N = {
   zh: { home:'首页', products:'产品', providers:'全部商家', ranking:'排行', admin:'管理', account:'账号', login:'登录', register:'注册', logout:'退出',
-    heroTitle:'便宜 VPS 优惠与实时库存监控', heroSub:'实时监控各家 VPS 商家的库存，帮你第一时间抢到好价。',
     inStock:'有货', totalProviders:'商家总数', totalProducts:'产品总数',
     featured:'推荐产品', recent:'最新产品', viewAll:'查看全部',
     filters:'筛选', location:'机房位置', price:'价格（月付）', cpu:'CPU', ram:'内存', storage:'硬盘', traffic:'流量', tags:'标签',
@@ -27,7 +26,7 @@ const I18N = {
     scrape:'抓取商家', scrapeUrl:'商家网站地址', scrapeStart:'开始抓取', scrapePreview:'抓取预览', applyScrape:'确认入库', productsFound:'个商品',
     scrapeModeFull:'整站抓取', scrapeModeSingle:'单个抓取', scrapeModeSingleHint:'有专属适配器的商家自动整店导入；其余只抓这一个页面，不整站爬取', scrapeSingleBadge:'单个抓取 · 仅此一页',
     noProductsFound:'没有识别到商品，请检查网址或手动添加。', settings:'设置', stockInterval:'库存复查间隔（分钟，最小 1 分钟）', timezone:'项目时区', timezoneHint:'通知时间、每日自动备份/重抓（凌晨 3 点）按此时间', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', changePassword:'修改密码', currentPassword:'当前密码', newPassword:'新密码', confirmPassword:'确认新密码', passwordChanged:'密码已修改', passwordMismatch:'两次输入的新密码不一致', wrongCurrentPassword:'当前密码不正确', siteSettings:'站点设置', siteName:'站点名称', siteLogo:'站点 Logo', siteLogoHint:'Logo 图片地址，留空则不显示 Logo（默认 /logo.png）', bannerSettings:'横幅设置', navSettings:'导航设置', tagSettings:'标签设置', backupRestore:'备份与恢复', systemInfo:'系统信息', downloadBackup:'下载备份', restoreBackup:'恢复备份', restoreConfirm:'恢复将替换当前数据库并重启服务器，确定继续吗？', restoreDone:'备份已恢复，服务器正在重启', enableBanner:'启用横幅', autoplay:'自动播放', carouselInterval:'轮播间隔（秒）', slide:'轮播图', bannerImage:'图片地址', bannerTitle:'标题', bannerLink:'链接', bannerEmptyHint:'列表为空时显示默认的 5 张内置横幅；要隐藏横幅请关闭“启用横幅”。', tagLibrary:'标签管理', tagAdd:'添加标签', tagOrphans:'未入库标签', tagOrphansHint:'这些标签正被产品使用，但不在标签库里；加入后即可在产品编辑时勾选。', tagAdopt:'加入标签库', tagDeleteConfirm:'删除后将自动从已使用它的产品和专题中去掉，确定删除吗？', tagUsage:'{p} 个产品，{t} 个专题正在使用', tagSyncDone:'已同步：{p} 个产品，{t} 个专题', tagLibraryEmpty:'标签库还是空的，请先在后台菜单的标签库里添加标签。', tagType:'类型', tagTypeNav:'系统标签', tagTypeCustom:'自定义标签', tagFollowNav:'跟随导航标签', tagSelectNav:'选择导航标签', tagNavBound:'已绑定导航', tagFollowsNavNote:'该标签跟随导航标签，改名请去导航设置', tagNavAlreadyBound:'该导航标签已有跟随标签', tagGroupNav:'系统标签', tagGroupCustom:'自定义标签', continent:'洲', country:'国家', region:'地区', tagUnclassified:'未分类', deleteSelected:'删除选中', tagChipHint:'点击选中，再次点击取消；双击可改名', tagBatchDeleteConfirm:'确定删除选中的 {n} 个标签吗？删除后将自动从已使用它们的产品和专题中去掉。', tagBatchDeleteFailed:'{n} 个标签删除失败：{names}', tagTypeLocation:'位置标签', tagNavHiddenNote:'跟随导航的标签不在此显示，在导航设置里管理。', tagOrphanLocations:'未入库机房', tagOrphanLocationsHint:'这些机房名正被产品使用，但不在位置库里；加入后即可在设置商品时勾选。', locationInputPh:'输入机房，回车添加…', locationInputHint:'输入时自动匹配位置库；没有匹配也可以直接按输入值添加。', locCascadeSearchPh:'搜索国家、州或城市…', locCascadeHint:'悬停国家查看州，悬停州查看城市；点击城市可编辑', locCascadeNoMatch:'没有匹配的位置', locCascadeEditHint:'点击一个城市来编辑它', cardDisplay:'卡片显示', cardDragHint:'勾选控制显示或隐藏，卡片顺序固定', seconds:'秒', accountSecurity:'账号安全', notifySettings:'通知设置', loginSettings:'登录设置', users:'用户', subscriptions:'订阅', dbSize:'数据库大小', uptime:'运行时间', selectBackupFile:'选择备份文件', restore:'恢复', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
+    smtp:'SMTP 发件配置', google:'Google 一键登录', turnstile:'Cloudflare 人机验证', changePassword:'修改密码', currentPassword:'当前密码', newPassword:'新密码', confirmPassword:'确认新密码', passwordChanged:'密码已修改', passwordMismatch:'两次输入的新密码不一致', wrongCurrentPassword:'当前密码不正确', siteSettings:'站点设置', siteName:'站点名称', siteLogo:'站点 Logo', siteLogoHint:'Logo 图片地址，留空则不显示 Logo（默认 /logo.png）', navSettings:'导航设置', tagSettings:'标签设置', backupRestore:'备份与恢复', systemInfo:'系统信息', downloadBackup:'下载备份', restoreBackup:'恢复备份', restoreConfirm:'恢复将替换当前数据库并重启服务器，确定继续吗？', restoreDone:'备份已恢复，服务器正在重启', tagLibrary:'标签管理', tagAdd:'添加标签', tagOrphans:'未入库标签', tagOrphansHint:'这些标签正被产品使用，但不在标签库里；加入后即可在产品编辑时勾选。', tagAdopt:'加入标签库', tagDeleteConfirm:'删除后将自动从已使用它的产品和专题中去掉，确定删除吗？', tagUsage:'{p} 个产品，{t} 个专题正在使用', tagSyncDone:'已同步：{p} 个产品，{t} 个专题', tagLibraryEmpty:'标签库还是空的，请先在后台菜单的标签库里添加标签。', tagType:'类型', tagTypeNav:'系统标签', tagTypeCustom:'自定义标签', tagFollowNav:'跟随导航标签', tagSelectNav:'选择导航标签', tagNavBound:'已绑定导航', tagFollowsNavNote:'该标签跟随导航标签，改名请去导航设置', tagNavAlreadyBound:'该导航标签已有跟随标签', tagGroupNav:'系统标签', tagGroupCustom:'自定义标签', continent:'洲', country:'国家', region:'地区', tagUnclassified:'未分类', deleteSelected:'删除选中', tagChipHint:'点击选中，再次点击取消；双击可改名', tagBatchDeleteConfirm:'确定删除选中的 {n} 个标签吗？删除后将自动从已使用它们的产品和专题中去掉。', tagBatchDeleteFailed:'{n} 个标签删除失败：{names}', tagTypeLocation:'位置标签', tagNavHiddenNote:'跟随导航的标签不在此显示，在导航设置里管理。', tagOrphanLocations:'未入库机房', tagOrphanLocationsHint:'这些机房名正被产品使用，但不在位置库里；加入后即可在设置商品时勾选。', locationInputPh:'输入机房，回车添加…', locationInputHint:'输入时自动匹配位置库；没有匹配也可以直接按输入值添加。', locCascadeSearchPh:'搜索国家、州或城市…', locCascadeHint:'悬停国家查看州，悬停州查看城市；点击城市可编辑', locCascadeNoMatch:'没有匹配的位置', locCascadeEditHint:'点击一个城市来编辑它', cardDisplay:'卡片显示', cardDragHint:'勾选控制显示或隐藏，卡片顺序固定', seconds:'秒', accountSecurity:'账号安全', notifySettings:'通知设置', loginSettings:'登录设置', users:'用户', subscriptions:'订阅', dbSize:'数据库大小', uptime:'运行时间', selectBackupFile:'选择备份文件', restore:'恢复', save:'保存', saved:'已保存', edit:'编辑', delete:'删除', add:'添加',
     confirmDelete:'确定删除吗？', stockCheckNow:'立即检查库存', scrapeJobs:'抓取记录', website:'网站', logo:'Logo', description:'简介', company:'公司',
     founded:'成立年份', rating:'评分', premium:'推荐', verified:'已验证', stock:'库存', actions:'操作', back:'返回', loading:'加载中…',
     prev:'上一页', next:'下一页', page:'第', of:'页，共', loginRequired:'请先登录', adminRequired:'需要管理员权限', goLogin:'去登录',
@@ -68,7 +67,6 @@ const I18N = {
     coopBody:'我们欢迎 VPS 商家合作：产品收录、促销推广、库存监控对接。合作请先联系站长，说明商家名称、官网和合作方式。',
     copyrightBody:'本站收录的商家名称、Logo 与产品信息版权归各商家所有；本站内容仅供选购参考，价格与库存以商家官网为准。发现侵权内容请联系站长处理。' , bindMethods:'绑定登录方式', bindGoogle:'绑定谷歌', bindTelegram:'绑定 TG', bindAction:'绑定', unbind:'解绑', bound:'已绑定', notBound:'未绑定', sendBindCode:'发送验证码', bindCodeSent:'绑定验证码已发送到 {email}，5 分钟内有效', needBindCode:'请先发送并填写邮箱验证码', confirmBind:'确认绑定', confirmUnbind:'确认解绑', bindSuccess:'绑定成功', unbindSuccess:'解绑成功', alreadyBound:'该登录方式已绑定', alreadyBoundOther:'该账号已绑定其他本站账号', notBoundError:'该登录方式尚未绑定', codeLocked:'验证码错误次数过多，请重新发送验证码', tgBindHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“确认绑定”', tgLoginHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“我已发送，登录”', tgNotConfigured:'管理员尚未配置 Telegram Bot，暂时无法绑定 TG', telegramProofNotFound:'未收到您发送给机器人的验证码，请先在 Telegram 里发送再确认', telegramProofInvalid:'Telegram 验证码不正确或已过期', telegramProofExpired:'Telegram 验证码已过期，请重新获取', googleNotBound:'该谷歌账号已解绑，请重新绑定后再登录', telegramNotBound:'该 TG 账号未绑定本站账号，无法登录', bindHistory:'绑定记录', telegramLogin:'使用 Telegram 登录', tgSentLogin:'我已发送，登录', getTgCode:'获取 TG 验证码', loginId:'用户名或邮箱', username:'用户名', usernameReadonly:'用户名不可修改', changeEmail:'修改邮箱', newEmail:'新邮箱', sendCode:'发送验证码', codeTooFrequent:'验证码发送太频繁，请稍后再试', changeCodeSent:'验证码已发送到 {email}，5 分钟内有效', needChangeCode:'请先发送并填写验证码', adminNoCode:'管理员修改无需验证码', usernameTaken:'该用户名已被占用', usernameRequired:'用户名不能为空', invalidUsername:'用户名不能包含空格或 @，长度不超过 64 个字符', emailChanged:'邮箱已修改', success:'成功', forgotPassword:'忘记密码', forgotHint:'输入用户名或邮箱，我们会把验证码发送到注册邮箱', resetCodeSent:'找回验证码已发送到 {email}，5 分钟内有效', resetPassword:'重置密码', passwordReset:'密码已重置，请使用新密码登录', accountNotFound:'账号不存在', backToLogin:'返回登录' },
   en: { home:'Home', products:'Products', providers:'Providers', ranking:'Ranking', admin:'Admin', account:'Account', login:'Log in', register:'Sign up', logout:'Log out',
-    heroTitle:'Cheap VPS Deals & Real-Time Stock Monitor', heroSub:'Real-time monitoring of VPS providers inventory — never miss a restock.',
     inStock:'Products In Stock', totalProviders:'Total Providers', totalProducts:'Total Products',
     featured:'Featured', recent:'Recent Products', viewAll:'View all',
     filters:'Filters', location:'Location', price:'Price (monthly)', cpu:'CPU', ram:'RAM', storage:'Storage', traffic:'Traffic', tags:'Tags',
@@ -86,7 +84,7 @@ const I18N = {
     scrape:'Scrape Provider', scrapeUrl:'Provider website URL', scrapeStart:'Start scraping', scrapePreview:'Scrape preview', applyScrape:'Save to catalog', productsFound:'products',
     scrapeModeFull:'Full site', scrapeModeSingle:'Single page', scrapeModeSingleHint:'Providers with an adapter import the whole catalog; others scrape only this page', scrapeSingleBadge:'Single page · this page only',
     noProductsFound:'No products recognized. Check the URL or add products manually.', settings:'Settings', stockInterval:'Stock recheck interval (minutes, min 1)', timezone:'Project timezone', timezoneHint:'Notification times and daily backup/rescrape (03:00) use this timezone', tgToken:'Telegram Bot Token',
-    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', changePassword:'Change Password', currentPassword:'Current Password', newPassword:'New Password', confirmPassword:'Confirm New Password', passwordChanged:'Password changed', passwordMismatch:'New passwords do not match', wrongCurrentPassword:'Current password is incorrect', siteSettings:'Site Settings', siteName:'Site Name', siteLogo:'Site Logo', siteLogoHint:'Logo image URL — leave empty to hide the logo (default /logo.png)', bannerSettings:'Banner Settings', navSettings:'Navigation Settings', tagSettings:'Tag Settings', backupRestore:'Backup & Restore', systemInfo:'System Info', downloadBackup:'Download Backup', restoreBackup:'Restore Backup', restoreConfirm:'Restoring will replace the current database and restart the server. Continue?', restoreDone:'Backup restored, server is restarting', enableBanner:'Enable Banner', autoplay:'Autoplay', carouselInterval:'Carousel Interval (seconds)', slide:'Slide', bannerImage:'Image URL', bannerTitle:'Title', bannerLink:'Link', bannerEmptyHint:'When the list is empty, the 5 built-in banners are shown. Turn off “Enable Banner” to hide the carousel.', tagLibrary:'Tag Library', tagAdd:'Add tag', tagOrphans:'Tags not in the library', tagOrphansHint:'These tags are used by products but are not in the library yet. Add them to make them selectable when editing products.', tagAdopt:'Add to library', tagDeleteConfirm:'It will be removed automatically from products and topics using it. Delete?', tagUsage:'{p} products, {t} topics use it', tagSyncDone:'Synced: {p} products, {t} topics', tagLibraryEmpty:'The tag library is empty. Add tags in Tag Library in the admin menu first.', tagType:'Type', tagTypeNav:'System tags', tagTypeCustom:'Custom tags', tagFollowNav:'Follow nav tag', tagSelectNav:'Choose nav tag', tagNavBound:'Bound to nav', tagFollowsNavNote:'This tag follows a nav tag; rename it in Navigation settings', tagNavAlreadyBound:'This nav tag already has a following tag', tagGroupNav:'System tags', tagGroupCustom:'Custom tags', continent:'Continent', country:'Country', region:'Region', tagUnclassified:'Uncategorized', deleteSelected:'Delete selected', tagChipHint:'Click to select, click again to deselect; double-click to rename', tagBatchDeleteConfirm:'Delete the {n} selected tags? They will be removed automatically from products and topics using them.', tagBatchDeleteFailed:'Failed to delete {n} tags: {names}', tagTypeLocation:'Location tags', tagNavHiddenNote:'Tags that follow nav topics are hidden here; manage them in Navigation settings.', tagOrphanLocations:'Locations not in the library', tagOrphanLocationsHint:'These location names are used by products but are not in the location library yet. Add them to make them selectable when editing products.', locationInputPh:'Type a location, Enter to add…', locationInputHint:'Matches the location library as you type; unmatched input can still be added as-is.', locCascadeSearchPh:'Search countries, states or cities…', locCascadeHint:'Hover a country to see its states, hover a state to see its cities; click a city to edit it', locCascadeNoMatch:'No matching locations', locCascadeEditHint:'Click a city to edit it', cardDisplay:'Card Display', cardDragHint:'Check to show or hide; card order is fixed', seconds:'seconds', accountSecurity:'Account Security', notifySettings:'Notification Settings', loginSettings:'Login Settings', users:'Users', subscriptions:'Subscriptions', dbSize:'Database size', uptime:'Uptime', selectBackupFile:'Choose backup file', restore:'Restore', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
+    smtp:'SMTP Settings', google:'Google One-Click Login', turnstile:'Cloudflare Turnstile', changePassword:'Change Password', currentPassword:'Current Password', newPassword:'New Password', confirmPassword:'Confirm New Password', passwordChanged:'Password changed', passwordMismatch:'New passwords do not match', wrongCurrentPassword:'Current password is incorrect', siteSettings:'Site Settings', siteName:'Site Name', siteLogo:'Site Logo', siteLogoHint:'Logo image URL — leave empty to hide the logo (default /logo.png)', navSettings:'Navigation Settings', tagSettings:'Tag Settings', backupRestore:'Backup & Restore', systemInfo:'System Info', downloadBackup:'Download Backup', restoreBackup:'Restore Backup', restoreConfirm:'Restoring will replace the current database and restart the server. Continue?', restoreDone:'Backup restored, server is restarting', tagLibrary:'Tag Library', tagAdd:'Add tag', tagOrphans:'Tags not in the library', tagOrphansHint:'These tags are used by products but are not in the library yet. Add them to make them selectable when editing products.', tagAdopt:'Add to library', tagDeleteConfirm:'It will be removed automatically from products and topics using it. Delete?', tagUsage:'{p} products, {t} topics use it', tagSyncDone:'Synced: {p} products, {t} topics', tagLibraryEmpty:'The tag library is empty. Add tags in Tag Library in the admin menu first.', tagType:'Type', tagTypeNav:'System tags', tagTypeCustom:'Custom tags', tagFollowNav:'Follow nav tag', tagSelectNav:'Choose nav tag', tagNavBound:'Bound to nav', tagFollowsNavNote:'This tag follows a nav tag; rename it in Navigation settings', tagNavAlreadyBound:'This nav tag already has a following tag', tagGroupNav:'System tags', tagGroupCustom:'Custom tags', continent:'Continent', country:'Country', region:'Region', tagUnclassified:'Uncategorized', deleteSelected:'Delete selected', tagChipHint:'Click to select, click again to deselect; double-click to rename', tagBatchDeleteConfirm:'Delete the {n} selected tags? They will be removed automatically from products and topics using them.', tagBatchDeleteFailed:'Failed to delete {n} tags: {names}', tagTypeLocation:'Location tags', tagNavHiddenNote:'Tags that follow nav topics are hidden here; manage them in Navigation settings.', tagOrphanLocations:'Locations not in the library', tagOrphanLocationsHint:'These location names are used by products but are not in the location library yet. Add them to make them selectable when editing products.', locationInputPh:'Type a location, Enter to add…', locationInputHint:'Matches the location library as you type; unmatched input can still be added as-is.', locCascadeSearchPh:'Search countries, states or cities…', locCascadeHint:'Hover a country to see its states, hover a state to see its cities; click a city to edit it', locCascadeNoMatch:'No matching locations', locCascadeEditHint:'Click a city to edit it', cardDisplay:'Card Display', cardDragHint:'Check to show or hide; card order is fixed', seconds:'seconds', accountSecurity:'Account Security', notifySettings:'Notification Settings', loginSettings:'Login Settings', users:'Users', subscriptions:'Subscriptions', dbSize:'Database size', uptime:'Uptime', selectBackupFile:'Choose backup file', restore:'Restore', save:'Save', saved:'Saved', edit:'Edit', delete:'Delete', add:'Add',
     confirmDelete:'Are you sure you want to delete it?', stockCheckNow:'Check stock now', scrapeJobs:'Scrape Jobs', website:'Website', logo:'Logo', description:'Description', company:'Company',
     founded:'Founded', rating:'Rating', premium:'Premium', verified:'Verified', stock:'Stock', actions:'Actions', back:'Back', loading:'Loading…',
     prev:'Previous', next:'Next', page:'Page', of:'of', loginRequired:'Please log in first', adminRequired:'Admin access required', goLogin:'Go to login',
@@ -127,7 +125,6 @@ const I18N = {
     coopBody:'We welcome partnerships with VPS providers: product listings, promo features and stock-monitoring integration. Please contact the site owner with your provider name, website and how you would like to work together.',
     copyrightBody:'Provider names, logos and product information belong to their respective owners. Content on this site is for reference only; prices and stock are authoritative on the provider website. Contact the site owner to report any infringement.' , bindMethods:'Link login methods', bindGoogle:'Link Google', bindTelegram:'Link Telegram', bindAction:'Link', unbind:'Unlink', bound:'Linked', notBound:'Not linked', sendBindCode:'Send code', bindCodeSent:'Binding code sent to {email}, valid for 5 minutes', needBindCode:'Send the email code first and enter it above', confirmBind:'Confirm link', confirmUnbind:'Confirm unlink', bindSuccess:'Linked', unbindSuccess:'Unlinked', alreadyBound:'This login method is already linked', alreadyBoundOther:'This account is already linked to another account here', notBoundError:'This login method is not linked yet', codeLocked:'Too many wrong codes, please request a new code', tgBindHint:'Send the code {code} to the bot {bot} in Telegram, then click “Confirm link”', tgLoginHint:'Send the code {code} to the bot {bot} in Telegram, then click “I sent it, log in”', tgNotConfigured:'The admin has not configured the Telegram bot, linking is unavailable', telegramProofNotFound:'The bot has not received your code yet. Send it in Telegram first, then confirm', telegramProofInvalid:'Telegram code is invalid or expired', telegramProofExpired:'Telegram code expired, please request a new one', googleNotBound:'This Google account was unlinked. Link it again to log in', telegramNotBound:'This Telegram account is not linked to any account here', bindHistory:'Link history', telegramLogin:'Log in with Telegram', tgSentLogin:'I sent it, log in', getTgCode:'Get Telegram code', loginId:'Username or email', username:'Username', usernameReadonly:'Username cannot be changed', changeEmail:'Change email', newEmail:'New email', sendCode:'Send code', codeTooFrequent:'Code sent too frequently, please try again later', changeCodeSent:'Verification code sent to {email}, valid for 5 minutes', needChangeCode:'Please send and enter the verification code first', adminNoCode:'Admins can change this without a verification code', usernameTaken:'This username is already taken', usernameRequired:'Username is required', invalidUsername:'Username cannot contain spaces or @, and must be at most 64 characters', emailChanged:'Email changed', scrapeTestHint:'Dry run only — nothing is saved. Save the config after confirming the result.', reviewSnippet:'Snippet', success:'Done', forgotPassword:'Forgot password', forgotHint:'Enter your username or email — we will send a code to your registered email', resetCodeSent:'Recovery code sent to {email}, valid for 5 minutes', resetPassword:'Reset password', passwordReset:'Password reset. Please log in with your new password', accountNotFound:'Account not found', backToLogin:'Back to login' },
   ja: { home:'ホーム', products:'商品', providers:'プロバイダ', ranking:'ランキング', admin:'管理', account:'アカウント', login:'ログイン', register:'登録', logout:'ログアウト',
-    heroTitle:'格安 VPS セールと在庫リアルタイム監視', heroSub:'各社 VPS の在庫をリアルタイムで監視し、再入荷を逃しません。',
     inStock:'在庫あり商品', totalProviders:'プロバイダ数', totalProducts:'商品総数',
     featured:'注目商品', recent:'新着商品', viewAll:'すべて見る',
     filters:'絞り込み', location:'ロケーション', price:'価格（月額）', cpu:'CPU', ram:'メモリ', storage:'ストレージ', traffic:'トラフィック', tags:'タグ',
@@ -144,7 +141,7 @@ const I18N = {
     noSubscriptions:'購読中の商品はありません', contactHint:'再入荷通知はこちらの連絡先に届きます。',
     scrape:'プロバイダ取得', scrapeUrl:'プロバイダのサイト URL', scrapeStart:'取得開始', scrapePreview:'取得プレビュー', applyScrape:'カタログに保存', productsFound:'件の商品',
     noProductsFound:'商品を認識できませんでした。URL を確認するか手動で追加してください。', settings:'設定', stockInterval:'在庫再確認間隔（分、最小 1 分）', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 設定', google:'Google ワンクリックログイン', turnstile:'Cloudflare Turnstile', changePassword:'パスワード変更', currentPassword:'現在のパスワード', newPassword:'新しいパスワード', confirmPassword:'新しいパスワード（確認）', passwordChanged:'パスワードを変更しました', passwordMismatch:'新しいパスワードが一致しません', wrongCurrentPassword:'現在のパスワードが正しくありません', siteSettings:'サイト設定', siteName:'サイト名', siteLogo:'サイトロゴ', siteLogoHint:'ロゴ画像の URL。空欄にするとロゴを表示しません（既定 /logo.png）', bannerSettings:'バナー設定', navSettings:'ナビゲーション設定', tagSettings:'タグ設定', backupRestore:'バックアップと復元', systemInfo:'システム情報', downloadBackup:'バックアップをダウンロード', restoreBackup:'バックアップを復元', restoreConfirm:'復元すると現在のデータベースが置き換えられ、サーバーが再起動します。続行しますか？', restoreDone:'バックアップを復元しました。サーバーを再起動しています', enableBanner:'バナーを有効化', autoplay:'自動再生', carouselInterval:'切替間隔（秒）', slide:'スライド', bannerImage:'画像URL', bannerTitle:'タイトル', bannerLink:'リンク', bannerEmptyHint:'一覧が空の場合、内蔵バナー5枚を表示します。非表示にするには「バナーを有効化」をオフにしてください。', tagLibrary:'タグライブラリ', tagAdd:'タグを追加', tagOrphans:'未登録のタグ', tagOrphansHint:'これらのタグは商品で使われていますが、ライブラリ未登録です。追加すると商品編集で選択できるようになります。', tagAdopt:'ライブラリに追加', tagDeleteConfirm:'使用している商品とトピックから自動的に削除されます。削除しますか？', tagUsage:'{p}件の商品、{t}件のトピックが使用中', tagSyncDone:'同期しました：商品 {p}件、トピック {t}件', tagLibraryEmpty:'タグライブラリは空です。管理メニューのタグライブラリで先にタグを追加してください。', tagType:'種類', tagTypeNav:'ナビ連動', tagTypeCustom:'カスタム', tagFollowNav:'ナビタグに連動', tagSelectNav:'ナビタグを選択', tagNavBound:'連動中のナビ', tagFollowsNavNote:'このタグはナビタグに連動しています。名前の変更はナビ設定で行ってください', tagNavAlreadyBound:'このナビタグには既に連動タグがあります', tagGroupNav:'ナビ連動', tagGroupCustom:'カスタム', continent:'大陸', country:'国', region:'地域', tagUnclassified:'未分類', deleteSelected:'選択を削除', tagChipHint:'クリックで選択、もう一度クリックで解除；ダブルクリックで名前を変更', tagBatchDeleteConfirm:'選択した {n} 件のタグを削除しますか？使用している商品とトピックから自動的に削除されます。', tagBatchDeleteFailed:'{n} 件のタグの削除に失敗しました：{names}', tagTypeLocation:'ロケーション', tagNavHiddenNote:'ナビに連動するタグはここには表示されません。ナビゲーション設定で管理してください。', tagOrphanLocations:'未登録のロケーション', tagOrphanLocationsHint:'これらのロケーション名は商品で使われていますが、位置ライブラリに未登録です。追加すると商品編集で選択できるようになります。', locationInputPh:'ロケーションを入力、Enterで追加…', locationInputHint:'入力中に位置ライブラリと自動照合します。一致しなくても入力値のまま追加できます。', cardDisplay:'カード表示', cardDragHint:'ドラッグでカードのスペック行の順序を変更できます（価格と在庫の位置は固定です）', seconds:'秒', accountSecurity:'アカウント安全', notifySettings:'通知設定', loginSettings:'ログイン設定', users:'ユーザー', subscriptions:'購読', dbSize:'データベース容量', uptime:'稼働時間', selectBackupFile:'バックアップファイルを選択', restore:'復元', save:'保存', saved:'保存しました', edit:'編集', delete:'削除', add:'追加',
+    smtp:'SMTP 設定', google:'Google ワンクリックログイン', turnstile:'Cloudflare Turnstile', changePassword:'パスワード変更', currentPassword:'現在のパスワード', newPassword:'新しいパスワード', confirmPassword:'新しいパスワード（確認）', passwordChanged:'パスワードを変更しました', passwordMismatch:'新しいパスワードが一致しません', wrongCurrentPassword:'現在のパスワードが正しくありません', siteSettings:'サイト設定', siteName:'サイト名', siteLogo:'サイトロゴ', siteLogoHint:'ロゴ画像の URL。空欄にするとロゴを表示しません（既定 /logo.png）', navSettings:'ナビゲーション設定', tagSettings:'タグ設定', backupRestore:'バックアップと復元', systemInfo:'システム情報', downloadBackup:'バックアップをダウンロード', restoreBackup:'バックアップを復元', restoreConfirm:'復元すると現在のデータベースが置き換えられ、サーバーが再起動します。続行しますか？', restoreDone:'バックアップを復元しました。サーバーを再起動しています', tagLibrary:'タグライブラリ', tagAdd:'タグを追加', tagOrphans:'未登録のタグ', tagOrphansHint:'これらのタグは商品で使われていますが、ライブラリ未登録です。追加すると商品編集で選択できるようになります。', tagAdopt:'ライブラリに追加', tagDeleteConfirm:'使用している商品とトピックから自動的に削除されます。削除しますか？', tagUsage:'{p}件の商品、{t}件のトピックが使用中', tagSyncDone:'同期しました：商品 {p}件、トピック {t}件', tagLibraryEmpty:'タグライブラリは空です。管理メニューのタグライブラリで先にタグを追加してください。', tagType:'種類', tagTypeNav:'ナビ連動', tagTypeCustom:'カスタム', tagFollowNav:'ナビタグに連動', tagSelectNav:'ナビタグを選択', tagNavBound:'連動中のナビ', tagFollowsNavNote:'このタグはナビタグに連動しています。名前の変更はナビ設定で行ってください', tagNavAlreadyBound:'このナビタグには既に連動タグがあります', tagGroupNav:'ナビ連動', tagGroupCustom:'カスタム', continent:'大陸', country:'国', region:'地域', tagUnclassified:'未分類', deleteSelected:'選択を削除', tagChipHint:'クリックで選択、もう一度クリックで解除；ダブルクリックで名前を変更', tagBatchDeleteConfirm:'選択した {n} 件のタグを削除しますか？使用している商品とトピックから自動的に削除されます。', tagBatchDeleteFailed:'{n} 件のタグの削除に失敗しました：{names}', tagTypeLocation:'ロケーション', tagNavHiddenNote:'ナビに連動するタグはここには表示されません。ナビゲーション設定で管理してください。', tagOrphanLocations:'未登録のロケーション', tagOrphanLocationsHint:'これらのロケーション名は商品で使われていますが、位置ライブラリに未登録です。追加すると商品編集で選択できるようになります。', locationInputPh:'ロケーションを入力、Enterで追加…', locationInputHint:'入力中に位置ライブラリと自動照合します。一致しなくても入力値のまま追加できます。', cardDisplay:'カード表示', cardDragHint:'ドラッグでカードのスペック行の順序を変更できます（価格と在庫の位置は固定です）', seconds:'秒', accountSecurity:'アカウント安全', notifySettings:'通知設定', loginSettings:'ログイン設定', users:'ユーザー', subscriptions:'購読', dbSize:'データベース容量', uptime:'稼働時間', selectBackupFile:'バックアップファイルを選択', restore:'復元', save:'保存', saved:'保存しました', edit:'編集', delete:'削除', add:'追加',
     confirmDelete:'本当に削除しますか？', stockCheckNow:'今すぐ在庫確認', scrapeJobs:'取得履歴', website:'サイト', logo:'ロゴ', description:'説明', company:'会社',
     founded:'設立年', rating:'評価', premium:'プレミアム', verified:'認証済み', stock:'在庫', actions:'操作', back:'戻る', loading:'読み込み中…',
     prev:'前へ', next:'次へ', page:'ページ', of:'/', loginRequired:'まずログインしてください', adminRequired:'管理者権限が必要です', goLogin:'ログインへ',
@@ -185,7 +182,6 @@ const I18N = {
     coopBody:'VPS 業者との提携を歓迎します。商品掲載、セール紹介、在庫監視の連携など。提携の際は業者名、サイト、提携内容を添えて運営者へご連絡ください。',
     copyrightBody:'掲載されている業者名・ロゴ・商品情報の著作権は各業者に帰属します。本サイトの内容は参考情報であり、価格と在庫は業者サイトが正式です。権利侵害を見つけた場合は運営者へご連絡ください。' , bindMethods:'ログイン方法の連携', bindGoogle:'Google を連携', bindTelegram:'Telegram を連携', bindAction:'連携', unbind:'連携解除', bound:'連携済み', notBound:'未連携', sendBindCode:'コードを送信', bindCodeSent:'連携用コードを {email} に送信しました。5 分間有効です', needBindCode:'先にメール認証コードを送信して入力してください', confirmBind:'連携を確認', confirmUnbind:'解除を確認', bindSuccess:'連携しました', unbindSuccess:'連携を解除しました', alreadyBound:'このログイン方法は連携済みです', alreadyBoundOther:'このアカウントは他のアカウントに連携済みです', notBoundError:'このログイン方法はまだ連携されていません', codeLocked:'認証コードの誤入力が多すぎます。新しいコードを送信してください', tgBindHint:'Telegram でボット {bot} にコード {code} を送信し、「連携を確認」を押してください', tgLoginHint:'Telegram でボット {bot} にコード {code} を送信し、「送信済み、ログイン」を押してください', tgNotConfigured:'管理者が Telegram Bot を設定していないため連携できません', telegramProofNotFound:'ボットがコードを受信していません。Telegram で送信してから確認してください', telegramProofInvalid:'Telegram コードが無効か期限切れです', telegramProofExpired:'Telegram コードの有効期限が切れました。再取得してください', googleNotBound:'この Google アカウントは連携解除済みです。再連携してからログインしてください', telegramNotBound:'この Telegram アカウントは連携されていません', bindHistory:'連携履歴', telegramLogin:'Telegram でログイン', tgSentLogin:'送信済み、ログイン', getTgCode:'Telegram コードを取得', loginId:'ユーザー名またはメール', username:'ユーザー名', usernameReadonly:'ユーザー名は変更できません', changeEmail:'メールを変更', newEmail:'新しいメール', sendCode:'コードを送信', codeTooFrequent:'コードの送信が頻繁すぎます。しばらくしてからお試しください', changeCodeSent:'認証コードを {email} に送信しました。5 分間有効です', needChangeCode:'先にコードを送信して入力してください', adminNoCode:'管理者は認証コードなしで変更できます', usernameTaken:'このユーザー名は既に使用されています', usernameRequired:'ユーザー名は必須です', invalidUsername:'ユーザー名に空白や @ は使えません。64文字以内で入力してください', emailChanged:'メールを変更しました', scrapeTestHint:'識別のみ実行し、保存はしません。確認後に設定を保存してください。', reviewSnippet:'抜粋', success:'成功', forgotPassword:'パスワードを忘れた', forgotHint:'ユーザー名またはメールを入力してください。登録メールにコードを送信します', resetCodeSent:'復旧コードを {email} に送信しました。5 分間有効です', resetPassword:'パスワードをリセット', passwordReset:'パスワードをリセットしました。新しいパスワードでログインしてください', accountNotFound:'アカウントが見つかりません', backToLogin:'ログインに戻る' },
   ko: { home:'홈', products:'상품', providers:'업체', ranking:'랭킹', admin:'관리', account:'계정', login:'로그인', register:'회원가입', logout:'로그아웃',
-    heroTitle:'저렴한 VPS 특가와 실시간 재고 모니터링', heroSub:'각 VPS 업체의 재고를 실시간으로 모니터링하여 재입고를 놓치지 않습니다.',
     inStock:'재고 있는 상품', totalProviders:'업체 수', totalProducts:'전체 상품',
     featured:'추천 상품', recent:'최신 상품', viewAll:'전체 보기',
     filters:'필터', location:'지역', price:'가격(월)', cpu:'CPU', ram:'메모리', storage:'스토리지', traffic:'트래픽', tags:'태그',
@@ -202,7 +198,7 @@ const I18N = {
     noSubscriptions:'구독 중인 상품이 없습니다', contactHint:'재입고 알림은 이곳의 연락처로 발송됩니다.',
     scrape:'업체 가져오기', scrapeUrl:'업체 웹사이트 주소', scrapeStart:'가져오기 시작', scrapePreview:'가져오기 미리보기', applyScrape:'카탈로그에 저장', productsFound:'개 상품',
     noProductsFound:'상품을 인식하지 못했습니다. URL을 확인하거나 수동으로 추가하세요.', settings:'설정', stockInterval:'재고 재확인 간격(분, 최소 1분)', tgToken:'Telegram Bot Token',
-    smtp:'SMTP 설정', google:'Google 원클릭 로그인', turnstile:'Cloudflare Turnstile', changePassword:'비밀번호 변경', currentPassword:'현재 비밀번호', newPassword:'새 비밀번호', confirmPassword:'새 비밀번호 확인', passwordChanged:'비밀번호가 변경되었습니다', passwordMismatch:'새 비밀번호가 일치하지 않습니다', wrongCurrentPassword:'현재 비밀번호가 올바르지 않습니다', siteSettings:'사이트 설정', siteName:'사이트 이름', siteLogo:'사이트 로고', siteLogoHint:'로고 이미지 URL — 비워 두면 로고를 표시하지 않습니다(기본값 /logo.png)', bannerSettings:'배너 설정', navSettings:'네비게이션 설정', tagSettings:'태그 설정', backupRestore:'백업 및 복원', systemInfo:'시스템 정보', downloadBackup:'백업 다운로드', restoreBackup:'백업 복원', restoreConfirm:'복원하면 현재 데이터베이스가 교체되고 서버가 재시작됩니다. 계속하시겠습니까?', restoreDone:'백업이 복원되었습니다. 서버가 재시작되고 있습니다', enableBanner:'배너 사용', autoplay:'자동 재생', carouselInterval:'전환 간격(초)', slide:'슬라이드', bannerImage:'이미지 URL', bannerTitle:'제목', bannerLink:'링크', bannerEmptyHint:'목록이 비어 있으면 내장 배너 5개가 표시됩니다. 숨기려면 “배너 사용”을 끄세요.', tagLibrary:'태그 라이브러리', tagAdd:'태그 추가', tagOrphans:'라이브러리에 없는 태그', tagOrphansHint:'이 태그는 상품에서 사용 중이지만 라이브러리에 없습니다. 추가하면 상품 편집 시 선택할 수 있습니다.', tagAdopt:'라이브러리에 추가', tagDeleteConfirm:'사용하는 상품과 주제에서 자동으로 제거됩니다. 삭제하시겠습니까?', tagUsage:'상품 {p}개, 주제 {t}개에서 사용 중', tagSyncDone:'동기화됨: 상품 {p}개, 주제 {t}개', tagLibraryEmpty:'태그 라이브러리가 비어 있습니다. 관리 메뉴의 태그 라이브러리에서 먼저 태그를 추가하세요.', tagType:'유형', tagTypeNav:'내비게이션 연동', tagTypeCustom:'사용자 지정', tagFollowNav:'내비게이션 태그 연동', tagSelectNav:'내비게이션 태그 선택', tagNavBound:'연동된 내비게이션', tagFollowsNavNote:'이 태그는 내비게이션 태그를 따릅니다. 이름 변경은 내비게이션 설정에서 하세요', tagNavAlreadyBound:'이 내비게이션 태그에는 이미 연동 태그가 있습니다', tagGroupNav:'내비게이션 연동', tagGroupCustom:'사용자 지정', continent:'대륙', country:'국가', region:'지역', tagUnclassified:'미분류', deleteSelected:'선택 삭제', tagChipHint:'클릭하여 선택, 다시 클릭하여 해제; 더블클릭으로 이름 변경', tagBatchDeleteConfirm:'선택한 태그 {n}개를 삭제하시겠습니까? 사용하는 상품과 주제에서 자동으로 제거됩니다.', tagBatchDeleteFailed:'태그 {n}개 삭제 실패: {names}', tagTypeLocation:'위치', tagNavHiddenNote:'내비게이션을 따르는 태그는 여기에 표시되지 않습니다. 내비게이션 설정에서 관리하세요.', tagOrphanLocations:'라이브러리에 없는 위치', tagOrphanLocationsHint:'이 위치 이름은 상품에서 사용 중이지만 위치 라이브러리에 없습니다. 추가하면 상품 편집 시 선택할 수 있습니다.', locationInputPh:'위치를 입력하고 Enter를 눌러 추가…', locationInputHint:'입력하면 위치 라이브러리와 자동으로 일치합니다. 일치하지 않아도 입력한 값 그대로 추가할 수 있습니다.', cardDisplay:'카드 표시', cardDragHint:'드래그하여 카드 스펙 행 순서를 바꿀 수 있습니다(가격과 재고 위치는 고정)', seconds:'초', accountSecurity:'계정 보안', notifySettings:'알림 설정', loginSettings:'로그인 설정', users:'사용자', subscriptions:'구독', dbSize:'데이터베이스 크기', uptime:'가동 시간', selectBackupFile:'백업 파일 선택', restore:'복원', save:'저장', saved:'저장했습니다', edit:'편집', delete:'삭제', add:'추가',
+    smtp:'SMTP 설정', google:'Google 원클릭 로그인', turnstile:'Cloudflare Turnstile', changePassword:'비밀번호 변경', currentPassword:'현재 비밀번호', newPassword:'새 비밀번호', confirmPassword:'새 비밀번호 확인', passwordChanged:'비밀번호가 변경되었습니다', passwordMismatch:'새 비밀번호가 일치하지 않습니다', wrongCurrentPassword:'현재 비밀번호가 올바르지 않습니다', siteSettings:'사이트 설정', siteName:'사이트 이름', siteLogo:'사이트 로고', siteLogoHint:'로고 이미지 URL — 비워 두면 로고를 표시하지 않습니다(기본값 /logo.png)', navSettings:'네비게이션 설정', tagSettings:'태그 설정', backupRestore:'백업 및 복원', systemInfo:'시스템 정보', downloadBackup:'백업 다운로드', restoreBackup:'백업 복원', restoreConfirm:'복원하면 현재 데이터베이스가 교체되고 서버가 재시작됩니다. 계속하시겠습니까?', restoreDone:'백업이 복원되었습니다. 서버가 재시작되고 있습니다', tagLibrary:'태그 라이브러리', tagAdd:'태그 추가', tagOrphans:'라이브러리에 없는 태그', tagOrphansHint:'이 태그는 상품에서 사용 중이지만 라이브러리에 없습니다. 추가하면 상품 편집 시 선택할 수 있습니다.', tagAdopt:'라이브러리에 추가', tagDeleteConfirm:'사용하는 상품과 주제에서 자동으로 제거됩니다. 삭제하시겠습니까?', tagUsage:'상품 {p}개, 주제 {t}개에서 사용 중', tagSyncDone:'동기화됨: 상품 {p}개, 주제 {t}개', tagLibraryEmpty:'태그 라이브러리가 비어 있습니다. 관리 메뉴의 태그 라이브러리에서 먼저 태그를 추가하세요.', tagType:'유형', tagTypeNav:'내비게이션 연동', tagTypeCustom:'사용자 지정', tagFollowNav:'내비게이션 태그 연동', tagSelectNav:'내비게이션 태그 선택', tagNavBound:'연동된 내비게이션', tagFollowsNavNote:'이 태그는 내비게이션 태그를 따릅니다. 이름 변경은 내비게이션 설정에서 하세요', tagNavAlreadyBound:'이 내비게이션 태그에는 이미 연동 태그가 있습니다', tagGroupNav:'내비게이션 연동', tagGroupCustom:'사용자 지정', continent:'대륙', country:'국가', region:'지역', tagUnclassified:'미분류', deleteSelected:'선택 삭제', tagChipHint:'클릭하여 선택, 다시 클릭하여 해제; 더블클릭으로 이름 변경', tagBatchDeleteConfirm:'선택한 태그 {n}개를 삭제하시겠습니까? 사용하는 상품과 주제에서 자동으로 제거됩니다.', tagBatchDeleteFailed:'태그 {n}개 삭제 실패: {names}', tagTypeLocation:'위치', tagNavHiddenNote:'내비게이션을 따르는 태그는 여기에 표시되지 않습니다. 내비게이션 설정에서 관리하세요.', tagOrphanLocations:'라이브러리에 없는 위치', tagOrphanLocationsHint:'이 위치 이름은 상품에서 사용 중이지만 위치 라이브러리에 없습니다. 추가하면 상품 편집 시 선택할 수 있습니다.', locationInputPh:'위치를 입력하고 Enter를 눌러 추가…', locationInputHint:'입력하면 위치 라이브러리와 자동으로 일치합니다. 일치하지 않아도 입력한 값 그대로 추가할 수 있습니다.', cardDisplay:'카드 표시', cardDragHint:'드래그하여 카드 스펙 행 순서를 바꿀 수 있습니다(가격과 재고 위치는 고정)', seconds:'초', accountSecurity:'계정 보안', notifySettings:'알림 설정', loginSettings:'로그인 설정', users:'사용자', subscriptions:'구독', dbSize:'데이터베이스 크기', uptime:'가동 시간', selectBackupFile:'백업 파일 선택', restore:'복원', save:'저장', saved:'저장했습니다', edit:'편집', delete:'삭제', add:'추가',
     confirmDelete:'정말 삭제하시겠습니까?', stockCheckNow:'지금 재고 확인', scrapeJobs:'가져오기 기록', website:'웹사이트', logo:'로고', description:'설명', company:'회사',
     founded:'설립 연도', rating:'평점', premium:'프리미엄', verified:'인증됨', stock:'재고', actions:'작업', back:'뒤로', loading:'로딩 중…',
     prev:'이전', next:'다음', page:'페이지', of:'/', loginRequired:'먼저 로그인해 주세요', adminRequired:'관리자 권한이 필요합니다', goLogin:'로그인으로 이동',
@@ -243,7 +239,6 @@ const I18N = {
     coopBody:'VPS 업체와의 협력을 환영합니다. 상품 등록, 프로모션 소개, 재고 모니터링 연동 등. 협력 시 업체명, 웹사이트, 협력 방식을 알려 주세요.',
     copyrightBody:'게재된 업체명, 로고, 상품 정보의 저작권은 각 업체에 있습니다. 본 사이트 내용은 참고용이며 가격과 재고는 업체 웹사이트가 기준입니다. 권리 침해를 발견하면 운영자에게 연락해 주세요.' , bindMethods:'로그인 방법 연결', bindGoogle:'Google 연결', bindTelegram:'Telegram 연결', bindAction:'연결', unbind:'연결 해제', bound:'연결됨', notBound:'연결 안 됨', sendBindCode:'코드 보내기', bindCodeSent:'연결 코드를 {email}로 보냈습니다. 5분간 유효합니다', needBindCode:'먼저 이메일 인증 코드를 보내고 입력하세요', confirmBind:'연결 확인', confirmUnbind:'연결 해제 확인', bindSuccess:'연결되었습니다', unbindSuccess:'연결이 해제되었습니다', alreadyBound:'이 로그인 방법은 이미 연결되어 있습니다', alreadyBoundOther:'이 계정은 이미 다른 계정에 연결되어 있습니다', notBoundError:'이 로그인 방법은 아직 연결되어 있지 않습니다', codeLocked:'인증 코드 오류가 너무 많습니다. 새 코드를 요청하세요', tgBindHint:'Telegram에서 봇 {bot}에게 코드 {code}를 보내고 “연결 확인”을 누르세요', tgLoginHint:'Telegram에서 봇 {bot}에게 코드 {code}를 보내고 “보냈습니다. 로그인”을 누르세요', tgNotConfigured:'관리자가 Telegram 봇을 설정하지 않아 연결할 수 없습니다', telegramProofNotFound:'봇이 코드를 아직 받지 못했습니다. Telegram에서 먼저 보내고 확인하세요', telegramProofInvalid:'Telegram 코드가 유효하지 않거나 만료되었습니다', telegramProofExpired:'Telegram 코드가 만료되었습니다. 다시 요청하세요', googleNotBound:'이 Google 계정은 연결이 해제되었습니다. 다시 연결한 후 로그인하세요', telegramNotBound:'이 Telegram 계정은 연결되어 있지 않습니다', bindHistory:'연결 기록', telegramLogin:'Telegram으로 로그인', tgSentLogin:'보냈습니다. 로그인', getTgCode:'Telegram 코드 받기', loginId:'사용자 이름 또는 이메일', username:'사용자 이름', usernameReadonly:'사용자 이름은 변경할 수 없습니다', changeEmail:'이메일 변경', newEmail:'새 이메일', sendCode:'코드 보내기', codeTooFrequent:'코드를 너무 자주 보냈습니다. 잠시 후 다시 시도해 주세요', changeCodeSent:'인증 코드를 {email}로 보냈습니다. 5분간 유효합니다', needChangeCode:'먼저 코드를 보내고 입력해 주세요', adminNoCode:'관리자는 인증 코드 없이 변경할 수 있습니다', usernameTaken:'이미 사용 중인 사용자 이름입니다', usernameRequired:'사용자 이름은 필수입니다', invalidUsername:'사용자 이름에는 공백이나 @를 사용할 수 없으며 64자를 초과할 수 없습니다', emailChanged:'이메일이 변경되었습니다', scrapeTestHint:'식별만 실행하고 저장하지 않습니다. 확인 후 설정을 저장하세요.', reviewSnippet:'발췌', success:'성공', forgotPassword:'비밀번호 찾기', forgotHint:'사용자 이름 또는 이메일을 입력하세요. 등록된 이메일로 코드를 보내드립니다', resetCodeSent:'복구 코드를 {email}로 보냈습니다. 5분간 유효합니다', resetPassword:'비밀번호 재설정', passwordReset:'비밀번호가 재설정되었습니다. 새 비밀번호로 로그인하세요', accountNotFound:'계정을 찾을 수 없습니다', backToLogin:'로그인으로 돌아가기' },
   ru: { home:'Главная', products:'Товары', providers:'Провайдеры', ranking:'Рейтинг', admin:'Админ', account:'Аккаунт', login:'Войти', register:'Регистрация', logout:'Выйти',
-    heroTitle:'Дешёвые VPS и мониторинг наличия в реальном времени', heroSub:'Отслеживаем наличие VPS у провайдеров в реальном времени — не пропустите пополнение.',
     inStock:'Товаров в наличии', totalProviders:'Всего провайдеров', totalProducts:'Всего товаров',
     featured:'Рекомендуемые', recent:'Новые товары', viewAll:'Смотреть все',
     filters:'Фильтры', location:'Локация', price:'Цена (в месяц)', cpu:'CPU', ram:'ОЗУ', storage:'Диск', traffic:'Трафик', tags:'Теги',
@@ -260,7 +255,7 @@ const I18N = {
     noSubscriptions:'Подписок пока нет', contactHint:'Уведомления о пополнении будут приходить на указанные здесь контакты.',
     scrape:'Собрать провайдера', scrapeUrl:'Адрес сайта провайдера', scrapeStart:'Начать сбор', scrapePreview:'Предпросмотр', applyScrape:'Сохранить в каталог', productsFound:'товаров',
     noProductsFound:'Товары не распознаны. Проверьте URL или добавьте товары вручную.', settings:'Настройки', stockInterval:'Интервал проверки наличия (мин, мин. 1)', tgToken:'Telegram Bot Token',
-    smtp:'Настройки SMTP', google:'Вход через Google', turnstile:'Cloudflare Turnstile', changePassword:'Сменить пароль', currentPassword:'Текущий пароль', newPassword:'Новый пароль', confirmPassword:'Подтвердите новый пароль', passwordChanged:'Пароль изменён', passwordMismatch:'Новые пароли не совпадают', wrongCurrentPassword:'Неверный текущий пароль', siteSettings:'Настройки сайта', siteName:'Название сайта', siteLogo:'Логотип сайта', siteLogoHint:'URL изображения логотипа — оставьте пустым, чтобы скрыть логотип (по умолчанию /logo.png)', bannerSettings:'Настройки баннера', navSettings:'Настройки навигации', tagSettings:'Настройки тегов', backupRestore:'Резервное копирование', systemInfo:'Сведения о системе', downloadBackup:'Скачать резервную копию', restoreBackup:'Восстановить из копии', restoreConfirm:'Восстановление заменит текущую базу данных и перезапустит сервер. Продолжить?', restoreDone:'Резервная копия восстановлена, сервер перезапускается', enableBanner:'Включить баннер', autoplay:'Автовоспроизведение', carouselInterval:'Интервал смены (сек)', slide:'Слайд', bannerImage:'URL изображения', bannerTitle:'Заголовок', bannerLink:'Ссылка', bannerEmptyHint:'Если список пуст, показываются 5 встроенных баннеров. Чтобы скрыть карусель, отключите «Включить баннер».', tagLibrary:'Библиотека тегов', tagAdd:'Добавить тег', tagOrphans:'Теги вне библиотеки', tagOrphansHint:'Эти теги используются товарами, но их нет в библиотеке. Добавьте их, чтобы их можно было выбирать при редактировании товаров.', tagAdopt:'В библиотеку', tagDeleteConfirm:'Тег будет автоматически удалён из товаров и тем, где он используется. Удалить?', tagUsage:'Используется: товаров — {p}, тем — {t}', tagSyncDone:'Синхронизировано: товаров — {p}, тем — {t}', tagLibraryEmpty:'Библиотека тегов пуста. Сначала добавьте теги в «Библиотеке тегов» в меню администратора.', tagType:'Тип', tagTypeNav:'Следует за навигацией', tagTypeCustom:'Свой', tagFollowNav:'Привязка к тегу навигации', tagSelectNav:'Выбрать тег навигации', tagNavBound:'Привязан к навигации', tagFollowsNavNote:'Этот тег следует за тегом навигации; переименуйте его в настройках навигации', tagNavAlreadyBound:'У этого тега навигации уже есть связанный тег', tagGroupNav:'Следует за навигацией', tagGroupCustom:'Свой', continent:'Континент', country:'Страна', region:'Регион', tagUnclassified:'Без категории', deleteSelected:'Удалить выбранные', tagChipHint:'Щёлкните, чтобы выбрать, ещё раз — чтобы снять выбор; двойной щелчок переименовывает', tagBatchDeleteConfirm:'Удалить выбранные теги ({n})? Они будут автоматически удалены из товаров и тем, где используются.', tagBatchDeleteFailed:'Не удалось удалить теги ({n}): {names}', tagTypeLocation:'Локация', tagNavHiddenNote:'Теги, следующие за навигацией, здесь не показаны; управляйте ими в настройках навигации.', tagOrphanLocations:'Локации вне библиотеки', tagOrphanLocationsHint:'Эти названия локаций используются товарами, но их нет в библиотеке локаций. Добавьте их, чтобы их можно было выбирать при редактировании товаров.', locationInputPh:'Введите локацию, Enter — добавить…', locationInputHint:'При вводе автоматически подбираются совпадения из библиотеки; несовпавшее значение всё равно можно добавить как есть.', cardDisplay:'Отображение карточек', cardDragHint:'Перетаскивайте, чтобы изменить порядок строк характеристик карточки (цена и наличие остаются на месте)', seconds:'сек', accountSecurity:'Безопасность учётной записи', notifySettings:'Настройки уведомлений', loginSettings:'Настройки входа', users:'Пользователи', subscriptions:'Подписки', dbSize:'Размер базы данных', uptime:'Время работы', selectBackupFile:'Выберите файл резервной копии', restore:'Восстановить', save:'Сохранить', saved:'Сохранено', edit:'Изменить', delete:'Удалить', add:'Добавить',
+    smtp:'Настройки SMTP', google:'Вход через Google', turnstile:'Cloudflare Turnstile', changePassword:'Сменить пароль', currentPassword:'Текущий пароль', newPassword:'Новый пароль', confirmPassword:'Подтвердите новый пароль', passwordChanged:'Пароль изменён', passwordMismatch:'Новые пароли не совпадают', wrongCurrentPassword:'Неверный текущий пароль', siteSettings:'Настройки сайта', siteName:'Название сайта', siteLogo:'Логотип сайта', siteLogoHint:'URL изображения логотипа — оставьте пустым, чтобы скрыть логотип (по умолчанию /logo.png)', navSettings:'Настройки навигации', tagSettings:'Настройки тегов', backupRestore:'Резервное копирование', systemInfo:'Сведения о системе', downloadBackup:'Скачать резервную копию', restoreBackup:'Восстановить из копии', restoreConfirm:'Восстановление заменит текущую базу данных и перезапустит сервер. Продолжить?', restoreDone:'Резервная копия восстановлена, сервер перезапускается', tagLibrary:'Библиотека тегов', tagAdd:'Добавить тег', tagOrphans:'Теги вне библиотеки', tagOrphansHint:'Эти теги используются товарами, но их нет в библиотеке. Добавьте их, чтобы их можно было выбирать при редактировании товаров.', tagAdopt:'В библиотеку', tagDeleteConfirm:'Тег будет автоматически удалён из товаров и тем, где он используется. Удалить?', tagUsage:'Используется: товаров — {p}, тем — {t}', tagSyncDone:'Синхронизировано: товаров — {p}, тем — {t}', tagLibraryEmpty:'Библиотека тегов пуста. Сначала добавьте теги в «Библиотеке тегов» в меню администратора.', tagType:'Тип', tagTypeNav:'Следует за навигацией', tagTypeCustom:'Свой', tagFollowNav:'Привязка к тегу навигации', tagSelectNav:'Выбрать тег навигации', tagNavBound:'Привязан к навигации', tagFollowsNavNote:'Этот тег следует за тегом навигации; переименуйте его в настройках навигации', tagNavAlreadyBound:'У этого тега навигации уже есть связанный тег', tagGroupNav:'Следует за навигацией', tagGroupCustom:'Свой', continent:'Континент', country:'Страна', region:'Регион', tagUnclassified:'Без категории', deleteSelected:'Удалить выбранные', tagChipHint:'Щёлкните, чтобы выбрать, ещё раз — чтобы снять выбор; двойной щелчок переименовывает', tagBatchDeleteConfirm:'Удалить выбранные теги ({n})? Они будут автоматически удалены из товаров и тем, где используются.', tagBatchDeleteFailed:'Не удалось удалить теги ({n}): {names}', tagTypeLocation:'Локация', tagNavHiddenNote:'Теги, следующие за навигацией, здесь не показаны; управляйте ими в настройках навигации.', tagOrphanLocations:'Локации вне библиотеки', tagOrphanLocationsHint:'Эти названия локаций используются товарами, но их нет в библиотеке локаций. Добавьте их, чтобы их можно было выбирать при редактировании товаров.', locationInputPh:'Введите локацию, Enter — добавить…', locationInputHint:'При вводе автоматически подбираются совпадения из библиотеки; несовпавшее значение всё равно можно добавить как есть.', cardDisplay:'Отображение карточек', cardDragHint:'Перетаскивайте, чтобы изменить порядок строк характеристик карточки (цена и наличие остаются на месте)', seconds:'сек', accountSecurity:'Безопасность учётной записи', notifySettings:'Настройки уведомлений', loginSettings:'Настройки входа', users:'Пользователи', subscriptions:'Подписки', dbSize:'Размер базы данных', uptime:'Время работы', selectBackupFile:'Выберите файл резервной копии', restore:'Восстановить', save:'Сохранить', saved:'Сохранено', edit:'Изменить', delete:'Удалить', add:'Добавить',
     confirmDelete:'Точно удалить?', stockCheckNow:'Проверить наличие сейчас', scrapeJobs:'Журнал сбора', website:'Сайт', logo:'Логотип', description:'Описание', company:'Компания',
     founded:'Основан', rating:'Рейтинг', premium:'Премиум', verified:'Проверен', stock:'Наличие', actions:'Действия', back:'Назад', loading:'Загрузка…',
     prev:'Назад', next:'Вперёд', page:'Страница', of:'из', loginRequired:'Сначала войдите', adminRequired:'Требуются права администратора', goLogin:'К входу',
@@ -301,7 +296,6 @@ const I18N = {
     coopBody:'Мы открыты для сотрудничества с VPS-провайдерами: размещение товаров, продвижение акций, интеграция мониторинга наличия. Напишите владельцу сайта, указав название провайдера, сайт и формат сотрудничества.',
     copyrightBody:'Названия провайдеров, логотипы и информация о товарах принадлежат их владельцам. Материалы сайта — справочные; цены и наличие уточняйте на сайте провайдера. О нарушениях сообщайте владельцу сайта.' , bindMethods:'Привязка способов входа', bindGoogle:'Привязать Google', bindTelegram:'Привязать Telegram', bindAction:'Привязка', unbind:'Отвязать', bound:'Привязано', notBound:'Не привязано', sendBindCode:'Отправить код', bindCodeSent:'Код привязки отправлен на {email}, действует 5 минут', needBindCode:'Сначала отправьте код из email и введите его выше', confirmBind:'Подтвердить привязку', confirmUnbind:'Подтвердить отвязку', bindSuccess:'Привязано', unbindSuccess:'Отвязано', alreadyBound:'Этот способ входа уже привязан', alreadyBoundOther:'Этот аккаунт уже привязан к другому аккаунту', notBoundError:'Этот способ входа ещё не привязан', codeLocked:'Слишком много неверных кодов, запросите новый код', tgBindHint:'Отправьте код {code} боту {bot} в Telegram, затем нажмите «Подтвердить привязку»', tgLoginHint:'Отправьте код {code} боту {bot} в Telegram, затем нажмите «Я отправил, войти»', tgNotConfigured:'Администратор не настроил Telegram-бота, привязка недоступна', telegramProofNotFound:'Бот ещё не получил ваш код. Сначала отправьте его в Telegram, затем подтвердите', telegramProofInvalid:'Код Telegram недействителен или истёк', telegramProofExpired:'Срок действия кода Telegram истёк, запросите новый', googleNotBound:'Этот Google-аккаунт был отвязан. Привяжите его снова, чтобы войти', telegramNotBound:'Этот Telegram-аккаунт не привязан ни к одному аккаунту', bindHistory:'История привязок', telegramLogin:'Войти через Telegram', tgSentLogin:'Я отправил, войти', getTgCode:'Получить код Telegram', loginId:'Имя пользователя или email', username:'Имя пользователя', usernameReadonly:'Имя пользователя изменить нельзя', changeEmail:'Сменить email', newEmail:'Новый email', sendCode:'Отправить код', codeTooFrequent:'Код отправляется слишком часто, попробуйте позже', changeCodeSent:'Код подтверждения отправлен на {email}, действует 5 минут', needChangeCode:'Сначала отправьте код и введите его', adminNoCode:'Администратор может изменить это без кода подтверждения', usernameTaken:'Это имя пользователя уже занято', usernameRequired:'Имя пользователя обязательно', invalidUsername:'Имя пользователя не должно содержать пробелы или @ и должно быть не длиннее 64 символов', emailChanged:'Email изменён', scrapeTestHint:'Только распознавание, ничего не сохраняется. Сохраните настройки после проверки.', reviewSnippet:'Фрагмент', success:'Готово', forgotPassword:'Забыли пароль', forgotHint:'Введите имя пользователя или email — мы отправим код на зарегистрированный email', resetCodeSent:'Код восстановления отправлен на {email}, действует 5 минут', resetPassword:'Сбросить пароль', passwordReset:'Пароль сброшен. Войдите с новым паролем', accountNotFound:'Аккаунт не найден', backToLogin:'Вернуться к входу' },
   fa: { home:'خانه', products:'محصولات', providers:'ارائه‌دهندگان', ranking:'رتبه‌بندی', admin:'مدیریت', account:'حساب', login:'ورود', register:'ثبت‌نام', logout:'خروج',
-    heroTitle:'معاملات ارزان VPS و پایش لحظه‌ای موجودی', heroSub:'موجودی VPS ارائه‌دهندگان را در لحظه پایش کنید و شارژ مجدد را از دست ندهید.',
     inStock:'محصولات موجود', totalProviders:'تعداد ارائه‌دهندگان', totalProducts:'تعداد محصولات',
     featured:'منتخب', recent:'جدیدترین محصولات', viewAll:'مشاهده همه',
     filters:'فیلترها', location:'موقعیت', price:'قیمت (ماهانه)', cpu:'CPU', ram:'حافظه', storage:'فضا', traffic:'ترافیک', tags:'برچسب‌ها',
@@ -318,7 +312,7 @@ const I18N = {
     noSubscriptions:'هنوز اشتراکی ندارید', contactHint:'هشدارهای شارژ مجدد به اطلاعات تماس اینجا ارسال می‌شود.',
     scrape:'دریافت ارائه‌دهنده', scrapeUrl:'آدرس وب‌سایت ارائه‌دهنده', scrapeStart:'شروع دریافت', scrapePreview:'پیش‌نمایش دریافت', applyScrape:'ذخیره در کاتالوگ', productsFound:'محصول',
     noProductsFound:'محصولی شناسایی نشد. آدرس را بررسی کنید یا دستی اضافه کنید.', settings:'تنظیمات', stockInterval:'بازه بررسی موجودی (دقیقه، حداقل ۱)', tgToken:'توکن ربات تلگرام',
-    smtp:'تنظیمات SMTP', google:'ورود با یک کلیک Google', turnstile:'Cloudflare Turnstile', changePassword:'تغيير كلمة المرور', currentPassword:'كلمة المرور الحالية', newPassword:'كلمة المرور الجديدة', confirmPassword:'تأكيد كلمة المرور الجديدة', passwordChanged:'تم تغيير كلمة المرور', passwordMismatch:'كلمتا المرور الجديدتان غير متطابقتين', wrongCurrentPassword:'كلمة المرور الحالية غير صحيحة', siteSettings:'إعدادات الموقع', siteName:'نام سایت', siteLogo:'لوگوی سایت', siteLogoHint:'نشانی تصویر لوگو — خالی بگذارید تا لوگو نمایش داده نشود (پیش‌فرض /logo.png)', bannerSettings:'إعدادات اللافتة', navSettings:'إعدادات التنقل', tagSettings:'إعدادات الوسوم', backupRestore:'النسخ الاحتياطي والاستعادة', systemInfo:'معلومات النظام', downloadBackup:'تنزيل نسخة احتياطية', restoreBackup:'استعادة نسخة احتياطية', restoreConfirm:'ستؤدي الاستعادة إلى استبدال قاعدة البيانات الحالية وإعادة تشغيل الخادم. هل تريد المتابعة؟', restoreDone:'تمت استعادة النسخة الاحتياطية، وجارٍ إعادة تشغيل الخادم', enableBanner:'تفعيل اللافتة', autoplay:'تشغيل تلقائي', carouselInterval:'فترة التبديل (ثوانٍ)', slide:'شريحة', bannerImage:'نشانی تصویر', bannerTitle:'عنوان', bannerLink:'پیوند', bannerEmptyHint:'اگر فهرست خالی باشد، ۵ بنر داخلی نمایش داده می‌شود. برای پنهان کردن چرخانه، «فعال‌سازی بنر» را خاموش کنید.', tagLibrary:'کتابخانه برچسب‌ها', tagAdd:'افزودن برچسب', tagOrphans:'برچسب‌های خارج از کتابخانه', tagOrphansHint:'این برچسب‌ها در محصولات استفاده می‌شوند اما در کتابخانه نیستند. با افزودن آن‌ها می‌توانید هنگام ویرایش محصول انتخابشان کنید.', tagAdopt:'افزودن به کتابخانه', tagDeleteConfirm:'این برچسب به‌طور خودکار از محصولات و موضوعاتی که از آن استفاده می‌کنند حذف می‌شود. حذف شود؟', tagUsage:'{p} محصول و {t} موضوع از آن استفاده می‌کنند', tagSyncDone:'همگام‌سازی شد: {p} محصول، {t} موضوع', tagLibraryEmpty:'کتابخانه برچسب‌ها خالی است. ابتدا در «کتابخانه برچسب‌ها» در منوی مدیریت برچسب اضافه کنید.', tagType:'نوع', tagTypeNav:'دنبال‌کننده ناوبری', tagTypeCustom:'سفارشی', tagFollowNav:'دنبال کردن برچسب ناوبری', tagSelectNav:'انتخاب برچسب ناوبری', tagNavBound:'متصل به ناوبری', tagFollowsNavNote:'این برچسب از برچسب ناوبری پیروی می‌کند؛ تغییر نام را در تنظیمات ناوبری انجام دهید', tagNavAlreadyBound:'این برچسب ناوبری قبلاً یک برچسب دنبال‌کننده دارد', tagGroupNav:'دنبال‌کننده ناوبری', tagGroupCustom:'سفارشی', continent:'قاره', country:'کشور', region:'منطقه', tagUnclassified:'بدون دسته‌بندی', deleteSelected:'حذف موارد انتخاب‌شده', tagChipHint:'برای انتخاب کلیک کنید، برای لغو دوباره کلیک کنید؛ برای تغییر نام دوبار کلیک کنید', tagBatchDeleteConfirm:'آیا {n} برچسب انتخاب‌شده حذف شود؟ آن‌ها به‌طور خودکار از محصولات و موضوعاتی که از آن‌ها استفاده می‌کنند حذف می‌شوند.', tagBatchDeleteFailed:'حذف {n} برچسب ناموفق بود: {names}', tagTypeLocation:'موقعیت', tagNavHiddenNote:'برچسب‌هایی که از ناوبری پیروی می‌کنند اینجا نمایش داده نمی‌شوند؛ آن‌ها را در تنظیمات ناوبری مدیریت کنید.', tagOrphanLocations:'موقعیت‌های خارج از کتابخانه', tagOrphanLocationsHint:'این نام‌های موقعیت در محصولات استفاده می‌شوند اما هنوز در کتابخانه موقعیت نیستند. با افزودن آن‌ها می‌توانید هنگام ویرایش محصول انتخابشان کنید.', locationInputPh:'موقعیت را تایپ کنید، Enter برای افزودن…', locationInputHint:'هنگام تایپ به‌طور خودکار با کتابخانه موقعیت تطبیق داده می‌شود؛ ورودی بدون تطابق هم می‌تواند همان‌طور که هست اضافه شود.', cardDisplay:'نمایش کارت', cardDragHint:'برای تغییر ترتیب ردیف‌های مشخصات کارت بکشید (قیمت و موجودی در جای خود می‌مانند)', seconds:'ثوانٍ', accountSecurity:'أمان الحساب', notifySettings:'إعدادات الإشعارات', loginSettings:'إعدادات تسجيل الدخول', users:'المستخدمون', subscriptions:'الاشتراكات', dbSize:'حجم قاعدة البيانات', uptime:'مدة التشغيل', selectBackupFile:'اختر ملف النسخة الاحتياطية', restore:'استعادة', save:'ذخیره', saved:'ذخیره شد', edit:'ویرایش', delete:'حذف', add:'افزودن',
+    smtp:'تنظیمات SMTP', google:'ورود با یک کلیک Google', turnstile:'Cloudflare Turnstile', changePassword:'تغيير كلمة المرور', currentPassword:'كلمة المرور الحالية', newPassword:'كلمة المرور الجديدة', confirmPassword:'تأكيد كلمة المرور الجديدة', passwordChanged:'تم تغيير كلمة المرور', passwordMismatch:'كلمتا المرور الجديدتان غير متطابقتين', wrongCurrentPassword:'كلمة المرور الحالية غير صحيحة', siteSettings:'إعدادات الموقع', siteName:'نام سایت', siteLogo:'لوگوی سایت', siteLogoHint:'نشانی تصویر لوگو — خالی بگذارید تا لوگو نمایش داده نشود (پیش‌فرض /logo.png)', navSettings:'إعدادات التنقل', tagSettings:'إعدادات الوسوم', backupRestore:'النسخ الاحتياطي والاستعادة', systemInfo:'معلومات النظام', downloadBackup:'تنزيل نسخة احتياطية', restoreBackup:'استعادة نسخة احتياطية', restoreConfirm:'ستؤدي الاستعادة إلى استبدال قاعدة البيانات الحالية وإعادة تشغيل الخادم. هل تريد المتابعة؟', restoreDone:'تمت استعادة النسخة الاحتياطية، وجارٍ إعادة تشغيل الخادم', tagLibrary:'کتابخانه برچسب‌ها', tagAdd:'افزودن برچسب', tagOrphans:'برچسب‌های خارج از کتابخانه', tagOrphansHint:'این برچسب‌ها در محصولات استفاده می‌شوند اما در کتابخانه نیستند. با افزودن آن‌ها می‌توانید هنگام ویرایش محصول انتخابشان کنید.', tagAdopt:'افزودن به کتابخانه', tagDeleteConfirm:'این برچسب به‌طور خودکار از محصولات و موضوعاتی که از آن استفاده می‌کنند حذف می‌شود. حذف شود؟', tagUsage:'{p} محصول و {t} موضوع از آن استفاده می‌کنند', tagSyncDone:'همگام‌سازی شد: {p} محصول، {t} موضوع', tagLibraryEmpty:'کتابخانه برچسب‌ها خالی است. ابتدا در «کتابخانه برچسب‌ها» در منوی مدیریت برچسب اضافه کنید.', tagType:'نوع', tagTypeNav:'دنبال‌کننده ناوبری', tagTypeCustom:'سفارشی', tagFollowNav:'دنبال کردن برچسب ناوبری', tagSelectNav:'انتخاب برچسب ناوبری', tagNavBound:'متصل به ناوبری', tagFollowsNavNote:'این برچسب از برچسب ناوبری پیروی می‌کند؛ تغییر نام را در تنظیمات ناوبری انجام دهید', tagNavAlreadyBound:'این برچسب ناوبری قبلاً یک برچسب دنبال‌کننده دارد', tagGroupNav:'دنبال‌کننده ناوبری', tagGroupCustom:'سفارشی', continent:'قاره', country:'کشور', region:'منطقه', tagUnclassified:'بدون دسته‌بندی', deleteSelected:'حذف موارد انتخاب‌شده', tagChipHint:'برای انتخاب کلیک کنید، برای لغو دوباره کلیک کنید؛ برای تغییر نام دوبار کلیک کنید', tagBatchDeleteConfirm:'آیا {n} برچسب انتخاب‌شده حذف شود؟ آن‌ها به‌طور خودکار از محصولات و موضوعاتی که از آن‌ها استفاده می‌کنند حذف می‌شوند.', tagBatchDeleteFailed:'حذف {n} برچسب ناموفق بود: {names}', tagTypeLocation:'موقعیت', tagNavHiddenNote:'برچسب‌هایی که از ناوبری پیروی می‌کنند اینجا نمایش داده نمی‌شوند؛ آن‌ها را در تنظیمات ناوبری مدیریت کنید.', tagOrphanLocations:'موقعیت‌های خارج از کتابخانه', tagOrphanLocationsHint:'این نام‌های موقعیت در محصولات استفاده می‌شوند اما هنوز در کتابخانه موقعیت نیستند. با افزودن آن‌ها می‌توانید هنگام ویرایش محصول انتخابشان کنید.', locationInputPh:'موقعیت را تایپ کنید، Enter برای افزودن…', locationInputHint:'هنگام تایپ به‌طور خودکار با کتابخانه موقعیت تطبیق داده می‌شود؛ ورودی بدون تطابق هم می‌تواند همان‌طور که هست اضافه شود.', cardDisplay:'نمایش کارت', cardDragHint:'برای تغییر ترتیب ردیف‌های مشخصات کارت بکشید (قیمت و موجودی در جای خود می‌مانند)', seconds:'ثوانٍ', accountSecurity:'أمان الحساب', notifySettings:'إعدادات الإشعارات', loginSettings:'إعدادات تسجيل الدخول', users:'المستخدمون', subscriptions:'الاشتراكات', dbSize:'حجم قاعدة البيانات', uptime:'مدة التشغيل', selectBackupFile:'اختر ملف النسخة الاحتياطية', restore:'استعادة', save:'ذخیره', saved:'ذخیره شد', edit:'ویرایش', delete:'حذف', add:'افزودن',
     confirmDelete:'آیا مطمئن هستید که می‌خواهید حذف کنید؟', stockCheckNow:'بررسی موجودی اکنون', scrapeJobs:'سوابق دریافت', website:'وب‌سایت', logo:'لوگو', description:'توضیحات', company:'شرکت',
     founded:'سال تأسیس', rating:'امتیاز', premium:'ویژه', verified:'تأییدشده', stock:'موجودی', actions:'اقدامات', back:'بازگشت', loading:'در حال بارگذاری…',
     prev:'قبلی', next:'بعدی', page:'صفحه', of:'از', loginRequired:'لطفاً ابتدا وارد شوید', adminRequired:'دسترسی مدیر لازم است', goLogin:'رفتن به ورود',
@@ -1279,120 +1273,6 @@ function redirectLegacyHash() {
   }
   return false;
 }
-function bannerConfig() {
-  const c = state.config || {};
-  return {
-    enabled: c.bannerEnabled !== false,
-    autoplay: c.bannerAutoplay !== false,
-    intervalMs: Math.max(2, Math.min(60, Number(c.bannerIntervalSeconds) || 5)) * 1000,
-    slides: Array.isArray(c.bannerSlides) && c.bannerSlides.length ? c.bannerSlides.map(Number) : [1, 2, 3, 4, 5],
-    items: heroSlideItems(c),
-  };
-}
-
-// heroSlideItems returns the ordered homepage banner list: the configured
-// banner_items when present, otherwise the legacy banner_slides numbers
-// mapped to the built-in images. Pure function of the public config, so
-// the homepage always shows banners in the saved list order.
-function heroSlideItems(c) {
-  const cfg = c || {};
-  if (Array.isArray(cfg.bannerItems) && cfg.bannerItems.length) {
-    return cfg.bannerItems.filter(it => it && it.image).map(it => ({
-      image: String(it.image), title: String(it.title || ''), link: String(it.link || ''),
-    }));
-  }
-  const slides = Array.isArray(cfg.bannerSlides) && cfg.bannerSlides.length ? cfg.bannerSlides.map(Number) : [1, 2, 3, 4, 5];
-  return slides.map(n => ({ image: '/banner/banner' + n + '.jpg', title: '', link: '' }));
-}
-
-function updateHero(isHome) {
-  const wrap = document.getElementById('homeHeroWrap');
-  if (!wrap) return;
-  const show = isHome && bannerConfig().enabled;
-  wrap.hidden = !show;
-  if (show) {
-    document.getElementById('heroTitle').textContent = t('heroTitle');
-    document.getElementById('heroSub').textContent = t('heroSub');
-    initHeroCarousel();
-  } else {
-    stopHeroCarousel();
-  }
-}
-
-// ---- banner carousel (5 server images, auto-scroll) ----
-let heroTimer = null;
-let heroIndex = 0;
-let heroTouchX = null;
-function heroSlides() { return Array.from(document.querySelectorAll('#heroCarousel .slide')).filter(s => s.style.display !== 'none'); }
-function heroGoTo(i) {
-  const slides = heroSlides();
-  if (!slides.length) return;
-  heroIndex = ((i % slides.length) + slides.length) % slides.length;
-  slides.forEach((s, k) => s.classList.toggle('active', k === heroIndex));
-  document.querySelectorAll('#heroDots button').forEach((d, k) => d.classList.toggle('active', k === heroIndex));
-}
-function heroNext() { heroGoTo(heroIndex + 1); }
-function heroPrev() { heroGoTo(heroIndex - 1); }
-function startHeroCarousel() {
-  stopHeroCarousel();
-  if (!bannerConfig().autoplay) return;
-  heroTimer = setInterval(heroNext, bannerConfig().intervalMs);
-}
-function stopHeroCarousel() {
-  if (heroTimer) { clearInterval(heroTimer); heroTimer = null; }
-}
-function initHeroCarousel() {
-  const carousel = document.getElementById('heroCarousel');
-  if (!carousel) return;
-  const cfg = bannerConfig();
-  const slidesBox = carousel.querySelector('.slides');
-  // Build the slides from the configured banner list, in list order.
-  // The five static banner1..5.jpg divs in index.html are only the
-  // first-paint fallback; the saved list wins.
-  slidesBox.innerHTML = cfg.items.map(it =>
-    `<div class="slide" style="background-image:url(${esc(it.image)})"${it.link ? ` data-link="${esc(it.link)}"` : ''}${it.title ? ` title="${esc(it.title)}" aria-label="${esc(it.title)}"` : ''}></div>`).join('');
-  const all = Array.from(carousel.querySelectorAll('.slide'));
-  all.forEach(s => s.classList.remove('active'));
-  const visible = heroSlides();
-  const dots = document.getElementById('heroDots');
-  const prev = document.getElementById('heroPrev');
-  const next = document.getElementById('heroNext');
-  const single = visible.length <= 1;
-  if (prev) prev.style.display = single ? 'none' : '';
-  if (next) next.style.display = single ? 'none' : '';
-  if (dots) dots.style.display = single ? 'none' : '';
-  if (!carousel.dataset.bound) {
-    carousel.dataset.bound = '1';
-    carousel.querySelector('.slides').addEventListener('click', (e) => {
-      const slide = e.target.closest('.slide');
-      const link = slide && slide.dataset.link;
-      if (link) window.open(link, '_blank', 'noopener');
-    });
-    dots.addEventListener('click', (e) => {
-      const b = e.target.closest('button');
-      if (!b) return;
-      heroGoTo(Number(b.dataset.i));
-      startHeroCarousel();
-    });
-    prev.addEventListener('click', () => { heroPrev(); startHeroCarousel(); });
-    next.addEventListener('click', () => { heroNext(); startHeroCarousel(); });
-    carousel.addEventListener('mouseenter', stopHeroCarousel);
-    carousel.addEventListener('mouseleave', startHeroCarousel);
-    carousel.addEventListener('touchstart', (e) => { heroTouchX = e.touches[0].clientX; stopHeroCarousel(); }, { passive: true });
-    carousel.addEventListener('touchend', (e) => {
-      if (heroTouchX == null) return;
-      const dx = e.changedTouches[0].clientX - heroTouchX;
-      if (Math.abs(dx) > 40) { if (dx < 0) heroNext(); else heroPrev(); }
-      heroTouchX = null;
-      startHeroCarousel();
-    }, { passive: true });
-  }
-  dots.innerHTML = visible.map((_, k) => `<button type="button" data-i="${k}" aria-label="Slide ${k + 1}"></button>`).join('');
-  heroIndex = 0;
-  heroGoTo(0);
-  startHeroCarousel();
-}
-
 async function route(rerender) {
   await loadConfig();
   applySiteBrand();
@@ -1404,7 +1284,6 @@ async function route(rerender) {
   const { seg, query } = parseRoute();
   const view = document.getElementById('view');
   const page = seg[0] || '';
-  updateHero(page === '');
   try {
     if (page === '') { await renderHome(view); }
     else if (page === 'products') { await renderProducts(view, query); }
@@ -2930,6 +2809,7 @@ async function renderAuthPage(view, mode) {
         ${esc(isLogin ? t('loginTitle') : t('registerTitle'))}</button>
     </form>
     ${cfg.googleClientId ? `<div style="margin:16px 0;text-align:center"><div id="googleBtn"></div><p class="muted">${esc(t('googleLogin'))}</p></div>` : ''}
+    ${isLogin && cfg.telegramBotUsername ? `<div style="margin:16px 0;text-align:center"><div id="tgWidget"></div><p class="muted">Telegram 一键登录</p></div>` : ''}
     ${isLogin && cfg.telegramLoginAvailable ? `<div style="margin:16px 0;text-align:center">
       <button class="btn" type="button" id="tgLoginBtn">${esc(t('telegramLogin'))}</button>
       <div id="tgLoginBox" hidden style="margin-top:12px;text-align:left">
@@ -2948,6 +2828,27 @@ async function renderAuthPage(view, mode) {
   // follows the email until the user edits it by hand; a hand-edited
   // username is never overwritten by later email changes.
   if (!isLogin) bindRegisterNameAutofill(document.getElementById('authForm'));
+  // Telegram one-click login (official Login Widget).
+  if (isLogin && cfg.telegramBotUsername) {
+    window.onTelegramAuth = async (user) => {
+      try {
+        const d = await api('/api/auth/telegram/widget', { method: 'POST', body: JSON.stringify(user) });
+        setUser(d.user, d.token);
+        navigate('/');
+        route();
+      } catch (e) {
+        document.getElementById('authMsg').innerHTML = `<div class="error">${esc(errorText(e.code || e.message))}</div>`;
+      }
+    };
+    const script = document.createElement('script');
+    script.src = 'https://telegram.org/js/telegram-widget.js?22';
+    script.setAttribute('data-telegram-login', cfg.telegramBotUsername);
+    script.setAttribute('data-size', 'large');
+    script.setAttribute('data-radius', '8');
+    script.setAttribute('data-onauth', 'onTelegramAuth(user)');
+    script.setAttribute('data-request-access', 'write');
+    document.getElementById('tgWidget').appendChild(script);
+  }
   // Telegram login (Bot proof-code flow, same mechanism as TG binding).
   if (isLogin && cfg.telegramLoginAvailable) {
     let tgLoginCode = '';
@@ -3444,7 +3345,7 @@ async function renderBindings(box) {
 
 // ---------------- admin ----------------
 function adminTabs(view, tab) {
-  const tabs = [['dashboard', '仪表盘'], ['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['tags', 'tagLibrary'], ['navigation', 'navSettings'], ['rules', 'scrapeRules'], ['library', '适配器库'], ['jobs', 'adminJobs'], ['users', 'userManagement'], ['subscriptions', '订阅管理'], ['messages', 'adminMessages'], ['exits', '出口管理'], ['settings', 'adminSettings']];
+  const tabs = [['dashboard', '仪表盘'], ['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['tags', 'tagLibrary'], ['navigation', 'navSettings'], ['rules', 'scrapeRules'], ['library', '适配器库'], ['jobs', 'adminJobs'], ['users', 'userManagement'], ['messages', 'adminMessages'], ['exits', '出口管理'], ['settings', 'adminSettings']];
   const visibleTabs = tabs.filter(([k]) => k !== 'rules' || (state.config && state.config.showRulesMenu));
   return `<nav class="admin-sidebar">${visibleTabs.map(([k, label]) =>
     `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}${k === 'messages' && state.adminUnreadMessages > 0 ? `<span class="admin-unread-badge">${state.adminUnreadMessages > 99 ? '99+' : state.adminUnreadMessages}</span>` : ''}</button>`).join('')}</nav>`;
@@ -3461,7 +3362,6 @@ async function renderAdmin(view, tab, query) {
   // 旧版独立“产品管理”页已并入商家子菜单：直接回到商家管理。
   if (tab === 'products') { navigate('/admin?tab=providers'); return; }
   // 旧版独立“横幅设置”页已并入系统设置（站点设置）：直接跳过去。
-  if (tab === 'banner') { navigate('/admin?tab=settings'); return; }
   // 旧版独立“导航设置”页已并入系统设置（导航子页）：直接跳过去。
   // “标签库”已重新提为后台主菜单（与系统设置平级），不再重定向。
   // 旧版独立“站点统计”页已并入系统设置：直接跳过去。
@@ -3477,7 +3377,7 @@ async function renderAdmin(view, tab, query) {
   const body = document.getElementById('adminBody');
   try {
     if (tab === 'dashboard') await renderAdminDashboard(body);
-    else if (tab === 'subscriptions') await renderAdminSubscriptions(body);
+    else if (tab === 'subscriptions') { navigate('/admin?tab=users'); return; }
     else if (tab === 'messages') await renderAdminMessages(body);
     else if (tab === 'exits') await renderAdminExits(body);
     else if (tab === 'scrape') await renderAdminScrape(body);
@@ -3583,7 +3483,6 @@ async function renderAdminDashboard(body) {
         <a class="btn" href="/admin?tab=providers">${esc(t('adminProviders'))}</a>
         <a class="btn" href="/admin?tab=jobs">${esc(t('adminJobs'))}</a>
         <a class="btn" href="/admin?tab=users">${esc(t('userManagement'))}</a>
-        <a class="btn" href="/admin?tab=subscriptions">订阅管理</a>
         <a class="btn" href="/admin?tab=messages">${esc(t('adminMessages'))}${state.adminUnreadMessages > 0 ? ` (${state.adminUnreadMessages})` : ''}</a>
         <a class="btn" href="/admin?tab=settings">${esc(t('adminSettings'))}</a>
         <a class="btn" href="/">查看前台</a>
@@ -3907,29 +3806,6 @@ async function renderAdminMessages(body) {
       await renderAdminMessages(body);
     };
   });
-}
-
-async function renderAdminSubscriptions(body) {
-  // No dedicated admin subscriptions endpoint yet: show real counts from
-  // /api/stats + per-user sub_count from /api/admin/users, nothing invented.
-  const [stats, users] = await Promise.all([
-    api('/api/stats').catch(() => ({})),
-    api('/api/admin/users').catch(() => ({ items: [] })),
-  ]);
-  const items = (users.items || []).filter(u => (u.sub_count || 0) > 0)
-    .sort((a, b) => (b.sub_count || 0) - (a.sub_count || 0));
-  body.innerHTML = `<div class="stats">
-      ${statCardHtml(stats.subscriptions, '订阅总数（产品订阅 + 规则订阅）')}
-      ${statCardHtml((users.items || []).length, '注册用户')}
-      ${statCardHtml(items.length, '有订阅的用户')}
-    </div>
-    <div class="panel"><h3>订阅管理</h3>
-      <p class="muted">暂无独立的订阅管理接口：下表为各用户的订阅数量（来自用户管理接口），点「查看」可在用户详情里看其订阅产品与通知记录。游客订阅（邮箱/TG）只计入订阅总数。</p>
-      ${items.length ? `<div class="table-scroll"><table class="admin"><thead><tr><th>${esc(t('email'))}</th><th>${esc(t('name'))}</th><th>Telegram</th><th>${esc(t('subCount'))}</th><th></th></tr></thead>
-      <tbody>${items.map(u => `<tr><td class="mono">${esc(u.email)}</td><td>${esc(u.name || '—')}</td><td>${esc(u.telegram_username || '—')}</td><td>${u.sub_count || 0}</td>
-      <td><a class="btn small" href="/admin?tab=users">查看</a></td></tr>`).join('')}</tbody></table></div>`
-      : `<p class="muted">${esc(t('noSubscriptions'))}</p>`}
-    </div>`;
 }
 
 async function renderAdminScrape(body) {
@@ -5638,81 +5514,6 @@ async function renderAdminSettings(body, initialSub) {
         state.config = null; await loadConfig();
         applySiteBrand();
       };
-      // 横幅设置：已从独立管理页挪到这里，与站点设置统一管理。
-      // 每条横幅 = 图片地址 + 可选标题 + 可选链接；可新增、可删除、
-      // 可上移/下移；保存后首页轮播按列表顺序展示。空列表时回退到
-      // 旧版 banner_slides 的内置 5 张图。
-      sb.insertAdjacentHTML('beforeend', `<div class="panel" id="bannerPanel"></div>`);
-      const bannerPanel = document.getElementById('bannerPanel');
-      let bannerItems = Array.isArray(s.banner_items) && s.banner_items.length
-        ? s.banner_items.filter(it => it && it.image).map(it => ({ image: String(it.image), title: String(it.title || ''), link: String(it.link || '') }))
-        : (Array.isArray(s.banner_slides) && s.banner_slides.length ? s.banner_slides.map(Number) : [1, 2, 3, 4, 5])
-          .map(n => ({ image: '/banner/banner' + n + '.jpg', title: '', link: '' }));
-      let bannerEnabled = s.banner_enabled == null ? true : !!s.banner_enabled;
-      let bannerAutoplay = s.banner_autoplay == null ? true : !!s.banner_autoplay;
-      let bannerInterval = s.banner_interval_seconds == null ? 5 : Math.max(2, Math.min(60, Number(s.banner_interval_seconds) || 5));
-      const readBannerRows = () => {
-        bannerEnabled = !!document.getElementById('bannerEnabledCk').checked;
-        bannerAutoplay = !!document.getElementById('bannerAutoplayCk').checked;
-        bannerInterval = Math.max(2, Math.min(60, Number(document.getElementById('bannerIntervalIn').value) || 5));
-        bannerPanel.querySelectorAll('[data-row]').forEach((rowEl) => {
-          const i = Number(rowEl.dataset.row);
-          const get = (f) => rowEl.querySelector(`[data-f="${f}"]`);
-          if (get('image')) bannerItems[i].image = get('image').value.trim();
-          if (get('title')) bannerItems[i].title = get('title').value.trim();
-          if (get('link')) bannerItems[i].link = get('link').value.trim();
-        });
-      };
-      const renderBanner = () => {
-        bannerPanel.innerHTML = `<h3>${esc(t('bannerSettings'))}</h3>
-        <label style="display:flex;gap:8px;align-items:center"><input id="bannerEnabledCk" type="checkbox" style="width:auto" ${bannerEnabled ? 'checked' : ''}> ${esc(t('enableBanner'))}</label>
-        <label style="display:flex;gap:8px;align-items:center"><input id="bannerAutoplayCk" type="checkbox" style="width:auto" ${bannerAutoplay ? 'checked' : ''}> ${esc(t('autoplay'))}</label>
-        <label>${esc(t('carouselInterval'))}</label>
-        <input id="bannerIntervalIn" type="number" min="2" max="60" value="${bannerInterval}">
-        <p class="muted">${esc(t('bannerEmptyHint'))}</p>
-        <div id="bannerRows">${bannerItems.map((it, i) => `<div class="panel" data-row="${i}" style="margin-bottom:12px">
-          <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
-            <img src="${esc(it.image)}" alt="" style="width:160px;height:70px;object-fit:cover;border-radius:8px" onerror="this.style.display='none'">
-            <div style="flex:1;min-width:200px">
-              <label>${esc(t('bannerImage'))}</label><input data-f="image" value="${esc(it.image)}" placeholder="/banner/banner1.jpg">
-              <label>${esc(t('bannerTitle'))}</label><input data-f="title" value="${esc(it.title)}">
-              <label>${esc(t('bannerLink'))}</label><input data-f="link" value="${esc(it.link)}" placeholder="https://">
-            </div>
-            <div style="display:flex;gap:4px;flex-direction:column">
-              <button class="btn small" data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑ ${esc(t('moveUp'))}</button>
-              <button class="btn small" data-down="${i}" ${i === bannerItems.length - 1 ? 'disabled' : ''}>↓ ${esc(t('moveDown'))}</button>
-              <button class="btn small danger" data-del="${i}">${esc(t('delete'))}</button>
-            </div>
-          </div>
-        </div>`).join('')}</div>
-        <div class="form-actions">
-          <span id="bannerMsg"></span>
-          <button class="btn" id="addBannerBtn">${esc(t('add'))} ${esc(t('slide'))}</button>
-          <button class="btn primary" id="saveBannerBtn">${esc(t('save'))}</button>
-        </div>`;
-        bannerPanel.querySelectorAll('[data-up]').forEach(b => { b.onclick = () => { readBannerRows(); const i = Number(b.dataset.up); [bannerItems[i - 1], bannerItems[i]] = [bannerItems[i], bannerItems[i - 1]]; renderBanner(); }; });
-        bannerPanel.querySelectorAll('[data-down]').forEach(b => { b.onclick = () => { readBannerRows(); const i = Number(b.dataset.down); [bannerItems[i + 1], bannerItems[i]] = [bannerItems[i], bannerItems[i + 1]]; renderBanner(); }; });
-        bannerPanel.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => { if (!confirm(t('confirmDelete'))) return; readBannerRows(); bannerItems.splice(Number(b.dataset.del), 1); renderBanner(); }; });
-        document.getElementById('addBannerBtn').onclick = () => {
-          readBannerRows();
-          const used = new Set(bannerItems.map(it => it.image));
-          const free = [1, 2, 3, 4, 5].find(n => !used.has('/banner/banner' + n + '.jpg')) || 1;
-          bannerItems.push({ image: '/banner/banner' + free + '.jpg', title: '', link: '' });
-          renderBanner();
-        };
-        document.getElementById('saveBannerBtn').onclick = async () => {
-          readBannerRows();
-          const items = bannerItems.filter(it => it.image);
-          await saveSettings({
-            banner_enabled: bannerEnabled, banner_autoplay: bannerAutoplay,
-            banner_interval_seconds: bannerInterval, banner_items: items,
-          }, document.getElementById('bannerMsg'));
-          s.banner_items = items; s.banner_enabled = bannerEnabled;
-          s.banner_autoplay = bannerAutoplay; s.banner_interval_seconds = bannerInterval;
-          await loadConfig();
-        };
-      };
-      renderBanner();
       // 推广链接：页脚推广区，名称+URL+排序+启停，可新增/编辑/删除。
       sb.insertAdjacentHTML('beforeend', `<div class="panel" id="promoPanel"></div>`);
       const promoPanel = document.getElementById('promoPanel');
@@ -5936,10 +5737,18 @@ async function renderAdminStats(body) {
 }
 
 async function renderAdminUsers(body) {
-  const d = await api('/api/admin/users');
+  const [d, stats] = await Promise.all([
+    api('/api/admin/users'),
+    api('/api/stats').catch(() => ({})),
+  ]);
   renderList(d.items || []);
   function renderList(items) {
-    body.innerHTML = `<div class="panel"><h3>${esc(t('userManagement'))}</h3>
+    body.innerHTML = `<div class="stats">
+      ${statCardHtml(stats.subscriptions, '订阅总数（产品订阅 + 规则订阅）')}
+      ${statCardHtml(items.length, '注册用户')}
+      ${statCardHtml(items.filter(u => (u.sub_count || 0) > 0).length, '有订阅的用户')}
+    </div>
+    <div class="panel"><h3>${esc(t('userManagement'))}</h3>
       ${items.length ? `<table class="admin"><thead><tr><th>${esc(t('email'))}</th><th>${esc(t('name'))}</th><th>Telegram</th><th>${esc(t('isAdmin'))}</th><th>${esc(t('subCount'))}</th><th>${esc(t('registeredAt'))}</th><th></th></tr></thead>
       <tbody>${items.map(u => `<tr><td class="mono">${esc(u.email)}</td><td>${esc(u.name || '—')}</td><td>${esc(u.telegram_username || '—')}</td>
       <td>${u.is_admin ? esc(t('yes')) : esc(t('no'))}</td><td>${u.sub_count || 0}</td>
