@@ -98,7 +98,14 @@ func getBrowserSession(id int64) (*browserSession, string, error) {
 func normalizeBrowserHost(host string) string {
 	host = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(host, ".")))
 	host = strings.TrimSuffix(host, ".")
-	return strings.TrimPrefix(host, "www.")
+	// Storefront subdomains share the merchant domain session:
+	// www.dmit.io, my.racknerd.com, billing.* all fold to the parent.
+	for _, prefix := range []string{"www.", "my.", "client.", "clients.", "billing.", "portal.", "store.", "shop.", "order.", "account.", "accounts."} {
+		if strings.HasPrefix(host, prefix) && strings.Count(host, ".") >= 2 {
+			return strings.TrimPrefix(host, prefix)
+		}
+	}
+	return host
 }
 
 func browserHostMatches(host, sessionHost string) bool {

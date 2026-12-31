@@ -185,3 +185,15 @@ func TestBrowserDOMNeedsLogin(t *testing.T) {
 		t.Fatal("stock verdict wins over stray password field")
 	}
 }
+
+func TestNormalizeBrowserHost(t *testing.T) {
+	for in, want := range map[string]string{
+		"www.dmit.io": "dmit.io", "dmit.io": "dmit.io",
+		"my.racknerd.com": "racknerd.com", "billing.example.com": "example.com",
+		"example.co.uk": "example.co.uk",
+	} {
+		if got := normalizeBrowserHost(in); got != want {
+			t.Errorf("normalizeBrowserHost(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
