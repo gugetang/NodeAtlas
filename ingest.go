@@ -1,16 +1,19 @@
 package main
 
-// LET offer ingest: POST /api/ingest/let
+// Offer ingest webhook: POST /api/ingest/webhook (generic, any site)
+// and POST /api/ingest/let (LowEndTalk bot, same payload).
 //
-// The LowEndTalk bot pushes one parsed offer per request. Auth is a
-// shared token in the X-Ingest-Token header, taken from the
-// LET_INGEST_TOKEN env var or the let_ingest_token admin setting; when
-// neither is set every request is rejected. Each offer upserts a
-// provider (by merchant name / buy-url domain) and a product (by
-// source_url, else buy_url + product_name) and appends a let_offer
-// row to stock_events so it shows in the 实时优惠 stream next to
-// restock events. source_id is idempotent: a repeat updates the
-// product fields but never creates a second event.
+// The sender provides the token; the receiver (this site) is
+// configured with the sender domain + token in the admin settings
+// (let_domain / let_ingest_token, env LET_INGEST_TOKEN wins). Auth is
+// the shared token in X-Ingest-Token / X-Webhook-Token /
+// Authorization: Bearer; when no token is configured every request
+// is rejected. Each offer upserts a provider (by merchant name /
+// buy-url domain) and a product (by source_url, else buy_url +
+// product_name) and appends a let_offer row to stock_events so it
+// shows in the 实时优惠 stream next to restock events. source names
+// the sending site; source_id is idempotent per source: a repeat
+// updates the product fields but never creates a second event.
 
 import (
 	"crypto/subtle"
@@ -53,6 +56,8 @@ func (f *flexStr) UnmarshalJSON(b []byte) error {
 func (f flexStr) String() string { return strings.TrimSpace(string(f)) }
 
 type letOffer struct {
+	Source         flexStr `json:"source"`
+	SourceName     flexStr `json:"source_name"`
 	SourceID       flexStr `json:"source_id"`
 	Title          flexStr `json:"title"`
 	Merchant       flexStr `json:"merchant"`
@@ -92,12 +97,31 @@ func letIngestToken() string {
 }
 
 func handleIngestLET(w http.ResponseWriter, r *http.Request) {
+	handleIngestOffer(w, r, "LowEndTalk")
+}
+
+// handleIngestWebhook is the generic endpoint: any site holding the
+// token can push offers with the same JSON payload; "source" names
+// the sending site (defaults to the source_url host).
+func handleIngestWebhook(w http.ResponseWriter, r *http.Request) {
+	handleIngestOffer(w, r, "")
+}
+
+func handleIngestOffer(w http.ResponseWriter, r *http.Request, defaultSource string) {
 	want := letIngestToken()
 	if want == "" {
 		writeErr(w, http.StatusUnauthorized, "ingest_not_configured")
 		return
 	}
 	got := strings.TrimSpace(r.Header.Get("X-Ingest-Token"))
+	if got == "" {
+		got = strings.TrimSpace(r.Header.Get("X-Webhook-Token"))
+	}
+	if got == "" {
+		if auth := strings.TrimSpace(r.Header.Get("Authorization")); strings.HasPrefix(strings.ToLower(auth), "bearer ") {
+			got = strings.TrimSpace(auth[7:])
+		}
+	}
 	if got == "" || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
 		writeErr(w, http.StatusUnauthorized, "unauthorized")
 		return
@@ -124,11 +148,35 @@ func handleIngestLET(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "merchant_required")
 		return
 	}
+	source := offer.Source.String()
+	if source == "" {
+		source = offer.SourceName.String()
+	}
+	if source == "" {
+		source = defaultSource
+	}
+	if source == "" {
+		source = urlHost(cleanHTTPURL(offer.SourceURL.String()))
+	}
+	if source == "" {
+		source = "Webhook"
+	}
+	offer.Source = flexStr(source)
+	// Namespace generic-webhook ids per source so two sites pushing
+	// the same source_id never collide; the LET endpoint keeps its
+	// historical ids untouched.
+	if defaultSource == "" {
+		prefix := "webhook:" + slugify(source) + ":"
+		if !strings.HasPrefix(offer.SourceID.String(), prefix) {
+			offer.SourceID = flexStr(prefix + offer.SourceID.String())
+		}
+	}
 	res, err := ingestLETOffer(&offer, body)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
+	res["source"] = source
 	writeJSON(w, http.StatusOK, res)
 }
 
@@ -429,13 +477,13 @@ func ingestLETOffer(o *letOffer, rawBody []byte) (map[string]any, error) {
 			return nil, err
 		}
 		eventID, _ = res.LastInsertId()
-		if _, err := tx.Exec(`INSERT INTO let_ingests(source_id, product_id, provider_id, event_id, payload)
-			VALUES (?, ?, ?, ?, ?)`, sourceID, productID, providerID, eventID, string(rawBody)); err != nil {
+		if _, err := tx.Exec(`INSERT INTO let_ingests(source_id, product_id, provider_id, event_id, payload, source)
+			VALUES (?, ?, ?, ?, ?, ?)`, sourceID, productID, providerID, eventID, string(rawBody), o.Source.String()); err != nil {
 			return nil, err
 		}
 	} else {
-		_, _ = tx.Exec(`UPDATE let_ingests SET payload = ?, updated_at = datetime('now') WHERE source_id = ?`,
-			string(rawBody), sourceID)
+		_, _ = tx.Exec(`UPDATE let_ingests SET payload = ?, source = ?, updated_at = datetime('now') WHERE source_id = ?`,
+			string(rawBody), o.Source.String(), sourceID)
 	}
 
 	if err := tx.Commit(); err != nil {

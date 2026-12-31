@@ -48,6 +48,9 @@ func handleAdminSettingsGet(w http.ResponseWriter, r *http.Request) {
 	}
 	out["stock_check_interval_seconds"] = stockCheckIntervalSeconds()
 	out["timezone"] = projectTimezone()
+	// Env LET_INGEST_TOKEN wins over the admin setting; tell the UI so
+	// it can warn instead of silently saving an ineffective value.
+	out["let_ingest_token_env_set"] = strings.TrimSpace(os.Getenv("LET_INGEST_TOKEN")) != ""
 	writeJSON(w, http.StatusOK, map[string]any{"settings": out})
 }
 
@@ -65,6 +68,17 @@ func handleAdminSettingsPut(w http.ResponseWriter, r *http.Request) {
 			if s, ok := v.(string); ok && s == "********" {
 				continue // keep existing secret
 			}
+		}
+		if k == "let_domain" {
+			// LET bot base URL the admin filled in next to the ingest
+			// token; keep only a clean http(s) origin, else keep old.
+			if s, ok := v.(string); ok {
+				s = strings.TrimRight(strings.TrimSpace(s), "/")
+				if s == "" || strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://") {
+					setSetting(k, s)
+				}
+			}
+			continue
 		}
 		if k == "timezone" {
 			// Only accept real IANA names; anything else keeps the

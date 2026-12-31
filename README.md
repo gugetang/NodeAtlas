@@ -201,3 +201,17 @@ WHMCS 购买链接（`cart.php?a=add&pid=N`）走快速通道：默认每 30 秒
   接口中只以 `****` 返回。
 - 环境变量 `EXIT_PROXIES`（逗号分隔）可在首次启动时预置出口，
   `EXIT_ENABLED` / `EXIT_STRATEGY=direct_first|proxy_first` 可覆盖设置。
+
+## 优惠推送 Webhook（2026-12-31）
+
+- 通用 API：任何站带 Token 都能推优惠到本站「实时优惠」。
+  `POST /api/ingest/webhook`（LET Bot 亦可推 `/api/ingest/let`），
+  请求头 `X-Ingest-Token` / `X-Webhook-Token` / `Authorization: Bearer <token>`。
+- Token 由发送方提供（如 LowEndTalk_Bot 后台生成）；接收方在后台
+  「设置 → 通知设置 → 优惠推送 Webhook」填发送方域名 + Token
+  （环境变量 `LET_INGEST_TOKEN` 优先）。未设置 Token 时接口拒绝所有请求。
+- JSON 字段：`source`（发送站名）、`source_id`（同站内幂等）、
+  `merchant`、`product_name`/`title`、`cpu`、`memory`、`disk`、
+  `bandwidth`、`traffic`、`location`、`price`、`price_period`、
+  `currency`、`coupon`、`buy_url`、`source_url`、`virtualization`、
+  `published_at`。商家/产品自动建档，重复 `source_id` 只更新不重复发事件。

@@ -168,3 +168,38 @@ func TestStockEventsMigrationAddsLetOffer(t *testing.T) {
 		t.Fatalf("events after migration = %d, want 2 (old row preserved)", n)
 	}
 }
+
+func TestIngestWebhookGenericSource(t *testing.T) {
+	openTestDB(t)
+	t.Setenv("LET_INGEST_TOKEN", "test-token")
+	body := `{"source":"ExampleSite","source_id":"42","merchant":"ExampleHost","product_name":"Starter","price":9,"price_period":"year","buy_url":"https://examplehost.com/order","source_url":"https://example.com/deal/42"}`
+	post := func(auth string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/api/ingest/webhook", strings.NewReader(body))
+		if auth != "" {
+			req.Header.Set("Authorization", auth)
+		}
+		rec := httptest.NewRecorder()
+		handleIngestWebhook(rec, req)
+		return rec
+	}
+	if rec := post("Bearer wrong"); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("wrong bearer = %d, want 401", rec.Code)
+	}
+	rec := post("Bearer test-token")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("webhook ingest = %d body %s", rec.Code, rec.Body.String())
+	}
+	if out := upgradeJSON(t, rec.Body.Bytes()); out["source"] != "ExampleSite" || out["duplicate"] != false {
+		t.Fatalf("webhook ingest = %v", out)
+	}
+	// Same source + source_id again: duplicate, no second event.
+	if rec := post("Bearer test-token"); rec.Code != http.StatusOK {
+		t.Fatalf("webhook repeat = %d", rec.Code)
+	} else if out := upgradeJSON(t, rec.Body.Bytes()); out["duplicate"] != true {
+		t.Fatalf("webhook repeat = %v, want duplicate", out)
+	}
+	events := listStockEvents(10)
+	if len(events) != 1 || events[0].Source != "ExampleSite" {
+		t.Fatalf("events = %+v, want one ExampleSite event", events)
+	}
+}

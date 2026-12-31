@@ -1263,7 +1263,7 @@ function relTime(v) {
 const EVENT_META = {
   restock: ['补货', 'ev-restock'], soldout: ['售罄', 'ev-soldout'],
   location: ['机房变动', 'ev-location'], qty: ['库存变化', 'ev-qty'], new: ['上新', 'ev-new'],
-  let_offer: ['LET新帖', 'ev-let'],
+  let_offer: ['新优惠', 'ev-let'],
 };
 function eventChangeText(e) {
   if (e.detail) return String(e.detail);
@@ -1297,7 +1297,7 @@ function stockEventsHtml(events, opts = {}) {
       <time class="event-time" title="${esc(fmtProjectTime(e.created_at))}">${esc(relTime(e.created_at))}</time>
     </li>`;
   }).join('')}</ol>`
-    : `<div class="notice event-empty">暂无实时优惠，商家补货、上新或 LET 新帖出现后会在这里第一时间显示。</div>`;
+    : `<div class="notice event-empty">暂无实时优惠，商家补货、上新或新优惠推送出现后会在这里第一时间显示。</div>`;
   const more = opts.more === false ? '' : `<a href="/events">${esc(t('viewAll'))} →</a>`;
   return `<div class="section section-head"><h2>实时优惠</h2>${more}</div>
     <div class="panel event-panel">${items}</div>`;
@@ -5242,6 +5242,49 @@ async function renderAdminSettings(body, initialSub) {
         const payload = {};
         for (const [k, v] of fd.entries()) payload[k] = v;
         await saveSettings(payload, document.getElementById('notifyMsg'));
+      };
+      // LET 优惠推送：Token 由 LowEndTalk_Bot 后台生成提供，
+      // 接收方（本站）填 LET 域名 + Token 即可；Bot 用
+      // X-Ingest-Token 推到 /api/ingest/let。已保存的 Token
+      // 不回显（******** 表示已设置）。
+      const letEnvSet = !!s.let_ingest_token_env_set;
+      sb.insertAdjacentHTML('beforeend', `<div class="panel" style="margin-top:16px">
+        <h3>优惠推送 Webhook</h3>
+        <p class="muted">通用 API Webhook：任何站带 Token 都能把优惠推到本站「实时优惠」。Token 由发送方提供（如 LowEndTalk_Bot 后台生成），在这里填发送方域名和 Token 即可。接口：POST /api/ingest/webhook，请求头 X-Ingest-Token。</p>
+        ${letEnvSet ? '<p class="muted">当前 Token 由服务器环境变量 LET_INGEST_TOKEN 锁定，优先级高于这里；在此保存/删除 Token 不会改变生效 Token，需改环境变量并重启容器。</p>' : ''}
+        <label>发送方域名（如 LET）</label>
+        <input id="letDomainInput" type="url" autocomplete="off" value="${val('let_domain')}" placeholder="https://let.kadi.eu.org">
+        <label>Token</label>
+        <input id="letTokenInput" type="password" autocomplete="off" value="${secretVal('let_ingest_token')}" placeholder="未设置（接口拒绝所有推送）">
+        <div class="form-actions">
+          <span id="letTokenMsg"></span>
+          <button class="btn danger" type="button" id="letTokenDelBtn">${esc(t('delete'))}</button>
+          <button class="btn primary" type="button" id="letTokenSaveBtn">${esc(t('save'))}</button>
+        </div>
+      </div>`);
+      const letDomainInput = document.getElementById('letDomainInput');
+      const letInput = document.getElementById('letTokenInput');
+      const letMsg = document.getElementById('letTokenMsg');
+      document.getElementById('letTokenSaveBtn').onclick = async () => {
+        const domain = letDomainInput.value.trim().replace(/\/+$/, '');
+        if (domain && !/^https?:\/\/[^\s/]+/i.test(domain)) {
+          letMsg.innerHTML = '<span class="error">域名需以 http:// 或 https:// 开头</span>';
+          return;
+        }
+        await saveSettings({ let_domain: domain, let_ingest_token: letInput.value.trim() }, letMsg);
+        s.let_domain = domain;
+        if (letInput.value.trim() && letInput.value.trim() !== '********') {
+          s.let_ingest_token = '********';
+          letInput.value = '********';
+        }
+      };
+      document.getElementById('letTokenDelBtn').onclick = async () => {
+        if (!confirm('删除后优惠推送将被拒绝，确定删除域名和 Token 吗？')) return;
+        await saveSettings({ let_domain: '', let_ingest_token: '' }, letMsg);
+        s.let_domain = '';
+        s.let_ingest_token = '';
+        letDomainInput.value = '';
+        letInput.value = '';
       };
     } else if (sub === 'login') {
       sb.innerHTML = `<div class="panel"><form id="loginForm">

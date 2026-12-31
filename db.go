@@ -349,6 +349,7 @@ CREATE TABLE IF NOT EXISTS let_ingests (
   provider_id INTEGER NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
   event_id INTEGER NOT NULL DEFAULT 0,
   payload TEXT DEFAULT '',
+  source TEXT DEFAULT '',
   created_at TEXT DEFAULT (datetime('now')),
   updated_at TEXT DEFAULT (datetime('now'))
 );
@@ -468,6 +469,7 @@ func openDB(dbPath string) error {
 		// the display identifier for a bound Google account.
 		{"users", "tg_bound", "INTEGER DEFAULT 0"},
 		{"users", "google_email", "TEXT"},
+		{"let_ingests", "source", "TEXT DEFAULT ''"},
 	} {
 		if err := ensureColumn(m.table, m.column, m.ddl); err != nil {
 			return err
