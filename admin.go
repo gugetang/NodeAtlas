@@ -765,12 +765,24 @@ func handleAdminProvidersList(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 	items := []map[string]any{}
+	ids := []int64{}
 	for rows.Next() {
 		p, err := scanProviderRow(rows)
 		if err != nil {
 			continue
 		}
 		items = append(items, providerRawJSON(p))
+		ids = append(ids, p.ID)
+	}
+	rows.Close()
+	// Enrich after closing rows: the DB pool has one connection, so a
+	// nested query inside the row loop would deadlock.
+	for i, id := range ids {
+		var pay, contactEmail, refundPolicy *string
+		_ = db.QueryRow(`SELECT payment_methods, contact_email, refund_policy FROM providers WHERE id = ?`, id).Scan(&pay, &contactEmail, &refundPolicy)
+		items[i]["payment_methods"] = pay
+		items[i]["contact_email"] = contactEmail
+		items[i]["refund_policy"] = refundPolicy
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }
@@ -962,6 +974,12 @@ func handleAdminProviderUpdate(w http.ResponseWriter, r *http.Request) {
 		nullIntVal(founded), rating, prem, ver, nullStrVal(tg), nullStrVal(region), isDef, id)
 	if bodyHas(b, "payment_methods") {
 		_, _ = db.Exec(`UPDATE providers SET payment_methods=? WHERE id=?`, nullStr(cleanTextField(bodyStr(b, "payment_methods"))), id)
+	}
+	if bodyHas(b, "contact_email") {
+		_, _ = db.Exec(`UPDATE providers SET contact_email=? WHERE id=?`, nullStr(cleanTextField(bodyStr(b, "contact_email"))), id)
+	}
+	if bodyHas(b, "refund_policy") {
+		_, _ = db.Exec(`UPDATE providers SET refund_policy=? WHERE id=?`, nullStr(cleanTextField(bodyStr(b, "refund_policy"))), id)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }

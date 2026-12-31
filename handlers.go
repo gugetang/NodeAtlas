@@ -1358,10 +1358,16 @@ func handleProviderDetail(w http.ResponseWriter, r *http.Request) {
 	out := providerPublicJSON(p, map[string]any{
 		"product_count": len(products), "in_stock_count": inStock,
 	})
-	var pay *string
-	_ = db.QueryRow(`SELECT payment_methods FROM providers WHERE id = ?`, p.ID).Scan(&pay)
+	var pay, contactEmail, refundPolicy *string
+	_ = db.QueryRow(`SELECT payment_methods, contact_email, refund_policy FROM providers WHERE id = ?`, p.ID).Scan(&pay, &contactEmail, &refundPolicy)
 	if pay != nil {
 		out["payment_methods"] = *pay
+	}
+	if contactEmail != nil {
+		out["contact_email"] = *contactEmail
+	}
+	if refundPolicy != nil {
+		out["refund_policy"] = *refundPolicy
 	}
 	out["products"] = products
 	writeJSON(w, http.StatusOK, out)

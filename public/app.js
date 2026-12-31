@@ -2719,20 +2719,43 @@ async function renderProviders(view) {
 }
 async function renderProviderDetail(view, slug) {
   const pr = await api('/api/providers/' + encodeURIComponent(slug));
+  const products = pr.products || [];
+  // Datacenter locations aggregated from this provider's products,
+  // grouped by country with flags: 🇺🇸 美国 洛杉矶、西雅图…
+  const allLocs = [...new Set(products.flatMap(p => p.locations || []))];
+  const locText = allLocs.length ? formatLocGrouped(allLocs).join('、') : '';
+  const PAY_ICONS = {
+    'PayPal': 'paypal.com', '支付宝': 'alipay.com', '微信': 'weixin.qq.com',
+    'Visa': 'visa.com', 'Mastercard': 'mastercard.com', 'USDT': 'tether.to', '银联': 'unionpayintl.com',
+  };
+  const payHtml = (pr.payment_methods || '').split(/\s+/).filter(Boolean).map(m => {
+    const domain = PAY_ICONS[m];
+    return `<span>${domain ? `<img src="https://www.google.com/s2/favicons?domain=${domain}&sz=64" alt="" loading="lazy" onerror="this.remove()">` : ''}${esc(m)}</span>`;
+  }).join('');
+  const contactParts = [];
+  if (pr.website) contactParts.push('官网工单');
+  if (tgUrl(pr.telegram)) contactParts.push(`Telegram <a href="${esc(tgUrl(pr.telegram))}" target="_blank" rel="noopener">${esc(pr.telegram)}</a>`);
+  if (pr.contact_email) contactParts.push(`邮箱 <a href="mailto:${esc(pr.contact_email)}">${esc(pr.contact_email)}</a>`);
+  const row = (label, html) => html
+    ? `<div class="provider-info-row"><div class="provider-info-label">${label}</div><div>${html}</div></div>` : '';
   view.innerHTML = `<p><a href="/providers">← ${esc(t('providers'))}</a></p>
   <div class="detail">
     <div class="head">
-      ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" onerror="this.outerHTML='<span class=\'provider-logo-fallback\' style=\'width:48px;height:48px;font-size:20px;flex:none\'>${esc((pr.name || '?')[0])}</span>'">` : `<span class="provider-logo-fallback" style="width:48px;height:48px;font-size:20px;flex:none">${esc((pr.name || '?')[0])}</span>`}
+      ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" onerror="this.outerHTML='<span class=\\'provider-logo-fallback\\' style=\\'width:48px;height:48px;font-size:20px;flex:none\\'>${esc((pr.name || '?')[0])}</span>'">` : `<span class="provider-logo-fallback" style="width:48px;height:48px;font-size:20px;flex:none">${esc((pr.name || '?')[0])}</span>`}
       <div><h1 style="margin:0">${esc(pr.name)}</h1>
-      <div class="muted">${pr.company ? esc(pr.company) + ' · ' : ''}${pr.founded ? esc(t('foundedYear')) + ' ' + pr.founded : ''} · ${esc(t('products'))} ${pr.product_count} · ${esc(t('inStockCount'))} ${pr.in_stock_count}</div>
-      <div style="margin-top:6px">${regionBadge(pr.region)} ${tgUrl(pr.telegram) ? `<a class="btn small tg" href="${esc(tgUrl(pr.telegram))}" target="_blank" rel="noopener"><span class="spec-ic">${ICONS.tg}</span>Telegram</a>` : ''}</div></div>
+      <div class="muted">${[pr.company, pr.founded ? esc(t('foundedYear')) + ' ' + pr.founded : '', pr.rating ? '评分 ' + pr.rating : ''].filter(Boolean).join(' · ')}</div></div>
       ${pr.website ? `<a class="btn" style="margin-inline-start:auto" href="${esc(pr.website)}" target="_blank" rel="noopener">${esc(t('website'))} ↗</a>` : ''}
     </div>
-    <p style="margin-top:12px">${esc(pr.description || '')}</p>
-    ${pr.payment_methods ? `<p class="muted">支持支付：${esc(pr.payment_methods)}</p>` : ''}
+    <div class="provider-info">
+      ${row('商家介绍', pr.description ? esc(pr.description) : '')}
+      ${row('机房位置', locText ? esc(locText) : '')}
+      ${row('付款方式', payHtml ? `<div class="provider-pay">${payHtml}</div>` : '')}
+      ${row('联系方式', contactParts.join(' · '))}
+      ${row('退款政策', pr.refund_policy ? esc(pr.refund_policy) : '')}
+    </div>
   </div>
   <div class="section"><h2>${esc(t('providerProducts'))}</h2></div>
-  <div class="grid">${(pr.products || []).map(cardHtml).join('')}</div>`;
+  <div class="grid">${products.map(cardHtml).join('')}</div>`;
   bindProductButtons(view);
 }
 
@@ -5004,7 +5027,14 @@ async function renderAdminProviders(body) {
       <td style="white-space:nowrap">
         <button class="btn small primary" data-save="${pr.id}">${esc(t('save'))}</button>
         <button class="btn small danger" data-del="${pr.id}">${esc(t('delete'))}</button>
-      </td></tr>`).join('')}
+      </td></tr>
+      <tr data-id="${pr.id}" data-info-row>
+        <td colspan="12" style="white-space:normal">
+          <label>商家介绍 <input value="${esc(pr.description || '')}" data-f="description" style="width:38%"></label>
+          <label>联系邮箱 <input value="${esc(pr.contact_email || '')}" data-f="contact_email" style="width:180px"></label>
+          <label>退款政策 <input value="${esc(pr.refund_policy || '')}" data-f="refund_policy" style="width:28%"></label>
+        </td>
+      </tr>`).join('')}
     </tbody></table></div>
     <h3 style="margin-top:20px">${esc(t('addProvider'))}</h3>
     <form id="addProviderForm" class="inline-form">
@@ -5039,6 +5069,9 @@ async function renderAdminProviders(body) {
         name: get('name'), website: get('website'), company: get('company'),
         founded: get('founded') ? Number(get('founded')) : null, rating: Number(get('rating') || 0), premium: get('premium'),
         telegram: get('telegram') || null, region: get('region') || null, is_default: get('is_default'), payment_methods: [...tr.querySelectorAll('[data-pay]:checked')].map(el=>el.dataset.pay).join(' '),
+        description: (body.querySelector(`tr[data-id="${b.dataset.save}"][data-info-row] [data-f="description"]`) || {}).value || '',
+        contact_email: (body.querySelector(`tr[data-id="${b.dataset.save}"][data-info-row] [data-f="contact_email"]`) || {}).value || '',
+        refund_policy: (body.querySelector(`tr[data-id="${b.dataset.save}"][data-info-row] [data-f="refund_policy"]`) || {}).value || '',
       }) });
       document.getElementById('provMsg').innerHTML = `<div class="success">${esc(t('saved'))}</div>`;
     };
