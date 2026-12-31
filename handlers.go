@@ -682,7 +682,7 @@ func canonicalizeLocation(input string) string {
 			"nz", "new zealand", "za", "south africa", "eg", "egypt", "ng", "nigeria",
 			"ke", "kenya", "br", "brazil", "ar", "argentina", "cl", "chile",
 			"pe", "peru", "co", "colombia", "mx", "mexico", "pa", "panama",
-			"al", "ak", "az", "arizona", "ar", "ca-state", "co-state", "ct", "de-state",
+			"al", "ak", "az", "arizona", "ca-state", "co-state", "ct", "de-state",
 			"fl", "ga", "hi", "id-state", "il-state", "in-state", "ia", "ks", "ky",
 			"la-state", "me", "md", "ma", "mi", "mn", "ms", "mo", "mt", "ne", "nv",
 			"nh", "nj", "nm", "ny", "nc", "nd", "oh", "ok", "or", "pa-state", "ri",
