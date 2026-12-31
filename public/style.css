@@ -888,3 +888,15 @@ body { background: var(--bg); }
 .taglib-country { display: flex; gap: 12px; align-items: flex-start; margin: 10px 0 0 8px; }
 .taglib-country-name { min-width: 96px; padding-top: 5px; color: var(--muted); }
 .taglib-country-name.lit { color: var(--text); }
+
+/* Card grid layout fix: auto-fit collapses empty tracks so few
+   results stretch full width instead of leaving a blank column;
+   the mobile single-column rule must come last (an earlier
+   auto-fill override after the media query broke it). */
+.grid, .provider-grid { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+@media (max-width: 860px) {
+  .grid, .provider-grid { grid-template-columns: 1fr; }
+  .list-toolbar { flex-wrap: wrap; }
+  .list-toolbar input[type="search"] { flex: 1 1 100%; }
+  html, body { overflow-x: clip; }
+}

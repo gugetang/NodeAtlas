@@ -1583,8 +1583,10 @@ function customTagsHtml(p) {
 // ---------------- quick filters / stock events ----------------
 // /api/products accepts quick=in|cn2|9929|cheap; /api/home may carry
 // events[]. Everything here tolerates missing fields.
+// Custom tags (CN2, 9929, ...) stay off nav/topic pages: only the
+// stock and price quick filters are shown there.
 const QUICK_FILTERS = [
-  ['in', '现货'], ['cn2', 'CN2'], ['9929', '9929'], ['cheap', '白菜价'],
+  ['in', '现货'], ['cheap', '白菜价'],
 ];
 function quickChipsHtml(active) {
   return `<div class="quick-chips" role="group" aria-label="快捷筛选">${QUICK_FILTERS.map(([k, label]) =>
