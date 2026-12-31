@@ -15,8 +15,10 @@
 package main
 
 import (
+	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -36,33 +38,34 @@ func findUserByAccount(account string) (*userRow, error) {
 }
 
 // handleForgotCode sends the password-recovery code to the account's
-// registered email.
+// registered email. The response is deliberately fuzzy: identical
+// success whether or not the account exists (and whether the mail
+// could be sent), and never the registered email — otherwise this
+// endpoint enumerates usernames and leaks their email addresses.
+// The "email" field is kept (masked) for frontend compatibility: the
+// existing UI interpolates it into its "code sent to {email}" text.
+// Send failures are logged server-side only; the resend gap in
+// sendAccountChangeCode still throttles mail to a real account.
 func handleForgotCode(w http.ResponseWriter, r *http.Request) {
 	b := decodeBody(r)
 	account := strings.TrimSpace(bodyStr(b, "account"))
-	user, err := findUserByAccount(account)
-	if err != nil {
-		writeErr(w, http.StatusBadRequest, "account_not_found")
-		return
-	}
-	// Turnstile when configured, like login and registration.
+	// Turnstile when configured, like login and registration. Checked
+	// before the account lookup so both paths behave the same.
 	vt := verifyTurnstile(bodyStr(b, "turnstileToken"), clientIP(r))
 	if vt.configured && !vt.ok {
 		writeErr(w, http.StatusForbidden, "turnstile_failed")
 		return
 	}
-	if err := sendAccountChangeCode(user, accountChangePasswordReset, user.Email); err != nil {
-		switch err.Error() {
-		case "email_not_configured":
-			writeErr(w, http.StatusServiceUnavailable, "email_not_configured")
-		case "code_too_frequent":
-			writeErr(w, http.StatusTooManyRequests, "code_too_frequent")
-		default:
-			writeErr(w, http.StatusInternalServerError, "email_send_failed")
+	if user, err := findUserByAccount(account); err == nil {
+		// Fuzzy response (anti-enumeration): resend gap / rate limit /
+		// send failure are enforced inside sendAccountChangeCode and
+		// only logged, never surfaced — a distinct error would reveal
+		// that the account exists.
+		if err := sendAccountChangeCode(user, accountChangePasswordReset, user.Email, clientIP(r), ""); err != nil {
+			log.Printf("[forgot] recovery code not sent for account %q: %v", account, err)
 		}
-		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "email": user.Email})
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "email": "***"})
 }
 
 // handleForgotReset verifies the recovery code and sets the new password.
@@ -71,13 +74,21 @@ func handleForgotReset(w http.ResponseWriter, r *http.Request) {
 	account := strings.TrimSpace(bodyStr(b, "account"))
 	code := bodyStr(b, "code")
 	password := bodyStr(b, "password")
-	user, err := findUserByAccount(account)
-	if err != nil {
-		writeErr(w, http.StatusBadRequest, "account_not_found")
-		return
-	}
 	if len(password) < 8 {
 		writeErr(w, http.StatusBadRequest, "password_too_short")
+		return
+	}
+	user, err := findUserByAccount(account)
+	if err != nil {
+		// Same answer as a wrong code: no account enumeration.
+		writeErr(w, http.StatusBadRequest, "invalid_code")
+		return
+	}
+	if _, allowed := authRateAllow(
+		authRateRule{"forgot_reset|ip|" + clientIP(r), 30, 10 * time.Minute},
+		authRateRule{"forgot_reset|email|" + user.Email, 20, 10 * time.Minute},
+	); !allowed {
+		writeJSON(w, http.StatusTooManyRequests, map[string]any{"error": "code_too_frequent", "retry_after_seconds": 60})
 		return
 	}
 	if accountCodeError(w, verifyAccountChangeCode(user.ID, accountChangePasswordReset, user.Email, code)) {

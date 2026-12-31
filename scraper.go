@@ -6,6 +6,7 @@ package main
 import (
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"math"
 	"net/http"
@@ -973,7 +974,7 @@ func fetchHTMLWithClient(client *http.Client, urlStr string, timeout time.Durati
 		return "", "", err
 	}
 	if status < 200 || status >= 300 {
-		return "", "", fmt.Errorf("HTTP %d fetching %s", status, urlStr)
+		return "", "", errors.New(redactErrorText(fmt.Errorf("HTTP %d fetching %s", status, urlStr)))
 	}
 	return body, finalURL, nil
 }

@@ -10,8 +10,10 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"net"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -111,12 +113,55 @@ func verifyTurnstile(token, ip string) turnstileResult {
 	return turnstileResult{configured: true, ok: data.Success}
 }
 
+// googleBool / googleInt64 accept both JSON types Google's tokeninfo
+// endpoint has used for these claims (email_verified and exp arrive
+// as strings there, as native types in the ID token payload). The
+// previous plain int64 Exp silently failed to decode the string form,
+// which disabled the expiry check entirely.
+type googleBool bool
+
+func (b *googleBool) UnmarshalJSON(raw []byte) error {
+	*b = googleBool(string(raw) == "true" || string(raw) == `"true"`)
+	return nil
+}
+
+type googleInt64 int64
+
+func (n *googleInt64) UnmarshalJSON(raw []byte) error {
+	v, err := strconv.ParseInt(strings.Trim(string(raw), `"`), 10, 64)
+	if err != nil {
+		*n = 0
+		return nil
+	}
+	*n = googleInt64(v)
+	return nil
+}
+
 type googleTokenInfo struct {
-	Aud   string `json:"aud"`
-	Email string `json:"email"`
-	Sub   string `json:"sub"`
-	Name  string `json:"name"`
-	Exp   int64  `json:"exp"`
+	Aud           string      `json:"aud"`
+	Iss           string      `json:"iss"`
+	Email         string      `json:"email"`
+	EmailVerified googleBool  `json:"email_verified"`
+	Sub           string      `json:"sub"`
+	Name          string      `json:"name"`
+	Exp           googleInt64 `json:"exp"`
+}
+
+// validateClaims enforces the ID-token claims this service relies on:
+// a Google issuer, a non-empty subject, a verified email (the address
+// is used for account association), and a present, unexpired exp.
+// Audience is checked by verifyGoogleToken, which knows the client id.
+func (d *googleTokenInfo) validateClaims() error {
+	if d.Iss != "accounts.google.com" && d.Iss != "https://accounts.google.com" {
+		return errors.New("invalid_google_token")
+	}
+	if strings.TrimSpace(d.Sub) == "" || d.Email == "" || !bool(d.EmailVerified) {
+		return errors.New("invalid_google_token")
+	}
+	if int64(d.Exp) <= time.Now().Unix() {
+		return errors.New("invalid_google_token")
+	}
+	return nil
 }
 
 func verifyGoogleToken(credential string) (*googleTokenInfo, error) {
@@ -136,16 +181,18 @@ func verifyGoogleToken(credential string) (*googleTokenInfo, error) {
 		return nil, errors.New("invalid_google_token")
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, errors.New("invalid_google_token")
+	}
 	var data googleTokenInfo
-	_ = json.NewDecoder(resp.Body).Decode(&data)
+	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
+		return nil, errors.New("invalid_google_token")
+	}
 	if data.Aud != clientID {
 		return nil, errors.New("invalid_google_token")
 	}
-	if data.Email == "" {
-		return nil, errors.New("invalid_google_token")
-	}
-	if data.Exp != 0 && data.Exp*1000 < time.Now().UnixMilli() {
-		return nil, errors.New("invalid_google_token")
+	if err := data.validateClaims(); err != nil {
+		return nil, err
 	}
 	return &data, nil
 }
@@ -306,9 +353,9 @@ func handleHome(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"stats":        stats,
 		"mapLocations": homeMapLocations(),
-		"hot":      query(`ORDER BY p.hot_score DESC, p.views DESC LIMIT 3`),
-		"featured": query(`AND p.featured = 1 ORDER BY p.hot_score DESC LIMIT 3`),
-		"recent":   query(`ORDER BY p.created_at DESC, p.id DESC LIMIT 3`),
+		"hot":          query(`ORDER BY p.hot_score DESC, p.views DESC LIMIT 3`),
+		"featured":     query(`AND p.featured = 1 ORDER BY p.hot_score DESC LIMIT 3`),
+		"recent":       query(`ORDER BY p.created_at DESC, p.id DESC LIMIT 3`),
 		// Stock-event timeline (restock/soldout/location/qty/new),
 		// newest first; same shape as GET /api/stock-events.
 		"events": listStockEvents(20),
@@ -550,60 +597,59 @@ var continentByCountryZh = map[string]string{
 	"英国": "欧洲", "德国": "欧洲", "荷兰": "欧洲", "法国": "欧洲",
 	"保加利亚": "欧洲", "俄罗斯": "欧洲", "芬兰": "欧洲", "瑞典": "欧洲",
 	"瑞士": "欧洲", "奥地利": "欧洲", "土耳其": "亚洲", "爱尔兰": "欧洲",
-	"南非": "非洲",
-	"墨西哥": "美洲",
-	"巴西": "美洲",
-	"智利": "美洲",
-	"阿根廷": "美洲",
-	"哥伦比亚": "美洲",
-	"秘鲁": "美洲",
-	"比利时": "欧洲",
-	"卢森堡": "欧洲",
-	"西班牙": "欧洲",
-	"葡萄牙": "欧洲",
-	"意大利": "欧洲",
-	"波兰": "欧洲",
-	"捷克": "欧洲",
-	"匈牙利": "欧洲",
-	"罗马尼亚": "欧洲",
-	"希腊": "欧洲",
-	"丹麦": "欧洲",
-	"挪威": "欧洲",
-	"冰岛": "欧洲",
-	"爱沙尼亚": "欧洲",
-	"拉脱维亚": "欧洲",
-	"立陶宛": "欧洲",
-	"乌克兰": "欧洲",
-	"摩尔多瓦": "欧洲",
-	"塞尔维亚": "欧洲",
-	"克罗地亚": "欧洲",
-	"斯洛文尼亚": "欧洲",
-	"斯洛伐克": "欧洲",
-	"阿联酋": "亚洲",
-	"卡塔尔": "亚洲",
-	"沙特阿拉伯": "亚洲",
-	"以色列": "亚洲",
-	"埃及": "非洲",
-	"尼日利亚": "非洲",
-	"肯尼亚": "非洲",
-	"孟加拉国": "亚洲",
-	"泰国": "亚洲",
-	"马来西亚": "亚洲",
-	"印度尼西亚": "亚洲",
-	"菲律宾": "亚洲",
-	"越南": "亚洲",
-	"中国": "亚洲",
-	"澳门": "亚洲",
-	"哈萨克斯坦": "亚洲",
-	"格鲁吉亚": "亚洲",
-	"亚美尼亚": "亚洲",
-	"阿塞拜疆": "亚洲",
+	"南非":     "非洲",
+	"墨西哥":    "美洲",
+	"巴西":     "美洲",
+	"智利":     "美洲",
+	"阿根廷":    "美洲",
+	"哥伦比亚":   "美洲",
+	"秘鲁":     "美洲",
+	"比利时":    "欧洲",
+	"卢森堡":    "欧洲",
+	"西班牙":    "欧洲",
+	"葡萄牙":    "欧洲",
+	"意大利":    "欧洲",
+	"波兰":     "欧洲",
+	"捷克":     "欧洲",
+	"匈牙利":    "欧洲",
+	"罗马尼亚":   "欧洲",
+	"希腊":     "欧洲",
+	"丹麦":     "欧洲",
+	"挪威":     "欧洲",
+	"冰岛":     "欧洲",
+	"爱沙尼亚":   "欧洲",
+	"拉脱维亚":   "欧洲",
+	"立陶宛":    "欧洲",
+	"乌克兰":    "欧洲",
+	"摩尔多瓦":   "欧洲",
+	"塞尔维亚":   "欧洲",
+	"克罗地亚":   "欧洲",
+	"斯洛文尼亚":  "欧洲",
+	"斯洛伐克":   "欧洲",
+	"阿联酋":    "亚洲",
+	"卡塔尔":    "亚洲",
+	"沙特阿拉伯":  "亚洲",
+	"以色列":    "亚洲",
+	"埃及":     "非洲",
+	"尼日利亚":   "非洲",
+	"肯尼亚":    "非洲",
+	"孟加拉国":   "亚洲",
+	"泰国":     "亚洲",
+	"马来西亚":   "亚洲",
+	"印度尼西亚":  "亚洲",
+	"菲律宾":    "亚洲",
+	"越南":     "亚洲",
+	"中国":     "亚洲",
+	"澳门":     "亚洲",
+	"哈萨克斯坦":  "亚洲",
+	"格鲁吉亚":   "亚洲",
+	"亚美尼亚":   "亚洲",
+	"阿塞拜疆":   "亚洲",
 	"乌兹别克斯坦": "亚洲",
-	"斯里兰卡": "亚洲",
-	"尼泊尔": "亚洲",
-	"蒙古": "亚洲",
+	"斯里兰卡":   "亚洲",
+	"尼泊尔":    "亚洲",
+	"蒙古":     "亚洲",
 }
-
 
 // canonicalizeLocation auto-recognizes a raw location string against the
 // city library: case-insensitive, strips ", AZ" / ", USA" / "(...)"
@@ -766,27 +812,44 @@ var sorts = map[string]string{
 	"region":     `p.locations ASC, COALESCE(p.price_month, p.price_year / 12.0) ASC`,
 }
 
+// Bounds for unauthenticated product-query parameters, so a crafted
+// URL cannot build an unbounded SQL statement against the single
+// database connection.
+const (
+	maxSearchQueryRunes = 100
+	maxSearchTerms      = 32
+	maxCSVFilterItems   = 20
+	maxFilterValueRunes = 128
+	maxSuggestTerms     = 16
+	maxSuggestions      = 12
+)
+
 func buildProductQuery(r *http.Request) (string, []any) {
 	q := r.URL.Query()
-	get := func(k string) string { return q.Get(k) }
+	// Equality-filter values are length-bounded; anything longer can
+	// never match a stored value anyway.
+	get := func(k string) string { return truncateRunes(q.Get(k), maxFilterValueRunes) }
 	where := []string{}
 	params := []any{}
 	monthly := `COALESCE(p.price_month, p.price_year / 12.0)`
-	if s := get("q"); s != "" {
+	if s := truncateRunes(strings.TrimSpace(q.Get("q")), maxSearchQueryRunes); s != "" {
 		terms := expandSearchTerms(s)
-		group := `(p.name LIKE ? OR pr.name LIKE ? OR p.locations LIKE ? OR p.tags LIKE ? OR p.cpu_model LIKE ? OR p.virtualization LIKE ?)`
+		if len(terms) > maxSearchTerms {
+			terms = terms[:maxSearchTerms]
+		}
+		group := `(p.name LIKE ? ESCAPE '\' OR pr.name LIKE ? ESCAPE '\' OR p.locations LIKE ? ESCAPE '\' OR p.tags LIKE ? ESCAPE '\' OR p.cpu_model LIKE ? ESCAPE '\' OR p.virtualization LIKE ? ESCAPE '\')`
 		groups := make([]string, len(terms))
 		for i := range groups {
 			groups[i] = group
 		}
 		where = append(where, "("+strings.Join(groups, " OR ")+")")
 		for _, term := range terms {
-			t := "%" + term + "%"
+			t := likePattern(term)
 			params = append(params, t, t, t, t, t, t)
 		}
 	}
-	if s := get("locations"); s != "" {
-		locs := splitCSV(s)
+	if s := truncateRunes(q.Get("locations"), 4096); s != "" {
+		locs := splitCSVLimit(s, maxCSVFilterItems)
 		if len(locs) > 0 {
 			parts := make([]string, len(locs))
 			for i := range parts {
@@ -798,8 +861,8 @@ func buildProductQuery(r *http.Request) (string, []any) {
 			}
 		}
 	}
-	if s := get("tags"); s != "" {
-		tags := splitCSV(s)
+	if s := truncateRunes(q.Get("tags"), 4096); s != "" {
+		tags := splitCSVLimit(s, maxCSVFilterItems)
 		if len(tags) > 0 {
 			parts := make([]string, len(tags))
 			for i := range parts {
@@ -812,43 +875,43 @@ func buildProductQuery(r *http.Request) (string, []any) {
 		}
 	}
 	if s := get("minPrice"); s != "" {
-		if f, err := strconv.ParseFloat(s, 64); err == nil {
+		if f, err := strconv.ParseFloat(s, 64); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) {
 			where = append(where, monthly+" >= ?")
 			params = append(params, f)
 		}
 	}
 	if s := get("maxPrice"); s != "" {
-		if f, err := strconv.ParseFloat(s, 64); err == nil {
+		if f, err := strconv.ParseFloat(s, 64); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) {
 			where = append(where, monthly+" <= ?")
 			params = append(params, f)
 		}
 	}
 	if s := get("cpu"); s != "" {
-		if f, err := strconv.ParseFloat(s, 64); err == nil {
+		if f, err := strconv.ParseFloat(s, 64); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) {
 			where = append(where, "p.cpu >= ?")
 			params = append(params, f)
 		}
 	}
 	if s := get("ram"); s != "" {
-		if f, err := strconv.ParseFloat(s, 64); err == nil {
+		if f, err := strconv.ParseFloat(s, 64); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) {
 			where = append(where, "p.ram_mb >= ?")
 			params = append(params, f)
 		}
 	}
 	if s := get("storage"); s != "" {
-		if f, err := strconv.ParseFloat(s, 64); err == nil {
+		if f, err := strconv.ParseFloat(s, 64); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) {
 			where = append(where, "p.storage_gb >= ?")
 			params = append(params, f)
 		}
 	}
 	if s := get("traffic"); s != "" {
-		if f, err := strconv.ParseFloat(s, 64); err == nil {
+		if f, err := strconv.ParseFloat(s, 64); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) {
 			where = append(where, "(p.traffic_unlimited = 1 OR p.traffic_gb >= ?)")
 			params = append(params, f)
 		}
 	}
 	if s := get("ipv4"); s != "" {
-		if f, err := strconv.ParseFloat(s, 64); err == nil {
+		if f, err := strconv.ParseFloat(s, 64); err == nil && !math.IsNaN(f) && !math.IsInf(f, 0) {
 			where = append(where, "p.ipv4 >= ?")
 			params = append(params, f)
 		}
@@ -905,6 +968,25 @@ func splitCSV(s string) []string {
 	return out
 }
 
+// splitCSVLimit is splitCSV with a cap on item count and item length,
+// deduplicated — for unauthenticated CSV filter parameters.
+func splitCSVLimit(s string, max int) []string {
+	seen := map[string]bool{}
+	out := []string{}
+	for _, p := range splitCSV(s) {
+		p = truncateRunes(p, maxFilterValueRunes)
+		if seen[p] {
+			continue
+		}
+		seen[p] = true
+		out = append(out, p)
+		if len(out) >= max {
+			break
+		}
+	}
+	return out
+}
+
 func handleProducts(w http.ResponseWriter, r *http.Request) {
 	where, params := buildProductQuery(r)
 	sortParam := r.URL.Query().Get("sort")
@@ -915,6 +997,9 @@ func handleProducts(w http.ResponseWriter, r *http.Request) {
 	page := queryInt(r, "page", 1)
 	if page < 1 {
 		page = 1
+	}
+	if page > 10000 {
+		page = 10000
 	}
 	limit := queryInt(r, "limit", 24)
 	if limit < 1 {
@@ -1030,15 +1115,15 @@ func handleFilters(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleSearchSuggest(w http.ResponseWriter, r *http.Request) {
-	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	q := truncateRunes(strings.TrimSpace(r.URL.Query().Get("q")), maxSearchQueryRunes)
 	if q == "" {
 		writeJSON(w, http.StatusOK, map[string]any{"suggestions": []any{}})
 		return
 	}
-	t := "%" + q + "%"
+	t := likePattern(q)
 	out := []map[string]any{}
 	{
-		rows, err := db.Query(`SELECT id, name FROM products WHERE name LIKE ? ORDER BY hot_score DESC LIMIT 6`, t)
+		rows, err := db.Query(`SELECT id, name FROM products WHERE name LIKE ? ESCAPE '\' ORDER BY hot_score DESC LIMIT 6`, t)
 		if err == nil {
 			for rows.Next() {
 				var id int64
@@ -1051,7 +1136,7 @@ func handleSearchSuggest(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	{
-		rows, err := db.Query(`SELECT slug, name FROM providers WHERE name LIKE ? LIMIT 3`, t)
+		rows, err := db.Query(`SELECT slug, name FROM providers WHERE name LIKE ? ESCAPE '\' LIMIT 3`, t)
 		if err == nil {
 			for rows.Next() {
 				var slug, name string
@@ -1063,8 +1148,15 @@ func handleSearchSuggest(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	seenLoc := map[string]bool{}
-	for _, term := range expandSearchTerms(q) {
-		rows, err := db.Query(`SELECT DISTINCT value AS v FROM products, json_each(products.locations) WHERE value LIKE ? LIMIT 3`, "%"+term+"%")
+	terms := expandSearchTerms(q)
+	if len(terms) > maxSuggestTerms {
+		terms = terms[:maxSuggestTerms]
+	}
+	for _, term := range terms {
+		if len(out) >= maxSuggestions {
+			break
+		}
+		rows, err := db.Query(`SELECT DISTINCT value AS v FROM products, json_each(products.locations) WHERE value LIKE ? ESCAPE '\' LIMIT 3`, likePattern(term))
 		if err != nil {
 			continue
 		}
@@ -1078,7 +1170,7 @@ func handleSearchSuggest(w http.ResponseWriter, r *http.Request) {
 		rows.Close()
 	}
 	{
-		rows, err := db.Query(`SELECT DISTINCT value AS v FROM products, json_each(products.tags) WHERE value LIKE ? LIMIT 3`, t)
+		rows, err := db.Query(`SELECT DISTINCT value AS v FROM products, json_each(products.tags) WHERE value LIKE ? ESCAPE '\' LIMIT 3`, t)
 		if err == nil {
 			for rows.Next() {
 				var v string
@@ -1088,6 +1180,9 @@ func handleSearchSuggest(w http.ResponseWriter, r *http.Request) {
 			}
 			rows.Close()
 		}
+	}
+	if len(out) > maxSuggestions {
+		out = out[:maxSuggestions]
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"suggestions": out})
 }
@@ -1270,53 +1365,83 @@ func handleProviderDetail(w http.ResponseWriter, r *http.Request) {
 // verificationCodeTTL is how long a registration verification code stays valid.
 const verificationCodeTTL = 15 * time.Minute
 
-// sendVerificationCode generates a 6-digit code for the email, stores it
-// (invalidating any earlier unused code), and emails it. It returns an error
-// when SMTP is not configured or the send fails.
-func sendVerificationCode(email string) error {
+// Test seam: registration-code mail. Production code never sets it.
+var sendVerificationMailFunc = sendEmail
+
+// sendVerificationCode generates a 6-digit code for the email, stores
+// it (invalidating any earlier unused code), and emails it. It follows
+// the unified email-code rules (see account.go): 60 s resend interval
+// by created_at over all rows for the email, per-email/per-IP hourly
+// send caps, transactional check+insert, and a failed mail send
+// deletes the new row so it does not occupy the resend window.
+func sendVerificationCode(email, ip string) error {
 	if smtpConfig() == nil {
 		return errors.New("email_not_configured")
+	}
+	rollback, allowed := mailCodeRateAllow("register", email, ip)
+	if !allowed {
+		return &codeTooFrequentError{retryAfter: int(emailCodeResendInterval.Seconds())}
 	}
 	// 6-digit code, crypto-random.
 	n, err := rand.Int(rand.Reader, big.NewInt(900000))
 	if err != nil {
+		rollback()
 		return err
 	}
 	code := fmt.Sprintf("%06d", n.Int64()+100000)
-	_, _ = db.Exec(`UPDATE email_verifications SET used = 1 WHERE email = ? AND used = 0`, email)
-	_, err = db.Exec(`INSERT INTO email_verifications(email, code, expires_at)
+	tx, err := db.Begin()
+	if err != nil {
+		rollback()
+		return err
+	}
+	defer tx.Rollback()
+	if retry := codeResendRetryAfter(tx,
+		`SELECT MAX(created_at) FROM email_verifications WHERE email = ?`, email); retry > 0 {
+		rollback()
+		return &codeTooFrequentError{retryAfter: retry}
+	}
+	if _, err := tx.Exec(`UPDATE email_verifications SET used = 1 WHERE email = ? AND used = 0`, email); err != nil {
+		rollback()
+		return err
+	}
+	res, err := tx.Exec(`INSERT INTO email_verifications(email, code, expires_at)
 		VALUES (?, ?, datetime('now', ?))`, email, code, fmt.Sprintf("+%d minutes", int(verificationCodeTTL.Minutes())))
 	if err != nil {
+		rollback()
+		return err
+	}
+	codeID, _ := res.LastInsertId()
+	if err := tx.Commit(); err != nil {
+		rollback()
 		return err
 	}
 	siteName := getSetting("site_name", "NodeAtlas")
 	subject := fmt.Sprintf("[%s] %s", siteName, "邮箱验证码")
-	text := fmt.Sprintf("您的注册验证码是：%s\n\n该验证码 15 分钟内有效，请勿泄露给他人。\n如果这不是您的操作，请忽略本邮件。", code)
-	if err := sendEmail(email, subject, text); err != nil {
+	text := fmt.Sprintf("您的注册验证码是：%s\n\n该验证码 15 分钟内有效，仅可使用一次，连续输错 5 次后需重新发送，请勿泄露给他人。\n如果这不是您的操作，请忽略本邮件。", code)
+	if err := sendVerificationMailFunc(email, subject, text); err != nil {
+		_, _ = db.Exec(`DELETE FROM email_verifications WHERE id = ?`, codeID)
+		rollback()
 		return err
 	}
 	return nil
 }
 
-// verifyCode checks the latest unused, unexpired code for the email.
-// It returns ("ok"|"invalid_code"|"code_expired", matched).
+// verifyCode checks the latest unused, unexpired code for the email,
+// with the unified guess lockout and atomic consumption.
+// Returns "ok"|"invalid_code[:remaining]"|"code_expired"|"code_locked".
 func verifyCode(email, code string) string {
+	var id int64
 	var stored, expires string
-	err := db.QueryRow(`SELECT code, expires_at FROM email_verifications
-		WHERE email = ? AND used = 0 ORDER BY id DESC LIMIT 1`, email).Scan(&stored, &expires)
+	var attempts int
+	err := db.QueryRow(`SELECT id, code, expires_at, attempts FROM email_verifications
+		WHERE email = ? AND used = 0 ORDER BY id DESC LIMIT 1`, email).Scan(&id, &stored, &expires, &attempts)
 	if err != nil {
 		return "invalid_code"
 	}
-	if stored != strings.TrimSpace(code) {
-		return "invalid_code"
-	}
-	var expired int
-	_ = db.QueryRow(`SELECT CASE WHEN datetime(?) > datetime('now') THEN 0 ELSE 1 END`, expires).Scan(&expired)
-	if expired != 0 {
+	if emailCodeExpired("email_verifications", id, expires) {
 		return "code_expired"
 	}
-	_, _ = db.Exec(`UPDATE email_verifications SET used = 1 WHERE email = ? AND code = ? AND used = 0`, email, stored)
-	return "ok"
+	return finishEmailCodeVerify("email_verifications", id, stored, code, attempts)
 }
 
 func handleVerifyEmail(w http.ResponseWriter, r *http.Request) {
@@ -1336,8 +1461,15 @@ func handleVerifyEmail(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "already_verified")
 		return
 	}
-	switch verifyCode(email, code) {
-	case "ok":
+	if _, allowed := authRateAllow(
+		authRateRule{"verify_email|ip|" + clientIP(r), 30, 10 * time.Minute},
+		authRateRule{"verify_email|email|" + email, 20, 10 * time.Minute},
+	); !allowed {
+		writeJSON(w, http.StatusTooManyRequests, map[string]any{"error": "code_too_frequent", "retry_after_seconds": 60})
+		return
+	}
+	switch res := verifyCode(email, code); {
+	case res == "ok":
 		if _, err := db.Exec(`UPDATE users SET email_verified = 1 WHERE id = ?`, user.ID); err != nil {
 			writeErr(w, http.StatusInternalServerError, "db_error")
 			return
@@ -1348,10 +1480,8 @@ func handleVerifyEmail(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		issueAuth(w, user)
-	case "code_expired":
-		writeErr(w, http.StatusBadRequest, "code_expired")
 	default:
-		writeErr(w, http.StatusBadRequest, "invalid_code")
+		writeEmailCodeVerifyError(w, res)
 	}
 }
 
@@ -1371,12 +1501,8 @@ func handleResendVerification(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "already_verified")
 		return
 	}
-	if err := sendVerificationCode(email); err != nil {
-		if err.Error() == "email_not_configured" {
-			writeErr(w, http.StatusServiceUnavailable, "email_not_configured")
-			return
-		}
-		writeErr(w, http.StatusInternalServerError, "email_send_failed")
+	if err := sendVerificationCode(email, clientIP(r)); err != nil {
+		writeEmailCodeSendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
@@ -1464,18 +1590,24 @@ func handleRegister(w http.ResponseWriter, r *http.Request) {
 		issueAuth(w, user)
 		return
 	}
-	if err := sendVerificationCode(email); err != nil {
+	if err := sendVerificationCode(email, clientIP(r)); err != nil {
 		// Registration is atomic: if the code email cannot be sent, the
 		// unverified account is removed so the user can simply retry.
 		_, _ = db.Exec(`DELETE FROM users WHERE id = ?`, id)
-		if err.Error() == "email_not_configured" {
-			writeErr(w, http.StatusServiceUnavailable, "email_not_configured")
-			return
-		}
-		writeErr(w, http.StatusInternalServerError, "email_send_failed")
+		writeEmailCodeSendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"needsVerification": true, "email": email})
+}
+
+// writeTooManyAttempts answers 429 with a Retry-After hint.
+func writeTooManyAttempts(w http.ResponseWriter, retry time.Duration) {
+	secs := int(retry.Seconds())
+	if secs < 1 {
+		secs = 1
+	}
+	w.Header().Set("Retry-After", strconv.Itoa(secs))
+	writeErr(w, http.StatusTooManyRequests, "too_many_attempts")
 }
 
 func handleLogin(w http.ResponseWriter, r *http.Request) {
@@ -1489,9 +1621,40 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 		login = strings.TrimSpace(bodyStr(b, "email"))
 	}
 	password := bodyStr(b, "password")
+	// Brute-force throttle: per-account and per-IP failure counters
+	// with a lockout (see util.go). Checked before Turnstile/password
+	// work so a locked key costs almost nothing.
+	ip := clientIP(r)
+	accountKey := strings.ToLower(login)
+	if ok, retry := loginIPLimiter.allow(ip); !ok {
+		writeTooManyAttempts(w, retry)
+		return
+	}
+	if accountKey != "" {
+		if ok, retry := loginAccountLimiter.allow(accountKey); !ok {
+			writeTooManyAttempts(w, retry)
+			return
+		}
+	}
+	// uidKey is set once the account is resolved, so failures via the
+	// username and via the email share one per-account counter
+	// instead of getting a fresh budget per spelling.
+	uidKey := ""
+	recordLoginFailure := func() {
+		loginIPLimiter.recordFailure(ip)
+		if accountKey != "" {
+			loginAccountLimiter.recordFailure(accountKey)
+		}
+		if uidKey != "" {
+			loginAccountLimiter.recordFailure(uidKey)
+		}
+	}
 	turnstileToken := bodyStr(b, "turnstileToken")
-	vt := verifyTurnstile(turnstileToken, clientIP(r))
+	vt := verifyTurnstile(turnstileToken, ip)
 	if vt.configured && !vt.ok {
+		// Count against the IP only: a failed human-check must not
+		// lock the named account for its owner.
+		loginIPLimiter.recordFailure(ip)
 		writeErr(w, http.StatusForbidden, "turnstile_failed")
 		return
 	}
@@ -1502,13 +1665,27 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 	if err != nil || user.PasswordHash == nil {
 		// One error for every failure (unknown id, wrong password, no
 		// password login): never reveal which part was wrong.
+		recordLoginFailure()
 		writeErr(w, http.StatusUnauthorized, "invalid_credentials")
+		return
+	}
+	uidKey = "uid:" + strconv.FormatInt(user.ID, 10)
+	if ok, retry := loginAccountLimiter.allow(uidKey); !ok {
+		writeTooManyAttempts(w, retry)
 		return
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(*user.PasswordHash), []byte(password)); err != nil {
+		recordLoginFailure()
 		writeErr(w, http.StatusUnauthorized, "invalid_credentials")
 		return
 	}
+	// Correct password: clear the failure counters even if the account
+	// still has to verify its email below.
+	loginIPLimiter.reset(ip)
+	if accountKey != "" {
+		loginAccountLimiter.reset(accountKey)
+	}
+	loginAccountLimiter.reset(uidKey)
 	// Unverified accounts cannot log in until they confirm the email code.
 	// The email is returned so the client can open the verification step
 	// even when the user logged in with a username.
@@ -1533,6 +1710,12 @@ func handleGoogleAuth(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	// Defence in depth: enforce the claims here too, not only inside
+	// verifyGoogleToken (email_verified, issuer, subject, expiry).
+	if err := data.validateClaims(); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	// An explicitly unbound Google identity cannot log in again until it
 	// is re-bound. (Never-bound identities have no unbound_logins row, so
 	// their login behaviour is unchanged.)
@@ -1543,18 +1726,47 @@ func handleGoogleAuth(w http.ResponseWriter, r *http.Request) {
 	email := strings.ToLower(data.Email)
 	user, err := getUserByGoogleID(data.Sub)
 	if err != nil {
-		user, err = getUserByEmail(email)
-	}
-	if err == nil && user != nil {
-		if user.GoogleID == nil || *user.GoogleID == "" {
-			_, _ = db.Exec(`UPDATE users SET google_id = ? WHERE id = ?`, data.Sub, user.ID)
+		// No account is bound to this Google identity. Falling back to
+		// the email address is only allowed for a never-bound, verified
+		// account:
+		//   - an account bound to a *different* google_id must not be
+		//     silently re-associated by email;
+		//   - an account whose owner unbound Google must not regain
+		//     Google login by email with another Google identity — it
+		//     has to re-bind explicitly from the account page;
+		//   - an unverified password account must not be taken over
+		//     (or pre-hijacked) by linking a Google identity to it.
+		byEmail, emailErr := getUserByEmail(email)
+		if emailErr == nil && byEmail != nil {
+			if byEmail.GoogleID != nil && *byEmail.GoogleID != "" {
+				writeErr(w, http.StatusForbidden, "google_not_bound")
+				return
+			}
+			var unbound int
+			_ = db.QueryRow(`SELECT COUNT(*) FROM unbound_logins WHERE provider = 'google' AND user_id = ?`, byEmail.ID).Scan(&unbound)
+			if unbound > 0 {
+				writeErr(w, http.StatusForbidden, "google_not_bound")
+				return
+			}
+			if byEmail.EmailVerified == 0 && byEmail.PasswordHash != nil {
+				writeErr(w, http.StatusForbidden, "google_not_bound")
+				return
+			}
+			if _, err := db.Exec(`UPDATE users SET google_id = ?, google_email = ?, email_verified = 1 WHERE id = ?`,
+				data.Sub, email, byEmail.ID); err != nil {
+				writeErr(w, http.StatusBadRequest, "invalid_google_token")
+				return
+			}
+			user, err = getUserByID(byEmail.ID)
+			if err != nil {
+				writeErr(w, http.StatusInternalServerError, "db_error")
+				return
+			}
 		}
+	}
+	if user != nil {
 		if user.PasswordHash == nil && (user.Name == nil || *user.Name == "") && data.Name != "" {
 			_, _ = db.Exec(`UPDATE users SET name = ? WHERE id = ?`, data.Name, user.ID)
-		}
-		// Google has verified this email, so the account is verified too.
-		if user.EmailVerified == 0 {
-			_, _ = db.Exec(`UPDATE users SET email_verified = 1 WHERE id = ?`, user.ID)
 			user, _ = getUserByID(user.ID)
 		}
 	} else {
@@ -1576,8 +1788,8 @@ func handleGoogleAuth(w http.ResponseWriter, r *http.Request) {
 			displayName = fmt.Sprintf("%s%d", base, i)
 		}
 		// Google-verified email: no separate code check needed.
-		res, err := db.Exec(`INSERT INTO users(email, password_hash, name, google_id, is_admin, email_verified)
-			VALUES (?, NULL, ?, ?, ?, 1)`, email, displayName, data.Sub, boolInt(isFirst))
+		res, err := db.Exec(`INSERT INTO users(email, password_hash, name, google_id, google_email, is_admin, email_verified)
+			VALUES (?, NULL, ?, ?, ?, ?, 1)`, email, displayName, data.Sub, email, boolInt(isFirst))
 		if err != nil {
 			writeErr(w, http.StatusBadRequest, "invalid_google_token")
 			return
@@ -1611,6 +1823,28 @@ func handleMe(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"user": publicUser(u)})
 }
 
+// reauthWindow is how fresh a session must be to count as
+// re-authentication for an email change when no explicit proof
+// (current password / old-email code) is presented.
+const reauthWindow = 15 * time.Minute
+
+func sessionRecentlyAuthenticated(r *http.Request) bool {
+	token := getToken(r)
+	if token == "" {
+		return false
+	}
+	var created string
+	if err := db.QueryRow(`SELECT created_at FROM sessions WHERE token = ?`, token).Scan(&created); err != nil {
+		return false
+	}
+	at, err := time.ParseInLocation("2006-01-02 15:04:05", created, time.UTC)
+	if err != nil {
+		return false
+	}
+	age := time.Since(at)
+	return age >= -5*time.Minute && age <= reauthWindow
+}
+
 // ---- account / subscriptions ----
 
 func handleAccountUpdate(w http.ResponseWriter, r *http.Request) {
@@ -1632,10 +1866,19 @@ func handleAccountUpdate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	// Changing the email needs a verification code sent to the *new*
-	// address — for regular users. Admins skip the code step (the new
-	// address is still checked for format and uniqueness). The new
-	// address is trusted immediately once the code checks out.
+	// Changing the email requires re-authentication of the *old*
+	// identity on top of the session, for admins too: a stolen session
+	// alone must not be able to move the account to an attacker email
+	// and then recover the password. Accepted proofs, in order:
+	//   1. current_password (explicit; a wrong one always fails);
+	//   2. a session created within the last 15 minutes (the existing
+	//      frontend has no current-password field on this form, so a
+	//      fresh login is its re-authentication; older sessions must
+	//      log in again or use one of the explicit proofs);
+	//   3. old_email_code, a code sent to the current address (the
+	//      path for passwordless Google/TG-only accounts).
+	// Regular users additionally need the code sent to the *new*
+	// address; admins skip that code but never the re-authentication.
 	newEmail := ""
 	if bodyHas(b, "email") && !bodyIsNull(b, "email") {
 		if v := strings.ToLower(strings.TrimSpace(bodyStr(b, "email"))); v != "" && v != u.Email {
@@ -1648,10 +1891,37 @@ func handleAccountUpdate(w http.ResponseWriter, r *http.Request) {
 				writeErr(w, http.StatusBadRequest, "email_taken")
 				return
 			}
+			reauthenticated := false
+			if current := bodyStr(b, "current_password"); current != "" {
+				if u.PasswordHash == nil || bcrypt.CompareHashAndPassword([]byte(*u.PasswordHash), []byte(current)) != nil {
+					writeErr(w, http.StatusUnauthorized, "invalid_credentials")
+					return
+				}
+				reauthenticated = true
+			} else if sessionRecentlyAuthenticated(r) {
+				reauthenticated = true
+			}
+			if !reauthenticated && bodyStr(b, "old_email_code") == "" {
+				// Reject before spending the new-email code.
+				writeErr(w, http.StatusForbidden, "reauth_required")
+				return
+			}
 			if u.IsAdmin == 0 {
 				if accountCodeError(w, verifyAccountChangeCode(u.ID, accountChangeEmail, v, bodyStr(b, "email_code"))) {
 					return
 				}
+			}
+			if !reauthenticated {
+				if oldCode := bodyStr(b, "old_email_code"); oldCode != "" {
+					if accountCodeError(w, verifyAccountChangeCode(u.ID, accountChangeEmailOld, u.Email, oldCode)) {
+						return
+					}
+					reauthenticated = true
+				}
+			}
+			if !reauthenticated {
+				writeErr(w, http.StatusForbidden, "reauth_required")
+				return
 			}
 			newEmail = v
 		}
@@ -1670,8 +1940,16 @@ func handleAccountUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if newEmail != "" {
-		_, _ = db.Exec(`UPDATE users SET telegram_username = ?, email = ?, email_verified = 1 WHERE id = ?`,
-			nullStrVal(tg), newEmail, u.ID)
+		oldEmail := u.Email
+		if _, err := db.Exec(`UPDATE users SET telegram_username = ?, email = ?, email_verified = 1 WHERE id = ?`,
+			nullStrVal(tg), newEmail, u.ID); err != nil {
+			writeErr(w, http.StatusInternalServerError, "db_error")
+			return
+		}
+		// An email change revokes every other session and notifies
+		// the old address.
+		revokeOtherSessions(u.ID, getToken(r))
+		notifyEmailChanged(oldEmail, newEmail)
 	} else {
 		_, _ = db.Exec(`UPDATE users SET telegram_username = ? WHERE id = ?`, nullStrVal(tg), u.ID)
 	}
@@ -1782,13 +2060,21 @@ func handleNotifications(w http.ResponseWriter, r *http.Request) {
 }
 
 // clientIP returns the remote IP (Node's req.ip equivalent).
+// Forwarding headers are honoured only with TRUST_PROXY=1 (see
+// trustProxy): otherwise any client that can reach the origin
+// directly could forge CF-Connecting-IP / X-Forwarded-For and bypass
+// every per-IP rate limit (login, guest messages, subscriptions).
+// Header values must parse as IPs; garbage falls back to RemoteAddr.
 func clientIP(r *http.Request) string {
-	// Behind Cloudflare, CF-Connecting-IP is the real visitor IP.
-	if ip := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); ip != "" {
-		return ip
-	}
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		return strings.TrimSpace(strings.Split(xff, ",")[0])
+	if trustProxy() {
+		if ip := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); ip != "" && net.ParseIP(ip) != nil {
+			return ip
+		}
+		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			if ip := strings.TrimSpace(strings.Split(xff, ",")[0]); net.ParseIP(ip) != nil {
+				return ip
+			}
+		}
 	}
 	host, _, err := splitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -1805,6 +2091,13 @@ func splitHostPort(addr string) (string, string, error) {
 	return addr, "", fmt.Errorf("no port")
 }
 
+// guestSubscriptionContactCap bounds how many products one contact
+// (email or Telegram handle) can be subscribed to as a guest, so the
+// endpoint cannot be used to flood a victim with restock notices.
+const guestSubscriptionContactCap = 50
+
+var telegramHandleRe = regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`)
+
 func handleGuestSubscriptionCreate(w http.ResponseWriter, r *http.Request) {
 	b := decodeBody(r)
 	productID, ok := bodyInt(b, "product_id")
@@ -1818,13 +2111,47 @@ func handleGuestSubscriptionCreate(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "needs_contact")
 		return
 	}
-	if email != "" && !strings.Contains(email, "@") {
+	if email != "" && (len(email) > 254 || !emailRe.MatchString(email)) {
 		writeErr(w, http.StatusBadRequest, "bad_email")
+		return
+	}
+	if telegram != "" && !telegramHandleRe.MatchString(telegram) {
+		writeErr(w, http.StatusBadRequest, "bad_telegram")
 		return
 	}
 	var exists int
 	if err := db.QueryRow(`SELECT id FROM products WHERE id = ?`, productID).Scan(&exists); err != nil {
 		writeErr(w, http.StatusNotFound, "not_found")
+		return
+	}
+	// Idempotent re-subscribe of the same product+contact stays free
+	// and does not consume rate-limit or cap budget.
+	var already int
+	if err := db.QueryRow(`SELECT id FROM guest_subscriptions WHERE product_id = ? AND email = ? AND telegram = ?`,
+		productID, email, telegram).Scan(&already); err == nil {
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+		return
+	}
+	// Rate limits: per IP and per contact (either channel).
+	if ok, retry := guestSubIPLimiter.hit(clientIP(r)); !ok {
+		writeTooManyAttempts(w, retry)
+		return
+	}
+	contactKey := email
+	if contactKey == "" {
+		contactKey = "tg:" + strings.ToLower(telegram)
+	}
+	if ok, retry := guestSubContactLimiter.hit(contactKey); !ok {
+		writeTooManyAttempts(w, retry)
+		return
+	}
+	// Per-contact total cap across all products.
+	if email != "" && countQuery(`SELECT COUNT(*) FROM guest_subscriptions WHERE email = ?`, email) >= guestSubscriptionContactCap {
+		writeErr(w, http.StatusTooManyRequests, "subscription_limit")
+		return
+	}
+	if telegram != "" && countQuery(`SELECT COUNT(*) FROM guest_subscriptions WHERE telegram = ?`, telegram) >= guestSubscriptionContactCap {
+		writeErr(w, http.StatusTooManyRequests, "subscription_limit")
 		return
 	}
 	_, err := db.Exec(`INSERT OR IGNORE INTO guest_subscriptions (product_id, email, telegram) VALUES (?, ?, ?)`, productID, email, telegram)

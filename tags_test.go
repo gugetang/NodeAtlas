@@ -539,3 +539,62 @@ func TestTopicFilterTagClassification(t *testing.T) {
 		t.Fatalf("unknown topic = %v, want empty", got)
 	}
 }
+
+// Regression (audit #9): rename counts come from RowsAffected, and a
+// mid-rename failure rolls back library + products + topics together.
+func TestTagRenameCountsAndRollback(t *testing.T) {
+	openTestDB(t)
+	token := createTagsAdmin(t)
+	setTagLibrary([]tagEntry{{Name: "旧标签", Type: tagTypeCustom}})
+	items := getNavTags()
+	items = append(items, navTag{ID: "topic-x", Label: strPtr("专题X"), Kind: "topic",
+		Match: &navMatch{Keywords: []string{}, Tags: []string{"旧标签"}, Virtualizations: []string{}, CPUModels: []string{}, DiskTypes: []string{}}})
+	setSetting("nav_tags", items)
+	if _, err := db.Exec(`INSERT INTO providers(id, name, slug) VALUES(1, 'P', 'p')`); err != nil {
+		t.Fatal(err)
+	}
+	for i, tags := range []string{`["旧标签"]`, `["旧标签","其他"]`, `["其他"]`} {
+		if _, err := db.Exec(`INSERT INTO products(provider_id, name, slug, tags) VALUES(1, ?, ?, ?)`,
+			"机", "m"+string(rune('1'+i)), tags); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rec := callTagsHandler(t, handleAdminTagRename, "POST", "/", token, `{"old":"旧标签","name":"新标签"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("rename: %d %s", rec.Code, rec.Body.String())
+	}
+	out := tagsJSON(t, rec)
+	if out["products_updated"] != float64(2) || out["topics_updated"] != float64(1) {
+		t.Fatalf("counts = %v/%v, want 2/1", out["products_updated"], out["topics_updated"])
+	}
+
+	// Force product updates to fail: the rename must roll back fully.
+	if _, err := db.Exec(`CREATE TRIGGER fail_product_update BEFORE UPDATE ON products
+		BEGIN SELECT RAISE(ABORT, 'boom'); END`); err != nil {
+		t.Fatal(err)
+	}
+	rec = callTagsHandler(t, handleAdminTagRename, "POST", "/", token, `{"old":"新标签","name":"又改名"}`)
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("rename with failing product update: %d %s, want 500", rec.Code, rec.Body.String())
+	}
+	if findTagEntry(getTagLibrary(), "新标签") == nil || findTagEntry(getTagLibrary(), "又改名") != nil {
+		t.Fatalf("library changed despite rollback: %+v", getTagLibrary())
+	}
+	var tags string
+	if err := db.QueryRow(`SELECT tags FROM products WHERE slug='m1'`).Scan(&tags); err != nil || tags != `["新标签"]` {
+		t.Fatalf("product tags changed despite rollback: %q err=%v", tags, err)
+	}
+	for _, tg := range getNavTags() {
+		if tg.ID == "topic-x" && (len(tg.Match.Tags) != 1 || tg.Match.Tags[0] != "新标签") {
+			t.Fatalf("topic tags changed despite rollback: %+v", tg.Match.Tags)
+		}
+	}
+	// Delete under the same failure also rolls back.
+	rec = callTagsHandler(t, handleAdminTagDelete, "DELETE", "/?name=新标签", token, "")
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("delete with failing product update: %d %s, want 500", rec.Code, rec.Body.String())
+	}
+	if findTagEntry(getTagLibrary(), "新标签") == nil {
+		t.Fatalf("library lost tag despite delete rollback: %+v", getTagLibrary())
+	}
+}

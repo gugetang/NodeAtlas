@@ -356,6 +356,12 @@ func chromiumArgs(bin, profile string, exitID int64, headed bool) []string {
 		// Never let WebRTC UDP bypass the configured exit and leak
 		// the container's real IP next to the exit IP.
 		"--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+		// Private Network Access: public pages must not reach
+		// private-network subresources from inside Chromium.
+		// (Top-level target is pre-validated in fetchBrowserDOM /
+		// startBrowserLogin; in-page redirects/rebinding remain a
+		// documented downgrade — use an exit proxy for full control.)
+		"--enable-features=BlockInsecurePrivateNetworkRequests",
 	}
 	if p := proxyArg(exitID); p != "" {
 		args = append(args, "--proxy-server="+p, "--proxy-bypass-list=<-loopback>")
@@ -484,6 +490,18 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 	if target == "" {
 		target = s.ProbeURL
 	}
+	// SSRF pre-check: Chromium itself cannot be dial-guarded, so the
+	// top-level target must pass the same validation as HTTP fetches
+	// before any navigation happens.
+	{
+		mode := fetchResolveRequired
+		if s.ExitID > 0 {
+			mode = fetchProxied
+		}
+		if err := validateFetchURL(target, mode); err != nil {
+			return "", "fail"
+		}
+	}
 	key := strconv.FormatInt(s.ID, 10) + "|" + target
 	browserDOMCacheMu.Lock()
 	if e, ok := browserDOMCache[key]; ok {
@@ -517,7 +535,7 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 		browserDOMCacheMu.Lock()
 		browserDOMCache[key] = browserDOMCacheEntry{dom: dom, status: status, at: time.Now()}
 		browserDOMCacheMu.Unlock()
-		log.Printf("[browser] render %s %s -> status=%s", s.Host, target, status)
+		log.Printf("[browser] render %s %s -> status=%s", s.Host, redactErrorText(errors.New(target)), status)
 		return dom, status
 	}
 	if browserLoginRunning(s.ID) {
@@ -561,7 +579,6 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 	}
 	return finish(dom, "ok", "")
 }
-
 
 // browserDOMNeedsLogin: a real account wall, not a header login modal
 // (DMIT's homepage carries a password field yet renders fine after
@@ -612,7 +629,7 @@ func fetchViaBrowserSession(rawURL string) (string, error) {
 	case "need_login":
 		return "", errBrowserNeedLogin
 	default:
-		return "", fmt.Errorf("browser render failed for %s", rawURL)
+		return "", fmt.Errorf("browser render failed for %s", redactErrorText(errors.New(rawURL)))
 	}
 }
 
@@ -630,7 +647,7 @@ func probeBrowserSessionStatus(s *browserSession, overrideURL string) (string, [
 		s.LastStock = stock
 		_, _ = db.Exec(`UPDATE browser_sessions SET last_stock=? WHERE id=?`, stock, s.ID)
 	}
-	log.Printf("[browser] probe %s %s -> stock=%q status=%s", s.Host, target, stock, cstatus)
+	log.Printf("[browser] probe %s %s -> stock=%q status=%s", s.Host, redactErrorText(errors.New(target)), stock, cstatus)
 	return stock, locs, cstatus
 }
 
@@ -800,6 +817,13 @@ func launchChromium(p *loginProc) error {
 	loginURL := p.session.LoginURL
 	if loginURL == "" {
 		loginURL = "https://" + p.session.Host + "/"
+	}
+	mode := fetchResolveRequired
+	if p.session.ExitID > 0 {
+		mode = fetchProxied
+	}
+	if err := validateFetchURL(loginURL, mode); err != nil {
+		return err
 	}
 	args := append(chromiumArgs(bin, p.profile, p.session.ExitID, true), loginURL)
 	c := exec.Command(bin, args...)
@@ -988,8 +1012,10 @@ func startBrowserLogin(s *browserSession) error {
 	if !p.chromiumAlive() {
 		time.Sleep(3 * time.Second)
 	}
+	// Mask the proxy password: proxyArg carries credentials for
+	// Chromium, they must not land in the log (audit #3/#30).
 	log.Printf("[browser] login window %s started (exit_id=%d proxy=%q chromium_alive=%v)",
-		s.Host, s.ExitID, proxyArg(s.ExitID), p.chromiumAlive())
+		s.Host, s.ExitID, maskExitURL(proxyArg(s.ExitID)), p.chromiumAlive())
 	return nil
 }
 

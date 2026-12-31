@@ -99,6 +99,7 @@ CREATE TABLE IF NOT EXISTS email_verifications (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   email TEXT NOT NULL,
   code TEXT NOT NULL,
+  attempts INTEGER DEFAULT 0,
   used INTEGER DEFAULT 0,
   expires_at TEXT NOT NULL,
   created_at TEXT DEFAULT (datetime('now'))
@@ -132,6 +133,7 @@ CREATE TABLE IF NOT EXISTS account_change_codes (
   kind TEXT NOT NULL,
   target_email TEXT NOT NULL,
   code TEXT NOT NULL,
+  session_token_hash TEXT,
   attempts INTEGER DEFAULT 0,
   used INTEGER DEFAULT 0,
   expires_at TEXT NOT NULL,
@@ -145,6 +147,8 @@ CREATE TABLE IF NOT EXISTS tg_proof_codes (
   user_id INTEGER,
   purpose TEXT NOT NULL,
   code TEXT NOT NULL,
+  secret_hash TEXT,
+  issued_at INTEGER DEFAULT 0,
   used INTEGER DEFAULT 0,
   expires_at TEXT NOT NULL,
   created_at TEXT DEFAULT (datetime('now'))
@@ -470,11 +474,34 @@ func openDB(dbPath string) error {
 		{"users", "tg_bound", "INTEGER DEFAULT 0"},
 		{"users", "google_email", "TEXT"},
 		{"let_ingests", "source", "TEXT DEFAULT ''"},
+		// TG proof codes: browser-secret hash + issuance time (unix
+		// seconds) for the message-date check.
+		{"tg_proof_codes", "secret_hash", "TEXT"},
+		{"tg_proof_codes", "issued_at", "INTEGER DEFAULT 0"},
+		// Registration codes get the same guess counter as the other
+		// email-code tables (5 wrong guesses lock the code).
+		{"email_verifications", "attempts", "INTEGER DEFAULT 0"},
+		// Hash of the session that requested an account-change code,
+		// so a password change can revoke every *other* session.
+		{"account_change_codes", "session_token_hash", "TEXT"},
 	} {
 		if err := ensureColumn(m.table, m.column, m.ddl); err != nil {
 			return err
 		}
 	}
+	// TG proof codes: invalidate legacy/expired/duplicate active codes
+	// (legacy rows have no browser secret and can never confirm under
+	// the new scheme), then enforce one active row per code value.
+	if _, err := db.Exec(`UPDATE tg_proof_codes SET used = 1 WHERE used = 0 AND (
+		expires_at <= datetime('now') OR secret_hash IS NULL OR secret_hash = ''
+		OR id NOT IN (SELECT MIN(id) FROM tg_proof_codes WHERE used = 0 GROUP BY code))`); err != nil {
+		return fmt.Errorf("tg_proof_codes cleanup: %w", err)
+	}
+	if _, err := db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_tg_proof_active_code
+		ON tg_proof_codes(code) WHERE used = 0`); err != nil {
+		return fmt.Errorf("tg_proof_codes active-code index: %w", err)
+	}
+	resetAuthRateLimits()
 	// One-time: users registered before email verification existed are trusted.
 	// (Guarded by a settings flag so new unverified accounts are not
 	// auto-verified by a later restart.)

@@ -38,6 +38,8 @@ package main
 
 import (
 	"database/sql"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 )
@@ -64,11 +66,84 @@ type tagEntry struct {
 	State     string `json:"state,omitempty"`
 }
 
+// tagQuerier is satisfied by both *sql.DB and *sql.Tx. Rename/delete/
+// sync run inside one transaction on the single-connection DB, so every
+// read and write in those paths must go through the tx — a stray db.*
+// call would wait forever for the connection the tx holds.
+type tagQuerier interface {
+	Exec(query string, args ...any) (sql.Result, error)
+	Query(query string, args ...any) (*sql.Rows, error)
+	QueryRow(query string, args ...any) *sql.Row
+}
+
+func getSettingRawQ(q tagQuerier, key string) (string, bool) {
+	var v string
+	if err := q.QueryRow(`SELECT value FROM settings WHERE key = ?`, key).Scan(&v); err != nil {
+		return "", false
+	}
+	return v, true
+}
+
+// setSettingQ is setSetting with a real error and RowsAffected check,
+// for transactional callers.
+func setSettingQ(q tagQuerier, key string, value any) error {
+	var v string
+	switch t := value.(type) {
+	case string:
+		v = t
+	case nil:
+		v = ""
+	default:
+		b, err := json.Marshal(t)
+		if err != nil {
+			return err
+		}
+		v = string(b)
+	}
+	res, err := q.Exec(`INSERT INTO settings(key, value) VALUES(?, ?)
+		ON CONFLICT(key) DO UPDATE SET value = excluded.value`, key, v)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil || n < 1 {
+		return fmt.Errorf("setting %s not written (rows=%d, err=%v)", key, n, err)
+	}
+	return nil
+}
+
+func getTagLibraryQ(q tagQuerier) []tagEntry {
+	raw, ok := getSettingRawQ(q, tagLibraryKey)
+	if !ok {
+		return []tagEntry{}
+	}
+	return parseTagLibraryValue(parseJSONValue(raw, raw))
+}
+
+// getNavTagsQ mirrors getNavTags on an explicit querier (tx-safe).
+func getNavTagsQ(q tagQuerier) []navTag {
+	if v, ok := getSettingRawQ(q, "nav_tags"); ok && v != "" {
+		var tags []navTag
+		if err := json.Unmarshal([]byte(v), &tags); err == nil && len(tags) > 0 {
+			kept := []navTag{}
+			for _, t := range tags {
+				if t.Kind != "admin" && t.Kind != "ranking" {
+					kept = append(kept, t)
+				}
+			}
+			return kept
+		}
+	}
+	return defaultNavTags()
+}
+
 // getTagLibrary returns the canonical tag list, trimmed, de-duplicated,
 // in saved order. Plain-string entries from older versions are read as
 // "custom" tags.
 func getTagLibrary() []tagEntry {
-	v := getSetting(tagLibraryKey, nil)
+	return parseTagLibraryValue(getSetting(tagLibraryKey, nil))
+}
+
+func parseTagLibraryValue(v any) []tagEntry {
 	if v == nil {
 		return []tagEntry{}
 	}
@@ -190,109 +265,106 @@ func removeTagFromList(ts []string, name string) []string {
 	return out
 }
 
-// propagateTagRename renames a tag everywhere it is referenced (products
-// and topic match lists) and returns how many of each actually changed.
-func propagateTagRename(old, name string) (productsUpdated, topicsUpdated int) {
-	productsUpdated = updateProductTags(func(ts []string) []string { return renameTagInList(ts, old, name) })
-	topicsUpdated = updateTopicTags(func(ts []string) []string { return renameTagInList(ts, old, name) })
-	return productsUpdated, topicsUpdated
-}
-
-// propagateTagDelete removes a tag everywhere it is referenced (products
-// and topic match lists) and returns how many of each actually changed.
-func propagateTagDelete(name string) (productsUpdated, topicsUpdated int) {
-	productsUpdated = updateProductTags(func(ts []string) []string { return removeTagFromList(ts, name) })
-	topicsUpdated = updateTopicTags(func(ts []string) []string { return removeTagFromList(ts, name) })
-	return productsUpdated, topicsUpdated
-}
-
-// propagateLocationRename renames a location everywhere it is used
-// (product locations) and returns how many products actually changed.
-// Locations never touch product tags or topic match lists.
-func propagateLocationRename(old, name string) int {
-	return updateProductLocations(func(ls []string) []string { return renameTagInList(ls, old, name) })
-}
-
-// propagateLocationDelete removes a location from every product that
-// carries it and returns how many products actually changed.
-func propagateLocationDelete(name string) int {
-	return updateProductLocations(func(ls []string) []string { return removeTagFromList(ls, name) })
-}
-
-// updateProductLocations rewrites every product's locations with fn and
-// returns the number of products whose locations actually changed.
-// Mirrors updateProductTags, but on the locations column.
-func updateProductLocations(fn func([]string) []string) int {
-	rows, err := db.Query(`SELECT id, locations FROM products`)
-	if err != nil {
-		return 0
+// propagateTagRenameTx renames a tag everywhere it is referenced
+// (products and topic match lists) inside tx and returns how many of
+// each actually changed (RowsAffected for products). Any error aborts
+// the caller's transaction: no silent partial rename.
+func propagateTagRenameTx(tx *sql.Tx, old, name string) (productsUpdated, topicsUpdated int, err error) {
+	if productsUpdated, err = updateProductColumnTx(tx, "tags", func(ts []string) []string { return renameTagInList(ts, old, name) }); err != nil {
+		return 0, 0, err
 	}
-	defer rows.Close()
+	if topicsUpdated, err = updateTopicTagsTx(tx, func(ts []string) []string { return renameTagInList(ts, old, name) }); err != nil {
+		return 0, 0, err
+	}
+	return productsUpdated, topicsUpdated, nil
+}
+
+// propagateTagDeleteTx removes a tag everywhere it is referenced
+// (products and topic match lists) inside tx.
+func propagateTagDeleteTx(tx *sql.Tx, name string) (productsUpdated, topicsUpdated int, err error) {
+	if productsUpdated, err = updateProductColumnTx(tx, "tags", func(ts []string) []string { return removeTagFromList(ts, name) }); err != nil {
+		return 0, 0, err
+	}
+	if topicsUpdated, err = updateTopicTagsTx(tx, func(ts []string) []string { return removeTagFromList(ts, name) }); err != nil {
+		return 0, 0, err
+	}
+	return productsUpdated, topicsUpdated, nil
+}
+
+// propagateLocationRenameTx renames a location in product locations
+// inside tx. Locations never touch product tags or topic match lists.
+func propagateLocationRenameTx(tx *sql.Tx, old, name string) (int, error) {
+	return updateProductColumnTx(tx, "locations", func(ls []string) []string { return renameTagInList(ls, old, name) })
+}
+
+// propagateLocationDeleteTx removes a location from every product
+// that carries it, inside tx.
+func propagateLocationDeleteTx(tx *sql.Tx, name string) (int, error) {
+	return updateProductColumnTx(tx, "locations", func(ls []string) []string { return removeTagFromList(ls, name) })
+}
+
+// updateProductColumnTx rewrites every product's tags/locations JSON
+// list with fn inside tx and returns the summed RowsAffected of the
+// updates that actually ran. Scan errors, row errors and update
+// errors are all returned, never swallowed.
+func updateProductColumnTx(tx *sql.Tx, column string, fn func([]string) []string) (int, error) {
+	if column != "tags" && column != "locations" {
+		return 0, fmt.Errorf("invalid product column %q", column)
+	}
+	rows, err := tx.Query(`SELECT id, ` + column + ` FROM products`)
+	if err != nil {
+		return 0, err
+	}
 	type change struct {
-		id        int64
-		locations string
+		id    int64
+		value string
 	}
 	var changes []change
 	for rows.Next() {
 		var id int64
-		var locations sql.NullString
-		if err := rows.Scan(&id, &locations); err != nil {
-			continue
+		var raw sql.NullString
+		if err := rows.Scan(&id, &raw); err != nil {
+			rows.Close()
+			return 0, err
 		}
-		old := jsonStrSlice(locations.String)
+		old := jsonStrSlice(raw.String)
 		neu := fn(old)
 		if strings.Join(old, "\x00") == strings.Join(neu, "\x00") {
 			continue
 		}
-		changes = append(changes, change{id: id, locations: toJSONStr(neu)})
+		changes = append(changes, change{id: id, value: toJSONStr(neu)})
 	}
-	rows.Close()
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return 0, err
+	}
+	// Close before writing: the tx holds the single connection.
+	if err := rows.Close(); err != nil {
+		return 0, err
+	}
+	updated := 0
 	for _, c := range changes {
-		_, _ = db.Exec(`UPDATE products SET locations = ?, updated_at = datetime('now') WHERE id = ?`, c.locations, c.id)
+		res, err := tx.Exec(`UPDATE products SET `+column+` = ?, updated_at = datetime('now') WHERE id = ?`, c.value, c.id)
+		if err != nil {
+			return 0, err
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			return 0, err
+		}
+		updated += int(n)
 	}
-	return len(changes)
+	return updated, nil
 }
 
-// updateProductTags rewrites every product's tags with fn and returns the
-// number of products whose tags actually changed.
-func updateProductTags(fn func([]string) []string) int {
-	rows, err := db.Query(`SELECT id, tags FROM products`)
-	if err != nil {
-		return 0
-	}
-	defer rows.Close()
-	type change struct {
-		id   int64
-		tags string
-	}
-	var changes []change
-	for rows.Next() {
-		var id int64
-		var tags sql.NullString
-		if err := rows.Scan(&id, &tags); err != nil {
-			continue
-		}
-		old := jsonStrSlice(tags.String)
-		neu := fn(old)
-		if strings.Join(old, "\x00") == strings.Join(neu, "\x00") {
-			continue
-		}
-		changes = append(changes, change{id: id, tags: toJSONStr(neu)})
-	}
-	rows.Close()
-	for _, c := range changes {
-		_, _ = db.Exec(`UPDATE products SET tags = ?, updated_at = datetime('now') WHERE id = ?`, c.tags, c.id)
-	}
-	return len(changes)
-}
-
-// updateTopicTags rewrites match.tags of topic nav items with fn and
-// returns the number of topics whose match list actually changed.
-func updateTopicTags(fn func([]string) []string) int {
-	all := getNavTags()
+// updateTopicTagsTx rewrites match.tags of topic nav items with fn
+// inside tx and returns the number of topics whose match list
+// actually changed. The nav_tags write itself is error-checked.
+func updateTopicTagsTx(tx *sql.Tx, fn func([]string) []string) (int, error) {
+	all := getNavTagsQ(tx)
 	changed := 0
 	for i := range all {
-		if all[i].Kind != "topic" {
+		if all[i].Kind != "topic" || all[i].Match == nil {
 			continue
 		}
 		old := all[i].Match.Tags
@@ -304,9 +376,11 @@ func updateTopicTags(fn func([]string) []string) int {
 		changed++
 	}
 	if changed > 0 {
-		setSetting("nav_tags", cleanNavTags(all))
+		if err := setSettingQ(tx, "nav_tags", cleanNavTags(all)); err != nil {
+			return 0, err
+		}
 	}
-	return changed
+	return changed, nil
 }
 
 // createTagEntry validates and appends one library tag. It returns the
@@ -376,15 +450,24 @@ func createTagEntry(name, typ, navID, continent, country string) (string, string
 // with an admin-saved nav list (call after the new list is stored):
 // a renamed topic renames its following library tag (and the products and
 // topics carrying it); a deleted topic deletes its following library tags
-// (and strips them from products and topics).
-func syncNavTagChanges(oldTags, newTags []navTag) {
+// (and strips them from products and topics). The whole sync — library,
+// product tags and topic match lists — runs in ONE transaction; any
+// failure rolls all of it back and is returned to the caller. (The nav
+// list itself was stored by the caller before this runs.)
+func syncNavTagChanges(oldTags, newTags []navTag) error {
+	_ = oldTags
 	newByID := map[string]*navTag{}
 	for i := range newTags {
 		if newTags[i].Kind == "topic" {
 			newByID[newTags[i].ID] = &newTags[i]
 		}
 	}
-	lib := getTagLibrary()
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	lib := getTagLibraryQ(tx)
 	kept := []tagEntry{}
 	libChanged := false
 	names := map[string]bool{}
@@ -399,7 +482,9 @@ func syncNavTagChanges(oldTags, newTags []navTag) {
 		nt, ok := newByID[ent.NavID]
 		if !ok {
 			// Nav topic deleted: the following tag goes with it.
-			propagateTagDelete(ent.Name)
+			if _, _, err := propagateTagDeleteTx(tx, ent.Name); err != nil {
+				return err
+			}
 			delete(names, ent.Name)
 			libChanged = true
 			continue
@@ -409,7 +494,9 @@ func syncNavTagChanges(oldTags, newTags []navTag) {
 			// unless another library tag already holds that name.
 			newName := strings.TrimSpace(*nt.Label)
 			if !names[newName] {
-				propagateTagRename(ent.Name, newName)
+				if _, _, err := propagateTagRenameTx(tx, ent.Name, newName); err != nil {
+					return err
+				}
 				delete(names, ent.Name)
 				names[newName] = true
 				ent.Name = newName
@@ -451,8 +538,11 @@ func syncNavTagChanges(oldTags, newTags []navTag) {
 		libChanged = true
 	}
 	if libChanged {
-		setTagLibrary(kept)
+		if err := setSettingQ(tx, tagLibraryKey, kept); err != nil {
+			return err
+		}
 	}
+	return tx.Commit()
 }
 
 func handleAdminTagsGet(w http.ResponseWriter, r *http.Request) {
@@ -491,15 +581,25 @@ func handleAdminTagRename(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "name_required")
 		return
 	}
-	tags := getTagLibrary()
+	// One transaction for library + products + topics: a failure
+	// anywhere rolls the whole rename back instead of leaving the
+	// library and products pointing at different names.
+	tx, err := db.Begin()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	defer tx.Rollback()
+	tags := getTagLibraryQ(tx)
 	ent := findTagEntry(tags, old)
 	if ent == nil {
 		writeErr(w, http.StatusNotFound, "tag_not_found")
 		return
 	}
+	entType := ent.Type
 	// A tag that follows a nav topic tracks that topic's label; rename
 	// the nav topic in Settings -> Navigation instead.
-	if ent.Type == tagTypeNav {
+	if entType == tagTypeNav {
 		writeErr(w, http.StatusBadRequest, "tag_follows_nav")
 		return
 	}
@@ -513,7 +613,7 @@ func handleAdminTagRename(w http.ResponseWriter, r *http.Request) {
 	// touches no product (products store just the region name).
 	newContinent, newCountry := ent.Continent, ent.Country
 	groupingChanged := false
-	if ent.Type == tagTypeLocation {
+	if entType == tagTypeLocation {
 		if _, ok := b["continent"]; ok {
 			newContinent = strings.TrimSpace(bodyStr(b, "continent"))
 		}
@@ -532,26 +632,37 @@ func handleAdminTagRename(w http.ResponseWriter, r *http.Request) {
 	for i := range tags {
 		if tags[i].Name == old {
 			tags[i].Name = name
-			if ent.Type == tagTypeLocation {
+			if entType == tagTypeLocation {
 				tags[i].Continent = newContinent
 				tags[i].Country = newCountry
 			}
 		}
 	}
-	setTagLibrary(tags)
-	// Location tags sync to product locations, never to tags/topics.
-	if ent.Type == tagTypeLocation {
-		productsUpdated := 0
-		if name != old {
-			productsUpdated = propagateLocationRename(old, name)
-		}
-		writeJSON(w, http.StatusOK, map[string]any{
-			"ok": true, "tags": tags,
-			"products_updated": productsUpdated, "topics_updated": 0,
-		})
+	if err := setSettingQ(tx, tagLibraryKey, tags); err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
-	productsUpdated, topicsUpdated := propagateTagRename(old, name)
+	productsUpdated, topicsUpdated := 0, 0
+	if entType == tagTypeLocation {
+		// Location tags sync to product locations, never to tags/topics.
+		if name != old {
+			productsUpdated, err = propagateLocationRenameTx(tx, old, name)
+			if err != nil {
+				writeErr(w, http.StatusInternalServerError, "db_error")
+				return
+			}
+		}
+	} else {
+		productsUpdated, topicsUpdated, err = propagateTagRenameTx(tx, old, name)
+		if err != nil {
+			writeErr(w, http.StatusInternalServerError, "db_error")
+			return
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok": true, "tags": tags,
 		"products_updated": productsUpdated, "topics_updated": topicsUpdated,
@@ -567,29 +678,44 @@ func handleAdminTagDelete(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "name_required")
 		return
 	}
-	tags := getTagLibrary()
+	tx, err := db.Begin()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	defer tx.Rollback()
+	tags := getTagLibraryQ(tx)
 	ent := findTagEntry(tags, name)
 	if ent == nil {
 		writeErr(w, http.StatusNotFound, "tag_not_found")
 		return
 	}
+	entType := ent.Type
 	kept := []tagEntry{}
 	for _, t := range tags {
 		if t.Name != name {
 			kept = append(kept, t)
 		}
 	}
-	setTagLibrary(kept)
-	// Location tags sync to product locations, never to tags/topics.
-	if ent.Type == tagTypeLocation {
-		productsUpdated := propagateLocationDelete(name)
-		writeJSON(w, http.StatusOK, map[string]any{
-			"ok": true, "tags": kept,
-			"products_updated": productsUpdated, "topics_updated": 0,
-		})
+	if err := setSettingQ(tx, tagLibraryKey, kept); err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
-	productsUpdated, topicsUpdated := propagateTagDelete(name)
+	productsUpdated, topicsUpdated := 0, 0
+	if entType == tagTypeLocation {
+		// Location tags sync to product locations, never to tags/topics.
+		productsUpdated, err = propagateLocationDeleteTx(tx, name)
+	} else {
+		productsUpdated, topicsUpdated, err = propagateTagDeleteTx(tx, name)
+	}
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok": true, "tags": kept,
 		"products_updated": productsUpdated, "topics_updated": topicsUpdated,

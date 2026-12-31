@@ -224,7 +224,11 @@ func TestChangePasswordFlow(t *testing.T) {
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("login with old password: status %d, want 401", rec.Code)
 	}
-	// 5 wrong codes lock the attempt.
+	// 5 wrong codes lock the attempt. (Age the first code past the
+	// 60 s resend interval first.)
+	if _, err := db.Exec(`UPDATE account_change_codes SET created_at = datetime('now', '-61 seconds') WHERE user_id = ?`, userID); err != nil {
+		t.Fatalf("age account codes: %v", err)
+	}
 	rec = callBindHandler(t, handleAccountPasswordCode, token, `{}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("password code #2: status %d, body %s", rec.Code, rec.Body.String())

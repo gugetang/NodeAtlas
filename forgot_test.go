@@ -16,25 +16,32 @@ func TestForgotPasswordFlow(t *testing.T) {
 
 	carolID, carolToken := createLoginTestUser(t, "carol", "carol@example.com", "oldpassword123", 1)
 
-	// Unknown account: no code is sent.
+	// Unknown account: fuzzy success, indistinguishable from a real
+	// one, and no email is leaked (anti-enumeration, item 12).
 	rec := callBindHandler(t, handleForgotCode, "", `{"account":"nobody"}`)
-	if rec.Code != http.StatusBadRequest || bindErrCode(t, rec) != "account_not_found" {
-		t.Fatalf("forgot code for unknown account: status %d, body %s, want 400 account_not_found", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusOK {
+		t.Fatalf("forgot code for unknown account: status %d, body %s, want fuzzy 200", rec.Code, rec.Body.String())
 	}
+	unknownBody := rec.Body.String()
 
-	// Send the code by username; the response returns the target email.
+	// Send the code by username; the response is the same fuzzy
+	// success and never contains the registered email.
 	rec = callBindHandler(t, handleForgotCode, "", `{"account":"carol"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("forgot code: status %d, body %s", rec.Code, rec.Body.String())
 	}
-	if got := bindJSONField(t, rec, "email"); got != "carol@example.com" {
-		t.Fatalf("forgot code email field = %q, want carol@example.com", got)
+	if rec.Body.String() != unknownBody {
+		t.Fatalf("forgot code response differs for known vs unknown account: %s vs %s", rec.Body.String(), unknownBody)
+	}
+	if got := bindJSONField(t, rec, "email"); got == "carol@example.com" {
+		t.Fatalf("forgot code leaked the registered email")
 	}
 
-	// Resend within 60 s is refused.
+	// Resend within 60 s: still fuzzy success (the code itself is not
+	// re-sent; that is enforced inside sendAccountChangeCode).
 	rec = callBindHandler(t, handleForgotCode, "", `{"account":"carol@example.com"}`)
-	if rec.Code != http.StatusTooManyRequests || bindErrCode(t, rec) != "code_too_frequent" {
-		t.Fatalf("forgot resend too soon: status %d, body %s, want 429 code_too_frequent", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusOK {
+		t.Fatalf("forgot resend too soon: status %d, body %s, want fuzzy 200", rec.Code, rec.Body.String())
 	}
 
 	code := latestAccountCode(t, carolID, accountChangePasswordReset, "carol@example.com")

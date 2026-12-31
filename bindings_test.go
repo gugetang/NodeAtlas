@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Bind/unbind flows, verified without real Google/Telegram accounts:
@@ -39,7 +40,9 @@ func TestGoogleBindUnbindFlow(t *testing.T) {
 	if got := bindErrCode(t, rec); got != "invalid_code" {
 		t.Fatalf("after lock: error %q, want invalid_code", got)
 	}
-	// 2. Fresh code, correct code binds.
+	// 2. Fresh code, correct code binds. (Resend waits out the 60 s
+	// interval: locking the old code must not reset it.)
+	ageBindCodes(t, userID)
 	rec = callBindHandler(t, handleBindCode, token, `{"provider":"google","action":"bind"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("bind code #2: status %d", rec.Code)
@@ -53,6 +56,7 @@ func TestGoogleBindUnbindFlow(t *testing.T) {
 	if got := bindErrCode(t, rec); got != "code_expired" {
 		t.Fatalf("expired code: error %q, want code_expired", got)
 	}
+	ageBindCodes(t, userID)
 	rec = callBindHandler(t, handleBindCode, token, `{"provider":"google","action":"bind"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("bind code #3: status %d", rec.Code)
@@ -107,6 +111,7 @@ func TestGoogleBindUnbindFlow(t *testing.T) {
 		t.Fatalf("google login after unbind: status %d, body %s, want 403 google_not_bound", rec.Code, rec.Body.String())
 	}
 	// 6. Re-binding the same identity restores login.
+	ageBindCodes(t, userID)
 	rec = callBindHandler(t, handleBindCode, token, `{"provider":"google","action":"bind"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("re-bind code: status %d", rec.Code)
@@ -133,8 +138,10 @@ func TestTelegramBindUnbindFlow(t *testing.T) {
 		var code string
 		_ = db.QueryRow(`SELECT code FROM tg_proof_codes WHERE used = 0 ORDER BY id DESC LIMIT 1`).Scan(&code)
 		return map[string]any{"ok": true, "result": []any{
-			map[string]any{"message": map[string]any{
-				"text": "bind " + code,
+			map[string]any{"update_id": float64(1), "message": map[string]any{
+				"text": code,
+				"date": float64(time.Now().Unix() + 5),
+				"chat": map[string]any{"type": "private"},
 				"from": map[string]any{"id": float64(12345), "username": "tguser"},
 			}},
 		}}, nil
@@ -152,7 +159,8 @@ func TestTelegramBindUnbindFlow(t *testing.T) {
 		t.Fatalf("tg bind start: status %d, body %s", rec.Code, rec.Body.String())
 	}
 	tgCode := bindJSONField(t, rec, "tg_code")
-	rec = callBindHandler(t, handleBindTelegramConfirm, token, fmt.Sprintf(`{"tg_code":%q}`, tgCode))
+	tgSecret := bindJSONField(t, rec, "tg_secret")
+	rec = callBindHandler(t, handleBindTelegramConfirm, token, fmt.Sprintf(`{"tg_code":%q,"tg_secret":%q}`, tgCode, tgSecret))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("tg bind confirm: status %d, body %s", rec.Code, rec.Body.String())
 	}
@@ -170,7 +178,8 @@ func TestTelegramBindUnbindFlow(t *testing.T) {
 		t.Fatalf("tg login start: status %d, body %s", rec.Code, rec.Body.String())
 	}
 	loginCode := bindJSONField(t, rec, "login_code")
-	rec = callBindHandler(t, handleTelegramLoginConfirm, "", fmt.Sprintf(`{"login_code":%q}`, loginCode))
+	loginSecret := bindJSONField(t, rec, "login_secret")
+	rec = callBindHandler(t, handleTelegramLoginConfirm, "", fmt.Sprintf(`{"login_code":%q,"login_secret":%q}`, loginCode, loginSecret))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("tg login while bound: status %d, body %s", rec.Code, rec.Body.String())
 	}
@@ -190,7 +199,8 @@ func TestTelegramBindUnbindFlow(t *testing.T) {
 		t.Fatalf("user2 tg bind start: status %d, body %s", rec.Code, rec.Body.String())
 	}
 	tgCode2 := bindJSONField(t, rec, "tg_code")
-	rec = callBindHandler(t, handleBindTelegramConfirm, token2, fmt.Sprintf(`{"tg_code":%q}`, tgCode2))
+	tgSecret2 := bindJSONField(t, rec, "tg_secret")
+	rec = callBindHandler(t, handleBindTelegramConfirm, token2, fmt.Sprintf(`{"tg_code":%q,"tg_secret":%q}`, tgCode2, tgSecret2))
 	if rec.Code != http.StatusConflict || bindErrCode(t, rec) != "already_bound_other" {
 		t.Fatalf("duplicate tg bind: status %d, body %s, want 409 already_bound_other", rec.Code, rec.Body.String())
 	}
@@ -220,13 +230,22 @@ func TestTelegramBindUnbindFlow(t *testing.T) {
 		t.Fatalf("tg login start #2: status %d, body %s", rec.Code, rec.Body.String())
 	}
 	loginCode = bindJSONField(t, rec, "login_code")
-	rec = callBindHandler(t, handleTelegramLoginConfirm, "", fmt.Sprintf(`{"login_code":%q}`, loginCode))
+	loginSecret = bindJSONField(t, rec, "login_secret")
+	rec = callBindHandler(t, handleTelegramLoginConfirm, "", fmt.Sprintf(`{"login_code":%q,"login_secret":%q}`, loginCode, loginSecret))
 	if bindErrCode(t, rec) != "telegram_not_bound" {
 		t.Fatalf("tg login after unbind: status %d, body %s, want telegram_not_bound", rec.Code, rec.Body.String())
 	}
 }
 
 // ---- helpers ----
+// ageBindCodes backdates bind-code rows so the 60 s resend interval
+// (measured by created_at) is treated as elapsed.
+func ageBindCodes(t *testing.T, userID int64) {
+	t.Helper()
+	if _, err := db.Exec(`UPDATE bind_codes SET created_at = datetime('now', '-61 seconds') WHERE user_id = ?`, userID); err != nil {
+		t.Fatalf("age bind codes: %v", err)
+	}
+}
 
 func stubBindDeps(t *testing.T) func() {
 	t.Helper()
@@ -235,7 +254,12 @@ func stubBindDeps(t *testing.T) func() {
 	origMail := sendBindMailFunc
 	origGet := tgGetFunc
 	verifyGoogleTokenFunc = func(string) (*googleTokenInfo, error) {
-		return &googleTokenInfo{Aud: "test-client", Email: "guser@example.com", Sub: "google-sub-1", Name: "G User"}, nil
+		return &googleTokenInfo{
+			Aud: "test-client", Iss: "https://accounts.google.com",
+			Email: "guser@example.com", EmailVerified: true,
+			Sub: "google-sub-1", Name: "G User",
+			Exp: googleInt64(time.Now().Add(time.Hour).Unix()),
+		}, nil
 	}
 	sendBindMailFunc = func(to, subject, text string) error { return nil }
 	tgGetFunc = func(ctx context.Context, token, method string) (map[string]any, error) {

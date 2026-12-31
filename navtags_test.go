@@ -254,3 +254,29 @@ func TestDefaultNavTagsExcludeAlerts(t *testing.T) {
 		t.Fatal("default nav tag \"alerts\" still present, want it gone")
 	}
 }
+
+// Regression (audit #8): cleanNavTags must preserve Locations/MinRAMMB/
+// MinCPU — the 大内存/高性能/洛杉矶 default rules — through a save.
+func TestCleanNavTagsPreservesMatchRules(t *testing.T) {
+	clean := cleanNavTags(defaultNavTags())
+	byID := map[string]navTag{}
+	for _, tg := range clean {
+		byID[tg.ID] = tg
+	}
+	if m := byID["default-tag-3"].Match; m == nil || m.MinRAMMB == nil || *m.MinRAMMB != 4096 {
+		t.Fatalf("大内存 rule lost: %+v", m)
+	}
+	if m := byID["default-tag-4"].Match; m == nil || m.MinCPU == nil || *m.MinCPU != 4 {
+		t.Fatalf("高性能 rule lost: %+v", m)
+	}
+	if m := byID["default-tag-5"].Match; m == nil || len(m.Locations) != 1 || m.Locations[0] != "Los Angeles" {
+		t.Fatalf("洛杉矶 rule lost: %+v", m)
+	}
+	// Round-trip twice (save -> read -> save) stays intact.
+	clean2 := cleanNavTags(clean)
+	for _, tg := range clean2 {
+		if tg.ID == "default-tag-3" && (tg.Match == nil || tg.Match.MinRAMMB == nil) {
+			t.Fatalf("second clean lost MinRAMMB: %+v", tg.Match)
+		}
+	}
+}

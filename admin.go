@@ -4,12 +4,16 @@ package main
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -22,6 +26,154 @@ var secretKeys = map[string]bool{
 	"google_client_secret": true,
 	"turnstile_secret_key": true,
 	"let_ingest_token":     true,
+}
+
+// ---- URL / text sanitization (audit #5, backend side) ----
+//
+// The frontend is frozen, so stored-XSS defence lives here: URLs that
+// end up in href/src/background contexts are restricted to http(s)
+// (images may also be same-origin paths), and plain-text product /
+// provider fields that some frontend views interpolate unescaped
+// (compare page) have angle brackets stripped at ingest.
+
+// safeHTTPURL validates an absolute http(s) URL with a host and no
+// embedded credentials. javascript:/data:/protocol-relative and
+// whitespace/control tricks are rejected.
+func safeHTTPURL(raw string) (string, bool) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || strings.ContainsAny(raw, " \t\r\n<>\"'\\") {
+		return "", false
+	}
+	for _, r := range raw {
+		if r < 0x20 || r == 0x7f {
+			return "", false
+		}
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || u.User != nil {
+		return "", false
+	}
+	scheme := strings.ToLower(u.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return "", false
+	}
+	if u.Hostname() == "" {
+		return "", false
+	}
+	return raw, true
+}
+
+// safeImageURL is safeHTTPURL plus same-origin absolute paths
+// (/logos/x.png, /banner/banner1.jpg) and raster data: images.
+// data:image/svg+xml is rejected (scriptable).
+func safeImageURL(raw string) (string, bool) {
+	raw = strings.TrimSpace(raw)
+	if strings.HasPrefix(raw, "/") && !strings.HasPrefix(raw, "//") {
+		if strings.ContainsAny(raw, " \t\r\n<>\"'\\") {
+			return "", false
+		}
+		return raw, true
+	}
+	if strings.HasPrefix(strings.ToLower(raw), "data:image/") {
+		lower := strings.ToLower(raw)
+		for _, mime := range []string{"data:image/png;", "data:image/jpeg;", "data:image/gif;", "data:image/webp;"} {
+			if strings.HasPrefix(lower, mime) {
+				return raw, true
+			}
+		}
+		return "", false
+	}
+	return safeHTTPURL(raw)
+}
+
+// cleanTextField strips angle brackets and control characters from a
+// plain-text field. Legit values (CPU models, disk types, tags,
+// locations, names) never contain them; a stored "<svg onload=...>"
+// becomes inert text in every frontend interpolation context.
+func cleanTextField(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r == '<' || r == '>' || (r < 0x20 && r != '\t') || r == 0x7f {
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return strings.TrimSpace(b.String())
+}
+
+func cleanTextPtr(p *string) *string {
+	if p == nil {
+		return nil
+	}
+	v := cleanTextField(*p)
+	return &v
+}
+
+func cleanTextSlice(in []string) []string {
+	out := []string{}
+	for _, s := range in {
+		if v := cleanTextField(s); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+// sanitizeBannerItems / sanitizePromoLinks filter admin-saved
+// settings lists to entries whose URLs pass the whitelist; a bad
+// link is dropped (banner) or the entry dropped (promo), never
+// stored for the public config to hand to the frontend.
+func sanitizeBannerItems(v any) []map[string]any {
+	arr, ok := v.([]any)
+	if !ok {
+		return nil
+	}
+	out := []map[string]any{}
+	for _, e := range arr {
+		m, ok := e.(map[string]any)
+		if !ok {
+			continue
+		}
+		image, _ := m["image"].(string)
+		img, ok := safeImageURL(image)
+		if !ok {
+			continue
+		}
+		title, _ := m["title"].(string)
+		link, _ := m["link"].(string)
+		safeLink, _ := safeHTTPURL(link)
+		out = append(out, map[string]any{"image": img, "title": cleanTextField(title), "link": safeLink})
+	}
+	return out
+}
+
+func sanitizePromoLinks(v any) []map[string]any {
+	arr, ok := v.([]any)
+	if !ok {
+		return nil
+	}
+	out := []map[string]any{}
+	for _, e := range arr {
+		m, ok := e.(map[string]any)
+		if !ok {
+			continue
+		}
+		name, _ := m["name"].(string)
+		rawURL, _ := m["url"].(string)
+		safeURL, ok := safeHTTPURL(rawURL)
+		if !ok || strings.TrimSpace(name) == "" {
+			continue
+		}
+		item := map[string]any{"name": cleanTextField(name), "url": safeURL, "enabled": true}
+		if sort, ok := m["sort"].(float64); ok {
+			item["sort"] = sort
+		}
+		if enabled, ok := m["enabled"].(bool); ok {
+			item["enabled"] = enabled
+		}
+		out = append(out, item)
+	}
+	return out
 }
 
 func handleAdminSettingsGet(w http.ResponseWriter, r *http.Request) {
@@ -74,8 +226,32 @@ func handleAdminSettingsPut(w http.ResponseWriter, r *http.Request) {
 			// token; keep only a clean http(s) origin, else keep old.
 			if s, ok := v.(string); ok {
 				s = strings.TrimRight(strings.TrimSpace(s), "/")
-				if s == "" || strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://") {
+				if s == "" {
 					setSetting(k, s)
+				} else if safe, ok := safeHTTPURL(s); ok {
+					setSetting(k, safe)
+				}
+			}
+			continue
+		}
+		if k == "banner_items" {
+			if items := sanitizeBannerItems(v); items != nil {
+				setSetting(k, items)
+			}
+			continue
+		}
+		if k == "promo_links" {
+			if items := sanitizePromoLinks(v); items != nil {
+				setSetting(k, items)
+			}
+			continue
+		}
+		if k == "site_logo" {
+			if s, ok := v.(string); ok {
+				if strings.TrimSpace(s) == "" {
+					setSetting(k, "")
+				} else if safe, ok := safeImageURL(s); ok {
+					setSetting(k, safe)
 				}
 			}
 			continue
@@ -163,39 +339,166 @@ func handleChangePassword(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
+	// Revoke every other session (admins included — they skip the
+	// email-code step that revokes for regular users in account.go).
+	revokeOtherSessions(u.ID, getToken(r))
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 // ---- backup / restore / system info ----
+//
+// Backup is a VACUUM INTO snapshot (consistent even while writers
+// are active), never a raw copy of the live file. Restore validates
+// the upload (size hard limit, SQLite header, integrity_check,
+// foreign keys, required schema, at least one admin) before touching
+// the live DB, then closes the DB, swaps files, reopens in-process
+// (no container restart) and rolls back to the pre-restore file on
+// any failure. backupRestoreMu serializes backup/restore against
+// each other; other goroutines may see brief "database is closed"
+// errors during the swap window, which is the stop-the-world cost
+// of replacing a single-connection SQLite file safely.
 
-var requiredBackupTables = []string{"providers", "products", "settings", "users", "sessions"}
+var backupRestoreMu sync.Mutex
+
+// maxRestoreBytes is the hard upload limit for restore; oversized
+// uploads are rejected, never silently truncated. A var so tests
+// can shrink it.
+var maxRestoreBytes int64 = 200 << 20
+
+var requiredBackupColumns = map[string][]string{
+	"providers": {"id", "name", "slug", "website", "logo_url"},
+	"products":  {"id", "provider_id", "name", "slug", "stock", "buy_url"},
+	"settings":  {"key", "value"},
+	"users":     {"id", "email", "password_hash", "is_admin"},
+	"sessions":  {"id", "user_id", "token", "expires_at"},
+}
 
 func validateBackupDB(path string) error {
-	vdb, err := sql.Open("sqlite", path+"?mode=ro")
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	header := make([]byte, 16)
+	if _, err := io.ReadFull(f, header); err != nil {
+		f.Close()
+		return fmt.Errorf("backup too small")
+	}
+	f.Close()
+	if string(header) != "SQLite format 3\x00" {
+		return fmt.Errorf("not a sqlite database")
+	}
+	dsn := (&url.URL{Scheme: "file", Path: path}).String() + "?mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(5000)"
+	vdb, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return err
 	}
 	defer vdb.Close()
-	for _, t := range requiredBackupTables {
-		var name string
-		if err := vdb.QueryRow(`SELECT name FROM sqlite_master WHERE type='table' AND name=?`, t).Scan(&name); err != nil {
-			return fmt.Errorf("missing table %s", t)
+	vdb.SetMaxOpenConns(1)
+	rows, err := vdb.Query(`PRAGMA integrity_check`)
+	if err != nil {
+		return err
+	}
+	integrityOK := false
+	for rows.Next() {
+		var result string
+		if err := rows.Scan(&result); err != nil {
+			rows.Close()
+			return err
+		}
+		if result != "ok" {
+			rows.Close()
+			return fmt.Errorf("integrity_check: %s", result)
+		}
+		integrityOK = true
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	rows.Close()
+	if !integrityOK {
+		return fmt.Errorf("integrity_check returned nothing")
+	}
+	fkRows, err := vdb.Query(`PRAGMA foreign_key_check`)
+	if err != nil {
+		return err
+	}
+	hasFKViolation := fkRows.Next()
+	fkRows.Close()
+	if hasFKViolation {
+		return fmt.Errorf("foreign_key_check failed")
+	}
+	for table, columns := range requiredBackupColumns {
+		colRows, err := vdb.Query(`PRAGMA table_info(` + table + `)`)
+		if err != nil {
+			return err
+		}
+		have := map[string]bool{}
+		for colRows.Next() {
+			var cid int
+			var name, typ string
+			var notNull, pk int
+			var dflt sql.NullString
+			if err := colRows.Scan(&cid, &name, &typ, &notNull, &dflt, &pk); err != nil {
+				colRows.Close()
+				return err
+			}
+			have[name] = true
+		}
+		if err := colRows.Err(); err != nil {
+			colRows.Close()
+			return err
+		}
+		colRows.Close()
+		if len(have) == 0 {
+			return fmt.Errorf("missing table %s", table)
+		}
+		for _, col := range columns {
+			if !have[col] {
+				return fmt.Errorf("table %s missing column %s", table, col)
+			}
 		}
 	}
+	var admins int
+	if err := vdb.QueryRow(`SELECT COUNT(*) FROM users WHERE COALESCE(is_admin,0) = 1`).Scan(&admins); err != nil {
+		return err
+	}
+	if admins < 1 {
+		return fmt.Errorf("backup has no admin user")
+	}
 	return nil
+}
+
+// vacuumInto writes a consistent snapshot of the live DB to dest
+// (which must not exist yet).
+func vacuumInto(dest string) error {
+	if _, err := db.Exec(`VACUUM INTO ?`, dest); err != nil {
+		return err
+	}
+	return os.Chmod(dest, 0o600)
+}
+
+func uniqueSiblingPath(suffix string) string {
+	return dbFilePath + suffix + strconv.FormatInt(time.Now().UnixNano(), 10)
 }
 
 func handleAdminBackup(w http.ResponseWriter, r *http.Request) {
 	if requireAdmin(w, r) == nil {
 		return
 	}
-	if dbFilePath == "" {
+	if dbFilePath == "" || dbFilePath == ":memory:" {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
-	// Checkpoint WAL so the .db file holds all data before we copy it.
-	_, _ = db.Exec(`PRAGMA wal_checkpoint(TRUNCATE)`)
-	f, err := os.Open(dbFilePath)
+	backupRestoreMu.Lock()
+	defer backupRestoreMu.Unlock()
+	tmpPath := uniqueSiblingPath(".backup-")
+	defer os.Remove(tmpPath)
+	if err := vacuumInto(tmpPath); err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	f, err := os.Open(tmpPath)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
@@ -208,6 +511,7 @@ func handleAdminBackup(w http.ResponseWriter, r *http.Request) {
 	}
 	name := "nodeatlas-backup-" + time.Now().Format("20060102-150405") + ".db"
 	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
 	w.Header().Set("Content-Length", strconv.FormatInt(st.Size(), 10))
 	_, _ = io.Copy(w, f)
@@ -217,77 +521,144 @@ func handleAdminRestore(w http.ResponseWriter, r *http.Request) {
 	if requireAdmin(w, r) == nil {
 		return
 	}
-	if err := r.ParseMultipartForm(200 << 20); err != nil {
+	if dbFilePath == "" || dbFilePath == ":memory:" {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	backupRestoreMu.Lock()
+	defer backupRestoreMu.Unlock()
+	// Hard limit on the whole request (file + multipart overhead):
+	// oversized uploads are rejected with 413, never truncated.
+	r.Body = http.MaxBytesReader(w, r.Body, maxRestoreBytes+(1<<20))
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			writeErr(w, http.StatusRequestEntityTooLarge, "backup_too_large")
+			return
+		}
 		writeErr(w, http.StatusBadRequest, "invalid_backup")
 		return
 	}
-	f, _, err := r.FormFile("backup")
+	if r.MultipartForm != nil {
+		defer r.MultipartForm.RemoveAll()
+	}
+	f, header, err := r.FormFile("backup")
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid_backup")
 		return
 	}
 	defer f.Close()
-	data, err := io.ReadAll(io.LimitReader(f, 200<<20))
-	if err != nil || len(data) == 0 {
-		writeErr(w, http.StatusBadRequest, "invalid_backup")
+	if header.Size > maxRestoreBytes {
+		writeErr(w, http.StatusRequestEntityTooLarge, "backup_too_large")
 		return
 	}
-	tmp, err := os.CreateTemp("", "sd-restore-*.db")
+	// Stage the upload next to the live DB so the final rename is
+	// atomic on the same filesystem.
+	dir := filepath.Dir(dbFilePath)
+	tmp, err := os.CreateTemp(dir, ".restore-upload-*")
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
-	tmpPath := tmp.Name()
-	defer os.Remove(tmpPath)
-	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
+	uploadPath := tmp.Name()
+	defer os.Remove(uploadPath)
+	written, err := io.Copy(tmp, io.LimitReader(f, maxRestoreBytes+1))
+	if closeErr := tmp.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
-	tmp.Close()
-	if err := validateBackupDB(tmpPath); err != nil {
+	if written > maxRestoreBytes {
+		writeErr(w, http.StatusRequestEntityTooLarge, "backup_too_large")
+		return
+	}
+	if written == 0 {
 		writeErr(w, http.StatusBadRequest, "invalid_backup")
 		return
 	}
-	if dbFilePath == "" {
+	_ = os.Chmod(uploadPath, 0o600)
+	if err := validateBackupDB(uploadPath); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid_backup")
+		return
+	}
+	// Safety snapshot of the current DB for rollback / manual recovery.
+	safetyPath := uniqueSiblingPath(".pre-restore-")
+	if err := vacuumInto(safetyPath); err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
-	// Keep a safety copy of the current DB, then swap in the backup.
-	_ = copyFile(dbFilePath, dbFilePath+".bak")
-	staging := dbFilePath + ".restore"
-	if err := copyFile(tmpPath, staging); err != nil {
-		writeErr(w, http.StatusInternalServerError, "db_error")
+	if err := swapRestoredDB(uploadPath, safetyPath); err != nil {
+		writeErr(w, http.StatusInternalServerError, "restore_failed")
 		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "restarting": false})
+}
+
+// swapRestoredDB closes the live DB, swaps in the validated upload,
+// reopens and verifies. On any failure it restores the previous
+// file and reopens it, so the service keeps running on the old DB.
+func swapRestoredDB(uploadPath, safetyPath string) error {
+	oldPath := uniqueSiblingPath(".old-")
+	rollback := func(cause error) error {
+		if db != nil {
+			_ = db.Close()
+		}
+		_ = os.Remove(dbFilePath)
+		_ = os.Remove(dbFilePath + "-wal")
+		_ = os.Remove(dbFilePath + "-shm")
+		if _, err := os.Stat(oldPath); err == nil {
+			_ = os.Rename(oldPath, dbFilePath)
+		} else {
+			// Live file never moved or is gone: fall back to the
+			// VACUUM safety snapshot.
+			_ = os.Rename(safetyPath, dbFilePath)
+		}
+		_ = os.Remove(dbFilePath + "-wal")
+		_ = os.Remove(dbFilePath + "-shm")
+		if err := openDB(dbFilePath); err != nil {
+			return fmt.Errorf("restore failed (%v) and rollback reopen failed: %w", cause, err)
+		}
+		return cause
+	}
+	if err := db.Close(); err != nil {
+		// Close marks the handle unusable even on error; reopen the
+		// untouched live file before giving up.
+		if reopenErr := openDB(dbFilePath); reopenErr != nil {
+			return reopenErr
+		}
+		return err
 	}
 	_ = os.Remove(dbFilePath + "-wal")
 	_ = os.Remove(dbFilePath + "-shm")
-	if err := os.Rename(staging, dbFilePath); err != nil {
-		writeErr(w, http.StatusInternalServerError, "db_error")
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "restarting": true})
-	// Restart the container (Docker restart policy brings it back with the
-	// restored DB). Delay briefly so the response flushes first.
-	go func() {
-		time.Sleep(500 * time.Millisecond)
-		os.Exit(0)
-	}()
-}
-
-func copyFile(src, dst string) error {
-	in, err := os.Open(src)
-	if err != nil {
+	if err := os.Rename(dbFilePath, oldPath); err != nil {
+		if reopenErr := openDB(dbFilePath); reopenErr != nil {
+			return reopenErr
+		}
 		return err
 	}
-	defer in.Close()
-	out, err := os.Create(dst)
-	if err != nil {
-		return err
+	if err := os.Rename(uploadPath, dbFilePath); err != nil {
+		return rollback(err)
 	}
-	defer out.Close()
-	_, err = io.Copy(out, in)
-	return err
+	_ = os.Chmod(dbFilePath, 0o600)
+	if err := openDB(dbFilePath); err != nil {
+		return rollback(err)
+	}
+	// Verify the reopened (migrated) DB before declaring success.
+	var integrity string
+	if err := db.QueryRow(`PRAGMA integrity_check`).Scan(&integrity); err != nil || integrity != "ok" {
+		return rollback(fmt.Errorf("restored db integrity_check = %q (%v)", integrity, err))
+	}
+	var admins int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM users WHERE COALESCE(is_admin,0) = 1`).Scan(&admins); err != nil || admins < 1 {
+		return rollback(fmt.Errorf("restored db has no admin"))
+	}
+	_ = os.Remove(oldPath)
+	// Keep the pre-restore snapshot as .bak for manual recovery.
+	_ = os.Remove(dbFilePath + ".bak")
+	_ = os.Rename(safetyPath, dbFilePath+".bak")
+	return nil
 }
 
 func handleAdminSystemInfo(w http.ResponseWriter, r *http.Request) {
@@ -337,8 +708,13 @@ func handleAdminNavTagsPut(w http.ResponseWriter, r *http.Request) {
 	setSetting("nav_default_tags_seeded", "1")
 	// A renamed topic renames its following library tags; a deleted topic
 	// deletes them. Runs after the new list is stored, so the rename /
-	// delete propagation sees the new list.
-	syncNavTagChanges(old, clean)
+	// delete propagation sees the new list. The sync itself is one
+	// transaction; on failure report it (retrying the save re-runs
+	// the sync) instead of falsely reporting success (audit #9).
+	if err := syncNavTagChanges(old, clean); err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "items": clean})
 }
 
@@ -377,10 +753,27 @@ func handleAdminProviderCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b := decodeBody(r)
-	name := bodyStr(b, "name")
+	name := cleanTextField(bodyStr(b, "name"))
 	if name == "" {
 		writeErr(w, http.StatusBadRequest, "name_required")
 		return
+	}
+	website, logoURL := "", ""
+	if raw := strings.TrimSpace(bodyStr(b, "website")); raw != "" {
+		safe, ok := safeHTTPURL(raw)
+		if !ok {
+			writeErr(w, http.StatusBadRequest, "invalid_url")
+			return
+		}
+		website = safe
+	}
+	if raw := strings.TrimSpace(bodyStr(b, "logo_url")); raw != "" {
+		safe, ok := safeImageURL(raw)
+		if !ok {
+			writeErr(w, http.StatusBadRequest, "invalid_url")
+			return
+		}
+		logoURL = safe
 	}
 	slug := bodyStr(b, "slug")
 	if slug != "" {
@@ -399,8 +792,8 @@ func handleAdminProviderCreate(w http.ResponseWriter, r *http.Request) {
 	founded, _ := bodyInt(b, "founded")
 	res, err := db.Exec(`INSERT INTO providers(name, slug, website, logo_url, description, company, founded, rating, premium, verified, telegram, region, is_default)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		name, slug, nullStr(bodyStr(b, "website")), nullStr(bodyStr(b, "logo_url")), bodyStr(b, "description"),
-		nullStr(bodyStr(b, "company")), intOrNil(founded, bodyHas(b, "founded")), rating, boolInt(prem), boolInt(ver),
+		name, slug, nullStr(website), nullStr(logoURL), bodyStr(b, "description"),
+		nullStr(cleanTextField(bodyStr(b, "company"))), intOrNil(founded, bodyHas(b, "founded")), rating, boolInt(prem), boolInt(ver),
 		nullStr(strings.TrimSpace(bodyStr(b, "telegram"))), nullStrVal(region), boolInt(isDef))
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, "db_error")
@@ -445,21 +838,49 @@ func handleAdminProviderUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b := decodeBody(r)
-	name := cur.Name
+	name := cleanTextField(cur.Name)
 	if bodyHas(b, "name") && !bodyIsNull(b, "name") {
-		name = bodyStr(b, "name")
+		name = cleanTextField(bodyStr(b, "name"))
 	}
 	slug := cur.Slug
 	if s := bodyStr(b, "slug"); s != "" {
 		slug = slugify(s)
 	}
 	website := cur.Website
+	if website != nil {
+		if safe, ok := safeHTTPURL(*website); ok {
+			website = &safe
+		} else if strings.TrimSpace(*website) != "" {
+			website = nil // drop a legacy unsafe value on next save
+		}
+	}
 	if bodyHas(b, "website") {
-		website = nullStr(bodyStr(b, "website"))
+		if raw := strings.TrimSpace(bodyStr(b, "website")); raw == "" {
+			website = nil
+		} else if safe, ok := safeHTTPURL(raw); ok {
+			website = &safe
+		} else {
+			writeErr(w, http.StatusBadRequest, "invalid_url")
+			return
+		}
 	}
 	logoURL := cur.LogoURL
+	if logoURL != nil {
+		if safe, ok := safeImageURL(*logoURL); ok {
+			logoURL = &safe
+		} else if strings.TrimSpace(*logoURL) != "" {
+			logoURL = nil
+		}
+	}
 	if bodyHas(b, "logo_url") {
-		logoURL = nullStr(bodyStr(b, "logo_url"))
+		if raw := strings.TrimSpace(bodyStr(b, "logo_url")); raw == "" {
+			logoURL = nil
+		} else if safe, ok := safeImageURL(raw); ok {
+			logoURL = &safe
+		} else {
+			writeErr(w, http.StatusBadRequest, "invalid_url")
+			return
+		}
 	}
 	desc := cur.Description
 	if bodyHas(b, "description") {
@@ -467,7 +888,7 @@ func handleAdminProviderUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	company := cur.Company
 	if bodyHas(b, "company") {
-		company = nullStr(bodyStr(b, "company"))
+		company = nullStr(cleanTextField(bodyStr(b, "company")))
 	}
 	founded := cur.Founded
 	if bodyHas(b, "founded") {
@@ -506,7 +927,7 @@ func handleAdminProviderUpdate(w http.ResponseWriter, r *http.Request) {
 		name, slug, nullStrVal(website), nullStrVal(logoURL), desc, nullStrVal(company),
 		nullIntVal(founded), rating, prem, ver, nullStrVal(tg), nullStrVal(region), isDef, id)
 	if bodyHas(b, "payment_methods") {
-		_, _ = db.Exec(`UPDATE providers SET payment_methods=? WHERE id=?`, nullStr(bodyStr(b, "payment_methods")), id)
+		_, _ = db.Exec(`UPDATE providers SET payment_methods=? WHERE id=?`, nullStr(cleanTextField(bodyStr(b, "payment_methods"))), id)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
@@ -541,6 +962,33 @@ var productFields = []string{"provider_id", "name", "slug", "cpu", "ram_mb", "st
 // normalizedProduct holds one product's columns as driver values.
 type normalizedProduct map[string]any
 
+// cleanTextSliceInput cleans a locations/tags input (array, JSON
+// string or CSV) element-wise before normalizeStrSlice re-encodes it.
+func cleanTextSliceInput(v any) any {
+	switch t := v.(type) {
+	case []string:
+		return cleanTextSlice(t)
+	case []any:
+		out := []any{}
+		for _, e := range t {
+			if s, ok := e.(string); ok {
+				if c := cleanTextField(s); c != "" {
+					out = append(out, c)
+				}
+			}
+		}
+		return out
+	case string:
+		var arr []string
+		if err := json.Unmarshal([]byte(t), &arr); err == nil {
+			return cleanTextSlice(arr)
+		}
+		return cleanTextSlice(splitCSV(t))
+	default:
+		return v
+	}
+}
+
 // normalizeProductInput mirrors Node's normalizeProductInput: body fields win,
 // missing fields fall back to cur (nil cur = create).
 func normalizeProductInput(b map[string]json.RawMessage, cur *productJSON) normalizedProduct {
@@ -565,7 +1013,7 @@ func normalizeProductInput(b map[string]json.RawMessage, cur *productJSON) norma
 		}
 		switch f {
 		case "locations", "tags":
-			out[f] = normalizeStrSlice(v)
+			out[f] = normalizeStrSlice(cleanTextSliceInput(v))
 		case "traffic_unlimited", "featured", "delisted":
 			out[f] = boolInt(toBool(v))
 		case "provider_id", "cpu", "ram_mb", "ipv4", "ipv6":
@@ -598,6 +1046,17 @@ func normalizeProductInput(b map[string]json.RawMessage, cur *productJSON) norma
 			} else {
 				out[f] = v
 			}
+		case "name", "virtualization", "cpu_model", "arch", "disk_type",
+			"port_speed", "currency", "original_currency", "original_period",
+			"promo_code", "test_ip":
+			// Plain-text fields; some frontend views (compare page)
+			// interpolate them unescaped, so strip angle brackets
+			// at ingest (audit #5 backend mitigation).
+			if s, ok := v.(string); ok {
+				out[f] = cleanTextField(s)
+			} else {
+				out[f] = v
+			}
 		default:
 			out[f] = v
 		}
@@ -614,8 +1073,10 @@ func normalizeProductInput(b map[string]json.RawMessage, cur *productJSON) norma
 // when present they must be real http(s) URLs.
 func validProductLinks(norm normalizedProduct) bool {
 	for _, f := range []string{"buy_url", "source_url"} {
-		if v, ok := norm[f].(string); ok && v != "" && !validHTTPURL(v) {
-			return false
+		if v, ok := norm[f].(string); ok && v != "" {
+			if _, ok := safeHTTPURL(v); !ok {
+				return false
+			}
 		}
 	}
 	return true
@@ -941,8 +1402,8 @@ func handleAdminScrape(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b := decodeBody(r)
-	u := strings.TrimSpace(bodyStr(b, "url"))
-	if !strings.HasPrefix(strings.ToLower(u), "http://") && !strings.HasPrefix(strings.ToLower(u), "https://") {
+	u, ok := safeHTTPURL(bodyStr(b, "url"))
+	if !ok {
 		writeErr(w, http.StatusBadRequest, "invalid_url")
 		return
 	}
@@ -969,7 +1430,7 @@ func handleAdminScrape(w http.ResponseWriter, r *http.Request) {
 		return scrapeProviderWithConfig(u, pc, rules)
 	}()
 	if err != nil {
-		msg := err.Error()
+		msg := redactErrorText(err)
 		jb, _ := json.Marshal(map[string]any{"error": msg})
 		_, _ = db.Exec(`INSERT INTO scrape_jobs(url, status, products_found, result_json)
 			VALUES (?, 'failed', 0, ?)`, u, string(jb))
@@ -1009,9 +1470,22 @@ func handleAdminScrapeApply(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "provider_required")
 		return
 	}
+	body.Provider.Name = cleanTextField(body.Provider.Name)
 	if body.Provider.Name == "" {
 		writeErr(w, http.StatusBadRequest, "provider_required")
 		return
+	}
+	if safe, ok := safeHTTPURL(body.Provider.Website); ok {
+		body.Provider.Website = safe
+	} else {
+		body.Provider.Website = ""
+	}
+	if body.Provider.LogoURL != nil {
+		if safe, ok := safeImageURL(*body.Provider.LogoURL); ok {
+			body.Provider.LogoURL = &safe
+		} else {
+			body.Provider.LogoURL = nil
+		}
 	}
 	slug := body.Provider.Slug
 	if slug != "" {
@@ -1032,9 +1506,18 @@ func handleAdminScrapeApply(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		website := body.Provider.Website
 		if website == "" && prowWebsite != nil {
-			website = *prowWebsite
+			if safe, ok := safeHTTPURL(*prowWebsite); ok {
+				website = safe
+			}
 		}
 		logo := prowLogoPtr
+		if logo != nil {
+			if safe, ok := safeImageURL(*logo); ok {
+				logo = &safe
+			} else {
+				logo = nil
+			}
+		}
 		if body.Provider.LogoURL != nil {
 			logo = body.Provider.LogoURL
 		}
@@ -1068,6 +1551,29 @@ func handleAdminScrapeApply(w http.ResponseWriter, r *http.Request) {
 	inserted, updated, skipped, delisted := 0, 0, 0, 0
 	seenIDs := []int64{}
 	for _, p := range body.Products {
+		// Merchant-controlled text/URLs: strip angle brackets and
+		// drop non-http(s) links before anything is stored (#5).
+		p.Name = cleanTextField(p.Name)
+		p.Virtualization = cleanTextPtr(p.Virtualization)
+		p.CPUModel = cleanTextPtr(p.CPUModel)
+		p.Arch = cleanTextPtr(p.Arch)
+		p.DiskType = cleanTextPtr(p.DiskType)
+		p.PortSpeed = cleanTextPtr(p.PortSpeed)
+		p.Currency = cleanTextField(p.Currency)
+		p.Locations = cleanTextSlice(p.Locations)
+		p.Tags = cleanTextSlice(p.Tags)
+		if p.BuyURL != nil {
+			if safe, ok := safeHTTPURL(*p.BuyURL); ok {
+				p.BuyURL = &safe
+			} else {
+				p.BuyURL = nil
+			}
+		}
+		if safe, ok := safeHTTPURL(p.SourceURL); ok {
+			p.SourceURL = safe
+		} else {
+			p.SourceURL = ""
+		}
 		if p.Name == "" || (p.PriceMonth == nil && p.PriceYear == nil) {
 			skipped++
 			continue

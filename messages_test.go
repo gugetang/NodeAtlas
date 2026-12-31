@@ -13,7 +13,9 @@ func postMessage(t *testing.T, ip, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/api/messages", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("CF-Connecting-IP", ip)
+	// Per-IP limits key on the real remote address; forwarding
+	// headers are ignored unless TRUST_PROXY=1.
+	req.RemoteAddr = ip + ":1234"
 	rec := httptest.NewRecorder()
 	handleGuestMessageCreate(rec, req)
 	return rec

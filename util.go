@@ -7,9 +7,12 @@ import (
 	"encoding/json"
 	"math"
 	"net/http"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 	"unicode/utf8"
 )
 
@@ -69,19 +72,210 @@ func writeErr(w http.ResponseWriter, status int, code string) {
 	writeJSON(w, status, map[string]any{"error": code})
 }
 
-// decodeBody reads a JSON object body into a map of raw values. A missing or
-// invalid body yields an empty map (Node treats it as {}).
+// maxJSONBodyBytes caps every JSON request body read through decodeBody.
+// Backup restore does not come through here (it is a multipart upload in
+// admin.go), so the cap cannot break restores. Handlers that set a
+// smaller MaxBytesReader first (guest messages, 32 KiB) keep their
+// tighter limit: the inner reader still errors first.
+const maxJSONBodyBytes = 1 << 20 // 1 MiB
+
+// decodeBody reads a JSON object body into a map of raw values. A missing,
+// invalid, or over-limit body yields an empty map (Node treats it as {}).
+// The body is wrapped in MaxBytesReader so an unauthenticated client
+// cannot stream an unbounded body into memory; decodeBody has no
+// ResponseWriter in its signature, so nil is passed and the over-limit
+// condition surfaces as a decode error instead of a 413.
 func decodeBody(r *http.Request) map[string]json.RawMessage {
 	out := map[string]json.RawMessage{}
 	if r.Body == nil {
 		return out
 	}
 	var raw map[string]json.RawMessage
-	dec := json.NewDecoder(r.Body)
+	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, maxJSONBodyBytes))
 	if err := dec.Decode(&raw); err == nil && raw != nil {
 		return raw
 	}
 	return out
+}
+
+// escapeLike escapes the LIKE wildcards in user input so %, _ and \
+// match literally. Queries using it must add ESCAPE '\'.
+func escapeLike(s string) string {
+	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+	return r.Replace(s)
+}
+
+// likePattern wraps escaped user input as a contains-pattern.
+func likePattern(s string) string {
+	return "%" + escapeLike(s) + "%"
+}
+
+// trustProxy reports whether forwarding headers (CF-Connecting-IP,
+// X-Forwarded-For, CF-IPCountry) may be believed. They are only safe
+// when the origin is reachable exclusively through a proxy that sets
+// them; a directly reachable origin lets any client forge them and
+// bypass per-IP rate limits, so the default is to ignore them. Set
+// TRUST_PROXY=1 only when a trusted reverse proxy / Cloudflare fronts
+// the service and direct origin access is blocked.
+func trustProxy() bool {
+	return strings.TrimSpace(os.Getenv("TRUST_PROXY")) == "1"
+}
+
+// ---- in-memory rate limiter ----
+//
+// rateLimiter is a small concurrency-safe fixed-window limiter with a
+// lockout period, used for login failures and guest subscriptions.
+// State is per-process and resets on restart (acceptable for abuse
+// throttling; it is not an account-security record). Entries expire:
+// a periodic sweep drops entries whose window and lockout have both
+// passed, and the key count is bounded so key-spraying cannot grow
+// memory without limit.
+type rateEntry struct {
+	count       int
+	windowStart time.Time
+	lockedUntil time.Time
+	lastSeen    time.Time
+}
+
+type rateLimiter struct {
+	mu        sync.Mutex
+	limit     int
+	window    time.Duration
+	lockout   time.Duration
+	maxKeys   int
+	entries   map[string]*rateEntry
+	now       func() time.Time
+	lastSweep time.Time
+}
+
+func newRateLimiter(limit int, window, lockout time.Duration) *rateLimiter {
+	return &rateLimiter{
+		limit: limit, window: window, lockout: lockout,
+		maxKeys: 10000, entries: map[string]*rateEntry{},
+		now: time.Now,
+	}
+}
+
+// sweepLocked drops expired entries. Caller holds mu.
+func (l *rateLimiter) sweepLocked(now time.Time) {
+	l.lastSweep = now
+	for k, e := range l.entries {
+		if !e.lockedUntil.After(now) && !e.windowStart.Add(l.window).After(now) {
+			delete(l.entries, k)
+		}
+	}
+}
+
+// entryLocked returns (creating if needed) the entry for key, running
+// expiry cleanup first. Caller holds mu.
+func (l *rateLimiter) entryLocked(key string, now time.Time) *rateEntry {
+	if now.Sub(l.lastSweep) > time.Minute || len(l.entries) >= l.maxKeys {
+		l.sweepLocked(now)
+	}
+	e, ok := l.entries[key]
+	if !ok {
+		if len(l.entries) >= l.maxKeys {
+			// Still full after sweeping: evict the least recently
+			// seen entry so memory stays bounded under key spray.
+			oldestKey := ""
+			var oldest time.Time
+			for k, v := range l.entries {
+				if oldestKey == "" || v.lastSeen.Before(oldest) {
+					oldestKey, oldest = k, v.lastSeen
+				}
+			}
+			delete(l.entries, oldestKey)
+		}
+		e = &rateEntry{windowStart: now}
+		l.entries[key] = e
+	}
+	if !e.lockedUntil.After(now) && !e.windowStart.Add(l.window).After(now) {
+		e.count = 0
+		e.windowStart = now
+		e.lockedUntil = time.Time{}
+	}
+	e.lastSeen = now
+	return e
+}
+
+// allow reports whether key may proceed (not currently locked out),
+// plus how long to wait when it may not.
+func (l *rateLimiter) allow(key string) (bool, time.Duration) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.now()
+	e := l.entryLocked(key, now)
+	if e.lockedUntil.After(now) {
+		return false, e.lockedUntil.Sub(now)
+	}
+	return true, 0
+}
+
+// recordFailure counts one failure; reaching the limit locks the key
+// for the lockout period.
+func (l *rateLimiter) recordFailure(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.now()
+	e := l.entryLocked(key, now)
+	e.count++
+	if e.count >= l.limit {
+		e.lockedUntil = now.Add(l.lockout)
+	}
+}
+
+// hit counts one attempt (success or failure) and reports whether it
+// is within the limit; exceeding it locks the key for the lockout.
+func (l *rateLimiter) hit(key string) (bool, time.Duration) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.now()
+	e := l.entryLocked(key, now)
+	if e.lockedUntil.After(now) {
+		return false, e.lockedUntil.Sub(now)
+	}
+	e.count++
+	if e.count > l.limit {
+		e.lockedUntil = now.Add(l.lockout)
+		return false, l.lockout
+	}
+	return true, 0
+}
+
+// reset forgets a key (e.g. after a successful login).
+func (l *rateLimiter) reset(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.entries, key)
+}
+
+func (l *rateLimiter) clear() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.entries = map[string]*rateEntry{}
+}
+
+// Abuse throttles (per-process, in-memory):
+//   - login: 5 failures per account / 15 min and 20 per IP / 15 min,
+//     each locking for 15 min. The per-account lock can be used to
+//     annoy a victim, but the alternative (unlimited guessing) is
+//     worse; the lock is short and success clears both counters.
+//   - guest subscriptions: 20 attempts per IP / hour and 10 per
+//     contact / hour, on top of the per-contact total cap in the
+//     handler.
+var (
+	loginAccountLimiter    = newRateLimiter(5, 15*time.Minute, 15*time.Minute)
+	loginIPLimiter         = newRateLimiter(20, 15*time.Minute, 15*time.Minute)
+	guestSubIPLimiter      = newRateLimiter(20, time.Hour, 15*time.Minute)
+	guestSubContactLimiter = newRateLimiter(10, time.Hour, 15*time.Minute)
+)
+
+// resetAbuseLimiters clears all limiter state (tests).
+func resetAbuseLimiters() {
+	loginAccountLimiter.clear()
+	loginIPLimiter.clear()
+	guestSubIPLimiter.clear()
+	guestSubContactLimiter.clear()
 }
 
 // bodyStr returns the body field as a string ("" when absent/null).

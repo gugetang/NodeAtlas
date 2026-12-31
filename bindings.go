@@ -18,12 +18,16 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"math/big"
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -32,7 +36,7 @@ const bindCodeTTL = 5 * time.Minute
 
 // bindCodeMaxAttempts is how many wrong codes lock the current attempt;
 // the user must request a fresh code afterwards.
-const bindCodeMaxAttempts = 5
+const bindCodeMaxAttempts = emailCodeMaxAttempts
 
 // Test seams: overridden in bindings_test.go so the flows can be verified
 // without real Google/Telegram accounts. Production code never sets them.
@@ -44,14 +48,246 @@ var sendBindMailFunc = sendEmail
 // it; production code calls the real Bot API.
 var tgGetFunc = tgGet
 
+// ---- in-memory auth rate limiting ----
+//
+// Sliding-window limiter for the unauthenticated / code-sending auth
+// endpoints (TG login start/confirm, email-code sends and verifies).
+// It is deliberately in-memory: the service is a single process, and the
+// durable guards (60 s resend interval by created_at, 5-attempt lockout)
+// live in the database. The limiter only caps burst volume per IP /
+// per target so those durable guards cannot be cycled at line rate.
+// State is reset when the database is (re)opened.
+
+type authRateRule struct {
+	key    string
+	limit  int
+	window time.Duration
+}
+
+var (
+	authRateMu   sync.Mutex
+	authRateHits = map[string][]time.Time{}
+)
+
+func resetAuthRateLimits() {
+	authRateMu.Lock()
+	defer authRateMu.Unlock()
+	authRateHits = map[string][]time.Time{}
+}
+
+// authRateAllow records one hit against every rule and reports whether
+// all rules allowed it. When any rule is exhausted nothing is recorded
+// (a blocked attempt must not extend a victim's window). The returned
+// rollback removes the recorded hits; code-sending paths call it when
+// the mail send fails so a failed send does not occupy the window.
+func authRateAllow(rules ...authRateRule) (rollback func(), ok bool) {
+	now := time.Now()
+	authRateMu.Lock()
+	defer authRateMu.Unlock()
+	for _, rule := range rules {
+		hits := authRateHits[rule.key][:0]
+		for _, at := range authRateHits[rule.key] {
+			if now.Sub(at) < rule.window {
+				hits = append(hits, at)
+			}
+		}
+		authRateHits[rule.key] = hits
+		if len(hits) >= rule.limit {
+			return func() {}, false
+		}
+	}
+	for _, rule := range rules {
+		authRateHits[rule.key] = append(authRateHits[rule.key], now)
+	}
+	return func() {
+		authRateMu.Lock()
+		defer authRateMu.Unlock()
+		for _, rule := range rules {
+			hits := authRateHits[rule.key]
+			for i := len(hits) - 1; i >= 0; i-- {
+				if hits[i].Equal(now) {
+					authRateHits[rule.key] = append(hits[:i], hits[i+1:]...)
+					break
+				}
+			}
+		}
+	}, true
+}
+
+// ---- Telegram proof codes ----
+//
+// A proof code is a long random alphanumeric string the user sends to
+// the bot. It is bound to the initiating browser by a high-entropy
+// secret: start returns the secret and also sets it as an HttpOnly
+// cookie (so the existing frontend, which only carries the code,
+// confirms without any new field); confirm must present the secret via
+// cookie or request body. Only the secret's SHA-256 hash is stored.
+// Active codes are unique (partial unique index on used = 0), the bot
+// message must match the code exactly and be dated after issuance, and
+// consumption is an atomic conditional update.
+
+const tgProofCodeLen = 12
+
+// Unambiguous alphabet (no 0/O, 1/I) so the code can be typed by hand.
+const tgProofCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+func randomTgProofCode() (string, error) {
+	var sb strings.Builder
+	for i := 0; i < tgProofCodeLen; i++ {
+		n, err := rand.Int(rand.Reader, big.NewInt(int64(len(tgProofCodeAlphabet))))
+		if err != nil {
+			return "", err
+		}
+		sb.WriteByte(tgProofCodeAlphabet[n.Int64()])
+	}
+	return sb.String(), nil
+}
+
+func secretHash(secret string) string {
+	sum := sha256.Sum256([]byte(secret))
+	return hex.EncodeToString(sum[:])
+}
+
+// issueTgProofCode inserts a fresh active proof code, retrying on the
+// (astronomically unlikely) active-code collision. For bind codes the
+// caller's earlier active bind code is invalidated first, in the same
+// transaction, so a user has at most one active bind code. Login codes
+// do not invalidate other browsers' codes; uniqueness is by code value.
+func issueTgProofCode(userID any, purpose string, invalidateUserBind bool) (code, secret string, err error) {
+	for attempt := 0; attempt < 5; attempt++ {
+		code, err = randomTgProofCode()
+		if err != nil {
+			return "", "", err
+		}
+		secret = makeToken()
+		tx, txErr := db.Begin()
+		if txErr != nil {
+			return "", "", txErr
+		}
+		if invalidateUserBind {
+			if _, txErr = tx.Exec(`UPDATE tg_proof_codes SET used = 1 WHERE user_id = ? AND purpose = 'bind' AND used = 0`, userID); txErr != nil {
+				_ = tx.Rollback()
+				return "", "", txErr
+			}
+		}
+		_, txErr = tx.Exec(`INSERT INTO tg_proof_codes(user_id, purpose, code, secret_hash, issued_at, expires_at)
+			VALUES (?, ?, ?, ?, ?, datetime('now', ?))`,
+			userID, purpose, code, secretHash(secret), time.Now().Unix(),
+			fmt.Sprintf("+%d minutes", int(bindCodeTTL.Minutes())))
+		if txErr != nil {
+			_ = tx.Rollback()
+			if strings.Contains(txErr.Error(), "UNIQUE") {
+				continue
+			}
+			return "", "", txErr
+		}
+		if txErr = tx.Commit(); txErr != nil {
+			if strings.Contains(txErr.Error(), "UNIQUE") {
+				continue
+			}
+			return "", "", txErr
+		}
+		return code, secret, nil
+	}
+	return "", "", errors.New("tg_code_collision")
+}
+
+func setTgSecretCookie(w http.ResponseWriter, r *http.Request, name, path, secret string) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     name,
+		Value:    secret,
+		Path:     path,
+		MaxAge:   int(bindCodeTTL.Seconds()),
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Secure:   r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https"),
+	})
+}
+
+func clearTgSecretCookie(w http.ResponseWriter, name, path string) {
+	http.SetCookie(w, &http.Cookie{Name: name, Value: "", Path: path, MaxAge: -1, HttpOnly: true})
+}
+
+// tgSecretMatches reports whether the presented secret (request body
+// field, falling back to the HttpOnly cookie set at start) matches the
+// stored hash. No secret at all never matches.
+func tgSecretMatches(r *http.Request, bodySecret, cookieName, storedHash string) bool {
+	secret := strings.TrimSpace(bodySecret)
+	if secret == "" {
+		if c, err := r.Cookie(cookieName); err == nil {
+			secret = c.Value
+		}
+	}
+	if secret == "" || storedHash == "" {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(secretHash(secret)), []byte(storedHash)) == 1
+}
+
+// tgUpdatesMu serializes getUpdates so the persisted offset advances
+// monotonically even under concurrent confirms.
+var tgUpdatesMu sync.Mutex
+
+// fetchTgUpdates reads the next batch of bot updates from the persisted
+// offset and advances the offset past everything returned. Without
+// this, getUpdates keeps returning the oldest 100 unconfirmed updates
+// and proof messages are never seen once the backlog exceeds 100.
+// Advancing consumes updates for other getUpdates readers
+// (resolveTgChatID in notify.go), so username -> chat id mappings seen
+// in the batch are persisted onto matching user rows first.
 func fetchTgUpdates() (map[string]any, error) {
 	token := tgToken()
 	if token == "" {
 		return nil, errors.New("telegram_not_configured")
 	}
+	tgUpdatesMu.Lock()
+	defer tgUpdatesMu.Unlock()
+	var offset int64
+	if v, ok := getSettingRaw("tg_updates_offset"); ok {
+		offset, _ = strconv.ParseInt(strings.TrimSpace(v), 10, 64)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	return tgGetFunc(ctx, token, "getUpdates?limit=100")
+	data, err := tgGetFunc(ctx, token, fmt.Sprintf("getUpdates?limit=100&timeout=0&offset=%d", offset))
+	if err != nil || data["ok"] != true {
+		return data, err
+	}
+	results, _ := data["result"].([]any)
+	maxID := offset - 1
+	for _, item := range results {
+		upd, _ := item.(map[string]any)
+		if upd == nil {
+			continue
+		}
+		if id, ok := upd["update_id"].(float64); ok && int64(id) > maxID {
+			maxID = int64(id)
+		}
+		if msg, ok := upd["message"].(map[string]any); ok {
+			if from, ok := msg["from"].(map[string]any); ok {
+				username, _ := from["username"].(string)
+				chatID := tgFromID(from)
+				if username != "" && chatID != "" {
+					_, _ = db.Exec(`UPDATE users SET tg_chat_id = ?
+						WHERE lower(telegram_username) = lower(?) AND (tg_chat_id IS NULL OR tg_chat_id = '')`,
+						chatID, strings.TrimPrefix(username, "@"))
+				}
+			}
+		}
+	}
+	if maxID >= offset {
+		setSetting("tg_updates_offset", strconv.FormatInt(maxID+1, 10))
+	}
+	return data, nil
+}
+
+func tgFromID(from map[string]any) string {
+	switch id := from["id"].(type) {
+	case float64:
+		return strconv.FormatInt(int64(id), 10)
+	case string:
+		return id
+	}
+	return ""
 }
 
 func randomBindCode() (string, error) {
@@ -94,23 +330,54 @@ func recordBindEvent(userID int64, provider, action, result, detail string) {
 }
 
 // sendBindCode issues a fresh email code for a bind/unbind step,
-// invalidating any earlier unused code for the same scope.
-func sendBindCode(u *userRow, provider, action string) error {
+// invalidating any earlier unused code for the same scope. It follows
+// the unified email-code rules (see account.go): 60 s resend interval
+// by created_at over all rows in the scope, per-email/per-IP hourly
+// send caps, transactional check+insert, and a failed mail send
+// deletes the new row so it does not occupy the resend window.
+func sendBindCode(u *userRow, provider, action, ip string) error {
 	if u.EmailVerified == 0 {
 		return errors.New("email_not_verified")
 	}
 	if smtpConfig() == nil {
 		return errors.New("email_not_configured")
 	}
+	rollback, allowed := mailCodeRateAllow("bind:"+provider+":"+action, u.Email, ip)
+	if !allowed {
+		return &codeTooFrequentError{retryAfter: int(emailCodeResendInterval.Seconds())}
+	}
 	code, err := randomBindCode()
 	if err != nil {
+		rollback()
 		return err
 	}
-	_, _ = db.Exec(`UPDATE bind_codes SET used = 1 WHERE user_id = ? AND provider = ? AND action = ? AND used = 0`,
-		u.ID, provider, action)
-	if _, err := db.Exec(`INSERT INTO bind_codes(user_id, provider, action, code, expires_at)
+	tx, err := db.Begin()
+	if err != nil {
+		rollback()
+		return err
+	}
+	defer tx.Rollback()
+	if retry := codeResendRetryAfter(tx,
+		`SELECT MAX(created_at) FROM bind_codes WHERE user_id = ? AND provider = ? AND action = ?`,
+		u.ID, provider, action); retry > 0 {
+		rollback()
+		return &codeTooFrequentError{retryAfter: retry}
+	}
+	if _, err := tx.Exec(`UPDATE bind_codes SET used = 1 WHERE user_id = ? AND provider = ? AND action = ? AND used = 0`,
+		u.ID, provider, action); err != nil {
+		rollback()
+		return err
+	}
+	res, err := tx.Exec(`INSERT INTO bind_codes(user_id, provider, action, code, expires_at)
 		VALUES (?, ?, ?, ?, datetime('now', ?))`,
-		u.ID, provider, action, code, fmt.Sprintf("+%d minutes", int(bindCodeTTL.Minutes()))); err != nil {
+		u.ID, provider, action, code, fmt.Sprintf("+%d minutes", int(bindCodeTTL.Minutes())))
+	if err != nil {
+		rollback()
+		return err
+	}
+	codeID, _ := res.LastInsertId()
+	if err := tx.Commit(); err != nil {
+		rollback()
 		return err
 	}
 	siteName := getSetting("site_name", "NodeAtlas")
@@ -121,11 +388,16 @@ func sendBindCode(u *userRow, provider, action string) error {
 	name := map[string]string{"google": "谷歌", "telegram": "Telegram"}[provider]
 	subject := fmt.Sprintf("[%s] %s%s验证码", siteName, verb, name)
 	text := fmt.Sprintf("您的%s%s验证码是：%s\n\n该验证码 5 分钟内有效，仅可使用一次，连续输错 5 次后需重新发送，请勿泄露给他人。\n如果这不是您的操作，请忽略本邮件。", verb, name, code)
-	return sendBindMailFunc(u.Email, subject, text)
+	if err := sendBindMailFunc(u.Email, subject, text); err != nil {
+		_, _ = db.Exec(`DELETE FROM bind_codes WHERE id = ?`, codeID)
+		rollback()
+		return err
+	}
+	return nil
 }
 
 // verifyBindCode checks the latest unused code for the scope.
-// Returns "ok"|"invalid_code"|"code_expired"|"code_locked".
+// Returns "ok"|"invalid_code[:remaining]"|"code_expired"|"code_locked".
 func verifyBindCode(userID int64, provider, action, code string) string {
 	var id int64
 	var stored, expires string
@@ -136,41 +408,15 @@ func verifyBindCode(userID int64, provider, action, code string) string {
 	if err != nil {
 		return "invalid_code"
 	}
-	var expired int
-	_ = db.QueryRow(`SELECT CASE WHEN datetime(?) > datetime('now') THEN 0 ELSE 1 END`, expires).Scan(&expired)
-	if expired != 0 {
-		_, _ = db.Exec(`UPDATE bind_codes SET used = 1 WHERE id = ?`, id)
+	if emailCodeExpired("bind_codes", id, expires) {
 		return "code_expired"
 	}
-	if attempts >= bindCodeMaxAttempts {
-		_, _ = db.Exec(`UPDATE bind_codes SET used = 1 WHERE id = ?`, id)
-		return "code_locked"
-	}
-	if stored != strings.TrimSpace(code) {
-		_, _ = db.Exec(`UPDATE bind_codes SET attempts = attempts + 1 WHERE id = ?`, id)
-		if attempts+1 >= bindCodeMaxAttempts {
-			_, _ = db.Exec(`UPDATE bind_codes SET used = 1 WHERE id = ?`, id)
-			return "code_locked"
-		}
-		return "invalid_code"
-	}
-	_, _ = db.Exec(`UPDATE bind_codes SET used = 1 WHERE id = ?`, id)
-	return "ok"
+	return finishEmailCodeVerify("bind_codes", id, stored, code, attempts)
 }
 
 // bindCodeError maps a verifyBindCode result to its HTTP error code.
 func bindCodeError(w http.ResponseWriter, res string) bool {
-	switch res {
-	case "ok":
-		return false
-	case "code_expired":
-		writeErr(w, http.StatusBadRequest, "code_expired")
-	case "code_locked":
-		writeErr(w, http.StatusBadRequest, "code_locked")
-	default:
-		writeErr(w, http.StatusBadRequest, "invalid_code")
-	}
-	return true
+	return writeEmailCodeVerifyError(w, res)
 }
 
 func botUsername() string {
@@ -211,15 +457,8 @@ func handleBindCode(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "not_bound")
 		return
 	}
-	if err := sendBindCode(u, provider, action); err != nil {
-		switch err.Error() {
-		case "email_not_verified":
-			writeErr(w, http.StatusForbidden, "email_not_verified")
-		case "email_not_configured":
-			writeErr(w, http.StatusServiceUnavailable, "email_not_configured")
-		default:
-			writeErr(w, http.StatusInternalServerError, "email_send_failed")
-		}
+	if err := sendBindCode(u, provider, action, clientIP(r)); err != nil {
+		writeEmailCodeSendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
@@ -297,6 +536,10 @@ func handleBindGoogle(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	if err := data.validateClaims(); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	email := strings.ToLower(data.Email)
 	tx, err := db.Begin()
 	if err != nil {
@@ -359,44 +602,106 @@ func handleUnbindGoogle(w http.ResponseWriter, r *http.Request) {
 
 // ---- Telegram ----
 
-// findTgProofMessage scans the bot's recent updates for a message whose
-// text contains the proof code. Returns the sender's chat id + username,
-// or "" when the user has not sent the code to the bot yet.
-func findTgProofMessage(code string) (chatID, username string) {
-	data, err := fetchTgUpdatesFunc()
-	if err != nil || data["ok"] != true {
+// findTgProofMessage scans bot updates for a private message whose
+// text is exactly the proof code (or "/start <code>") and whose date
+// is after the code was issued. Substring matches and messages that
+// predate issuance (replays of an old code sighting) never count.
+// Returns the sender's chat id + username, or "" when not found yet.
+// Full batches are drained (up to 10) so a >100 backlog cannot hide
+// the proof message; fetchTgUpdates persists the offset as it goes.
+func findTgProofMessage(code string, issuedAt int64) (chatID, username string) {
+	if issuedAt <= 0 {
 		return "", ""
 	}
-	results, _ := data["result"].([]any)
-	for i := len(results) - 1; i >= 0; i-- {
-		upd, _ := results[i].(map[string]any)
-		if upd == nil {
-			continue
+	for batch := 0; batch < 10; batch++ {
+		data, err := fetchTgUpdatesFunc()
+		if err != nil || data["ok"] != true {
+			return "", ""
 		}
-		msg, _ := upd["message"].(map[string]any)
-		if msg == nil {
-			continue
+		results, _ := data["result"].([]any)
+		for i := len(results) - 1; i >= 0; i-- {
+			upd, _ := results[i].(map[string]any)
+			if upd == nil {
+				continue
+			}
+			msg, _ := upd["message"].(map[string]any)
+			if msg == nil {
+				continue
+			}
+			if chat, ok := msg["chat"].(map[string]any); ok {
+				if typ, _ := chat["type"].(string); typ != "" && typ != "private" {
+					continue
+				}
+			}
+			text, _ := msg["text"].(string)
+			text = strings.TrimSpace(text)
+			if text != code {
+				fields := strings.Fields(text)
+				if len(fields) != 2 || fields[1] != code ||
+					(fields[0] != "/start" && !strings.HasPrefix(fields[0], "/start@")) {
+					continue
+				}
+			}
+			date, _ := msg["date"].(float64)
+			if int64(date) <= issuedAt {
+				continue
+			}
+			from, _ := msg["from"].(map[string]any)
+			if from == nil {
+				continue
+			}
+			chatID = tgFromID(from)
+			username, _ = from["username"].(string)
+			if chatID != "" {
+				return chatID, username
+			}
 		}
-		text, _ := msg["text"].(string)
-		if !strings.Contains(text, code) {
-			continue
-		}
-		from, _ := msg["from"].(map[string]any)
-		if from == nil {
-			continue
-		}
-		switch id := from["id"].(type) {
-		case float64:
-			chatID = strconv.FormatInt(int64(id), 10)
-		case string:
-			chatID = id
-		}
-		username, _ = from["username"].(string)
-		if chatID != "" {
-			return chatID, username
+		if len(results) < 100 {
+			break
 		}
 	}
 	return "", ""
+}
+
+// loadTgProofCode fetches an active proof code row and checks expiry
+// and the browser secret. It writes the HTTP error and returns ok=false
+// on any failure; a secret mismatch is indistinguishable from an
+// unknown code.
+func loadTgProofCode(w http.ResponseWriter, r *http.Request, purpose string, userID any, code, bodySecret, cookieName string) (id int64, issuedAt int64, ok bool) {
+	var expires, storedHash string
+	var err error
+	if userID != nil {
+		err = db.QueryRow(`SELECT id, expires_at, COALESCE(secret_hash, ''), COALESCE(issued_at, 0) FROM tg_proof_codes
+			WHERE user_id = ? AND purpose = ? AND code = ? AND used = 0`,
+			userID, purpose, code).Scan(&id, &expires, &storedHash, &issuedAt)
+	} else {
+		err = db.QueryRow(`SELECT id, expires_at, COALESCE(secret_hash, ''), COALESCE(issued_at, 0) FROM tg_proof_codes
+			WHERE purpose = ? AND code = ? AND used = 0`,
+			purpose, code).Scan(&id, &expires, &storedHash, &issuedAt)
+	}
+	if err != nil || !tgSecretMatches(r, bodySecret, cookieName, storedHash) {
+		writeErr(w, http.StatusBadRequest, "telegram_proof_invalid")
+		return 0, 0, false
+	}
+	var expired int
+	_ = db.QueryRow(`SELECT CASE WHEN datetime(?) > datetime('now') THEN 0 ELSE 1 END`, expires).Scan(&expired)
+	if expired != 0 {
+		_, _ = db.Exec(`UPDATE tg_proof_codes SET used = 1 WHERE id = ? AND used = 0`, id)
+		writeErr(w, http.StatusBadRequest, "telegram_proof_expired")
+		return 0, 0, false
+	}
+	return id, issuedAt, true
+}
+
+// consumeTgProofCode atomically spends a proof code: exactly one
+// concurrent confirm can win.
+func consumeTgProofCode(id int64) bool {
+	res, err := db.Exec(`UPDATE tg_proof_codes SET used = 1 WHERE id = ? AND used = 0`, id)
+	if err != nil {
+		return false
+	}
+	n, _ := res.RowsAffected()
+	return n == 1
 }
 
 func handleBindTelegramStart(w http.ResponseWriter, r *http.Request) {
@@ -414,6 +719,13 @@ func handleBindTelegramStart(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "already_bound")
 		return
 	}
+	if _, allowed := authRateAllow(
+		authRateRule{"tg_bind_start|ip|" + clientIP(r), 10, 10 * time.Minute},
+		authRateRule{fmt.Sprintf("tg_bind_start|user|%d", u.ID), 10, 10 * time.Minute},
+	); !allowed {
+		writeErr(w, http.StatusTooManyRequests, "code_too_frequent")
+		return
+	}
 	if bindCodeError(w, verifyBindCode(u.ID, "telegram", "bind", code)) {
 		return
 	}
@@ -421,20 +733,14 @@ func handleBindTelegramStart(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusServiceUnavailable, "telegram_not_configured")
 		return
 	}
-	tgCode, err := randomBindCode()
+	tgCode, secret, err := issueTgProofCode(u.ID, "bind", true)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
-	_, _ = db.Exec(`UPDATE tg_proof_codes SET used = 1 WHERE user_id = ? AND purpose = 'bind' AND used = 0`, u.ID)
-	if _, err := db.Exec(`INSERT INTO tg_proof_codes(user_id, purpose, code, expires_at)
-		VALUES (?, 'bind', ?, datetime('now', ?))`,
-		u.ID, tgCode, fmt.Sprintf("+%d minutes", int(bindCodeTTL.Minutes()))); err != nil {
-		writeErr(w, http.StatusInternalServerError, "db_error")
-		return
-	}
+	setTgSecretCookie(w, r, "na_tg_bind_secret", "/api/account/bind/telegram", secret)
 	writeJSON(w, http.StatusOK, map[string]any{
-		"ok": true, "tg_code": tgCode, "bot_username": botUsername(),
+		"ok": true, "tg_code": tgCode, "tg_secret": secret, "bot_username": botUsername(),
 		"expires_in": int(bindCodeTTL.Seconds()),
 	})
 }
@@ -454,23 +760,18 @@ func handleBindTelegramConfirm(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "already_bound")
 		return
 	}
-	var id int64
-	var expires string
-	err := db.QueryRow(`SELECT id, expires_at FROM tg_proof_codes
-		WHERE user_id = ? AND purpose = 'bind' AND code = ? AND used = 0 ORDER BY id DESC LIMIT 1`,
-		u.ID, tgCode).Scan(&id, &expires)
-	if err != nil {
-		writeErr(w, http.StatusBadRequest, "telegram_proof_invalid")
+	if _, allowed := authRateAllow(
+		authRateRule{"tg_bind_confirm|ip|" + clientIP(r), 20, 10 * time.Minute},
+		authRateRule{fmt.Sprintf("tg_bind_confirm|user|%d", u.ID), 20, 10 * time.Minute},
+	); !allowed {
+		writeErr(w, http.StatusTooManyRequests, "code_too_frequent")
 		return
 	}
-	var expired int
-	_ = db.QueryRow(`SELECT CASE WHEN datetime(?) > datetime('now') THEN 0 ELSE 1 END`, expires).Scan(&expired)
-	if expired != 0 {
-		_, _ = db.Exec(`UPDATE tg_proof_codes SET used = 1 WHERE id = ?`, id)
-		writeErr(w, http.StatusBadRequest, "telegram_proof_expired")
+	id, issuedAt, ok := loadTgProofCode(w, r, "bind", u.ID, tgCode, bodyStr(b, "tg_secret"), "na_tg_bind_secret")
+	if !ok {
 		return
 	}
-	chatID, username := findTgProofMessage(tgCode)
+	chatID, username := findTgProofMessage(tgCode, issuedAt)
 	if chatID == "" {
 		writeErr(w, http.StatusBadRequest, "telegram_proof_not_found")
 		return
@@ -506,11 +807,21 @@ func handleBindTelegramConfirm(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
+	res, err := tx.Exec(`UPDATE tg_proof_codes SET used = 1 WHERE id = ? AND used = 0`, id)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "db_error")
+		return
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		_ = tx.Rollback()
+		writeErr(w, http.StatusBadRequest, "telegram_proof_invalid")
+		return
+	}
 	if err := tx.Commit(); err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
-	_, _ = db.Exec(`UPDATE tg_proof_codes SET used = 1 WHERE id = ?`, id)
+	clearTgSecretCookie(w, "na_tg_bind_secret", "/api/account/bind/telegram")
 	identifier := "chat " + chatID
 	if username != "" {
 		identifier = "@" + strings.TrimPrefix(username, "@")
@@ -561,19 +872,24 @@ func handleTelegramLoginStart(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusServiceUnavailable, "telegram_not_configured")
 		return
 	}
-	code, err := randomBindCode()
+	if _, allowed := authRateAllow(
+		authRateRule{"tg_login_start|ip|" + clientIP(r), 10, 10 * time.Minute},
+	); !allowed {
+		writeErr(w, http.StatusTooManyRequests, "code_too_frequent")
+		return
+	}
+	code, secret, err := issueTgProofCode(nil, "login", false)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
-	if _, err := db.Exec(`INSERT INTO tg_proof_codes(user_id, purpose, code, expires_at)
-		VALUES (NULL, 'login', ?, datetime('now', ?))`,
-		code, fmt.Sprintf("+%d minutes", int(bindCodeTTL.Minutes()))); err != nil {
-		writeErr(w, http.StatusInternalServerError, "db_error")
-		return
-	}
+	// The secret rides in an HttpOnly cookie so the existing frontend
+	// (which only sends login_code back) is bound to this browser
+	// without any new field; it is also returned for non-browser
+	// clients, which must present it at confirm.
+	setTgSecretCookie(w, r, "na_tg_login_secret", "/api/auth/telegram", secret)
 	writeJSON(w, http.StatusOK, map[string]any{
-		"ok": true, "login_code": code, "bot_username": botUsername(),
+		"ok": true, "login_code": code, "login_secret": secret, "bot_username": botUsername(),
 		"expires_in": int(bindCodeTTL.Seconds()),
 	})
 }
@@ -585,27 +901,26 @@ func handleTelegramLoginConfirm(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid_request")
 		return
 	}
-	var id int64
-	var expires string
-	err := db.QueryRow(`SELECT id, expires_at FROM tg_proof_codes
-		WHERE purpose = 'login' AND code = ? AND used = 0 ORDER BY id DESC LIMIT 1`, code).Scan(&id, &expires)
-	if err != nil {
-		writeErr(w, http.StatusBadRequest, "telegram_proof_invalid")
+	if _, allowed := authRateAllow(
+		authRateRule{"tg_login_confirm|ip|" + clientIP(r), 20, 10 * time.Minute},
+	); !allowed {
+		writeErr(w, http.StatusTooManyRequests, "code_too_frequent")
 		return
 	}
-	var expired int
-	_ = db.QueryRow(`SELECT CASE WHEN datetime(?) > datetime('now') THEN 0 ELSE 1 END`, expires).Scan(&expired)
-	if expired != 0 {
-		_, _ = db.Exec(`UPDATE tg_proof_codes SET used = 1 WHERE id = ?`, id)
-		writeErr(w, http.StatusBadRequest, "telegram_proof_expired")
+	id, issuedAt, ok := loadTgProofCode(w, r, "login", nil, code, bodyStr(b, "login_secret"), "na_tg_login_secret")
+	if !ok {
 		return
 	}
-	chatID, _ := findTgProofMessage(code)
+	chatID, _ := findTgProofMessage(code, issuedAt)
 	if chatID == "" {
 		writeErr(w, http.StatusBadRequest, "telegram_proof_not_found")
 		return
 	}
-	_, _ = db.Exec(`UPDATE tg_proof_codes SET used = 1 WHERE id = ?`, id)
+	if !consumeTgProofCode(id) {
+		writeErr(w, http.StatusBadRequest, "telegram_proof_invalid")
+		return
+	}
+	clearTgSecretCookie(w, "na_tg_login_secret", "/api/auth/telegram")
 	if isLoginUnbound("telegram", chatID) {
 		writeErr(w, http.StatusForbidden, "telegram_not_bound")
 		return

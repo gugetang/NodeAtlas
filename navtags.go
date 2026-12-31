@@ -416,6 +416,18 @@ func cleanNavTags(items []navTag) []navTag {
 				m.Virtualizations = capStrs(t.Match.Virtualizations, 10)
 				m.CPUModels = capStrs(t.Match.CPUModels, 10)
 				m.DiskTypes = capStrs(t.Match.DiskTypes, 10)
+				// Locations / MinRAMMB / MinCPU carry the built-in
+				// 大内存 / 高性能 / 洛杉矶 rules; dropping them here
+				// silently destroyed those topics on any nav save.
+				m.Locations = capStrs(t.Match.Locations, 20)
+				if t.Match.MinRAMMB != nil && *t.Match.MinRAMMB >= 0 {
+					v := *t.Match.MinRAMMB
+					m.MinRAMMB = &v
+				}
+				if t.Match.MinCPU != nil && *t.Match.MinCPU >= 0 {
+					v := *t.Match.MinCPU
+					m.MinCPU = &v
+				}
 				m.MinPrice = t.Match.MinPrice
 				m.MaxPrice = t.Match.MaxPrice
 			}

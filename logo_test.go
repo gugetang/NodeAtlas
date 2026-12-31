@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
@@ -62,3 +63,79 @@ func TestLogoCandidates(t *testing.T) {
 		t.Errorf("local logo must yield no candidates, got %v", c)
 	}
 }
+
+// Audit #5: logo type comes from magic bytes, scriptable SVG and
+// HTML-as-image are rejected, and serving re-validates the file.
+func TestDetectLogoTypeMagicAndSVG(t *testing.T) {
+	png := append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 200)...)
+	if ext, ct, ok := detectLogoType(png); !ok || ext != ".png" || ct != "image/png" {
+		t.Fatalf("png detect = %q %q %v", ext, ct, ok)
+	}
+	html := []byte("<html><script>alert(1)</script>" + strings.Repeat("x", 200) + "</html>")
+	if _, _, ok := detectLogoType(html); ok {
+		t.Fatal("HTML accepted as logo")
+	}
+	goodSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></svg>` + strings.Repeat(" ", 50))
+	if ext, _, ok := detectLogoType(goodSVG); !ok || ext != ".svg" {
+		t.Fatalf("good svg detect = %q %v", ext, ok)
+	}
+	for _, bad := range []string{
+		`<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`,
+		`<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" onload="alert(1)"/></svg>`,
+		`<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:alert(1)"><rect width="10" height="10"/></a></svg>`,
+		`<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><body xmlns="http://www.w3.org/1999/xhtml">x</body></foreignObject></svg>`,
+	} {
+		if _, _, ok := detectLogoType([]byte(bad + strings.Repeat(" ", 60))); ok {
+			t.Errorf("scriptable SVG accepted: %s", bad)
+		}
+	}
+}
+
+func TestDownloadLogoRejectsHTMLWithImageContentType(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write([]byte("<html><script>alert(1)</script>" + strings.Repeat("x", 200) + "</html>"))
+	}))
+	defer srv.Close()
+	if _, _, err := downloadLogo(srv.URL+"/logo.png", ""); err == nil {
+		t.Fatal("HTML body with image/png header must be rejected")
+	}
+	if _, _, err := downloadLogo("javascript:alert(1)", ""); err == nil {
+		t.Fatal("javascript: logo URL must be rejected")
+	}
+}
+
+func TestHandleProviderLogoRevalidates(t *testing.T) {
+	openTestDB(t)
+	dir := providerLogoDir()
+	if err := mkdirAllForTest(dir); err != nil {
+		t.Fatal(err)
+	}
+	png := append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 200)...)
+	if err := writeFileForTest(dir+"/good.png", png); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeFileForTest(dir+"/evil.png", []byte("<html><script>alert(1)</script></html>")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeFileForTest(dir+"/mismatch.svg", png); err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	handleProviderLogo(rec, httptest.NewRequest(http.MethodGet, "/logos/good.png", nil))
+	if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/png" ||
+		rec.Header().Get("X-Content-Type-Options") != "nosniff" ||
+		!strings.Contains(rec.Header().Get("Content-Security-Policy"), "sandbox") {
+		t.Fatalf("good logo: %d headers=%v", rec.Code, rec.Header())
+	}
+	for _, name := range []string{"evil.png", "mismatch.svg"} {
+		rec = httptest.NewRecorder()
+		handleProviderLogo(rec, httptest.NewRequest(http.MethodGet, "/logos/"+name, nil))
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("%s: %d, want 404", name, rec.Code)
+		}
+	}
+}
+
+func mkdirAllForTest(dir string) error                { return os.MkdirAll(dir, 0o755) }
+func writeFileForTest(path string, data []byte) error { return os.WriteFile(path, data, 0o644) }

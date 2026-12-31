@@ -22,9 +22,18 @@ var staticExts = map[string]bool{
 
 // clientCountry returns the 2-letter country code from Cloudflare's
 // CF-IPCountry header, or "" when the request did not come through
-// Cloudflare (region unknown).
+// Cloudflare (region unknown). The header is only believed with
+// TRUST_PROXY=1 (see trustProxy): a directly reachable origin would
+// let any client forge its country in the visit stats.
 func clientCountry(r *http.Request) string {
-	return strings.ToUpper(strings.TrimSpace(r.Header.Get("CF-IPCountry")))
+	if !trustProxy() {
+		return ""
+	}
+	c := strings.ToUpper(strings.TrimSpace(r.Header.Get("CF-IPCountry")))
+	if len(c) != 2 || c[0] < 'A' || c[0] > 'Z' || c[1] < 'A' || c[1] > 'Z' {
+		return ""
+	}
+	return c
 }
 
 // isPageView reports whether this request is a page load (not an API call

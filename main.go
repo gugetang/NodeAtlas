@@ -4,6 +4,8 @@
 package main
 
 import (
+	"crypto/rand"
+	"encoding/base64"
 	"log"
 	"net/http"
 	"os"
@@ -62,33 +64,92 @@ func loadDotEnv(path string) {
 	}
 }
 
+// adminBootstrapMarker is the settings key recording that the one-time
+// admin bootstrap has already run (or that a pre-existing install was
+// seen). Once set, deleting or demoting every admin never resurrects a
+// bootstrap account on restart.
+const adminBootstrapMarker = "admin_bootstrapped"
+
+// generateBootstrapPassword returns a random 32-character password
+// (24 random bytes, base64url) for installs that do not set
+// ADMIN_PASSWORD. There is deliberately no well-known default password.
+func generateBootstrapPassword() (string, error) {
+	b := make([]byte, 24)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(b), nil
+}
+
+func setAdminBootstrapMarker() {
+	if _, err := db.Exec(`INSERT INTO settings(key, value) VALUES(?, '1')
+		ON CONFLICT(key) DO UPDATE SET value = '1'`, adminBootstrapMarker); err != nil {
+		log.Printf("[bootstrap] failed to record bootstrap marker: %v", err)
+	}
+}
+
+// bootstrapAdmin creates the initial admin exactly once: only when the
+// users table is empty AND no bootstrap marker exists. Any install that
+// already has users (including one whose admin was deleted or demoted
+// before this marker existed) just gets the marker recorded and no new
+// account. When ADMIN_PASSWORD is unset a random password is generated
+// and printed to the log once; the operator must save it and change it
+// after first login.
 func bootstrapAdmin() {
-	var adminCount int64
-	_ = db.QueryRow(`SELECT COUNT(*) FROM users WHERE is_admin = 1`).Scan(&adminCount)
-	if adminCount > 0 {
+	if _, done := getSettingRaw(adminBootstrapMarker); done {
 		return
 	}
-	email := strings.ToLower(os.Getenv("ADMIN_EMAIL"))
+	var userCount int64
+	if err := db.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&userCount); err != nil {
+		log.Printf("[bootstrap] failed to count users, skipping admin bootstrap: %v", err)
+		return
+	}
+	if userCount > 0 {
+		// Existing install: never create (or resurrect) an admin here.
+		setAdminBootstrapMarker()
+		return
+	}
+	email := strings.ToLower(strings.TrimSpace(os.Getenv("ADMIN_EMAIL")))
 	if email == "" {
 		email = "admin"
 	}
 	pass := os.Getenv("ADMIN_PASSWORD")
+	generated := false
 	if pass == "" {
-		pass = "admin"
+		p, err := generateBootstrapPassword()
+		if err != nil {
+			log.Printf("[bootstrap] failed to generate admin password: %v", err)
+			return
+		}
+		pass = p
+		generated = true
 	}
-	var exists int
-	if err := db.QueryRow(`SELECT id FROM users WHERE email = ?`, email).Scan(&exists); err == nil {
+	// bcrypt silently ignores input past 72 bytes in some libraries and
+	// errors in x/crypto; fail loudly instead of creating an account
+	// whose effective password differs from what the operator set. No
+	// marker is recorded, so fixing the env and restarting retries.
+	if len(pass) > 72 {
+		log.Printf("[bootstrap] ADMIN_PASSWORD is %d bytes, over the bcrypt 72-byte limit; admin NOT created. Shorten ADMIN_PASSWORD and restart.", len(pass))
 		return
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(pass), 10)
 	if err != nil {
+		log.Printf("[bootstrap] failed to hash admin password: %v", err)
 		return
 	}
 	// The bootstrapped admin is the site owner: always verified, so the
 	// owner can never be locked out by the email-verification requirement.
-	_, _ = db.Exec(`INSERT INTO users(email, password_hash, name, is_admin, email_verified) VALUES (?, ?, 'Admin', 1, 1)`,
-		email, string(hash))
-	log.Printf("[bootstrap] admin account created: %s", email)
+	if _, err := db.Exec(`INSERT INTO users(email, password_hash, name, is_admin, email_verified) VALUES (?, ?, 'Admin', 1, 1)`,
+		email, string(hash)); err != nil {
+		log.Printf("[bootstrap] failed to create admin account %s: %v", email, err)
+		return
+	}
+	setAdminBootstrapMarker()
+	if generated {
+		log.Printf("[bootstrap] admin account created: %s (generated password: %s) — save it now, it is printed only once; change it after first login or set ADMIN_PASSWORD", email, pass)
+	} else {
+		log.Printf("[bootstrap] admin account created: %s", email)
+	}
 }
 
 func main() {
@@ -136,7 +197,7 @@ func main() {
 	addr := host + ":" + strconv.Itoa(port)
 	srv := &http.Server{
 		Addr:         addr,
-		Handler:      mux,
+		Handler:      securityHeaders(mux),
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 60 * time.Second,
 	}
@@ -144,6 +205,32 @@ func main() {
 	if err := srv.ListenAndServe(); err != nil {
 		log.Fatalf("listen: %v", err)
 	}
+}
+
+// contentSecurityPolicy is deliberately loose enough for the frozen
+// frontend: inline theme script + inline styles/handlers require
+// 'unsafe-inline', provider logos/banners are remote http(s) images,
+// and Turnstile/Google sign-in load from their CDNs. It still blocks
+// external script injection, <object>/<base> hijacking and framing
+// by other origins (audit #5).
+const contentSecurityPolicy = "default-src 'self'; " +
+	"script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://accounts.google.com; " +
+	"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+	"font-src 'self' https://fonts.gstatic.com data:; " +
+	"img-src 'self' data: blob: https: http:; " +
+	"connect-src 'self' https://challenges.cloudflare.com https://accounts.google.com; " +
+	"frame-src https://challenges.cloudflare.com https://accounts.google.com; " +
+	"worker-src 'self' blob:; object-src 'none'; base-uri 'self'; " +
+	"form-action 'self'; frame-ancestors 'self'"
+
+// securityHeaders adds CSP + nosniff to every response. Handlers
+// that need a stricter policy (logo files) overwrite the CSP header.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", contentSecurityPolicy)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		next.ServeHTTP(w, r)
+	})
 }
 
 func registerRoutes(mux *http.ServeMux) {

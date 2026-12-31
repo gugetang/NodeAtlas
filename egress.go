@@ -20,12 +20,14 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
 	"net"
 	"net/http"
 	"net/http/cookiejar"
+	"net/netip"
 	"net/url"
 	"os"
 	"regexp"
@@ -162,12 +164,273 @@ func mergeMaskedExitURL(newURL, oldURL string) string {
 	return newURL
 }
 
+// ---- SSRF guard (audit #6) ----
+//
+// Every server-side fetch of a merchant-controlled URL (scrape,
+// stock probe, logo, cookie refresh) goes through fetchRaw or a
+// guarded client. Direct connections dial only IPs that passed
+// isBlockedFetchIP — resolution and dialing use the same checked
+// address, so DNS rebinding cannot swap in a private IP between
+// check and connect. Redirects are validated hop by hop.
+//
+// Exit proxies are admin-configured, so dialing the *proxy* is
+// exempt (it may legitimately be on localhost/LAN); the *target*
+// URL is still validated: literal private IPs and localhost names
+// are blocked, and a hostname that resolves (locally) to any
+// private address is blocked. Residual risk: a hostname that only
+// resolves to a private address from the proxy's vantage point
+// cannot be seen from here — that is inherent to proxying.
+//
+// ALLOW_PRIVATE_FETCH=1 disables the private-address blocking for
+// deployments that intentionally scrape intranet merchants.
+
+func allowPrivateFetch() bool {
+	v := strings.ToLower(strings.TrimSpace(os.Getenv("ALLOW_PRIVATE_FETCH")))
+	return v == "1" || v == "true" || v == "yes"
+}
+
+var blockedFetchPrefixes = []netip.Prefix{
+	netip.MustParsePrefix("0.0.0.0/8"),
+	netip.MustParsePrefix("100.64.0.0/10"),
+	netip.MustParsePrefix("192.0.0.0/24"),
+	netip.MustParsePrefix("192.0.2.0/24"),
+	netip.MustParsePrefix("198.51.100.0/24"),
+	netip.MustParsePrefix("203.0.113.0/24"),
+	netip.MustParsePrefix("198.18.0.0/15"),
+	netip.MustParsePrefix("240.0.0.0/4"),
+	netip.MustParsePrefix("100::/64"),
+	netip.MustParsePrefix("2001:db8::/32"),
+	netip.MustParsePrefix("fec0::/10"),
+}
+
+func isBlockedFetchIP(ip net.IP) bool {
+	addr, ok := netip.AddrFromSlice(ip)
+	if !ok {
+		return true
+	}
+	addr = addr.Unmap()
+	if addr.IsLoopback() || addr.IsPrivate() || addr.IsLinkLocalUnicast() ||
+		addr.IsLinkLocalMulticast() || addr.IsMulticast() || addr.IsUnspecified() {
+		return true
+	}
+	for _, prefix := range blockedFetchPrefixes {
+		if prefix.Contains(addr) {
+			return true
+		}
+	}
+	return false
+}
+
+var errBlockedPrivateAddress = errors.New("blocked private address")
+
+type fetchURLMode int
+
+const (
+	// Direct connection through guardedDialContext: the dialer
+	// resolves, checks and dials the same IP.
+	fetchDirect fetchURLMode = iota
+	// Through an admin-configured exit proxy: target is pre-checked,
+	// DNS is ultimately resolved by the proxy.
+	fetchProxied
+	// Unknown transport / browser: require local resolution to
+	// succeed with only public addresses.
+	fetchResolveRequired
+)
+
+// validateFetchURL checks scheme/host and, depending on mode, the
+// target addresses. It never echoes credentials from the URL.
+func validateFetchURL(raw string, mode fetchURLMode) error {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Host == "" || u.User != nil {
+		return fmt.Errorf("invalid fetch url")
+	}
+	if scheme := strings.ToLower(u.Scheme); scheme != "http" && scheme != "https" {
+		return fmt.Errorf("invalid fetch url scheme")
+	}
+	if allowPrivateFetch() {
+		return nil
+	}
+	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+	if host == "" || host == "localhost" || strings.HasSuffix(host, ".localhost") ||
+		strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") {
+		return errBlockedPrivateAddress
+	}
+	if ip := net.ParseIP(strings.Split(host, "%")[0]); ip != nil {
+		if isBlockedFetchIP(ip) {
+			return errBlockedPrivateAddress
+		}
+		return nil
+	}
+	if mode == fetchDirect {
+		return nil // guardedDialContext checks the resolved IPs
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	ips, err := net.DefaultResolver.LookupIP(ctx, "ip", host)
+	if err != nil || len(ips) == 0 {
+		if mode == fetchResolveRequired {
+			return fmt.Errorf("fetch host resolution failed")
+		}
+		return nil // proxy may resolve names we cannot
+	}
+	for _, ip := range ips {
+		if isBlockedFetchIP(ip) {
+			return errBlockedPrivateAddress
+		}
+	}
+	return nil
+}
+
+func isSSRFBlockedError(err error) bool {
+	return err != nil && (errors.Is(err, errBlockedPrivateAddress) ||
+		strings.Contains(err.Error(), "blocked private address") ||
+		strings.Contains(err.Error(), "invalid fetch url"))
+}
+
+// guardedDialContext resolves the host, drops blocked addresses and
+// dials a checked IP directly (no second resolution to rebind).
+func guardedDialContext(ctx context.Context, network, addr string) (net.Conn, error) {
+	dialer := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
+	if allowPrivateFetch() {
+		return dialer.DialContext(ctx, network, addr)
+	}
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil, err
+	}
+	var ips []net.IP
+	if ip := net.ParseIP(strings.Split(host, "%")[0]); ip != nil {
+		ips = []net.IP{ip}
+	} else {
+		resolved, err := net.DefaultResolver.LookupIP(ctx, "ip", host)
+		if err != nil {
+			return nil, err
+		}
+		ips = resolved
+	}
+	var lastErr error
+	tried := 0
+	for _, ip := range ips {
+		if network == "tcp4" && ip.To4() == nil {
+			continue
+		}
+		if network == "tcp6" && ip.To4() != nil {
+			continue
+		}
+		if isBlockedFetchIP(ip) {
+			continue
+		}
+		tried++
+		conn, err := dialer.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
+		if err == nil {
+			return conn, nil
+		}
+		lastErr = err
+	}
+	if tried == 0 {
+		return nil, errBlockedPrivateAddress
+	}
+	return nil, lastErr
+}
+
+func guardedTransport() *http.Transport {
+	base, _ := http.DefaultTransport.(*http.Transport)
+	var tr *http.Transport
+	if base != nil {
+		tr = base.Clone()
+	} else {
+		tr = &http.Transport{}
+	}
+	// Direct means direct: an ambient HTTP_PROXY env var must not
+	// silently turn guarded fetches into proxied ones.
+	tr.Proxy = nil
+	tr.DialContext = guardedDialContext
+	tr.DialTLSContext = nil
+	tr.TLSHandshakeTimeout = 10 * time.Second
+	tr.ResponseHeaderTimeout = 20 * time.Second
+	return tr
+}
+
+func redirectValidator(mode fetchURLMode, prev func(req *http.Request, via []*http.Request) error) func(req *http.Request, via []*http.Request) error {
+	return func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 10 {
+			return fmt.Errorf("too many redirects")
+		}
+		if err := validateFetchURL(req.URL.String(), mode); err != nil {
+			return err
+		}
+		if prev != nil {
+			return prev(req, via)
+		}
+		return nil
+	}
+}
+
+// guardedHTTPClient is the direct (no exit proxy) SSRF-guarded client.
+func guardedHTTPClient() *http.Client {
+	return &http.Client{
+		Transport:     guardedTransport(),
+		CheckRedirect: redirectValidator(fetchDirect, nil),
+	}
+}
+
+// wrapClientForFetch returns a copy of client whose redirects are
+// validated and whose direct dialing is guarded. Transports that
+// already carry a proxy (HTTP proxy URL or SOCKS dialer) keep their
+// dialer — that dials the admin-configured proxy, not the target —
+// and get target pre-validation instead.
+func wrapClientForFetch(client *http.Client) (*http.Client, fetchURLMode) {
+	if client == nil {
+		return guardedHTTPClient(), fetchDirect
+	}
+	wrapped := *client
+	mode := fetchResolveRequired
+	switch tr := client.Transport.(type) {
+	case nil:
+		wrapped.Transport = guardedTransport()
+		mode = fetchDirect
+	case *http.Transport:
+		clone := tr.Clone()
+		if clone.Proxy != nil || clone.DialContext != nil {
+			mode = fetchProxied
+		} else {
+			clone.DialContext = guardedDialContext
+			clone.DialTLSContext = nil
+			mode = fetchDirect
+		}
+		wrapped.Transport = clone
+	case uaTransport:
+		switch base := tr.base.(type) {
+		case nil:
+			tr.base = guardedTransport()
+			mode = fetchDirect
+		case *http.Transport:
+			if base.Proxy != nil || base.DialContext != nil {
+				mode = fetchProxied
+			} else {
+				clone := base.Clone()
+				clone.DialContext = guardedDialContext
+				clone.DialTLSContext = nil
+				tr.base = clone
+				mode = fetchDirect
+			}
+		}
+		wrapped.Transport = tr
+	}
+	wrapped.CheckRedirect = redirectValidator(mode, client.CheckRedirect)
+	return &wrapped, mode
+}
+
 // transportForExit builds an http.Transport that egresses via one exit.
 func transportForExit(raw string) (*http.Transport, error) {
 	u, err := url.Parse(raw)
 	if err != nil {
-		return nil, err
+		// Parse errors echo the credential-bearing URL.
+		return nil, fmt.Errorf("invalid exit url")
 	}
+	// This dialer connects to the admin-configured proxy itself
+	// (exempt from the SSRF guard; it may be on localhost/LAN).
+	// The target URL is validated in fetchRaw/redirects instead.
 	dialer := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
 	tr := &http.Transport{
 		DialContext:           dialer.DialContext,
@@ -274,14 +537,11 @@ var egressCounter atomic.Uint64
 // jar=true gives every attempt its own cookie jar (WHMCS cart flow:
 // the session must stay on one exit, and must not leak across exits).
 func egressAttempts(jar bool) []egressAttempt {
-	direct := egressAttempt{name: "direct"}
+	direct := egressAttempt{name: "direct", client: guardedHTTPClient()}
 	if jar {
 		if j, err := cookiejar.New(nil); err == nil {
-			direct.client = &http.Client{Jar: j}
+			direct.client.Jar = j
 		}
-	}
-	if direct.client == nil {
-		direct.client = http.DefaultClient
 	}
 	if !exitEnabled() {
 		return []egressAttempt{direct}
@@ -299,7 +559,7 @@ func egressAttempts(jar bool) []egressAttempt {
 		if err != nil {
 			continue
 		}
-		c := &http.Client{Transport: tr}
+		c := &http.Client{Transport: tr, CheckRedirect: redirectValidator(fetchProxied, nil)}
 		if jar {
 			if j, err := cookiejar.New(nil); err == nil {
 				c.Jar = j
@@ -358,22 +618,29 @@ func isBlockedResponse(status int, header http.Header, body string, err error) b
 // fetchRaw performs one GET and returns body/finalURL/status/headers
 // even for non-2xx (the caller needs the body to spot a CF challenge).
 func fetchRaw(client *http.Client, urlStr string, timeout time.Duration) (string, string, int, http.Header, error) {
+	wrapped, mode := wrapClientForFetch(client)
+	if err := validateFetchURL(urlStr, mode); err != nil {
+		return "", "", 0, nil, err
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, urlStr, nil)
 	if err != nil {
-		return "", "", 0, nil, err
+		return "", "", 0, nil, fmt.Errorf("invalid fetch url")
 	}
 	req.Header.Set("User-Agent", scraperUA)
 	req.Header.Set("Accept", "text/html,application/xhtml+xml")
-	resp, err := client.Do(req)
+	resp, err := wrapped.Do(req)
 	if err != nil {
-		return "", "", 0, nil, err
+		if isSSRFBlockedError(err) {
+			return "", "", 0, nil, errBlockedPrivateAddress
+		}
+		return "", "", 0, nil, errors.New(redactErrorText(err))
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 10<<20))
 	if err != nil {
-		return "", "", resp.StatusCode, resp.Header, err
+		return "", "", resp.StatusCode, resp.Header, errors.New(redactErrorText(err))
 	}
 	finalURL := urlStr
 	if resp.Request != nil && resp.Request.URL != nil {
@@ -393,7 +660,7 @@ func fetchHTMLViaEgress(urlStr string, timeout time.Duration) (string, string, e
 // overwrite a merchant session's verification state.
 func fetchHTMLViaEgressMode(urlStr string, timeout time.Duration, allowBrowser bool) (string, string, error) {
 	if egressBypassHost(urlStr) {
-		return fetchHTMLWithClient(http.DefaultClient, urlStr, timeout)
+		return fetchHTMLWithClient(guardedHTTPClient(), urlStr, timeout)
 	}
 	attempts := egressAttempts(false)
 	if ca := cookieAttempt(urlStr); ca != nil {
@@ -405,7 +672,7 @@ func fetchHTMLViaEgressMode(urlStr string, timeout time.Duration, allowBrowser b
 		body, finalURL, status, header, err := fetchRaw(at.client, urlStr, timeout)
 		if err == nil && status >= 200 && status < 300 && !cloudflareBodyRe.MatchString(body) {
 			if i > 0 {
-				log.Printf("[egress] %s ok via %s after %d blocked attempt(s)", urlStr, at.name, i)
+				log.Printf("[egress] %s ok via %s after %d blocked attempt(s)", redactErrorText(errors.New(urlStr)), at.name, i)
 			}
 			return body, finalURL, nil
 		}
@@ -416,13 +683,18 @@ func fetchHTMLViaEgressMode(urlStr string, timeout time.Duration, allowBrowser b
 		if err != nil {
 			lastErr = err
 		} else {
-			lastErr = fmt.Errorf("HTTP %d fetching %s", status, urlStr)
+			lastErr = errors.New(redactErrorText(fmt.Errorf("HTTP %d fetching %s", status, urlStr)))
+		}
+		if isSSRFBlockedError(err) {
+			// Private target: never rotate to a proxy or browser
+			// to reach it another way.
+			return "", "", lastErr
 		}
 		if !isBlockedResponse(status, header, body, err) {
 			return "", "", lastErr
 		}
 		if i < len(attempts)-1 {
-			log.Printf("[egress] %s blocked via %s (%v), rotating exit", urlStr, at.name, lastErr)
+			log.Printf("[egress] %s blocked via %s (%v), rotating exit", redactErrorText(errors.New(urlStr)), at.name, lastErr)
 		}
 	}
 	// Every exit hit a Cloudflare human-verification challenge: fall
@@ -434,10 +706,10 @@ func fetchHTMLViaEgressMode(urlStr string, timeout time.Duration, allowBrowser b
 	if sawChallenge && allowBrowser {
 		dom, berr := fetchViaBrowserSession(urlStr)
 		if berr == nil {
-			log.Printf("[browser] %s served via browser session after Cloudflare challenge", urlStr)
+			log.Printf("[browser] %s served via browser session after Cloudflare challenge", redactErrorText(errors.New(urlStr)))
 			return dom, urlStr, nil
 		}
-		log.Printf("[browser] %s browser-session fallback: %v", urlStr, berr)
+		log.Printf("[browser] %s browser-session fallback: %v", redactErrorText(errors.New(urlStr)), redactErrorText(berr))
 		return "", "", berr
 	}
 	return "", "", lastErr
@@ -453,15 +725,15 @@ var exitIPCheckURLs = []string{
 // checkExitHealth queries an IP-echo service through one exit (proxyID
 // 0 = direct) and records IP + latency on the row.
 func checkExitHealth(e *exitProxy) *exitProxy {
-	client := http.DefaultClient
+	client := guardedHTTPClient()
 	if e != nil && e.ID > 0 {
 		tr, err := transportForExit(e.URL)
 		if err != nil {
-			e.LastStatus, e.LastError = "fail", err.Error()
+			e.LastStatus, e.LastError = "fail", redactErrorText(err)
 			recordExitHealth(e)
 			return e
 		}
-		client = &http.Client{Transport: tr}
+		client = &http.Client{Transport: tr, CheckRedirect: redirectValidator(fetchProxied, nil)}
 	}
 	var lastErr error
 	for _, u := range exitIPCheckURLs {
@@ -493,7 +765,7 @@ func checkExitHealth(e *exitProxy) *exitProxy {
 	}
 	e.LastStatus = "fail"
 	if lastErr != nil {
-		e.LastError = lastErr.Error()
+		e.LastError = redactErrorText(lastErr)
 	}
 	recordExitHealth(e)
 	return e

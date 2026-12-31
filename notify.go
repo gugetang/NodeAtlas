@@ -10,15 +10,129 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"net/smtp"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 )
+
+// ---- secret redaction / error categories (audit #3) ----
+//
+// The Telegram bot token lives in the request URL, so a raw network
+// error (url.Error) embeds the full token; those errors used to be
+// stored verbatim in user-visible notification records. Errors that
+// leave this file — returned, stored or logged — are therefore
+// reduced to a category, and any free-form error text elsewhere is
+// passed through redactSecretText first.
+
+var (
+	botTokenRe     = regexp.MustCompile(`(?i)bot\d+:[A-Za-z0-9_-]{8,}`)
+	bareTokenRe    = regexp.MustCompile(`\b\d{6,}:[A-Za-z0-9_-]{20,}\b`)
+	urlUserinfoRe  = regexp.MustCompile(`(?i)([a-z][a-z0-9+.-]*://)[^/@\s"']+@`)
+	secretParamRe  = regexp.MustCompile(`(?i)\b(token|password|passwd|secret|api[_-]?key|access_token)=[^&\s"']+`)
+	urlInTextRe    = regexp.MustCompile(`(?i)https?://[^\s"']+`)
+	safeCategoryRe = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+)
+
+// redactSecretText strips credentials from free-form text: bot
+// tokens, URL userinfo, secret query parameters and any explicitly
+// passed secret values.
+func redactSecretText(s string, secrets ...string) string {
+	for _, secret := range secrets {
+		if secret != "" {
+			s = strings.ReplaceAll(s, secret, "****")
+		}
+	}
+	s = botTokenRe.ReplaceAllString(s, "bot****")
+	s = bareTokenRe.ReplaceAllString(s, "****")
+	s = urlUserinfoRe.ReplaceAllString(s, "${1}****@")
+	s = secretParamRe.ReplaceAllString(s, "$1=****")
+	return s
+}
+
+// redactErrorText renders an error safe to store/log/return: URLs
+// are reduced to scheme://host/path (no userinfo, no query — aff
+// params and tokens live there) and secret patterns are stripped.
+func redactErrorText(err error) string {
+	if err == nil {
+		return ""
+	}
+	s := urlInTextRe.ReplaceAllStringFunc(err.Error(), func(raw string) string {
+		trimmed := strings.TrimRight(raw, `).,;]`)
+		suffix := raw[len(trimmed):]
+		u, perr := url.Parse(trimmed)
+		if perr != nil || u.Host == "" {
+			return "https://****" + suffix
+		}
+		return u.Scheme + "://" + u.Host + u.Path + suffix
+	})
+	return redactSecretText(s)
+}
+
+// classifyNetError buckets a transport error without echoing it.
+func classifyNetError(err error) string {
+	if err == nil {
+		return ""
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return "timeout"
+	}
+	var dnsErr *net.DNSError
+	if errors.As(err, &dnsErr) {
+		return "dns_failed"
+	}
+	var netErr net.Error
+	if errors.As(err, &netErr) && netErr.Timeout() {
+		return "timeout"
+	}
+	msg := strings.ToLower(err.Error())
+	switch {
+	case strings.Contains(msg, "timeout") || strings.Contains(msg, "deadline exceeded"):
+		return "timeout"
+	case strings.Contains(msg, "no such host") || strings.Contains(msg, "dns"):
+		return "dns_failed"
+	case strings.Contains(msg, "connection refused"):
+		return "connection_refused"
+	case strings.Contains(msg, "connection reset") || strings.Contains(msg, "broken pipe") || strings.Contains(msg, "eof"):
+		return "connection_reset"
+	case strings.Contains(msg, "tls") || strings.Contains(msg, "x509") || strings.Contains(msg, "certificate"):
+		return "tls_failed"
+	case strings.Contains(msg, "blocked") && strings.Contains(msg, "private"):
+		return "blocked_private_address"
+	default:
+		return "network_failed"
+	}
+}
+
+// notifyErrorCategory is the only form in which a notification
+// failure may be stored or shown: channel + category, never the raw
+// error (which can carry the bot token / SMTP credentials / URLs).
+func notifyErrorCategory(channel string, err error) string {
+	if err == nil {
+		return ""
+	}
+	msg := strings.TrimSpace(err.Error())
+	// Already a bare category produced by sendTelegram/sendEmail.
+	if safeCategoryRe.MatchString(msg) {
+		return msg
+	}
+	lower := strings.ToLower(msg)
+	switch {
+	case strings.Contains(lower, "535") || strings.Contains(lower, "534") ||
+		strings.Contains(lower, "authentication") || strings.Contains(lower, "auth failed"):
+		return channel + "_auth_failed"
+	case strings.Contains(lower, "private") && strings.Contains(lower, "blocked"):
+		return channel + "_blocked_private_address"
+	default:
+		return channel + "_" + classifyNetError(err)
+	}
+}
 
 func tgToken() string {
 	return envOrSetting("TG_BOT_TOKEN", "tg_bot_token", "")
@@ -57,16 +171,17 @@ func smtpConfig() *smtpCfg {
 func tgGet(ctx context.Context, token, method string) (map[string]any, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.telegram.org/bot"+token+"/"+method, nil)
 	if err != nil {
-		return nil, err
+		return nil, errors.New("telegram_request_invalid")
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, err
+		// url.Error embeds the token-bearing URL: category only.
+		return nil, errors.New(notifyErrorCategory("telegram", err))
 	}
 	defer resp.Body.Close()
 	var data map[string]any
 	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
-		return nil, err
+		return nil, errors.New("telegram_bad_response")
 	}
 	return data, nil
 }
@@ -116,27 +231,32 @@ func resolveTgChatID(username string) string {
 
 func sendTelegram(chatID, text string) error {
 	token := tgToken()
+	if token == "" {
+		return errors.New("telegram_not_configured")
+	}
 	body, _ := json.Marshal(map[string]any{"chat_id": chatID, "text": text})
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.telegram.org/bot"+token+"/sendMessage", bytes.NewReader(body))
 	if err != nil {
-		return err
+		return errors.New("telegram_request_invalid")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return err
+		// url.Error embeds the token-bearing URL: category only.
+		return errors.New(notifyErrorCategory("telegram", err))
 	}
 	defer resp.Body.Close()
 	var data map[string]any
 	_ = json.NewDecoder(resp.Body).Decode(&data)
 	if data["ok"] != true {
-		desc, _ := data["description"].(string)
-		if desc == "" {
-			desc = "Telegram send failed"
+		// Description can echo chat/text details; keep the numeric
+		// API error code only.
+		if code, ok := data["error_code"].(float64); ok && code > 0 {
+			return fmt.Errorf("telegram_api_error_%d", int(code))
 		}
-		return fmt.Errorf("%s", desc)
+		return errors.New("telegram_api_error")
 	}
 	return nil
 }
@@ -149,44 +269,47 @@ const restockEmailHTML = `<div style="background:#111827;padding:32px 16px;font-
 
 func sendEmail(to, subject, text string) error {
 	cfg := smtpConfig()
+	if cfg == nil {
+		return errors.New("email_not_configured")
+	}
 	addr := net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port))
 	var client *smtp.Client
 	var err error
 	if cfg.Secure {
 		conn, err := tls.Dial("tcp", addr, &tls.Config{ServerName: cfg.Host})
 		if err != nil {
-			return err
+			return errors.New("smtp_" + classifyNetError(err))
 		}
 		client, err = smtp.NewClient(conn, cfg.Host)
 		if err != nil {
-			return err
+			return errors.New("smtp_connection_failed")
 		}
 	} else {
 		client, err = smtp.Dial(addr)
 		if err != nil {
-			return err
+			return errors.New("smtp_" + classifyNetError(err))
 		}
 	}
 	defer client.Close()
 	if ok, _ := client.Extension("STARTTLS"); ok {
 		if err := client.StartTLS(&tls.Config{ServerName: cfg.Host}); err != nil {
-			return err
+			return errors.New("smtp_tls_failed")
 		}
 	}
 	if cfg.User != "" {
 		if err := client.Auth(smtp.PlainAuth("", cfg.User, cfg.Pass, cfg.Host)); err != nil {
-			return err
+			return errors.New("smtp_auth_failed")
 		}
 	}
 	if err := client.Mail(cfg.From); err != nil {
-		return err
+		return errors.New("smtp_send_failed")
 	}
 	if err := client.Rcpt(to); err != nil {
-		return err
+		return errors.New("smtp_send_failed")
 	}
 	w, err := client.Data()
 	if err != nil {
-		return err
+		return errors.New("smtp_send_failed")
 	}
 	msg := "From: " + cfg.From + "\r\n" +
 		"To: " + to + "\r\n" +
@@ -221,12 +344,15 @@ func sendEmail(to, subject, text string) error {
 			"--" + boundary + "\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" + html + "\r\n--" + boundary + "--\r\n"
 	}
 	if _, err := w.Write([]byte(msg)); err != nil {
-		return err
+		return errors.New("smtp_send_failed")
 	}
 	if err := w.Close(); err != nil {
-		return err
+		return errors.New("smtp_send_failed")
 	}
-	return client.Quit()
+	if err := client.Quit(); err != nil {
+		return errors.New("smtp_send_failed")
+	}
+	return nil
 }
 
 type notifyOutcome struct {
@@ -370,7 +496,7 @@ func notifySubscriberLoc(user *userRow, product *productJSON, newLocs []string) 
 		} else {
 			if err := sendTelegram(chatID, text); err != nil {
 				outcomes = append(outcomes, notifyOutcome{"telegram", "failed"})
-				record("telegram", "failed", err.Error())
+				record("telegram", "failed", notifyErrorCategory("telegram", err))
 				enqueueNotifyRetry(user.ID, product.ID, "telegram", text)
 			} else {
 				outcomes = append(outcomes, notifyOutcome{"telegram", "sent"})
@@ -385,7 +511,7 @@ func notifySubscriberLoc(user *userRow, product *productJSON, newLocs []string) 
 		} else {
 			if err := sendEmail(user.Email, "Back in stock: "+product.Name, text); err != nil {
 				outcomes = append(outcomes, notifyOutcome{"email", "failed"})
-				record("email", "failed", err.Error())
+				record("email", "failed", notifyErrorCategory("email", err))
 				enqueueNotifyRetry(user.ID, product.ID, "email", text)
 			} else {
 				outcomes = append(outcomes, notifyOutcome{"email", "sent"})
@@ -395,4 +521,3 @@ func notifySubscriberLoc(user *userRow, product *productJSON, newLocs []string) 
 	}
 	return outcomes
 }
-
