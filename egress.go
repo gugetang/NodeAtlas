@@ -627,6 +627,7 @@ func handleAdminExitByID(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusInternalServerError, "db_error")
 			return
 		}
+		stopBrowserLoginsForExit(id)
 		updated, _ := getExitProxy(id)
 		writeJSON(w, http.StatusOK, map[string]any{"item": exitProxyPublic(updated)})
 	case http.MethodDelete:
@@ -634,6 +635,7 @@ func handleAdminExitByID(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusInternalServerError, "db_error")
 			return
 		}
+		stopBrowserLoginsForExit(id)
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	default:
 		writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")

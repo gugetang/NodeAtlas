@@ -23,6 +23,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -120,10 +121,105 @@ func chromiumBin() string {
 			continue
 		}
 		if p, err := exec.LookPath(c); err == nil {
+			// Alpine's /usr/bin/chromium is a shell wrapper that, when
+			// run as root, prepends its own --user-data-dir under
+			// $HOME/.config. Prefer the real binary so the persistent
+			// profile is the only user-data-dir Chromium sees.
+			if real := filepath.Join(filepath.Dir(p), "..", "lib", "chromium", "chromium"); real != p {
+				if st, err := os.Stat(real); err == nil && !st.IsDir() {
+					if abs, err := filepath.Abs(real); err == nil {
+						return abs
+					}
+					return real
+				}
+			}
 			return p
 		}
 	}
 	return ""
+}
+
+const (
+	browserWindowWidth  = 1440
+	browserWindowHeight = 900
+	// The configured exit is in Hong Kong; keep the browser clock and
+	// language consistent with it instead of the container defaults
+	// (en-US / UTC-ish), which made the manual login window look
+	// nothing like a normal desktop browser.
+	browserTimezone = "Asia/Hong_Kong"
+	browserLang     = "zh-CN"
+)
+
+var chromiumVersionRe = regexp.MustCompile(`(\d+)\.\d+\.\d+\.\d+`)
+
+// browserUserAgent is the standard reduced desktop UA for the
+// installed Chromium major version. Login window and headless probe
+// MUST share it: Cloudflare clearance cookies are bound to IP + UA,
+// so a HeadlessChrome probe UA would invalidate the manual login.
+func browserUserAgent(bin string) string {
+	major := "131"
+	if out, err := exec.Command(bin, "--version").Output(); err == nil {
+		if m := chromiumVersionRe.FindStringSubmatch(string(out)); m != nil {
+			major = m[1]
+		}
+	}
+	return fmt.Sprintf("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/%s.0.0.0 Safari/537.36", major)
+}
+
+// browserEnv gives Chromium a real HOME inside the profile tree plus
+// language/timezone matching the exit, instead of inheriting the
+// container's root HOME and defaults.
+func browserEnv(profile string) []string {
+	home := filepath.Join(profile, "home")
+	_ = os.MkdirAll(filepath.Join(home, ".config"), 0o700)
+	_ = os.MkdirAll(filepath.Join(home, ".cache"), 0o700)
+	return []string{
+		"HOME=" + home,
+		"XDG_CONFIG_HOME=" + filepath.Join(home, ".config"),
+		"XDG_CACHE_HOME=" + filepath.Join(home, ".cache"),
+		"TZ=" + browserTimezone,
+		"LANG=zh_CN.UTF-8",
+		"LANGUAGE=zh_CN:zh",
+	}
+}
+
+// chromiumArgs is shared by the manual login window (headed, Xvfb)
+// and the stock probe (headless) so both present the same browser:
+// same profile, UA, language, timezone, window size and exit proxy.
+//
+// --no-sandbox is unavoidable in this container: Docker's default
+// seccomp profile blocks the user-namespace clone Chromium's sandbox
+// needs, and the setuid sandbox fails the same way (verified live:
+// "Failed to move to new namespace ... Operation not permitted",
+// "No usable sandbox!"). Removing it would need SYS_ADMIN /
+// seccomp=unconfined on the whole container, which is worse. The
+// headed window therefore also passes --test-type purely to hide
+// the "unsupported command-line flag: --no-sandbox" infobar from
+// the admin; it does not change page-visible behaviour.
+func chromiumArgs(bin, profile string, exitID int64, headed bool) []string {
+	args := []string{
+		"--user-data-dir=" + profile,
+		"--no-sandbox",
+		"--disable-dev-shm-usage",
+		"--no-first-run",
+		"--no-default-browser-check",
+		fmt.Sprintf("--window-size=%d,%d", browserWindowWidth, browserWindowHeight),
+		"--window-position=0,0",
+		"--force-device-scale-factor=1",
+		"--lang=" + browserLang,
+		"--accept-lang=zh-CN,zh;q=0.9,en;q=0.8",
+		"--user-agent=" + browserUserAgent(bin),
+		// Never let WebRTC UDP bypass the configured exit and leak
+		// the container's real IP next to the exit IP.
+		"--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+	}
+	if p := proxyArg(exitID); p != "" {
+		args = append(args, "--proxy-server="+p, "--proxy-bypass-list=<-loopback>")
+	}
+	if headed {
+		args = append(args, "--test-type", "--start-maximized")
+	}
+	return args
 }
 
 // proxyArg converts an exit URL to Chromium --proxy-server value.
@@ -211,19 +307,15 @@ func probeBrowserSession(s *browserSession, overrideURL string) (string, []strin
 	}
 	profile := browserProfileDir(s.ID)
 	_ = os.MkdirAll(profile, 0o700)
-	args := []string{
-		"--headless=new", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage",
-		"--user-data-dir=" + profile,
+	args := append(chromiumArgs(bin, profile, s.ExitID, false),
+		"--headless=new", "--disable-gpu",
 		"--virtual-time-budget=20000", "--timeout=45000",
-		"--window-size=1280,900",
-	}
-	if p := proxyArg(s.ExitID); p != "" {
-		args = append(args, "--proxy-server="+p)
-	}
-	args = append(args, "--dump-dom", target)
+		"--dump-dom", target)
 	ctx, cancel := context.WithTimeout(context.Background(), 70*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, bin, args...).Output()
+	cmd := exec.CommandContext(ctx, bin, args...)
+	cmd.Env = append(os.Environ(), browserEnv(profile)...)
+	out, err := cmd.Output()
 	dom := string(out)
 	if err != nil && len(dom) < 200 {
 		record("", "fail", fmt.Sprintf("chromium: %v", err))
@@ -304,6 +396,23 @@ func notifyBrowserNeedLogin(s *browserSession) {
 
 type loginProc struct {
 	cmds []*exec.Cmd
+	// signature captures the config the window was started with
+	// (exit proxy + login URL). If the admin changes either while
+	// the window is open, the next login-start must restart the
+	// window instead of silently keeping the old exit — that is
+	// exactly how the DMIT window ended up browsing direct from
+	// Los Angeles (no --proxy-server at all) and looping on the
+	// Cloudflare challenge.
+	signature string
+	exitID    int64
+}
+
+func browserLoginSignature(s *browserSession) string {
+	loginURL := s.LoginURL
+	if loginURL == "" {
+		loginURL = "https://" + s.Host + "/"
+	}
+	return proxyArg(s.ExitID) + "\n" + loginURL
 }
 
 var (
@@ -319,11 +428,21 @@ func browserLoginRunning(id int64) bool {
 }
 
 func startBrowserLogin(s *browserSession) error {
+	signature := browserLoginSignature(s)
 	loginMu.Lock()
-	defer loginMu.Unlock()
-	if _, ok := loginProcs[s.ID]; ok {
-		return nil
+	if p, ok := loginProcs[s.ID]; ok {
+		if p.signature == signature {
+			loginMu.Unlock()
+			return nil
+		}
+		// Config changed under an open window: restart it so the
+		// new exit/URL actually applies.
+		delete(loginProcs, s.ID)
+		loginMu.Unlock()
+		stopLoginProc(p)
+		loginMu.Lock()
 	}
+	defer loginMu.Unlock()
 	bin := chromiumBin()
 	if bin == "" {
 		return fmt.Errorf("chromium not installed in image")
@@ -355,23 +474,24 @@ func startBrowserLogin(s *browserSession) error {
 		}
 		return err
 	}
-	if err := start("Xvfb", []string{display, "-screen", "0", "1280x900x24"}, nil); err != nil {
+	screen := fmt.Sprintf("%dx%dx24", browserWindowWidth, browserWindowHeight)
+	if err := start("Xvfb", []string{display, "-screen", "0", screen, "-nolisten", "tcp"}, browserEnv(profile)); err != nil {
 		return cleanup(err)
 	}
 	time.Sleep(800 * time.Millisecond)
-	args := []string{
-		"--no-sandbox", "--disable-dev-shm-usage", "--no-first-run",
-		"--user-data-dir=" + profile, "--window-size=1280,900",
-	}
-	if p := proxyArg(s.ExitID); p != "" {
-		args = append(args, "--proxy-server="+p)
+	// A window manager gives Chromium a normal desktop work area
+	// and maximized window instead of the bare-Xvfb 800x600 work
+	// area the profile recorded before. Optional: skip if absent.
+	if wm, err := exec.LookPath("fluxbox"); err == nil {
+		_ = start(wm, nil, append(browserEnv(profile), "DISPLAY="+display))
+		time.Sleep(500 * time.Millisecond)
 	}
 	loginURL := s.LoginURL
 	if loginURL == "" {
 		loginURL = "https://" + s.Host + "/"
 	}
-	args = append(args, loginURL)
-	if err := start(bin, args, []string{"DISPLAY=" + display}); err != nil {
+	args := append(chromiumArgs(bin, profile, s.ExitID, true), loginURL)
+	if err := start(bin, args, append(browserEnv(profile), "DISPLAY="+display)); err != nil {
 		return cleanup(err)
 	}
 	if err := start("x11vnc", []string{"-display", display, "-localhost", "-nopw", "-forever", "-shared", "-rfbport", "5900"}, nil); err != nil {
@@ -384,7 +504,8 @@ func startBrowserLogin(s *browserSession) error {
 	if err := start("websockify", []string{"--web=" + webRoot, "127.0.0.1:6080", "127.0.0.1:5900"}, nil); err != nil {
 		return cleanup(err)
 	}
-	loginProcs[s.ID] = &loginProc{cmds: cmds}
+	loginProcs[s.ID] = &loginProc{cmds: cmds, signature: signature, exitID: s.ExitID}
+	log.Printf("[browser] login window %s started (exit_id=%d proxy=%q)", s.Host, s.ExitID, proxyArg(s.ExitID))
 	return nil
 }
 
@@ -393,6 +514,28 @@ func stopBrowserLogin(id int64) {
 	p := loginProcs[id]
 	delete(loginProcs, id)
 	loginMu.Unlock()
+	stopLoginProc(p)
+}
+
+// stopBrowserLoginsForExit closes login windows using an exit that
+// was just edited/deleted, so they cannot keep browsing through the
+// stale proxy configuration.
+func stopBrowserLoginsForExit(exitID int64) {
+	loginMu.Lock()
+	var procs []*loginProc
+	for id, p := range loginProcs {
+		if p.exitID == exitID {
+			procs = append(procs, p)
+			delete(loginProcs, id)
+		}
+	}
+	loginMu.Unlock()
+	for _, p := range procs {
+		stopLoginProc(p)
+	}
+}
+
+func stopLoginProc(p *loginProc) {
 	if p == nil {
 		return
 	}
@@ -558,6 +701,9 @@ func handleAdminBrowserSessionByID(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusInternalServerError, "db_error")
 			return
 		}
+		// An open login window still holds the old exit/URL; close
+		// it so the next login-start applies the new config.
+		stopBrowserLogin(id)
 		updated, _, _ := getBrowserSession(id)
 		writeJSON(w, http.StatusOK, map[string]any{"item": updated})
 	case http.MethodDelete:
