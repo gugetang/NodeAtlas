@@ -2652,12 +2652,63 @@ async function renderProductDetail(view, id) {
 // ---------------- providers ----------------
 async function renderProviders(view) {
   const d = await api('/api/providers');
+  const items = [...(d.items || [])].sort((a, b) =>
+    (a.name || '').localeCompare(b.name || '', 'en', { sensitivity: 'base' }));
+  if (!items.length) {
+    view.innerHTML = `<h1>${esc(t('providers'))}</h1><p>${esc(t('noProviders'))}</p>`;
+    return;
+  }
+  // Group by initial letter A-Z; non-letter initials go last under #.
+  const groups = new Map();
+  items.forEach(pr => {
+    const first = (pr.name || '#').trim().charAt(0).toUpperCase();
+    const letter = /[A-Z]/.test(first) ? first : '#';
+    if (!groups.has(letter)) groups.set(letter, []);
+    groups.get(letter).push(pr);
+  });
+  const letters = [...groups.keys()].sort((a, b) =>
+    (a === '#' ? 1 : 0) - (b === '#' ? 1 : 0) || a.localeCompare(b));
+  const logoHtml = (pr) => pr.logo_url
+    ? `<img class="provider-row-logo" src="${esc(pr.logo_url)}" alt="" onerror="this.outerHTML='<span class=\\'provider-logo-fallback\\'>${esc((pr.name || '?')[0])}</span>'">`
+    : `<span class="provider-logo-fallback">${esc((pr.name || '?')[0])}</span>`;
   view.innerHTML = `<h1>${esc(t('providers'))}</h1>
-  ${!d.items.length ? `<p>${esc(t('noProviders'))}</p>` : `<div class="provider-grid">${d.items.map(pr => `
-    <a class="provider-card" href="/provider/${esc(pr.slug)}" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit">
-      ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" style="width:48px;height:48px;object-fit:contain;border-radius:10px;flex:none" onerror="this.outerHTML='<span class=\'provider-logo-fallback\' style=\'width:48px;height:48px;font-size:20px;flex:none\'>${esc((pr.name || '?')[0])}</span>'">` : `<span class="provider-logo-fallback" style="width:48px;height:48px;font-size:20px;flex:none">${esc((pr.name || '?')[0])}</span>`}
-      <b>${esc(pr.name)}</b>
-    </a>`).join('')}</div>`}`;
+  <div class="providers-layout">
+    <aside class="providers-list">
+      ${letters.map(letter => `<div class="providers-letter">${esc(letter)}</div>
+        ${groups.get(letter).map(pr => `<button type="button" class="provider-row" data-provider="${esc(pr.slug)}">
+          <span class="provider-status-dot ${pr.in_stock_count > 0 ? 'on' : 'off'}" title="${pr.in_stock_count > 0 ? esc(t('inStock')) : esc(t('outOfStock'))}"></span>
+          ${logoHtml(pr)}<span>${esc(pr.name)}</span>
+        </button>`).join('')}`).join('')}
+    </aside>
+    <section data-provider-detail><p class="muted">${esc(t('loading'))}</p></section>
+  </div>`;
+  const detail = view.querySelector('[data-provider-detail]');
+  const cache = new Map();
+  const select = async (slug) => {
+    view.querySelectorAll('[data-provider]').forEach(b =>
+      b.classList.toggle('active', b.dataset.provider === slug));
+    history.replaceState(null, '', '/providers#' + slug);
+    if (!cache.has(slug)) {
+      detail.innerHTML = `<p class="muted">${esc(t('loading'))}</p>`;
+      cache.set(slug, await api('/api/providers/' + encodeURIComponent(slug)));
+    }
+    const pr = cache.get(slug);
+    detail.innerHTML = `<div class="providers-detail-head">
+        ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" onerror="this.outerHTML='<span class=\\'provider-logo-fallback\\'>${esc((pr.name || '?')[0])}</span>'">` : `<span class="provider-logo-fallback">${esc((pr.name || '?')[0])}</span>`}
+        <div><h2>${esc(pr.name)}</h2>
+        <div class="muted">${esc(t('providerProducts'))}</div></div>
+        ${pr.website ? `<a class="btn small" style="margin-inline-start:auto" href="${esc(pr.website)}" target="_blank" rel="noopener">${esc(t('website'))} ↗</a>` : ''}
+      </div>
+      ${(pr.products || []).length
+        ? `<div class="grid">${pr.products.map(cardHtml).join('')}</div>`
+        : `<p class="muted">${esc(t('noResults'))}</p>`}`;
+    bindProductButtons(detail);
+  };
+  view.querySelectorAll('[data-provider]').forEach(b => {
+    b.onclick = () => select(b.dataset.provider);
+  });
+  const fromHash = decodeURIComponent((location.hash || '').slice(1));
+  await select(items.some(pr => pr.slug === fromHash) ? fromHash : items[0].slug);
 }
 async function renderProviderDetail(view, slug) {
   const pr = await api('/api/providers/' + encodeURIComponent(slug));
