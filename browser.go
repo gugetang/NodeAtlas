@@ -541,13 +541,43 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 		return finish(dom, "need_verify",
 			"Cloudflare human verification required; open 后台→出口管理→商家浏览器会话→验证窗口, pass it once by hand (no account needed), then 结束验证")
 	}
-	lower := strings.ToLower(dom)
-	if (strings.Contains(lower, `type="password"`) || strings.Contains(lower, "type='password'")) &&
-		!strings.Contains(lower, "confproduct") && !strings.Contains(lower, "configure product") {
+	if browserDOMNeedsLogin(dom, target) {
 		return finish(dom, "need_login",
 			"page requires an account login; open 后台→出口管理→商家浏览器会话→验证窗口 and log in manually")
 	}
 	return finish(dom, "ok", "")
+}
+
+
+// browserDOMNeedsLogin: a real account wall, not a header login modal
+// (DMIT's homepage carries a password field yet renders fine after
+// manual verification). Password field plus a login-ish URL/title.
+func browserDOMNeedsLogin(dom, target string) bool {
+	lower := strings.ToLower(dom)
+	if !strings.Contains(lower, `type="password"`) && !strings.Contains(lower, "type='password'") {
+		return false
+	}
+	if strings.Contains(lower, "confproduct") || strings.Contains(lower, "configure product") ||
+		strings.Contains(lower, "out of stock") {
+		return false
+	}
+	if u, err := url.Parse(target); err == nil {
+		path := strings.ToLower(u.Path)
+		if strings.Contains(path, "login") || strings.Contains(path, "clientarea") ||
+			strings.Contains(path, "signin") || strings.Contains(path, "sign-in") {
+			return true
+		}
+	}
+	if doc, err := goquery.NewDocumentFromReader(strings.NewReader(dom)); err == nil {
+		title := strings.ToLower(doc.Find("title").First().Text())
+		h1 := strings.ToLower(doc.Find("h1").First().Text())
+		for _, m := range []string{"login", "sign in", "client area", "登录", "客戶中心", "客户中心"} {
+			if strings.Contains(title, m) || strings.Contains(h1, m) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // fetchViaBrowserSession is the scrape/probe fallback when HTTP hits a

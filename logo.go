@@ -128,7 +128,7 @@ func logoCandidates(website, currentLogo string) []string {
 	}
 	add(currentLogo)
 	if website != "" {
-		if html, finalURL, err := fetchHTML(website, 20*time.Second); err == nil {
+		if html, finalURL, err := fetchHTMLNoBrowser(website, 20*time.Second); err == nil {
 			if doc, derr := goquery.NewDocumentFromReader(strings.NewReader(html)); derr == nil {
 				if logo := extractProviderLogo(doc, finalURL); logo != nil {
 					add(*logo)

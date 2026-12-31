@@ -922,6 +922,12 @@ func fetchHTML(urlStr string, timeout time.Duration) (string, string, error) {
 	return fetchHTMLViaEgress(urlStr, timeout)
 }
 
+// fetchHTMLNoBrowser: egress rotation only, no browser-session
+// fallback (logos and other cosmetic fetches).
+func fetchHTMLNoBrowser(urlStr string, timeout time.Duration) (string, string, error) {
+	return fetchHTMLViaEgressMode(urlStr, timeout, false)
+}
+
 // fetchHTMLWithClient is fetchHTML on an explicit client: the WHMCS
 // add-to-cart flow needs a cookie jar (the cart sets a session cookie
 // on cart.php?a=add, and the confproduct page needs it back), while

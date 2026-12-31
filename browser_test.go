@@ -172,3 +172,16 @@ func TestDedupeBrowserSessions(t *testing.T) {
 		t.Fatalf("merged sessions: %+v", items)
 	}
 }
+
+func TestBrowserDOMNeedsLogin(t *testing.T) {
+	// Homepage with a header login modal: verified session is fine.
+	if browserDOMNeedsLogin(`<title>DMIT</title><h1>Plans</h1><form><input type="password"></form>`, "https://www.dmit.io/") {
+		t.Fatal("login modal must not count as account wall")
+	}
+	if !browserDOMNeedsLogin(`<title>Client Area - DMIT</title><form><input type="password"></form>`, "https://www.dmit.io/clientarea.php") {
+		t.Fatal("client area password page is an account wall")
+	}
+	if browserDOMNeedsLogin(`<h1>Out of Stock</h1><input type="password">`, "https://www.dmit.io/cart.php?a=add&pid=186") {
+		t.Fatal("stock verdict wins over stray password field")
+	}
+}

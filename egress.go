@@ -385,6 +385,13 @@ func fetchRaw(client *http.Client, urlStr string, timeout time.Duration) (string
 // fetchHTMLViaEgress is fetchHTML with exit rotation: blocked results
 // move on to the next exit; a genuine HTTP answer stops the rotation.
 func fetchHTMLViaEgress(urlStr string, timeout time.Duration) (string, string, error) {
+	return fetchHTMLViaEgressMode(urlStr, timeout, true)
+}
+
+// allowBrowser=false for cosmetic fetches (provider logos): a
+// Cloudflare-blocked logo must not auto-create a browser session or
+// overwrite a merchant session's verification state.
+func fetchHTMLViaEgressMode(urlStr string, timeout time.Duration, allowBrowser bool) (string, string, error) {
 	if egressBypassHost(urlStr) {
 		return fetchHTMLWithClient(http.DefaultClient, urlStr, timeout)
 	}
@@ -424,7 +431,7 @@ func fetchHTMLViaEgress(urlStr string, timeout time.Duration) (string, string, e
 	// hand, cf_clearance in that profile lets this render through —
 	// no merchant account needed. Until then the sentinel error
 	// surfaces as 需验证 instead of a generic fetch failure.
-	if sawChallenge {
+	if sawChallenge && allowBrowser {
 		dom, berr := fetchViaBrowserSession(urlStr)
 		if berr == nil {
 			log.Printf("[browser] %s served via browser session after Cloudflare challenge", urlStr)
