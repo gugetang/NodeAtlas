@@ -144,17 +144,47 @@ func extractLocations(text, name string, extraCodes []string) []string {
 		}
 		locations = append(locations, city)
 	}
+	// Spans of full city names in each string: a datacenter code that
+	// is merely a word inside a city name must not add its own city —
+	// uppercase "LOS ANGELES" (RackNerd WHMCS location options) is Los
+	// Angeles, not Lagos (LOS); "SAN JOSE" is not San Diego (SAN).
+	citySpans := func(s string) [][2]int {
+		var spans [][2]int
+		for _, c := range knownCities {
+			re := regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(c) + `\b`)
+			for _, m := range re.FindAllStringIndex(s, -1) {
+				spans = append(spans, [2]int{m[0], m[1]})
+			}
+		}
+		return spans
+	}
+	textSpans, nameSpans := citySpans(text), citySpans(name)
 	for _, c := range knownCities {
 		re := regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(c) + `\b`)
 		if re.MatchString(text) {
 			add(c)
 		}
 	}
+	codeHit := func(re *regexp.Regexp, s string, spans [][2]int) bool {
+		for _, m := range re.FindAllStringIndex(s, -1) {
+			inside := false
+			for _, sp := range spans {
+				if m[0] >= sp[0] && m[1] <= sp[1] {
+					inside = true
+					break
+				}
+			}
+			if !inside {
+				return true
+			}
+		}
+		return false
+	}
 	for _, lc := range locCodes {
 		// Codes match uppercase only: case-insensitive "los"/"san"/"can"
 		// would hit ordinary words ("Los Angeles" -> Lagos).
 		re := regexp.MustCompile(`\b` + regexp.QuoteMeta(strings.ToUpper(lc.code)) + `\b`)
-		if re.MatchString(name) || re.MatchString(text) {
+		if codeHit(re, name, nameSpans) || codeHit(re, text, textSpans) {
 			add(lc.city)
 		}
 	}

@@ -406,7 +406,7 @@ function tgUrl(v) {
 function tgButtonHtml(p, small) {
   const url = tgUrl(p.provider_telegram);
   if (!url) return '';
-  return `<a class="btn tg${small ? ' small' : ''}" href="${esc(url)}" target="_blank" rel="noopener"><span class="spec-ic">${ICONS.tg}</span>Telegram</a>`;
+  return `<a class="btn tg${small ? ' small' : ''}" href="${esc(url)}" target="_blank" rel="noopener" title="Telegram" aria-label="Telegram"><span class="spec-ic">${ICONS.tg}</span>Telegram</a>`;
 }
 function regionBadge(region) {
   if (region === 'domestic') return `<span class="badge region">${esc(t('domestic'))}</span>`;

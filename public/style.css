@@ -828,3 +828,19 @@ body { background: var(--bg); }
   .card-footer .card-price .y,.card-footer .card-price .m{font-size:21px}
   .card.popover-open{height:auto}
 }
+
+/* card footer overflow guard: price + buy/subscribe/Telegram must
+   stay inside the card at any width (fixed 176-188px actions plus a
+   min-width price pushed buttons past the card edge on phones) */
+.grid{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+.card{min-width:0}
+.card-footer{width:100%;min-width:0}
+.card-footer .card-price{flex:1 1 0;min-width:0;overflow:hidden}
+.card-footer .card-price .y,.card-footer .card-price .m{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.card-footer .card-actions{flex:0 1 188px;min-width:0}
+.card-footer .card-actions .btn{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.card-footer .card-actions .btn.tg{flex:0 0 38px;font-size:0;padding:0}
+.card-footer .card-actions .btn.tg .spec-ic svg{width:18px;height:18px}
+@media (max-width:640px){
+  .card-footer .card-actions{flex-basis:176px}
+}

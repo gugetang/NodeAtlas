@@ -1328,6 +1328,42 @@ func TestWHMCSConfigLocations(t *testing.T) {
 	}
 }
 
+// Uppercase city names must not leak their first word as a datacenter
+// code: RackNerd's WHMCS options render "LOS ANGELES", whose LOS is not
+// Lagos, and "SAN JOSE" is not San Diego. A bare code still maps.
+func TestExtractLocationsUppercaseCityNotCode(t *testing.T) {
+	cases := []struct {
+		text, name string
+		want       []string
+	}{
+		{"LOS ANGELES, CA", "LOS ANGELES, CA", []string{"Los Angeles"}},
+		{"Los Angeles LOS ANGELES", "Los Angeles", []string{"Los Angeles"}},
+		{"SAN JOSE, CA", "SAN JOSE, CA", []string{"San Jose"}},
+		{"SAN DIEGO, CA", "SAN DIEGO, CA", []string{"San Diego"}},
+		{"LAS VEGAS, NV", "LAS VEGAS, NV", []string{"Las Vegas"}},
+		{"LOS", "LOS", []string{"Lagos"}},
+		{"Lagos, Nigeria", "Lagos, Nigeria", []string{"Lagos"}},
+		{"LAX.AN4.Pro.MALIBU", "LAX.AN4.Pro.MALIBU", []string{"Los Angeles"}},
+	}
+	for _, c := range cases {
+		if got := extractLocations(c.text, c.name, nil); !strSliceEq(got, c.want) {
+			t.Errorf("extractLocations(%q, %q) = %v, want %v", c.text, c.name, got, c.want)
+		}
+	}
+	// WHMCS dropdown in RackNerd's uppercase style.
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(
+		`<html><body><form><label>Server Location</label><select name="configoption[1]">
+		<option value="LOS ANGELES">LOS ANGELES, CA</option>
+		<option value="CHICAGO">CHICAGO, IL</option>
+		</select></form></body></html>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := extractWHMCSConfigLocations(doc), []string{"Los Angeles", "Chicago"}; !strSliceEq(got, want) {
+		t.Errorf("uppercase WHMCS locations = %v, want %v", got, want)
+	}
+}
+
 // The add-to-cart flow: the config page 403s without the session
 // cookie, and fetchWHMCSConfigLocations establishes it (add, then
 // confproduct with the jar) and returns the dropdown cities. A
