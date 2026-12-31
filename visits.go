@@ -164,11 +164,9 @@ func handleAdminCleanup(w http.ResponseWriter, r *http.Request) {
 	visits := deleted(res, err)
 	res, err = db.Exec(`DELETE FROM sessions WHERE expires_at < datetime('now')`)
 	sessions := deleted(res, err)
-	res, err = db.Exec(`DELETE FROM scrape_jobs WHERE created_at < datetime('now', '-30 days')`)
-	jobs := deleted(res, err)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok": true, "visitsDeleted": visits,
-		"sessionsDeleted": sessions, "jobsDeleted": jobs,
+		"sessionsDeleted": sessions,
 	})
 }
 

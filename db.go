@@ -201,14 +201,6 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
 );
-CREATE TABLE IF NOT EXISTS scrape_jobs (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  url TEXT NOT NULL,
-  status TEXT DEFAULT 'done',
-  products_found INTEGER DEFAULT 0,
-  result_json TEXT,
-  created_at TEXT DEFAULT (datetime('now'))
-);
 
 -- Site visit log (retained 30 days, auto-pruned on insert).
 CREATE TABLE IF NOT EXISTS visits (
@@ -446,6 +438,8 @@ func openDB(dbPath string) error {
 	if _, err := db.Exec(schemaSQL); err != nil {
 		return fmt.Errorf("schema: %w", err)
 	}
+	// Scrape-job history was removed; drop its table from old DBs.
+	_, _ = db.Exec(`DROP TABLE IF EXISTS scrape_jobs`)
 	if err := migrateStockEventsLetOffer(); err != nil {
 		return fmt.Errorf("stock_events migration: %w", err)
 	}

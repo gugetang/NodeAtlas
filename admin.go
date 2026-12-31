@@ -679,7 +679,6 @@ func handleAdminSystemInfo(w http.ResponseWriter, r *http.Request) {
 		"products":      countQuery(`SELECT COUNT(*) FROM products`),
 		"users":         countQuery(`SELECT COUNT(*) FROM users`),
 		"subscriptions": countQuery(`SELECT COUNT(*) FROM subscriptions`),
-		"scrapeJobs":    countQuery(`SELECT COUNT(*) FROM scrape_jobs`),
 		"dbSizeBytes":   dbSize,
 		"uptimeSeconds": int64(time.Since(startedAt).Seconds()),
 	})
@@ -1431,7 +1430,7 @@ func handleAdminScrape(w http.ResponseWriter, r *http.Request) {
 	// Single-page mode (单个抓取): fetch and parse only the given URL —
 	// no sitemap discovery, no link following, no archive history. The
 	// result carries Single so it is recorded as single-page in the
-	// scrape-jobs history and never delists on apply.
+	// history and never delists on apply.
 	single, _ := bodyBool(b, "single")
 	result, err := func() (*scrapeResult, error) {
 		// A provider whose website matches the URL gets its crawl
@@ -1452,19 +1451,9 @@ func handleAdminScrape(w http.ResponseWriter, r *http.Request) {
 	}()
 	if err != nil {
 		msg := redactErrorText(err)
-		jb, _ := json.Marshal(map[string]any{"error": msg})
-		_, _ = db.Exec(`INSERT INTO scrape_jobs(url, status, products_found, result_json)
-			VALUES (?, 'failed', 0, ?)`, u, string(jb))
 		writeJSON(w, http.StatusBadGateway, map[string]any{"error": "scrape_failed", "message": msg})
 		return
 	}
-	jb, _ := json.Marshal(result)
-	s := string(jb)
-	if len([]rune(s)) > 20000 {
-		s = string([]rune(s)[:20000])
-	}
-	_, _ = db.Exec(`INSERT INTO scrape_jobs(url, status, products_found, result_json)
-		VALUES (?, 'done', ?, ?)`, u, len(result.Products), s)
 	writeJSON(w, http.StatusOK, result)
 }
 
@@ -1939,34 +1928,6 @@ func handleAdminProviderScrapeTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, result)
-}
-
-func handleAdminScrapeJobs(w http.ResponseWriter, r *http.Request) {
-	if requireAdmin(w, r) == nil {
-		return
-	}
-	rows, err := db.Query(`SELECT id, url, status, products_found, result_json, created_at FROM scrape_jobs ORDER BY id DESC LIMIT 50`)
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "db_error")
-		return
-	}
-	defer rows.Close()
-	items := []map[string]any{}
-	for rows.Next() {
-		var id int64
-		var url, status string
-		var found int64
-		var resultJSON *string
-		var createdAt string
-		if err := rows.Scan(&id, &url, &status, &found, &resultJSON, &createdAt); err != nil {
-			continue
-		}
-		items = append(items, map[string]any{
-			"id": id, "url": url, "status": status, "products_found": found,
-			"result_json": resultJSON, "created_at": createdAt,
-		})
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }
 
 // ---- stock monitor ----

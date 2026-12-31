@@ -35,13 +35,13 @@ const I18N = {
     virtLbl:'虚拟化', containerTypeLbl:'容器类型', cpuModelLbl:'CPU 型号', cpuLbl:'CPU', priceLbl:'价格', updatedAt:'库存检查时间', buyNow:'立即购买',
     home_desc:'便宜 VPS 优惠与实时库存监控', footer:'数据来自各商家官网与公开列表，价格以商家页面为准。',
     registerFirst:'还没有账号？', loginFirst:'已有账号？', logoutOk:'已退出', welcome:'你好', myAccount:'我的账号', saveAccount:'保存账号',
-    adminProviders:'商家管理', adminProducts:'产品管理', adminSettings:'系统设置', adminScrape:'添加商品', adminJobs:'抓取记录', siteStats:'站点统计', userManagement:'用户管理', totalVisits:'总访问量', uniqueVisitors:'独立访客', todayVisits:'今日访问', retentionNote:'访问记录保留 30 天，过期自动清理', byCountry:'按地区', byDay:'按日期', recentVisits:'最近访问', clearStats:'清空统计', clearStatsConfirm:'确定要清空全部访问统计吗？', cleanExpired:'清理过期数据', cleanExpiredConfirm:'确定清理 30 天前的访问记录、过期会话和旧抓取记录吗？', cleaned:'已清理', noVisits:'暂无访问记录', noUsers:'暂无用户', view:'查看', backToList:'返回列表', deleteUser:'删除用户', deleteUserConfirm:'确定删除该用户吗？其订阅也会一并删除。', userDeleted:'用户已删除', noNotifications:'暂无通知', registeredAt:'注册时间', subCount:'订阅数', isAdmin:'管理员', yes:'是', no:'否', channel:'渠道', message:'消息',
+    adminProviders:'商家管理', adminProducts:'产品管理', adminSettings:'系统设置', adminScrape:'添加商品', siteStats:'站点统计', userManagement:'用户管理', totalVisits:'总访问量', uniqueVisitors:'独立访客', todayVisits:'今日访问', retentionNote:'访问记录保留 30 天，过期自动清理', byCountry:'按地区', byDay:'按日期', recentVisits:'最近访问', clearStats:'清空统计', clearStatsConfirm:'确定要清空全部访问统计吗？', cleanExpired:'清理过期数据', cleanExpiredConfirm:'确定清理 30 天前的访问记录、过期会话和旧抓取记录吗？', cleaned:'已清理', noVisits:'暂无访问记录', noUsers:'暂无用户', view:'查看', backToList:'返回列表', deleteUser:'删除用户', deleteUserConfirm:'确定删除该用户吗？其订阅也会一并删除。', userDeleted:'用户已删除', noNotifications:'暂无通知', registeredAt:'注册时间', subCount:'订阅数', isAdmin:'管理员', yes:'是', no:'否', channel:'渠道', message:'消息',
     smtpHost:'SMTP 服务器', smtpPort:'端口', smtpSecure:'SSL', smtpUser:'用户名', smtpPass:'密码', smtpFrom:'发件人',
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'已入库', skippedDup:'跳过重复', newProvider:'新商家', addProvider:'添加商家', addProduct:'添加产品',
     total:'总计', hotScore:'热度', pendingConfig:'未配置', pendingLink:'需先给机器人发消息', sent:'已发送', failed:'发送失败',
     selectLang:'语言', followSystem:'跟随系统', followSystemLang:'跟随系统语言', theme:'主题', themeLight:'浅色', themeDark:'深色', currency:'货币', searchSuggest:'建议', all:'全部', min:'最小', max:'最大',
-    status:'状态', createdAt:'创建时间', url:'地址', result:'结果', noJobs:'暂无记录', editProduct:'编辑产品', editProvider:'编辑商家',
+    status:'状态', createdAt:'创建时间', url:'地址', result:'结果', editProduct:'编辑产品', editProvider:'编辑商家',
     buyUrl:'购买链接', sourceUrl:'来源链接', featuredLbl:'推荐', hotLbl:'热度值', slug:'标识', required:'必填', optional:'可选',
     scrapeNote:'抓取是启发式识别，不同商家版式差异大，结果请核对后再入库。',
     scrapeRules:'规则库', ruleName:'规则名称', ruleKind:'规则类型', rulePriority:'优先级', ruleEnabled:'启用', ruleUrlPatterns:'URL 特征（每行一个，含则适用）', rulePagePatterns:'页面特征（每行一个，页面含则适用）', ruleSelectors:'选择器（每行一个）', ruleOnlyWhenFew:'仅在已认出商品很少时运行', ruleHeadingTags:'标题标签', ruleAdd:'添加规则', ruleEdit:'编辑规则', ruleFound:'认出', ruleSkipped:'跳过', ruleApplied:'已应用', ruleMoveUp:'上移', ruleMoveDown:'下移', ruleDeleteConfirm:'确定删除这条规则吗？', ruleShared:'共享规则', ruleProviderOnly:'专属规则', ruleSaved:'规则已保存', ruleDeleted:'规则已删除',
@@ -93,13 +93,13 @@ const I18N = {
     virtLbl:'Virtualization', containerTypeLbl:'Container Type', cpuModelLbl:'CPU model', cpuLbl:'CPU', priceLbl:'Price', updatedAt:'Last stock check', buyNow:'Buy now',
     home_desc:'Cheap VPS deals and real-time stock monitoring', footer:'Data comes from provider websites and public listings; the provider page is authoritative for prices.',
     registerFirst:'No account yet?', loginFirst:'Already have an account?', logoutOk:'Logged out', welcome:'Hello', myAccount:'My Account', saveAccount:'Save account',
-    adminProviders:'Providers', adminProducts:'Products', adminSettings:'Settings', adminScrape:'Add Products', adminJobs:'Scrape Jobs', siteStats:'Site Stats', userManagement:'User Management', totalVisits:'Total Visits', uniqueVisitors:'Unique Visitors', todayVisits:'Visits Today', retentionNote:'Visit records are kept for 30 days and auto-cleaned when expired', byCountry:'By Country', byDay:'By Day', recentVisits:'Recent Visits', clearStats:'Clear Stats', clearStatsConfirm:'Clear all visit statistics?', cleanExpired:'Clean Expired Data', cleanExpiredConfirm:'Clean visit records older than 30 days, expired sessions and old scrape records?', cleaned:'Cleaned', noVisits:'No visit records yet', noUsers:'No users yet', view:'View', backToList:'Back to List', deleteUser:'Delete User', deleteUserConfirm:'Delete this user? Their subscriptions will be deleted too.', userDeleted:'User deleted', noNotifications:'No notifications', registeredAt:'Registered', subCount:'Subscriptions', isAdmin:'Admin', yes:'Yes', no:'No', channel:'Channel', message:'Message',
+    adminProviders:'Providers', adminProducts:'Products', adminSettings:'Settings', adminScrape:'Add Products', siteStats:'Site Stats', userManagement:'User Management', totalVisits:'Total Visits', uniqueVisitors:'Unique Visitors', todayVisits:'Visits Today', retentionNote:'Visit records are kept for 30 days and auto-cleaned when expired', byCountry:'By Country', byDay:'By Day', recentVisits:'Recent Visits', clearStats:'Clear Stats', clearStatsConfirm:'Clear all visit statistics?', cleanExpired:'Clean Expired Data', cleanExpiredConfirm:'Clean visit records older than 30 days, expired sessions and old scrape records?', cleaned:'Cleaned', noVisits:'No visit records yet', noUsers:'No users yet', view:'View', backToList:'Back to List', deleteUser:'Delete User', deleteUserConfirm:'Delete this user? Their subscriptions will be deleted too.', userDeleted:'User deleted', noNotifications:'No notifications', registeredAt:'Registered', subCount:'Subscriptions', isAdmin:'Admin', yes:'Yes', no:'No', channel:'Channel', message:'Message',
     smtpHost:'SMTP Host', smtpPort:'Port', smtpSecure:'SSL', smtpUser:'Username', smtpPass:'Password', smtpFrom:'From address',
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'Saved', skippedDup:'duplicates skipped', newProvider:'New provider', addProvider:'Add provider', addProduct:'Add product',
     total:'Total', hotScore:'Hot score', pendingConfig:'Not configured', pendingLink:'Message the bot first', sent:'Sent', failed:'Failed',
     selectLang:'Language', followSystem:'Follow system', followSystemLang:'Follow system language', theme:'Theme', themeLight:'Light', themeDark:'Dark', currency:'Currency', searchSuggest:'Suggestions', all:'All', min:'Min', max:'Max',
-    status:'Status', createdAt:'Created', url:'URL', result:'Result', noJobs:'No records yet', editProduct:'Edit product', editProvider:'Edit provider',
+    status:'Status', createdAt:'Created', url:'URL', result:'Result', editProduct:'Edit product', editProvider:'Edit provider',
     buyUrl:'Buy URL', sourceUrl:'Source URL', featuredLbl:'Featured', hotLbl:'Hot score', slug:'Slug', required:'Required', optional:'Optional',
     scrapeNote:'Scraping is heuristic — provider layouts differ, so review the results before saving.',
     scrapeRules:'Rule Library', ruleName:'Rule name', ruleKind:'Rule type', rulePriority:'Priority', ruleEnabled:'Enabled', ruleUrlPatterns:'URL features (one per line, applies when contained)', rulePagePatterns:'Page features (one per line, applies when the page contains them)', ruleSelectors:'Selectors (one per line)', ruleOnlyWhenFew:'Only run when few products found so far', ruleHeadingTags:'Heading tags', ruleAdd:'Add rule', ruleEdit:'Edit rule', ruleFound:'Found', ruleSkipped:'Skipped', ruleApplied:'Applied', ruleMoveUp:'Move up', ruleMoveDown:'Move down', ruleDeleteConfirm:'Delete this rule?', ruleShared:'Shared rule', ruleProviderOnly:'Provider rule', ruleSaved:'Rule saved', ruleDeleted:'Rule deleted',
@@ -150,13 +150,13 @@ const I18N = {
     virtLbl:'仮想化', containerTypeLbl:'コンテナタイプ', cpuModelLbl:'CPU モデル', cpuLbl:'CPU', priceLbl:'価格', updatedAt:'最終在庫確認', buyNow:'今すぐ購入',
     home_desc:'格安 VPS セールと在庫リアルタイム監視', footer:'データは各社サイトと公開リストから取得。価格はプロバイダのページが正式です。',
     registerFirst:'アカウントがありませんか？', loginFirst:'アカウントをお持ちですか？', logoutOk:'ログアウトしました', welcome:'こんにちは', myAccount:'マイアカウント', saveAccount:'保存',
-    adminProviders:'プロバイダ管理', adminProducts:'商品管理', adminSettings:'システム設定', adminScrape:'プロバイダ取得', adminJobs:'取得履歴', siteStats:'サイト統計', userManagement:'ユーザー管理', totalVisits:'総訪問数', uniqueVisitors:'ユニーク訪問者', todayVisits:'本日の訪問', retentionNote:'訪問記録は30日間保持され、期限切れは自動的に削除されます', byCountry:'地域別', byDay:'日別', recentVisits:'最近の訪問', clearStats:'統計をクリア', clearStatsConfirm:'すべての訪問統計をクリアしますか？', cleanExpired:'期限切れデータを削除', cleanExpiredConfirm:'30日以上前の訪問記録、期限切れセッション、古い取得履歴を削除しますか？', cleaned:'削除しました', noVisits:'訪問記録はまだありません', noUsers:'ユーザーはまだいません', view:'表示', backToList:'一覧に戻る', deleteUser:'ユーザーを削除', deleteUserConfirm:'このユーザーを削除しますか？購読も一緒に削除されます。', userDeleted:'ユーザーを削除しました', noNotifications:'通知はありません', registeredAt:'登録日時', subCount:'購読数', isAdmin:'管理者', yes:'はい', no:'いいえ', channel:'チャネル', message:'メッセージ',
+    adminProviders:'プロバイダ管理', adminProducts:'商品管理', adminSettings:'システム設定', adminScrape:'プロバイダ取得', siteStats:'サイト統計', userManagement:'ユーザー管理', totalVisits:'総訪問数', uniqueVisitors:'ユニーク訪問者', todayVisits:'本日の訪問', retentionNote:'訪問記録は30日間保持され、期限切れは自動的に削除されます', byCountry:'地域別', byDay:'日別', recentVisits:'最近の訪問', clearStats:'統計をクリア', clearStatsConfirm:'すべての訪問統計をクリアしますか？', cleanExpired:'期限切れデータを削除', cleanExpiredConfirm:'30日以上前の訪問記録、期限切れセッション、古い取得履歴を削除しますか？', cleaned:'削除しました', noVisits:'訪問記録はまだありません', noUsers:'ユーザーはまだいません', view:'表示', backToList:'一覧に戻る', deleteUser:'ユーザーを削除', deleteUserConfirm:'このユーザーを削除しますか？購読も一緒に削除されます。', userDeleted:'ユーザーを削除しました', noNotifications:'通知はありません', registeredAt:'登録日時', subCount:'購読数', isAdmin:'管理者', yes:'はい', no:'いいえ', channel:'チャネル', message:'メッセージ',
     smtpHost:'SMTP ホスト', smtpPort:'ポート', smtpSecure:'SSL', smtpUser:'ユーザー名', smtpPass:'パスワード', smtpFrom:'送信元',
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'保存しました', skippedDup:'件の重複をスキップ', newProvider:'新規プロバイダ', addProvider:'プロバイダ追加', addProduct:'商品追加',
     total:'合計', hotScore:'人気スコア', pendingConfig:'未設定', pendingLink:'先にボットへメッセージを送信', sent:'送信済み', failed:'送信失敗',
     selectLang:'言語', followSystem:'システムに従う', followSystemLang:'システムの言語に従う', theme:'テーマ', themeLight:'ライト', themeDark:'ダーク', currency:'通貨', searchSuggest:'候補', all:'すべて', min:'最小', max:'最大',
-    status:'状態', createdAt:'作成日時', url:'URL', result:'結果', noJobs:'履歴はまだありません', editProduct:'商品を編集', editProvider:'プロバイダを編集',
+    status:'状態', createdAt:'作成日時', url:'URL', result:'結果', editProduct:'商品を編集', editProvider:'プロバイダを編集',
     buyUrl:'購入 URL', sourceUrl:'ソース URL', featuredLbl:'注目', hotLbl:'人気スコア', slug:'スラッグ', required:'必須', optional:'任意',
     scrapeNote:'取得はヒューリスティックです。プロバイダによりレイアウトが異なるため、保存前に確認してください。',
     scrapeRules:'ルール庫', ruleName:'ルール名', ruleKind:'ルール種別', rulePriority:'優先度', ruleEnabled:'有効', ruleUrlPatterns:'URL 特徴（1行に1つ、含む場合に適用）', rulePagePatterns:'ページ特徴（1行に1つ、ページに含まれる場合に適用）', ruleSelectors:'セレクター（1行に1つ）', ruleOnlyWhenFew:'商品が少ない場合のみ実行', ruleHeadingTags:'見出しタグ', ruleAdd:'ルール追加', ruleEdit:'ルール編集', ruleFound:'検出', ruleSkipped:'スキップ', ruleApplied:'適用済み', ruleMoveUp:'上へ', ruleMoveDown:'下へ', ruleDeleteConfirm:'このルールを削除しますか？', ruleShared:'共有ルール', ruleProviderOnly:'専用ルール', ruleSaved:'ルールを保存しました', ruleDeleted:'ルールを削除しました',
@@ -207,13 +207,13 @@ const I18N = {
     virtLbl:'가상화', containerTypeLbl:'컨테이너 유형', cpuModelLbl:'CPU 모델', cpuLbl:'CPU', priceLbl:'가격', updatedAt:'마지막 재고 확인', buyNow:'지금 구매',
     home_desc:'저렴한 VPS 특가와 실시간 재고 모니터링', footer:'데이터는 업체 웹사이트와 공개 목록에서 가져옵니다. 가격은 업체 페이지가 기준입니다.',
     registerFirst:'계정이 없으신가요?', loginFirst:'이미 계정이 있으신가요?', logoutOk:'로그아웃했습니다', welcome:'안녕하세요', myAccount:'내 계정', saveAccount:'계정 저장',
-    adminProviders:'업체 관리', adminProducts:'상품 관리', adminSettings:'시스템 설정', adminScrape:'업체 가져오기', adminJobs:'가져오기 기록', siteStats:'사이트 통계', userManagement:'사용자 관리', totalVisits:'총 방문 수', uniqueVisitors:'순 방문자', todayVisits:'오늘 방문', retentionNote:'방문 기록은 30일간 보관되며 만료 시 자동 삭제됩니다', byCountry:'지역별', byDay:'날짜별', recentVisits:'최근 방문', clearStats:'통계 삭제', clearStatsConfirm:'모든 방문 통계를 삭제하시겠습니까?', cleanExpired:'만료 데이터 정리', cleanExpiredConfirm:'30일 이상 된 방문 기록, 만료된 세션, 오래된 가져오기 기록을 삭제하시겠습니까?', cleaned:'정리했습니다', noVisits:'방문 기록이 아직 없습니다', noUsers:'사용자가 아직 없습니다', view:'보기', backToList:'목록으로 돌아가기', deleteUser:'사용자 삭제', deleteUserConfirm:'이 사용자를 삭제하시겠습니까? 구독도 함께 삭제됩니다.', userDeleted:'사용자가 삭제되었습니다', noNotifications:'알림이 없습니다', registeredAt:'가입일', subCount:'구독 수', isAdmin:'관리자', yes:'예', no:'아니요', channel:'채널', message:'메시지',
+    adminProviders:'업체 관리', adminProducts:'상품 관리', adminSettings:'시스템 설정', adminScrape:'업체 가져오기', siteStats:'사이트 통계', userManagement:'사용자 관리', totalVisits:'총 방문 수', uniqueVisitors:'순 방문자', todayVisits:'오늘 방문', retentionNote:'방문 기록은 30일간 보관되며 만료 시 자동 삭제됩니다', byCountry:'지역별', byDay:'날짜별', recentVisits:'최근 방문', clearStats:'통계 삭제', clearStatsConfirm:'모든 방문 통계를 삭제하시겠습니까?', cleanExpired:'만료 데이터 정리', cleanExpiredConfirm:'30일 이상 된 방문 기록, 만료된 세션, 오래된 가져오기 기록을 삭제하시겠습니까?', cleaned:'정리했습니다', noVisits:'방문 기록이 아직 없습니다', noUsers:'사용자가 아직 없습니다', view:'보기', backToList:'목록으로 돌아가기', deleteUser:'사용자 삭제', deleteUserConfirm:'이 사용자를 삭제하시겠습니까? 구독도 함께 삭제됩니다.', userDeleted:'사용자가 삭제되었습니다', noNotifications:'알림이 없습니다', registeredAt:'가입일', subCount:'구독 수', isAdmin:'관리자', yes:'예', no:'아니요', channel:'채널', message:'메시지',
     smtpHost:'SMTP 호스트', smtpPort:'포트', smtpSecure:'SSL', smtpUser:'사용자 이름', smtpPass:'비밀번호', smtpFrom:'발신 주소',
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'저장했습니다', skippedDup:'개 중복 건너뜀', newProvider:'새 업체', addProvider:'업체 추가', addProduct:'상품 추가',
     total:'합계', hotScore:'인기 점수', pendingConfig:'미설정', pendingLink:'먼저 봇에 메시지 보내기', sent:'발송됨', failed:'발송 실패',
     selectLang:'언어', followSystem:'시스템 따르기', followSystemLang:'시스템 언어 따르기', theme:'테마', themeLight:'라이트', themeDark:'다크', currency:'통화', searchSuggest:'제안', all:'전체', min:'최소', max:'최대',
-    status:'상태', createdAt:'생성일', url:'URL', result:'결과', noJobs:'기록이 아직 없습니다', editProduct:'상품 편집', editProvider:'업체 편집',
+    status:'상태', createdAt:'생성일', url:'URL', result:'결과', editProduct:'상품 편집', editProvider:'업체 편집',
     buyUrl:'구매 URL', sourceUrl:'원본 URL', featuredLbl:'추천', hotLbl:'인기 점수', slug:'슬러그', required:'필수', optional:'선택',
     scrapeNote:'가져오기는 휴리스틱 방식입니다. 업체마다 레이아웃이 다르므로 저장 전에 확인하세요.',
     scrapeRules:'규칙 라이브러리', ruleName:'규칙 이름', ruleKind:'규칙 유형', rulePriority:'우선순위', ruleEnabled:'사용', ruleUrlPatterns:'URL 특징(한 줄에 하나, 포함 시 적용)', rulePagePatterns:'페이지 특징(한 줄에 하나, 페이지에 포함 시 적용)', ruleSelectors:'선택자(한 줄에 하나)', ruleOnlyWhenFew:'상품이 적을 때만 실행', ruleHeadingTags:'제목 태그', ruleAdd:'규칙 추가', ruleEdit:'규칙 편집', ruleFound:'발견', ruleSkipped:'건너뜀', ruleApplied:'적용됨', ruleMoveUp:'위로', ruleMoveDown:'아래로', ruleDeleteConfirm:'이 규칙을 삭제할까요?', ruleShared:'공유 규칙', ruleProviderOnly:'업체 전용 규칙', ruleSaved:'규칙이 저장되었습니다', ruleDeleted:'규칙이 삭제되었습니다',
@@ -264,13 +264,13 @@ const I18N = {
     virtLbl:'Виртуализация', containerTypeLbl:'Тип контейнера', cpuModelLbl:'Модель CPU', cpuLbl:'CPU', priceLbl:'Цена', updatedAt:'Последняя проверка', buyNow:'Купить сейчас',
     home_desc:'Дешёвые VPS и мониторинг наличия в реальном времени', footer:'Данные — с сайтов провайдеров и открытых списков; цены уточняйте на странице провайдера.',
     registerFirst:'Нет аккаунта?', loginFirst:'Уже есть аккаунт?', logoutOk:'Вы вышли', welcome:'Здравствуйте', myAccount:'Мой аккаунт', saveAccount:'Сохранить аккаунт',
-    adminProviders:'Провайдеры', adminProducts:'Товары', adminSettings:'Настройки', adminScrape:'Собрать провайдера', adminJobs:'Журнал сбора', siteStats:'Статистика сайта', userManagement:'Управление пользователями', totalVisits:'Всего визитов', uniqueVisitors:'Уникальные посетители', todayVisits:'Визитов сегодня', retentionNote:'Записи о визитах хранятся 30 дней и автоматически удаляются по истечении срока', byCountry:'По странам', byDay:'По дням', recentVisits:'Последние визиты', clearStats:'Очистить статистику', clearStatsConfirm:'Очистить всю статистику визитов?', cleanExpired:'Удалить устаревшие данные', cleanExpiredConfirm:'Удалить записи о визитах старше 30 дней, истёкшие сессии и старые журналы сбора?', cleaned:'Очищено', noVisits:'Записей о визитах пока нет', noUsers:'Пользователей пока нет', view:'Просмотр', backToList:'Назад к списку', deleteUser:'Удалить пользователя', deleteUserConfirm:'Удалить этого пользователя? Его подписки также будут удалены.', userDeleted:'Пользователь удалён', noNotifications:'Нет уведомлений', registeredAt:'Дата регистрации', subCount:'Подписки', isAdmin:'Администратор', yes:'Да', no:'Нет', channel:'Канал', message:'Сообщение',
+    adminProviders:'Провайдеры', adminProducts:'Товары', adminSettings:'Настройки', adminScrape:'Собрать провайдера', siteStats:'Статистика сайта', userManagement:'Управление пользователями', totalVisits:'Всего визитов', uniqueVisitors:'Уникальные посетители', todayVisits:'Визитов сегодня', retentionNote:'Записи о визитах хранятся 30 дней и автоматически удаляются по истечении срока', byCountry:'По странам', byDay:'По дням', recentVisits:'Последние визиты', clearStats:'Очистить статистику', clearStatsConfirm:'Очистить всю статистику визитов?', cleanExpired:'Удалить устаревшие данные', cleanExpiredConfirm:'Удалить записи о визитах старше 30 дней, истёкшие сессии и старые журналы сбора?', cleaned:'Очищено', noVisits:'Записей о визитах пока нет', noUsers:'Пользователей пока нет', view:'Просмотр', backToList:'Назад к списку', deleteUser:'Удалить пользователя', deleteUserConfirm:'Удалить этого пользователя? Его подписки также будут удалены.', userDeleted:'Пользователь удалён', noNotifications:'Нет уведомлений', registeredAt:'Дата регистрации', subCount:'Подписки', isAdmin:'Администратор', yes:'Да', no:'Нет', channel:'Канал', message:'Сообщение',
     smtpHost:'SMTP-сервер', smtpPort:'Порт', smtpSecure:'SSL', smtpUser:'Имя пользователя', smtpPass:'Пароль', smtpFrom:'Отправитель',
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'Сохранено', skippedDup:'дубликатов пропущено', newProvider:'Новый провайдер', addProvider:'Добавить провайдера', addProduct:'Добавить товар',
     total:'Всего', hotScore:'Популярность', pendingConfig:'Не настроено', pendingLink:'Сначала напишите боту', sent:'Отправлено', failed:'Ошибка отправки',
     selectLang:'Язык', followSystem:'Как в системе', followSystemLang:'Язык системы', theme:'Тема', themeLight:'Светлая', themeDark:'Тёмная', currency:'Валюта', searchSuggest:'Подсказки', all:'Все', min:'Мин.', max:'Макс.',
-    status:'Статус', createdAt:'Создано', url:'URL', result:'Результат', noJobs:'Записей пока нет', editProduct:'Изменить товар', editProvider:'Изменить провайдера',
+    status:'Статус', createdAt:'Создано', url:'URL', result:'Результат', editProduct:'Изменить товар', editProvider:'Изменить провайдера',
     buyUrl:'Ссылка покупки', sourceUrl:'Ссылка источника', featuredLbl:'Рекомендуемый', hotLbl:'Популярность', slug:'Slug', required:'Обязательно', optional:'Необязательно',
     scrapeNote:'Сбор эвристический — макеты у провайдеров разные, проверьте результат перед сохранением.',
     scrapeRules:'Библиотека правил', ruleName:'Название правила', ruleKind:'Тип правила', rulePriority:'Приоритет', ruleEnabled:'Включено', ruleUrlPatterns:'Признаки URL (по одному в строке, применяется при совпадении)', rulePagePatterns:'Признаки страницы (по одному в строке, применяется если страница содержит их)', ruleSelectors:'Селекторы (по одному в строке)', ruleOnlyWhenFew:'Запускать, только если найдено мало товаров', ruleHeadingTags:'Теги заголовков', ruleAdd:'Добавить правило', ruleEdit:'Редактировать правило', ruleFound:'Найдено', ruleSkipped:'Пропущено', ruleApplied:'Применено', ruleMoveUp:'Вверх', ruleMoveDown:'Вниз', ruleDeleteConfirm:'Удалить это правило?', ruleShared:'Общее правило', ruleProviderOnly:'Правило провайдера', ruleSaved:'Правило сохранено', ruleDeleted:'Правило удалено',
@@ -321,13 +321,13 @@ const I18N = {
     virtLbl:'مجازی‌سازی', containerTypeLbl:'نوع کانتینر', cpuModelLbl:'مدل CPU', cpuLbl:'CPU', priceLbl:'قیمت', updatedAt:'آخرین بررسی موجودی', buyNow:'خرید اکنون',
     home_desc:'معاملات ارزان VPS و پایش لحظه‌ای موجودی', footer:'داده‌ها از وب‌سایت ارائه‌دهندگان و فهرست‌های عمومی است؛ قیمت نهایی در صفحه ارائه‌دهنده معتبر است.',
     registerFirst:'حساب ندارید؟', loginFirst:'حساب دارید؟', logoutOk:'خارج شدید', welcome:'سلام', myAccount:'حساب من', saveAccount:'ذخیره حساب',
-    adminProviders:'ارائه‌دهندگان', adminProducts:'محصولات', adminSettings:'تنظیمات', adminScrape:'دریافت ارائه‌دهنده', adminJobs:'سوابق دریافت', siteStats:'آمار سایت', userManagement:'مدیریت کاربران', totalVisits:'کل بازدیدها', uniqueVisitors:'بازدیدکنندگان یکتا', todayVisits:'بازدیدهای امروز', retentionNote:'سوابق بازدید ۳۰ روز نگهداری می‌شوند و پس از انقضا به‌طور خودکار پاک می‌شوند', byCountry:'بر اساس کشور', byDay:'بر اساس روز', recentVisits:'بازدیدهای اخیر', clearStats:'پاک کردن آمار', clearStatsConfirm:'همه آمار بازدید پاک شود؟', cleanExpired:'پاک کردن داده‌های منقضی', cleanExpiredConfirm:'سوابق بازدید قدیمی‌تر از ۳۰ روز، نشست‌های منقضی و سوابق قدیمی دریافت پاک شوند؟', cleaned:'پاک شد', noVisits:'هنوز سابقه بازدیدی نیست', noUsers:'هنوز کاربری نیست', view:'مشاهده', backToList:'بازگشت به فهرست', deleteUser:'حذف کاربر', deleteUserConfirm:'این کاربر حذف شود؟ اشتراک‌های او نیز حذف خواهند شد.', userDeleted:'کاربر حذف شد', noNotifications:'اعلانی نیست', registeredAt:'زمان ثبت‌نام', subCount:'اشتراک‌ها', isAdmin:'مدیر', yes:'بله', no:'خیر', channel:'کانال', message:'پیام',
+    adminProviders:'ارائه‌دهندگان', adminProducts:'محصولات', adminSettings:'تنظیمات', adminScrape:'دریافت ارائه‌دهنده', siteStats:'آمار سایت', userManagement:'مدیریت کاربران', totalVisits:'کل بازدیدها', uniqueVisitors:'بازدیدکنندگان یکتا', todayVisits:'بازدیدهای امروز', retentionNote:'سوابق بازدید ۳۰ روز نگهداری می‌شوند و پس از انقضا به‌طور خودکار پاک می‌شوند', byCountry:'بر اساس کشور', byDay:'بر اساس روز', recentVisits:'بازدیدهای اخیر', clearStats:'پاک کردن آمار', clearStatsConfirm:'همه آمار بازدید پاک شود؟', cleanExpired:'پاک کردن داده‌های منقضی', cleanExpiredConfirm:'سوابق بازدید قدیمی‌تر از ۳۰ روز، نشست‌های منقضی و سوابق قدیمی دریافت پاک شوند؟', cleaned:'پاک شد', noVisits:'هنوز سابقه بازدیدی نیست', noUsers:'هنوز کاربری نیست', view:'مشاهده', backToList:'بازگشت به فهرست', deleteUser:'حذف کاربر', deleteUserConfirm:'این کاربر حذف شود؟ اشتراک‌های او نیز حذف خواهند شد.', userDeleted:'کاربر حذف شد', noNotifications:'اعلانی نیست', registeredAt:'زمان ثبت‌نام', subCount:'اشتراک‌ها', isAdmin:'مدیر', yes:'بله', no:'خیر', channel:'کانال', message:'پیام',
     smtpHost:'سرور SMTP', smtpPort:'پورت', smtpSecure:'SSL', smtpUser:'نام کاربری', smtpPass:'گذرواژه', smtpFrom:'فرستنده',
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
     applied:'ذخیره شد', skippedDup:'مورد تکراری رد شد', newProvider:'ارائه‌دهنده جدید', addProvider:'افزودن ارائه‌دهنده', addProduct:'افزودن محصول',
     total:'مجموع', hotScore:'امتیاز محبوبیت', pendingConfig:'پیکربندی نشده', pendingLink:'ابتدا به ربات پیام دهید', sent:'ارسال شد', failed:'ارسال ناموفق',
     selectLang:'زبان', followSystem:'پیروی از سیستم', followSystemLang:'پیروی از زبان سیستم', theme:'تم', themeLight:'روشن', themeDark:'تیره', currency:'واحد پول', searchSuggest:'پیشنهادها', all:'همه', min:'حداقل', max:'حداکثر',
-    status:'وضعیت', createdAt:'ایجاد شده', url:'آدرس', result:'نتیجه', noJobs:'هنوز سابقه‌ای نیست', editProduct:'ویرایش محصول', editProvider:'ویرایش ارائه‌دهنده',
+    status:'وضعیت', createdAt:'ایجاد شده', url:'آدرس', result:'نتیجه', editProduct:'ویرایش محصول', editProvider:'ویرایش ارائه‌دهنده',
     buyUrl:'پیوند خرید', sourceUrl:'پیوند منبع', featuredLbl:'منتخب', hotLbl:'امتیاز محبوبیت', slug:'شناسه', required:'الزامی', optional:'اختیاری',
     scrapeNote:'دریافت به روش اکتشافی است — چیدمان ارائه‌دهندگان متفاوت است، پس پیش از ذخیره بررسی کنید.',
     scrapeRules:'کتابخانه قوانین', ruleName:'نام قانون', ruleKind:'نوع قانون', rulePriority:'اولویت', ruleEnabled:'فعال', ruleUrlPatterns:'ویژگی‌های URL (هر خط یکی، در صورت تطابق اعمال می‌شود)', rulePagePatterns:'ویژگی‌های صفحه (هر خط یکی، در صورت وجود در صفحه اعمال می‌شود)', ruleSelectors:'انتخابگرها (هر خط یکی)', ruleOnlyWhenFew:'فقط وقتی محصولات کمی یافت شده اجرا شود', ruleHeadingTags:'برچسب‌های عنوان', ruleAdd:'افزودن قانون', ruleEdit:'ویرایش قانون', ruleFound:'یافت‌شده', ruleSkipped:'رد شده', ruleApplied:'اعمال‌شده', ruleMoveUp:'بالا', ruleMoveDown:'پایین', ruleDeleteConfirm:'این قانون حذف شود؟', ruleShared:'قانون مشترک', ruleProviderOnly:'قانون ارائه‌دهنده', ruleSaved:'قانون ذخیره شد', ruleDeleted:'قانون حذف شد',
@@ -3345,7 +3345,7 @@ async function renderBindings(box) {
 
 // ---------------- admin ----------------
 function adminTabs(view, tab) {
-  const tabs = [['dashboard', '仪表盘'], ['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['tags', 'tagLibrary'], ['navigation', 'navSettings'], ['rules', 'scrapeRules'], ['library', '适配器库'], ['jobs', 'adminJobs'], ['users', 'userManagement'], ['messages', 'adminMessages'], ['exits', '出口管理'], ['settings', 'adminSettings']];
+  const tabs = [['dashboard', '仪表盘'], ['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['tags', 'tagLibrary'], ['navigation', 'navSettings'], ['rules', 'scrapeRules'], ['library', '适配器库'], ['users', 'userManagement'], ['messages', 'adminMessages'], ['exits', '出口管理'], ['settings', 'adminSettings']];
   const visibleTabs = tabs.filter(([k]) => k !== 'rules' || (state.config && state.config.showRulesMenu));
   return `<nav class="admin-sidebar">${visibleTabs.map(([k, label]) =>
     `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}${k === 'messages' && state.adminUnreadMessages > 0 ? `<span class="admin-unread-badge">${state.adminUnreadMessages > 99 ? '99+' : state.adminUnreadMessages}</span>` : ''}</button>`).join('')}</nav>`;
@@ -3392,7 +3392,7 @@ async function renderAdmin(view, tab, query) {
     else if (tab === 'navigation') await renderSettingsNavigation(body);
     else if (tab === 'settings') await renderAdminSettings(body, query ? query.get('sub') : null);
     else if (tab === 'tags') await renderSettingsTagLibrary(body);
-    else if (tab === 'jobs') await renderAdminJobs(body);
+    else if (tab === 'jobs') { navigate('/admin'); return; }
     else if (tab === 'users') await renderAdminUsers(body);
   } catch (e) {
     body.innerHTML = `<div class="error">${esc(e.code || e.message)}</div>`;
@@ -3481,7 +3481,6 @@ async function renderAdminDashboard(body) {
       <div class="quick-entries">
         <a class="btn primary" href="/admin?tab=scrape">${esc(t('adminScrape'))}</a>
         <a class="btn" href="/admin?tab=providers">${esc(t('adminProviders'))}</a>
-        <a class="btn" href="/admin?tab=jobs">${esc(t('adminJobs'))}</a>
         <a class="btn" href="/admin?tab=users">${esc(t('userManagement'))}</a>
         <a class="btn" href="/admin?tab=messages">${esc(t('adminMessages'))}${state.adminUnreadMessages > 0 ? ` (${state.adminUnreadMessages})` : ''}</a>
         <a class="btn" href="/admin?tab=settings">${esc(t('adminSettings'))}</a>
@@ -5679,18 +5678,6 @@ async function renderAdminSettings(body, initialSub) {
   render();
 }
 
-async function renderAdminJobs(body) {
-  const d = await api('/api/admin/scrape-jobs');
-  body.innerHTML = `<div class="panel"><h3>${esc(t('adminJobs'))}</h3>
-  ${d.items.length ? `<table class="admin"><thead><tr><th>${esc(t('url'))}</th><th>${esc(t('status'))}</th><th>${esc(t('products'))}</th><th>${esc(t('createdAt'))}</th><th>${esc(t('result'))}</th></tr></thead>
-  <tbody>${d.items.map(j => {
-    let singleMark = '';
-    try { if (JSON.parse(j.result_json || '').single === true) singleMark = esc(t('scrapeModeSingle')) + ' · '; } catch (e) {}
-    return `<tr><td class="mono">${esc(j.url)}</td><td>${esc(j.status)}</td><td>${j.products_found}</td>
-  <td>${esc((j.created_at || '').replace('T', ' ').slice(0, 19))}</td><td class="mono">${singleMark}${esc((j.result_json || '').slice(0, 120))}</td></tr>`; }).join('')}</tbody></table>`
-  : `<p class="muted">${esc(t('noJobs'))}</p>`}</div>`;
-}
-
 async function renderAdminStats(body) {
   const d = await api('/api/admin/stats');
   const byCountry = d.byCountry || [];
@@ -5731,7 +5718,7 @@ async function renderAdminStats(body) {
     if (!confirm(t('cleanExpiredConfirm'))) return;
     const r = await api('/api/admin/cleanup', { method: 'POST' });
     const msg = document.getElementById('statsMsg');
-    if (msg) msg.textContent = t('cleaned') + ': visits ' + (r.visitsDeleted || 0) + ', sessions ' + (r.sessionsDeleted || 0) + ', jobs ' + (r.jobsDeleted || 0);
+    if (msg) msg.textContent = t('cleaned') + ': visits ' + (r.visitsDeleted || 0) + ', sessions ' + (r.sessionsDeleted || 0);
     setTimeout(() => route(true), 1500);
   };
 }
