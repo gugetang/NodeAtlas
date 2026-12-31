@@ -7,10 +7,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	_ "modernc.org/sqlite"
 )
@@ -99,6 +97,7 @@ CREATE TABLE IF NOT EXISTS email_verifications (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   email TEXT NOT NULL,
   code TEXT NOT NULL,
+  attempts INTEGER DEFAULT 0,
   used INTEGER DEFAULT 0,
   expires_at TEXT NOT NULL,
   created_at TEXT DEFAULT (datetime('now'))
@@ -145,6 +144,7 @@ CREATE TABLE IF NOT EXISTS tg_proof_codes (
   user_id INTEGER,
   purpose TEXT NOT NULL,
   code TEXT NOT NULL,
+  initiator TEXT DEFAULT '',
   used INTEGER DEFAULT 0,
   expires_at TEXT NOT NULL,
   created_at TEXT DEFAULT (datetime('now'))
@@ -247,179 +247,6 @@ CREATE TABLE IF NOT EXISTS provider_scrape_configs (
   config TEXT NOT NULL DEFAULT '{}',
   updated_at TEXT DEFAULT (datetime('now'))
 );
-
--- Price observations over time (recorded on scrape apply / rescrape
--- when the price actually changes).
-CREATE TABLE IF NOT EXISTS price_history (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-  price_month REAL,
-  price_year REAL,
-  created_at TEXT DEFAULT (datetime('now'))
-);
-CREATE INDEX IF NOT EXISTS idx_price_history_product ON price_history(product_id, id);
-
--- Every stock probe result, for observability and backoff decisions.
-CREATE TABLE IF NOT EXISTS probe_history (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-  result TEXT NOT NULL DEFAULT '',
-  locations TEXT DEFAULT '[]',
-  duration_ms INTEGER DEFAULT 0,
-  created_at TEXT DEFAULT (datetime('now'))
-);
-CREATE INDEX IF NOT EXISTS idx_probe_history_product ON probe_history(product_id, id);
-
--- Per-product probe backoff: consecutive undetermined results push the
--- next probe out exponentially (capped), so a Cloudflare-blocked
--- storefront is not hammered every fast cycle.
-CREATE TABLE IF NOT EXISTS product_probe_state (
-  product_id INTEGER PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
-  fail_streak INTEGER DEFAULT 0,
-  next_probe_at TEXT DEFAULT '',
-  last_result TEXT DEFAULT '',
-  updated_at TEXT DEFAULT (datetime('now'))
-);
-
--- Failed notification deliveries awaiting retry.
-CREATE TABLE IF NOT EXISTS notify_retry_queue (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-  channel TEXT NOT NULL,
-  message TEXT NOT NULL,
-  attempts INTEGER DEFAULT 0,
-  next_at TEXT DEFAULT (datetime('now')),
-  created_at TEXT DEFAULT (datetime('now'))
-);
-
--- Rule subscriptions: notify when a restock/new product matches.
-CREATE TABLE IF NOT EXISTS rule_subscriptions (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  name TEXT DEFAULT '',
-  provider_id INTEGER REFERENCES providers(id) ON DELETE CASCADE,
-  location TEXT DEFAULT '',
-  max_price_year REAL,
-  max_price_month REAL,
-  min_ram_mb INTEGER,
-  min_cpu INTEGER,
-  keyword TEXT DEFAULT '',
-  created_at TEXT DEFAULT (datetime('now'))
-);
-CREATE TABLE IF NOT EXISTS guest_subscriptions (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-  email TEXT DEFAULT '',
-  telegram TEXT DEFAULT '',
-  created_at TEXT DEFAULT (datetime('now')),
-  UNIQUE(product_id, email, telegram)
-);
-
--- Stock event timeline: one row per observed restock / sold-out /
--- orderable-location change / location-count change / newly discovered
--- product. qty is the number of orderable locations (datacenters) at
--- probe time, not a unit count (WHMCS does not expose units).
--- CREATE ... IF NOT EXISTS doubles as the migration: openDB re-runs
--- schemaSQL on every start, so existing databases gain the table and
--- its indexes without touching products/subscriptions data.
-CREATE TABLE IF NOT EXISTS stock_events (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-  provider_id INTEGER NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
-  event_type TEXT NOT NULL CHECK (event_type IN ('restock','soldout','location','qty','new','let_offer')),
-  prev_stock TEXT DEFAULT '',
-  new_stock TEXT DEFAULT '',
-  prev_qty INTEGER DEFAULT 0,
-  new_qty INTEGER DEFAULT 0,
-  locations TEXT DEFAULT '[]',
-  detail TEXT DEFAULT '',
-  created_at TEXT DEFAULT (datetime('now'))
-);
-CREATE INDEX IF NOT EXISTS idx_stock_events_created ON stock_events(created_at DESC, id DESC);
-CREATE INDEX IF NOT EXISTS idx_stock_events_product ON stock_events(product_id, event_type, detail, created_at);
-CREATE INDEX IF NOT EXISTS idx_stock_events_provider ON stock_events(provider_id, id DESC);
-
--- LET offer ingest idempotency: one row per source_id pushed by the
--- LowEndTalk bot; a repeat source_id updates the product but never
--- creates a second let_offer event. payload keeps the raw push for audit.
-CREATE TABLE IF NOT EXISTS let_ingests (
-  source_id TEXT PRIMARY KEY,
-  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-  provider_id INTEGER NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
-  event_id INTEGER NOT NULL DEFAULT 0,
-  payload TEXT DEFAULT '',
-  source TEXT DEFAULT '',
-  created_at TEXT DEFAULT (datetime('now')),
-  updated_at TEXT DEFAULT (datetime('now'))
-);
-
--- Private guest messages to the site owner (cooperation / feedback).
--- Never shown publicly: only the admin endpoints read this table.
-CREATE TABLE IF NOT EXISTS guest_messages (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  nickname TEXT NOT NULL,
-  contact TEXT NOT NULL,
-  content TEXT NOT NULL,
-  ip TEXT NOT NULL DEFAULT '',
-  user_agent TEXT NOT NULL DEFAULT '',
-  is_read INTEGER NOT NULL DEFAULT 0,
-  created_at TEXT DEFAULT (datetime('now')),
-  read_at TEXT
-);
-CREATE INDEX IF NOT EXISTS idx_guest_messages_unread ON guest_messages(is_read, id DESC);
-CREATE INDEX IF NOT EXISTS idx_guest_messages_ip_created ON guest_messages(ip, created_at);
-
--- Egress exits for scraping/probes (HTTP/HTTPS/SOCKS5). url may carry
--- credentials; the admin API only returns it password-masked.
-CREATE TABLE IF NOT EXISTS exit_proxies (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT DEFAULT '',
-  url TEXT NOT NULL,
-  enabled INTEGER DEFAULT 1,
-  sort_order INTEGER DEFAULT 0,
-  last_ip TEXT DEFAULT '',
-  last_latency_ms INTEGER DEFAULT 0,
-  last_status TEXT DEFAULT '',
-  last_error TEXT DEFAULT '',
-  last_checked_at TEXT DEFAULT '',
-  created_at TEXT DEFAULT (datetime('now')),
-  updated_at TEXT DEFAULT (datetime('now'))
-);
-
--- Provider cookie renewal: per-host exit + refresh URL + interval.
--- cookie_header is a credential; the admin API never returns values.
-CREATE TABLE IF NOT EXISTS browser_sessions (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  host TEXT NOT NULL,
-  exit_id INTEGER DEFAULT 0,
-  login_url TEXT NOT NULL,
-  probe_url TEXT NOT NULL,
-  enabled INTEGER DEFAULT 1,
-  last_status TEXT DEFAULT '',
-  last_stock TEXT DEFAULT '',
-  last_error TEXT DEFAULT '',
-  last_probed_at TEXT DEFAULT '',
-  last_notified_at TEXT DEFAULT '',
-  created_at TEXT DEFAULT (datetime('now')),
-  updated_at TEXT DEFAULT (datetime('now'))
-);
-
-CREATE TABLE IF NOT EXISTS provider_cookies (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  host TEXT NOT NULL,
-  exit_id INTEGER DEFAULT 0,
-  refresh_url TEXT NOT NULL,
-  interval_hours INTEGER DEFAULT 24,
-  user_agent TEXT DEFAULT '',
-  cookie_header TEXT DEFAULT '',
-  enabled INTEGER DEFAULT 1,
-  last_status TEXT DEFAULT '',
-  last_error TEXT DEFAULT '',
-  last_refreshed_at TEXT DEFAULT '',
-  created_at TEXT DEFAULT (datetime('now')),
-  updated_at TEXT DEFAULT (datetime('now'))
-);
 `
 
 // openDB opens (and creates) the SQLite database, applies the schema and the
@@ -442,9 +269,6 @@ func openDB(dbPath string) error {
 	if _, err := db.Exec(schemaSQL); err != nil {
 		return fmt.Errorf("schema: %w", err)
 	}
-	if err := migrateStockEventsLetOffer(); err != nil {
-		return fmt.Errorf("stock_events migration: %w", err)
-	}
 	for _, m := range []struct{ table, column, ddl string }{
 		{"providers", "telegram", "TEXT"},
 		{"providers", "region", "TEXT"},
@@ -460,8 +284,6 @@ func openDB(dbPath string) error {
 		// web.archive.org snapshots and must carry their capture date).
 		{"products", "source", "TEXT"},
 		{"products", "snapshot_date", "TEXT"},
-		{"providers", "payment_methods", "TEXT"},
-		{"products", "promo_code", "TEXT"},
 		{"users", "email_verified", "INTEGER DEFAULT 0"},
 		// Login-method bindings: tg_bound marks an explicit TG *login*
 		// binding (tg_chat_id alone is not one — notifications resolve and
@@ -469,7 +291,11 @@ func openDB(dbPath string) error {
 		// the display identifier for a bound Google account.
 		{"users", "tg_bound", "INTEGER DEFAULT 0"},
 		{"users", "google_email", "TEXT"},
-		{"let_ingests", "source", "TEXT DEFAULT ''"},
+		// Registration codes get the same attempt lockout as bind/account
+		// codes; TG proof codes record who initiated them (client IP for
+		// login codes) so a code cannot be confirmed from elsewhere.
+		{"email_verifications", "attempts", "INTEGER DEFAULT 0"},
+		{"tg_proof_codes", "initiator", "TEXT DEFAULT ''"},
 	} {
 		if err := ensureColumn(m.table, m.column, m.ddl); err != nil {
 			return err
@@ -484,62 +310,9 @@ func openDB(dbPath string) error {
 		}
 		setSetting("email_verify_migrated", "1")
 	}
-	// One browser session per domain: merge www/bare duplicates and
-	// enforce it with a unique index.
-	if err := dedupeBrowserSessions(); err != nil {
-		return fmt.Errorf("browser sessions: %w", err)
-	}
 	// Seed the scrape rule library (idempotent: inserts only missing names).
 	if err := seedScrapeRules(); err != nil {
 		return fmt.Errorf("seed scrape rules: %w", err)
-	}
-	return nil
-}
-
-// migrateStockEventsLetOffer rebuilds stock_events when the existing
-// table's CHECK constraint predates the let_offer event type (SQLite
-// cannot alter a CHECK in place). Rows and indexes are preserved.
-func migrateStockEventsLetOffer() error {
-	var sqlText string
-	err := db.QueryRow(`SELECT sql FROM sqlite_master WHERE type='table' AND name='stock_events'`).Scan(&sqlText)
-	if err != nil {
-		return nil // fresh DB: schemaSQL already created the new shape
-	}
-	if strings.Contains(sqlText, "let_offer") {
-		return nil
-	}
-	stmts := []string{
-		`PRAGMA foreign_keys=OFF`,
-		`CREATE TABLE stock_events_new (
-		  id INTEGER PRIMARY KEY AUTOINCREMENT,
-		  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-		  provider_id INTEGER NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
-		  event_type TEXT NOT NULL CHECK (event_type IN ('restock','soldout','location','qty','new','let_offer')),
-		  prev_stock TEXT DEFAULT '',
-		  new_stock TEXT DEFAULT '',
-		  prev_qty INTEGER DEFAULT 0,
-		  new_qty INTEGER DEFAULT 0,
-		  locations TEXT DEFAULT '[]',
-		  detail TEXT DEFAULT '',
-		  created_at TEXT DEFAULT (datetime('now'))
-		)`,
-		`INSERT INTO stock_events_new(id, product_id, provider_id, event_type,
-			prev_stock, new_stock, prev_qty, new_qty, locations, detail, created_at)
-			SELECT id, product_id, provider_id, event_type,
-			prev_stock, new_stock, prev_qty, new_qty, locations, detail, created_at
-			FROM stock_events`,
-		`DROP TABLE stock_events`,
-		`ALTER TABLE stock_events_new RENAME TO stock_events`,
-		`CREATE INDEX IF NOT EXISTS idx_stock_events_created ON stock_events(created_at DESC, id DESC)`,
-		`CREATE INDEX IF NOT EXISTS idx_stock_events_product ON stock_events(product_id, event_type, detail, created_at)`,
-		`CREATE INDEX IF NOT EXISTS idx_stock_events_provider ON stock_events(provider_id, id DESC)`,
-		`PRAGMA foreign_keys=ON`,
-	}
-	for _, q := range stmts {
-		if _, err := db.Exec(q); err != nil {
-			_, _ = db.Exec(`PRAGMA foreign_keys=ON`)
-			return err
-		}
 	}
 	return nil
 }
@@ -569,30 +342,6 @@ func ensureColumn(table, column, ddl string) error {
 	_, err = db.Exec(fmt.Sprintf(`ALTER TABLE %s ADD COLUMN %s %s`, table, column, ddl))
 	return err
 }
-
-// ---- project timezone ----
-
-// projectTimezone is the admin-selected IANA timezone (settings key
-// "timezone", default Asia/Shanghai). It drives notification
-// timestamps, the daily maintenance hour and frontend date display.
-func projectTimezone() string {
-	if v, ok := getSettingString("timezone"); ok && v != "" {
-		if _, err := time.LoadLocation(v); err == nil {
-			return v
-		}
-	}
-	return "Asia/Shanghai"
-}
-
-func projectLocation() *time.Location {
-	loc, err := time.LoadLocation(projectTimezone())
-	if err != nil {
-		return time.UTC
-	}
-	return loc
-}
-
-func projectNow() time.Time { return time.Now().In(projectLocation()) }
 
 // ---- settings helpers ----
 
@@ -796,92 +545,18 @@ func bannerItems() []bannerItem {
 	return out
 }
 
-// promoLink is one footer promotion link (settings key "promo_links"):
-// display name + URL, admin-controlled sort order and on/off switch.
-type promoLink struct {
-	Name    string `json:"name"`
-	URL     string `json:"url"`
-	Sort    int    `json:"sort"`
-	Enabled bool   `json:"enabled"`
-	Logo    string `json:"logo,omitempty"`
-}
-
-// promoLinks returns the configured footer promotion links, sorted by
-// Sort (stable, so equal sorts keep the admin's list order). Entries
-// without a name or a non-http(s) URL are dropped.
-func promoLinks() []promoLink {
-	v := getSetting("promo_links", nil)
-	arr, ok := v.([]any)
-	if !ok {
-		return nil
-	}
-	var out []promoLink
-	for _, e := range arr {
-		m, ok := e.(map[string]any)
-		if !ok {
-			continue
-		}
-		name, _ := m["name"].(string)
-		url, _ := m["url"].(string)
-		name = strings.TrimSpace(name)
-		url = strings.TrimSpace(url)
-		if name == "" || !(strings.HasPrefix(url, "https://") || strings.HasPrefix(url, "http://")) {
-			continue
-		}
-		it := promoLink{Name: name, URL: url, Enabled: true}
-		if f, ok := m["sort"].(float64); ok {
-			it.Sort = int(f)
-		}
-		if b, ok := m["enabled"].(bool); ok {
-			it.Enabled = b
-		}
-		out = append(out, it)
-	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].Sort < out[j].Sort })
-	return out
-}
-
-// publicPromoLinks is promoLinks filtered to enabled entries, for the
-// public config / footer.
-func publicPromoLinks() []promoLink {
-	var out []promoLink
-	for _, it := range promoLinks() {
-		if it.Enabled {
-			it.Logo = promoLogoURL(it.URL)
-			out = append(out, it)
-		}
-	}
-	return out
-}
-
 // cardFieldKeys are the product-card fields the admin can toggle in
 // settings, in display order. They map 1:1 to product fields; the
 // settings key "card_fields" stores the enabled subset. "ip" controls
 // both the IPv4 and IPv6 rows; "arch" is the CPU architecture
 // (x86_64 / ARM64); "cpu_model" is the CPU model string;
 // "virtualization" is the container type (KVM / LXC / OpenVZ ...).
-var cardFieldKeys = []string{"cpu", "ram", "storage", "traffic", "ip", "port_speed",
-	"virtualization", "locations", "custom_tags", "price", "stock", "cpu_model", "arch"}
+var cardFieldKeys = []string{"cpu", "ram", "storage", "port_speed", "traffic", "price", "stock",
+	"ip", "arch", "cpu_model", "virtualization"}
 
 // cardFields returns the enabled product-card fields. Unset means all
 // fields (existing display unchanged); an explicitly saved empty list
 // means none.
-// showRulesMenu: rule library menu hidden by default; admin can
-// enable it in Site Settings. Position in the menu is unchanged.
-func settingInt(key string, def int) int {
-	v, _ := getSettingString(key)
-	n, err := strconv.Atoi(v)
-	if err != nil || n < 10 || n > 80 {
-		return def
-	}
-	return n
-}
-
-func showRulesMenu() bool {
-	v, _ := getSettingString("show_rules_menu")
-	return v == "true" || v == "1"
-}
-
 func cardFields() []string {
 	v := getSetting("card_fields", nil)
 	if v == nil {

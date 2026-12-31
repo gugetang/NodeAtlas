@@ -4,11 +4,14 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
-	"math"
+	"io"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"sort"
@@ -29,256 +32,54 @@ import (
 const scraperUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 var knownCities = []string{"Los Angeles", "New York", "San Jose", "Seattle", "Chicago", "Dallas",
-	"Miami", "Portland", "Salt Lake", "Tampa", "Detroit", "Ashburn", "Atlanta", "Buffalo", "Phoenix",
+	"Miami", "Portland", "Salt Lake", "Tampa", "Detroit", "Ashburn", "Atlanta", "Buffalo",
 	"Hong Kong", "Tokyo", "Singapore", "Sydney", "Seoul", "Osaka", "Taipei", "Mumbai",
 	"London", "Frankfurt", "Amsterdam", "Paris", "Dusseldorf", "Sofia", "Moscow",
 	"Toronto", "Montreal", "Vancouver", "Melbourne", "Auckland", "Johannesburg",
-	"Worcestershire", "Roubaix", "Falkenstein", "Helsinki", "Stockholm", "Zurich", "Vienna", "Aydin", "Istanbul", "Karachi", "Dublin", "Beauharnois",
-	"Denver", "Las Vegas", "Houston", "San Francisco", "San Diego", "Sacramento", "Fremont", "Boston", "Washington", "Philadelphia", "Pittsburgh", "Charlotte", "Raleigh", "Nashville", "Memphis", "Kansas City", "St Louis", "Minneapolis", "Milwaukee", "Cleveland", "Columbus", "Cincinnati", "Indianapolis", "Tucson", "Albuquerque", "Salt Lake City", "Boise", "Reno", "Honolulu", "Anchorage", "Jacksonville", "Orlando", "New Orleans", "Oklahoma City", "Austin", "San Antonio", "El Paso", "Bend", "Spokane", "Calgary", "Edmonton", "Ottawa", "Winnipeg", "Quebec City", "Mexico City", "Sao Paulo", "Santiago", "Buenos Aires", "Bogota", "Lima", "Manchester", "Birmingham", "Edinburgh", "Glasgow", "Cardiff", "Berlin", "Munich", "Hamburg", "Nuremberg", "Stuttgart", "Cologne", "Dortmund", "Rotterdam", "Brussels", "Luxembourg", "Marseille", "Lyon", "Strasbourg", "Gravelines", "Madrid", "Barcelona", "Lisbon", "Milan", "Rome", "Warsaw", "Krakow", "Prague", "Budapest", "Bucharest", "Athens", "Copenhagen", "Oslo", "Reykjavik", "Tallinn", "Riga", "Vilnius", "Kyiv", "Kiev", "Chisinau", "Belgrade", "Zagreb", "Ljubljana", "Bratislava", "Saint Petersburg", "Novosibirsk", "Ankara", "Izmir", "Bursa", "Dubai", "Doha", "Riyadh", "Tel Aviv", "Cairo", "Lagos", "Nairobi", "Cape Town", "Delhi", "Bangalore", "Chennai", "Hyderabad", "Pune", "Kolkata", "Lahore", "Dhaka", "Bangkok", "Kuala Lumpur", "Jakarta", "Manila", "Ho Chi Minh", "Hanoi", "Shanghai", "Beijing", "Shenzhen", "Guangzhou", "Chengdu", "Wuhan", "Nanjing", "Hangzhou", "Macau", "Taichung", "Kaohsiung", "Busan", "Nagoya", "Fukuoka", "Perth", "Brisbane", "Adelaide", "Canberra", "Wellington", "Christchurch", "Almaty", "Tbilisi", "Yerevan", "Baku", "Tashkent", "Colombo", "Kathmandu", "Ulaanbaatar"}
+	"Worcestershire", "Roubaix", "Falkenstein", "Helsinki", "Stockholm", "Zurich", "Vienna"}
 
-// locCodes maps datacenter/airport codes to the city name in knownCities.
-// Provider pages often encode the location as a code, never as a full city
-// name: DMIT plan names ("LAX.AN5.Pro.MINI") and plan-group attributes
-// (data-loc="lax"). The code list mirrors knownCities so every code has
-// a city the storefront already displays.
-var locCodes = []struct{ code, city string }{
-	{"lax", "Los Angeles"}, {"nyc", "New York"}, {"sjc", "San Jose"}, {"sea", "Seattle"},
-	{"chi", "Chicago"}, {"dal", "Dallas"}, {"mia", "Miami"}, {"pdx", "Portland"},
-	{"slc", "Salt Lake"}, {"tpa", "Tampa"}, {"dtw", "Detroit"}, {"ash", "Ashburn"},
-	{"atl", "Atlanta"}, {"buf", "Buffalo"}, {"phx", "Phoenix"}, {"hkg", "Hong Kong"}, {"tyo", "Tokyo"},
-	{"sin", "Singapore"}, {"syd", "Sydney"}, {"seo", "Seoul"}, {"osa", "Osaka"},
-	{"tpe", "Taipei"}, {"bom", "Mumbai"}, {"lon", "London"}, {"fra", "Frankfurt"},
-	{"ams", "Amsterdam"}, {"par", "Paris"}, {"dus", "Dusseldorf"}, {"sof", "Sofia"},
-	{"mow", "Moscow"}, {"tor", "Toronto"}, {"mtl", "Montreal"}, {"van", "Vancouver"},
-	{"mel", "Melbourne"}, {"akl", "Auckland"}, {"jnb", "Johannesburg"},
-	{"hel", "Helsinki"}, {"sto", "Stockholm"}, {"zrh", "Zurich"}, {"vie", "Vienna"},
-	{"fks", "Falkenstein"},
-	{"den", "Denver"}, {"las", "Las Vegas"}, {"hou", "Houston"}, {"sfo", "San Francisco"}, {"san", "San Diego"}, {"smf", "Sacramento"}, {"bos", "Boston"}, {"iad", "Washington"}, {"phl", "Philadelphia"}, {"pit", "Pittsburgh"}, {"clt", "Charlotte"}, {"rdu", "Raleigh"}, {"bna", "Nashville"}, {"mem", "Memphis"}, {"mci", "Kansas City"}, {"stl", "St Louis"}, {"msp", "Minneapolis"}, {"mke", "Milwaukee"}, {"cle", "Cleveland"}, {"cmh", "Columbus"}, {"cvg", "Cincinnati"}, {"ind", "Indianapolis"}, {"tus", "Tucson"}, {"abq", "Albuquerque"}, {"boi", "Boise"}, {"rno", "Reno"}, {"hnl", "Honolulu"}, {"anc", "Anchorage"}, {"jax", "Jacksonville"}, {"mco", "Orlando"}, {"msy", "New Orleans"}, {"okc", "Oklahoma City"}, {"aus", "Austin"}, {"sat", "San Antonio"}, {"elp", "El Paso"}, {"geg", "Spokane"}, {"yyc", "Calgary"}, {"yeg", "Edmonton"}, {"yow", "Ottawa"}, {"ywg", "Winnipeg"}, {"yqb", "Quebec City"}, {"mex", "Mexico City"}, {"gru", "Sao Paulo"}, {"scl", "Santiago"}, {"eze", "Buenos Aires"}, {"bog", "Bogota"}, {"lim", "Lima"}, {"man", "Manchester"}, {"bhx", "Birmingham"}, {"edi", "Edinburgh"}, {"gla", "Glasgow"}, {"cwl", "Cardiff"}, {"ber", "Berlin"}, {"muc", "Munich"}, {"ham", "Hamburg"}, {"nue", "Nuremberg"}, {"str", "Stuttgart"}, {"cgn", "Cologne"}, {"dtm", "Dortmund"}, {"rtm", "Rotterdam"}, {"bru", "Brussels"}, {"lux", "Luxembourg"}, {"mrs", "Marseille"}, {"lys", "Lyon"}, {"sxb", "Strasbourg"}, {"mad", "Madrid"}, {"bcn", "Barcelona"}, {"lis", "Lisbon"}, {"mxp", "Milan"}, {"fco", "Rome"}, {"waw", "Warsaw"}, {"krk", "Krakow"}, {"prg", "Prague"}, {"bud", "Budapest"}, {"otp", "Bucharest"}, {"ath", "Athens"}, {"cph", "Copenhagen"}, {"osl", "Oslo"}, {"kef", "Reykjavik"}, {"tll", "Tallinn"}, {"rix", "Riga"}, {"vno", "Vilnius"}, {"kbp", "Kyiv"}, {"kiv", "Chisinau"}, {"beg", "Belgrade"}, {"zag", "Zagreb"}, {"lju", "Ljubljana"}, {"bts", "Bratislava"}, {"led", "Saint Petersburg"}, {"ovb", "Novosibirsk"}, {"esb", "Ankara"}, {"adb", "Izmir"}, {"dxb", "Dubai"}, {"doh", "Doha"}, {"ruh", "Riyadh"}, {"tlv", "Tel Aviv"}, {"cai", "Cairo"}, {"los", "Lagos"}, {"nbo", "Nairobi"}, {"cpt", "Cape Town"}, {"del", "Delhi"}, {"blr", "Bangalore"}, {"maa", "Chennai"}, {"hyd", "Hyderabad"}, {"pnq", "Pune"}, {"ccu", "Kolkata"}, {"lhe", "Lahore"}, {"dac", "Dhaka"}, {"bkk", "Bangkok"}, {"kul", "Kuala Lumpur"}, {"cgk", "Jakarta"}, {"mnl", "Manila"}, {"sgn", "Ho Chi Minh"}, {"han", "Hanoi"}, {"sha", "Shanghai"}, {"pek", "Beijing"}, {"szx", "Shenzhen"}, {"can", "Guangzhou"}, {"ctu", "Chengdu"}, {"wuh", "Wuhan"}, {"nkg", "Nanjing"}, {"hgh", "Hangzhou"}, {"mfm", "Macau"}, {"rmq", "Taichung"}, {"khh", "Kaohsiung"}, {"pus", "Busan"}, {"ngo", "Nagoya"}, {"fuk", "Fukuoka"}, {"per", "Perth"}, {"bne", "Brisbane"}, {"adl", "Adelaide"}, {"cbr", "Canberra"}, {"wlg", "Wellington"}, {"chc", "Christchurch"}, {"ala", "Almaty"}, {"tbs", "Tbilisi"}, {"evn", "Yerevan"}, {"gyd", "Baku"}, {"tas", "Tashkent"}, {"cmb", "Colombo"}, {"ktm", "Kathmandu"}, {"ubn", "Ulaanbaatar"},
+var outWordsRe = regexp.MustCompile(`(?i)out of stock|sold out|缺货|已售罄|售罄|无货|没货|没有货|暂无库存|库存不足|no longer available|unavailable|not available`)
+
+// inWordsRe is an explicit in-stock signal. A plan with neither this
+// (nor a buy/order link or button in its own block) nor an out-of-stock
+// marker is "unknown" — never assumed in stock.
+var inWordsRe = regexp.MustCompile(`(?i)\bin[ -]?stock\b|available now|有货|现货|库存充足`)
+
+// buySignalRe matches buy/order call-to-action text inside a product
+// block (link or button label). It is deliberately narrower than
+// buyLinkRe: "get started" marketing copy is not a purchase signal.
+var buySignalRe = regexp.MustCompile(`(?i)buy now|order now|add to cart|checkout|deploy now|configure now|立即购买|立即订购|加入购物车|下单|订购|购买`)
+
+// stockFromSignals decides stock from product-level signals only:
+// out-of-stock words win, then an explicit in-stock phrase or a
+// buy/order link/button in the block, otherwise unknown.
+func stockFromSignals(text string, buySignal bool) string {
+	if outWordsRe.MatchString(text) {
+		return "out"
+	}
+	if buySignal || inWordsRe.MatchString(text) {
+		return "in"
+	}
+	return "unknown"
 }
-
-var locCodeToCity = func() map[string]string {
-	m := make(map[string]string, len(locCodes))
-	for _, lc := range locCodes {
-		m[lc.code] = lc.city
-	}
-	return m
-}()
-
-// visibleText returns a selection's text with non-product chrome removed:
-// <script>/<style>/<noscript> (invisible code), page navigation and
-// chrome (<nav>/<header>/<footer>, .breadcrumb, .navbar), hidden
-// elements and display:none nodes. goquery's .Text() includes all of
-// it, so a city named only in page chrome — a "Seoul" in a footer link
-// list, a "Los Angeles" in the header nav, an <option> in a hidden
-// form — would otherwise be matched as a location of every plan on
-// the page. The clone is cleaned, the original selection untouched.
-func visibleText(s *goquery.Selection) string {
-	if s == nil || s.Length() == 0 {
-		return ""
-	}
-	clone := s.Clone()
-	clone.Find("script, style, noscript, nav, header, footer, .breadcrumb, .navbar, [hidden]").Remove()
-	clone.Find("[style]").Each(func(_ int, el *goquery.Selection) {
-		if st, ok := el.Attr("style"); ok && strings.Contains(strings.ToLower(st), "display:none") {
-			el.Remove()
-		}
-	})
-	return wsRe.ReplaceAllString(strings.TrimSpace(clone.Text()), " ")
-}
-
-// inChrome reports whether el sits inside page chrome (nav/header/
-// footer/breadcrumb/navbar): headings there name the page, not a
-// product — a WHMCS store page's breadcrumb ("Index.php") must never
-// become a product name.
-func inChrome(el *goquery.Selection) bool {
-	chrome := false
-	el.Parents().EachWithBreak(func(_ int, anc *goquery.Selection) bool {
-		switch goquery.NodeName(anc) {
-		case "nav", "header", "footer":
-			chrome = true
-			return false
-		}
-		if cls, ok := anc.Attr("class"); ok {
-			lc := strings.ToLower(cls)
-			if strings.Contains(lc, "breadcrumb") || strings.Contains(lc, "navbar") ||
-				strings.Contains(lc, "site-header") || strings.Contains(lc, "site-footer") {
-				chrome = true
-				return false
-			}
-		}
-		return true
-	})
-	return chrome
-}
-
-// groupLocCode reads a plan group's data-loc attribute from the closest
-// ancestor that carries it (DMIT pricing groups:
-// <div class="plan-group" data-loc="lax" ...>). Unlike groupLabel it
-// returns only the raw location code, so the caller can map it to a city
-// without the series/network tokens. "" when the block has no group.
-func groupLocCode(el *goquery.Selection) string {
-	loc := ""
-	el.Parents().EachWithBreak(func(_ int, anc *goquery.Selection) bool {
-		if v, ok := anc.Attr("data-loc"); ok && strings.TrimSpace(v) != "" {
-			loc = strings.ToLower(strings.TrimSpace(v))
-			return false
-		}
-		return true
-	})
-	return loc
-}
-
-// extractLocations finds the cities a plan sells in. Sources, in order:
-// full city names in the plan text, datacenter codes in the plan name or
-// text (LAX/HKG/TYO, word-boundary matched so "LAX.AN5.Pro.MINI" hits),
-// and extra codes handed in by the caller (e.g. the plan-group data-loc
-// the block itself never mentions). Unknown codes are skipped, never
-// guessed: a code with no city mapping contributes nothing.
-func extractLocations(text, name string, extraCodes []string) []string {
-	locations := []string{}
-	add := func(city string) {
-		for _, c := range locations {
-			if c == city {
-				return
-			}
-		}
-		locations = append(locations, city)
-	}
-	// Spans of full city names in each string: a datacenter code that
-	// is merely a word inside a city name must not add its own city —
-	// uppercase "LOS ANGELES" (RackNerd WHMCS location options) is Los
-	// Angeles, not Lagos (LOS); "SAN JOSE" is not San Diego (SAN).
-	citySpans := func(s string) [][2]int {
-		var spans [][2]int
-		for _, c := range knownCities {
-			re := regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(c) + `\b`)
-			for _, m := range re.FindAllStringIndex(s, -1) {
-				spans = append(spans, [2]int{m[0], m[1]})
-			}
-		}
-		return spans
-	}
-	textSpans, nameSpans := citySpans(text), citySpans(name)
-	for _, c := range knownCities {
-		re := regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(c) + `\b`)
-		if re.MatchString(text) {
-			add(c)
-		}
-	}
-	codeHit := func(re *regexp.Regexp, s string, spans [][2]int) bool {
-		for _, m := range re.FindAllStringIndex(s, -1) {
-			inside := false
-			for _, sp := range spans {
-				if m[0] >= sp[0] && m[1] <= sp[1] {
-					inside = true
-					break
-				}
-			}
-			if !inside {
-				return true
-			}
-		}
-		return false
-	}
-	for _, lc := range locCodes {
-		// Codes match uppercase only: case-insensitive "los"/"san"/"can"
-		// would hit ordinary words ("Los Angeles" -> Lagos).
-		re := regexp.MustCompile(`\b` + regexp.QuoteMeta(strings.ToUpper(lc.code)) + `\b`)
-		if codeHit(re, name, nameSpans) || codeHit(re, text, textSpans) {
-			add(lc.city)
-		}
-	}
-	for _, code := range extraCodes {
-		if city, ok := locCodeToCity[strings.ToLower(strings.TrimSpace(code))]; ok {
-			add(city)
-		}
-	}
-	return locations
-}
-
-// Stock lexicon for the generic lane, 30 languages:
-// en zh tr de fr ru es pt it nl ja ko ar hi pl cs sv no da fi el hu
-// ro uk vi th id ms fil he. Whole-page matching stays dangerous on
-// shared order pages (see probeRabisuStock) — this only helps
-// per-plan blocks and product-specific buy pages. Out words are
-// always checked before in words: several in-stock phrases are
-// substrings of the sold-out phrase (в наличии ⊂ нет в наличии,
-// available ⊂ unavailable, stokta ⊂ stokta yok).
-var outWordsRe = regexp.MustCompile(`(?i)out of stock|sold out|no longer available|unavailable` +
-	`|缺货|缺貨|已售罄|售罄|无货|沒貨` +
-	`|stokta yok|stok yok|tükendi|tukendi` +
-	`|ausverkauft|nicht verfügbar|nicht verfugbar` +
-	`|rupture de stock|en rupture|épuisé` +
-	`|нет в наличии|нет на складе|распродано` +
-	`|agotado|sin stock|fuera de stock` +
-	`|esgotado|sem estoque` +
-	`|esaurito|non disponibile` +
-	`|uitverkocht|niet beschikbaar` +
-	`|在庫なし|品切れ|売り切れ` +
-	`|품절|재고 없음` +
-	`|غير متوفر|نفدت الكمية|نفد المخزون` +
-	`|स्टॉक में नहीं|उपलब्ध नहीं` +
-	`|brak w magazynie|wyprzedane|niedostępny` +
-	`|vyprodáno|skladem není` +
-	`|slut i lager|utsålt` +
-	`|utsolgt|ikke på lager` +
-	`|udsolgt` +
-	`|loppuunmyyty|ei varastossa` +
-	`|εξαντλήθηκε|μη διαθέσιμο` +
-	`|elfogyott|nincs készleten` +
-	`|stoc epuizat|epuizat|indisponibil` +
-	`|немає в наявності|розпродано` +
-	`|hết hàng` +
-	`|สินค้าหมด|หมดสต็อก` +
-	`|stok habis|kehabisan stok` +
-	`|tiada stok` +
-	`|wala sa stock|ubos na` +
-	`|אזל מהמלאי|לא במלאי`)
-
-var inWordsRe = regexp.MustCompile(`(?i)in stock|available now` +
-	`|有货|有貨|现货|現貨|库存充足` +
-	`|stokta var` +
-	`|auf lager|verfügbar` +
-	`|en stock|disponible` +
-	`|есть в наличии|в наличии` +
-	`|em estoque|disponível` +
-	`|in magazzino|disponibile` +
-	`|op voorraad|beschikbaar` +
-	`|在庫あり|在庫有り` +
-	`|재고 있음|구매 가능` +
-	`|متوفر|في المخزون` +
-	`|स्टॉक में है|उपलब्ध है` +
-	`|w magazynie|dostępny` +
-	`|skladem|dostupné` +
-	`|i lager|tillgänglig` +
-	`|på lager|tilgjengelig|tilgængelig` +
-	`|varastossa|saatavilla` +
-	`|σε απόθεμα|διαθέσιμο` +
-	`|készleten|elérhető` +
-	`|în stoc|disponibil` +
-	`|є в наявності|в наявності` +
-	`|còn hàng|có sẵn` +
-	`|มีสินค้า|พร้อมส่ง` +
-	`|stok tersedia|dalam stok|tersedia` +
-	`|may stock` +
-	`|במלאי|זמין`)
 
 var (
-	priceMoRe1 = regexp.MustCompile(`(?i)\$ ?([\d,]+(?:\.\d{1,2})?)\s*/\s*(mo|month)`)
-	priceMoRe2 = regexp.MustCompile(`(?i)([\d,]+(?:\.\d{1,2})?)\s*(USD|EUR|CNY|GBP)\s*/\s*(mo|month)`)
-	priceYrRe  = regexp.MustCompile(`(?i)\$ ?([\d,]+(?:\.\d{1,2})?)\s*/\s*(yr|year|annually|annual)`)
-	priceYr2Re = regexp.MustCompile(`(?i)\$ ?([\d,]+(?:\.\d{1,2})?)\s*/\s*(yr|year|annually|annual)`)
-	// priceMonthlyLabelRe / priceYearlyLabelRe / priceQuarterlyLabelRe:
-	// labelled bare prices ("Monthly: $2.50", "Yearly: $15.00") — no
-	// "/mo" or "/yr" suffix. Common on Elementor/WordPress pricing
-	// pages; the plain $X/mo patterns above never match them.
-	priceMonthlyLabelRe   = regexp.MustCompile(`(?i)\bmonthly:?\s*\$ ?([\d,]+(?:\.\d{1,2})?)`)
-	priceQuarterlyLabelRe = regexp.MustCompile(`(?i)\bquarterly:?\s*\$ ?([\d,]+(?:\.\d{1,2})?)`)
-	priceYearlyLabelRe    = regexp.MustCompile(`(?i)\b(?:yearly|annually|annual):?\s*\$ ?([\d,]+(?:\.\d{1,2})?)`)
+	// Price token: the full digit run with ,/. separators. Validation
+	// (thousands grouping, decimal places, > 0) happens in
+	// parsePriceValue; the regex must not truncate a malformed token
+	// into a plausible-looking smaller price.
+	priceToken            = `(\d[\d.,]*\d|\d)`
+	priceMoRe1            = regexp.MustCompile(`(?i)\$ ?` + priceToken + `\s*/\s*(mo|month)`)
+	priceMoRe2            = regexp.MustCompile(`(?i)` + priceToken + `\s*(USD|EUR|CNY|GBP)\s*/\s*(mo|month)`)
+	priceYrRe             = regexp.MustCompile(`(?i)\$ ?` + priceToken + `\s*/\s*(yr|year|annually|annual)`)
+	priceYr2Re            = priceYrRe
+	priceMonthlyLabelRe   = regexp.MustCompile(`(?i)\bmonthly:?\s*\$ ?` + priceToken)
+	priceQuarterlyLabelRe = regexp.MustCompile(`(?i)\bquarterly:?\s*\$ ?` + priceToken)
+	priceYearlyLabelRe    = regexp.MustCompile(`(?i)\b(?:yearly|annually|annual):?\s*\$ ?` + priceToken)
 	cpuRe                 = regexp.MustCompile(`(?i)(\d+)\s*(?:vCPU|Virtual Cores?|vCores?|CPU|Cores?)\b`)
-	ramRe                 = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(GB|G|MB)\b\s*(?:RAM|Memory|DDR\d?)`)
-	storageRe             = regexp.MustCompile(`(?i)(\d[\d,]*(?:\.\d+)?)\s*(TB|T|GB|G)\b\s*(?:PURE\s*)?(?:RAID-?\d*\s*)?(?:SSD|NVMe|HDD|Disk|Storage)`)
-	trafficRe1            = regexp.MustCompile(`(?i)(\d[\d,]*(?:\.\d+)?)\s*(TB|GB)\s*(?:Monthly\s*)?(?:Premium\s*)?(?:Traffic|Bandwidth|Transfer)`)
+	ramRe                 = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(GB|MB)\s*(?:RAM|Memory|DDR\d?)`)
+	storageRe             = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:RAID-?\d*\s*)?(?:SSD|NVMe|HDD|Disk|Storage)`)
+	trafficRe1            = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*(?:Monthly\s*)?(?:Traffic|Bandwidth|Transfer)`)
 	trafficRe2            = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(TB|GB)\s*@`)
 	// trafficRe3: "1000GB Max" — a bare cap with no Traffic/Bandwidth
 	// word (DMIT pricing cards). Only used when the two patterns above
@@ -308,7 +109,6 @@ var (
 	portRe     = regexp.MustCompile(`(?i)(\d+(?:\.\d+)?)\s*(Gbps|Mbps)\b`)
 	currencyRe = regexp.MustCompile(`(?i)\b(USD|EUR|CNY|GBP)\b`)
 	wsRe       = regexp.MustCompile(`\s+`)
-	rakBuyRe   = regexp.MustCompile(`jumpShopPriceCalculatorSample\(\s*'(\d+)'\s*,\s*'([A-Za-z0-9_]+)'`)
 )
 
 // ScrapedProduct is one recognized plan from a provider page.
@@ -368,10 +168,12 @@ type scrapeResult struct {
 	// crawl may mark absent products delisted on apply: a scrape of one
 	// category page must not delist the other categories.
 	Full bool `json:"full"`
-	// Single is true when the scrape covered one page only (no sitemap
-	// discovery, no link following, no archive history). A single-page
-	// scrape must never delist on apply, so Full is always false with it.
-	Single bool `json:"single,omitempty"`
+	// IncompleteReason / IncompleteReasons explain why Full is false
+	// (entry_not_root, sitemap_disabled, max_pages_truncated,
+	// max_products_truncated, subpage_fetch_failed, response_truncated,
+	// ...). Empty when Full is true.
+	IncompleteReason  string   `json:"incomplete_reason,omitempty"`
+	IncompleteReasons []string `json:"incomplete_reasons,omitempty"`
 	// RuleResults is the per-rule breakdown (test-scrape): how many
 	// products each rule recognized, and which rules did not run.
 	RuleResults []scrapeRuleResult `json:"rule_results,omitempty"`
@@ -391,71 +193,31 @@ type scrapeResult struct {
 	ArchiveStatus string `json:"archive_status,omitempty"`
 }
 
-// whmcsGenericTitleParts are page-title segments that name the page,
-// not the merchant: WHMCS store titles read "Shopping Cart - RackNerd"
-// or "Client Area - RackNerd", and the first segment ("Shopping Cart")
-// must never become the provider name.
-var whmcsGenericTitleParts = []string{
-	"shopping cart", "cart", "checkout", "client area", "store",
-	"login", "sign in", "register", "support", "knowledgebase",
-	"announcements", "affiliates",
+// crawlCompleteness accumulates the reasons a crawl is not provably
+// complete. Full may only be true with zero reasons: only then may an
+// apply mark absent products delisted.
+type crawlCompleteness struct {
+	reasons []string
+	seen    map[string]bool
 }
 
-// providerNameFromTitle derives a provider name from a page title: the
-// first title segment (split on - | – —) that is not a generic page
-// word. "RackNerd - Cheap VPS" -> "RackNerd"; "Shopping Cart -
-// RackNerd" -> "RackNerd". "" when no segment qualifies — the caller
-// falls back to the hostname.
-func providerNameFromTitle(title string) string {
-	for _, part := range regexp.MustCompile(`[-|–—]`).Split(title, -1) {
-		part = strings.TrimSpace(part)
-		if part == "" {
-			continue
-		}
-		generic := false
-		for _, g := range whmcsGenericTitleParts {
-			if strings.EqualFold(part, g) {
-				generic = true
-				break
-			}
-		}
-		if !generic {
-			return part
-		}
+func (c *crawlCompleteness) add(reason string) {
+	if reason == "" {
+		return
 	}
-	return ""
+	if c.seen == nil {
+		c.seen = map[string]bool{}
+	}
+	if c.seen[reason] {
+		return
+	}
+	c.seen[reason] = true
+	c.reasons = append(c.reasons, reason)
 }
 
-// extractProviderLogo finds a provider's logo on its homepage, best
-// signal first: og:image, twitter:image, the favicon link, then the first
-// image whose URL mentions "logo" (DMIT's logo is only that last one:
-// <img src="/templates/dmit_theme_2020/dmit/assets/images/
-// dmit_logo_with_text.svg">, no og:image anywhere). The live crawl and
-// the archive fallback share this helper — the archive path used to
-// check og:image only, which is why DMIT's logo was never captured
-// (its live site 403s, so every DMIT scrape goes through the archive).
-func extractProviderLogo(doc *goquery.Document, base string) *string {
-	if v, ok := doc.Find(`meta[property="og:image"]`).First().Attr("content"); ok && strings.TrimSpace(v) != "" {
-		return absURL(base, strings.TrimSpace(v))
-	}
-	if v, ok := doc.Find(`meta[name="twitter:image"]`).First().Attr("content"); ok && strings.TrimSpace(v) != "" {
-		return absURL(base, strings.TrimSpace(v))
-	}
-	if v, ok := doc.Find(`link[rel="apple-touch-icon"], link[rel="apple-touch-icon-precomposed"]`).First().Attr("href"); ok && strings.TrimSpace(v) != "" {
-		return absURL(base, strings.TrimSpace(v))
-	}
-	if v, ok := doc.Find(`link[rel="icon"], link[rel="shortcut icon"]`).First().Attr("href"); ok && strings.TrimSpace(v) != "" {
-		return absURL(base, strings.TrimSpace(v))
-	}
-	var logo *string
-	doc.Find("img").EachWithBreak(func(_ int, img *goquery.Selection) bool {
-		if src, ok := img.Attr("src"); ok && strings.Contains(strings.ToLower(src), "logo") {
-			logo = absURL(base, src)
-			return false
-		}
-		return true
-	})
-	return logo
+func (c *crawlCompleteness) full() bool { return len(c.reasons) == 0 }
+func (c *crawlCompleteness) reason() string {
+	return strings.Join(c.reasons, "; ")
 }
 
 func absURL(base, href string) *string {
@@ -486,6 +248,41 @@ func parseNum(m []string) *float64 {
 	return &f
 }
 
+var (
+	pricePlainRe        = regexp.MustCompile(`^(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?$`)
+	priceDotThousandsRe = regexp.MustCompile(`^\d{1,3}(\.\d{3})+$`)
+)
+
+// parsePriceValue validates one captured price token. It rejects $0
+// (and $0.00), malformed thousands grouping ("$1,29" is not 129), and
+// over-precise decimals. A dot-grouped thousands token ("$1.299") is
+// read as 1299, never truncated to 1.29. Returns nil when invalid.
+func parsePriceValue(tok string) *float64 {
+	tok = strings.TrimSpace(tok)
+	var cleaned string
+	switch {
+	case priceDotThousandsRe.MatchString(tok):
+		cleaned = strings.ReplaceAll(tok, ".", "")
+	case pricePlainRe.MatchString(tok):
+		cleaned = strings.ReplaceAll(tok, ",", "")
+	default:
+		return nil
+	}
+	f, err := strconv.ParseFloat(cleaned, 64)
+	if err != nil || f <= 0 {
+		return nil
+	}
+	return &f
+}
+
+// parsePriceNum is parseNum for prices: invalid or zero prices are nil.
+func parsePriceNum(m []string) *float64 {
+	if m == nil || len(m) < 2 {
+		return nil
+	}
+	return parsePriceValue(m[1])
+}
+
 // parseArch extracts the CPU architecture from spec text, normalized to
 // "ARM64" or "x86_64". Returns nil when the text carries no architecture
 // signal — never guess: a plan without an arch token stays blank.
@@ -505,11 +302,45 @@ func toGB(v *float64, unit string) *float64 {
 	if v == nil {
 		return nil
 	}
-	if u := strings.ToUpper(unit); u == "TB" || u == "T" {
+	if strings.ToUpper(unit) == "TB" {
 		f := *v * 1024
 		return &f
 	}
 	return v
+}
+
+var buyHrefRe = regexp.MustCompile(`(?i)(^|[^a-z])(cart|checkout|order|buy|deploy|configure)([^a-z0-9]|$)|a=add`)
+
+var buyLabelRe = regexp.MustCompile(`(?i)^(buy|order|deploy|checkout|purchase|add to cart|buy now|order now|deploy now|立即购买|立即订购|购买|订购|下单)\b`)
+
+// blockBuySignal reports whether a product block carries an explicit
+// purchase affordance: a buy/order link or an enabled buy/order
+// button. An arbitrary last link in the block (the fallback buyURL)
+// is not a stock signal.
+func blockBuySignal(s *goquery.Selection) bool {
+	found := false
+	s.Find("a[href], button, input[type=submit], input[type=button]").EachWithBreak(func(_ int, el *goquery.Selection) bool {
+		if _, disabled := el.Attr("disabled"); disabled {
+			return true
+		}
+		if cls, _ := el.Attr("class"); strings.Contains(strings.ToLower(cls), "disabled") {
+			return true
+		}
+		label := strings.TrimSpace(el.Text())
+		if v, ok := el.Attr("value"); ok {
+			label += " " + v
+		}
+		if buySignalRe.MatchString(label) || buyLabelRe.MatchString(label) {
+			found = true
+			return false
+		}
+		if href, ok := el.Attr("href"); ok && href != "" && !strings.HasPrefix(href, "#") && buyHrefRe.MatchString(href) {
+			found = true
+			return false
+		}
+		return true
+	})
+	return found
 }
 
 func parseBlock(s *goquery.Selection, base string) *ScrapedProduct {
@@ -521,10 +352,7 @@ func parseBlock(s *goquery.Selection, base string) *ScrapedProduct {
 // label-first price parsing, and icon-spec hints gated on the icon_specs
 // rule. opts == nil keeps today's behaviour (hints on, label prices last).
 func parseBlockWithOpts(s *goquery.Selection, base string, opts *ruleParseOpts) *ScrapedProduct {
-	// Only the product's own visible text: script/style/nav/header/
-	// footer words are page chrome, not this plan's specs or locations
-	// (a "Seoul" hiding in a footer link list is not a datacenter).
-	text := visibleText(s)
+	text := wsRe.ReplaceAllString(strings.TrimSpace(s.Text()), " ")
 	if len(text) < 20 || len(text) > 4000 {
 		return nil
 	}
@@ -535,20 +363,10 @@ func parseBlockWithOpts(s *goquery.Selection, base string, opts *ruleParseOpts) 
 		}
 	}
 	if name == "" {
-		// First heading that names the product, not the page: skip
-		// headings inside nav/header/footer/breadcrumb, and anything
-		// that is really a URL fragment ("Index.php Actions" from a
-		// WHMCS store breadcrumb). A rule's explicit name selector
-		// above wins over this filter.
-		s.Find("h1,h2,h3,h4,.plan-name,.plan-title,.package-name,.product-name,.plan-card-name,.title,.name").EachWithBreak(func(_ int, h *goquery.Selection) bool {
-			cand := wsRe.ReplaceAllString(strings.TrimSpace(h.Text()), " ")
-			if cand == "" || utf8.RuneCountInString(cand) > 80 || inChrome(h) ||
-				strings.Contains(strings.ToLower(cand), ".php") {
-				return true
-			}
-			name = cand
-			return false
-		})
+		if h := s.Find("h1,h2,h3,h4,.plan-name,.plan-title,.package-name,.product-name,.plan-card-name,.title,.name").First(); h.Length() > 0 {
+			// Titles may contain newlines/tabs ("Single Server\n\tColocation").
+			name = wsRe.ReplaceAllString(strings.TrimSpace(h.Text()), " ")
+		}
 	}
 	tagName := ""
 	if n := s.Get(0); n != nil {
@@ -573,10 +391,16 @@ func parseBlockWithOpts(s *goquery.Selection, base string, opts *ruleParseOpts) 
 		}
 	}
 	var buyURL *string
+	buySignal := blockBuySignal(s)
 	if opts != nil && opts.buySel != "" {
 		if a := s.Find(opts.buySel).First(); a.Length() > 0 {
 			if href, ok := a.Attr("href"); ok {
 				buyURL = absURL(base, href)
+				// An explicit buy selector matched a real link: that
+				// is a purchase affordance for this block.
+				if buyURL != nil {
+					buySignal = true
+				}
 			}
 		}
 	}
@@ -584,16 +408,6 @@ func parseBlockWithOpts(s *goquery.Selection, base string, opts *ruleParseOpts) 
 		if a := s.Find("a[href]").Last(); a.Length() > 0 {
 			if href, ok := a.Attr("href"); ok {
 				buyURL = absURL(base, href)
-			}
-		}
-	}
-	if buyURL == nil {
-		// RakSmart cards buy via a JS calculator call, not a link:
-		// jumpShopPriceCalculatorSample('1889', 'psam_...', ...)
-		if html, err := goquery.OuterHtml(s); err == nil {
-			if m := rakBuyRe.FindStringSubmatch(html); m != nil {
-				u := "https://billing.raksmart.com/ec/price?pid=" + m[1] + "&sample_id=" + m[2] + "&lang=en"
-				buyURL = &u
 			}
 		}
 	}
@@ -619,64 +433,7 @@ func parseBlockWithOpts(s *goquery.Selection, base string, opts *ruleParseOpts) 
 		}
 	}
 	labelFirst := opts != nil && opts.labelFirst
-	// Location inheritance: the plan block itself rarely names its city
-	// (DMIT groups carry data-loc="lax" on the ancestor, RackNerd KVM
-	// rows carry none at all), so the group's code is handed in as an
-	// extra location source. The page-title fallback in
-	// applyPageFallbacks covers what is still empty after this.
-	extraLocs := []string{}
-	if loc := groupLocCode(s); loc != "" {
-		extraLocs = []string{loc}
-	}
-	p := parseProductTextWithOpts(text, name, buyURL, hints, labelFirst, extraLocs)
-	if p != nil && blockSoldOut(s) {
-		// Explicit page feedback wins over the text match: a disabled
-		// buy button ("Out of Stock", "Notify me") means the plan is
-		// out of stock even when the block text says nothing about it.
-		p.Stock = "out"
-	}
-	return p
-}
-
-// soldOutControlRe matches buy-control labels that mean "cannot buy
-// right now": a waitlist/notify-me button is the same signal as a
-// sold-out one, just phrased as a queue.
-var soldOutControlRe = regexp.MustCompile(`(?i)notify(\s+me)?|waitlist|join\s+the\s+waitlist|haber ver|benachrichtigen|prévenez|prevenez|сообщить|avísame|avisame|通知して|알림`)
-
-// blockSoldOut reports whether a plan block's own buy control says the
-// plan cannot be bought: a disabled order button, or a button whose
-// label is a sold-out / notify-me / waitlist text. It only looks at the
-// block's buttons and links — a disabled control elsewhere on the page
-// (pagination, filters) must not flip this plan.
-func blockSoldOut(s *goquery.Selection) bool {
-	soldOut := false
-	s.Find("button, a, input").EachWithBreak(func(_ int, el *goquery.Selection) bool {
-		disabled := false
-		if _, ok := el.Attr("disabled"); ok {
-			disabled = true
-		}
-		if cls, ok := el.Attr("class"); ok && strings.Contains(strings.ToLower(cls), "disabled") {
-			disabled = true
-		}
-		label := strings.TrimSpace(el.Text())
-		if label == "" {
-			if v, ok := el.Attr("value"); ok {
-				label = strings.TrimSpace(v)
-			}
-		}
-		if soldOutControlRe.MatchString(label) {
-			soldOut = true
-			return false
-		}
-		// A disabled buy/order button is the same signal with no words
-		// at all: the plan cannot be bought right now.
-		if disabled && buyLinkRe.MatchString(label) {
-			soldOut = true
-			return false
-		}
-		return true
-	})
-	return soldOut
+	return parseProductTextFull(text, name, buyURL, hints, labelFirst, buySignal)
 }
 
 // iconHints carries spec values read from icon-labelled spec items
@@ -730,43 +487,56 @@ func collectIconHints(s *goquery.Selection) *iconHints {
 // non-nil, fills spec fields the text itself did not provide. Returns
 // nil when the text has no price or no spec signal — it is not a plan.
 func parseProductText(text, name string, buyURL *string, hints *iconHints) *ScrapedProduct {
-	return parseProductTextWithOpts(text, name, buyURL, hints, false, nil)
+	return parseProductTextWithOpts(text, name, buyURL, hints, false)
 }
 
 // parseProductTextWithOpts is parseProductText with label-first price
 // parsing: when the label_prices rule applies (the page writes prices as
 // labels, "Monthly: $2.50", with no /mo suffix), label prices are tried
 // before suffixed ones; otherwise the original order stands.
-// extraLocs carries location codes from outside the block text (the
-// plan-group data-loc); see extractLocations.
-func parseProductTextWithOpts(text, name string, buyURL *string, hints *iconHints, labelFirst bool, extraLocs []string) *ScrapedProduct {
+func parseProductTextWithOpts(text, name string, buyURL *string, hints *iconHints, labelFirst bool) *ScrapedProduct {
+	// A caller-supplied buyURL is, by contract, a purchase link the
+	// caller identified as such, so it counts as an in-stock signal;
+	// so does buy/order call-to-action text in the segment. (Block
+	// parsing passes its DOM-derived signal instead, so a disabled
+	// button's label in the block text does not count.)
+	return parseProductTextFull(text, name, buyURL, hints, labelFirst,
+		(buyURL != nil && *buyURL != "") || buySignalRe.MatchString(text))
+}
+
+func parseProductTextFull(text, name string, buyURL *string, hints *iconHints, labelFirst, buySignal bool) *ScrapedProduct {
+	type pricePattern struct {
+		re        *regexp.Regexp
+		isMonth   bool
+		quarterly bool
+	}
+	labelPatterns := []pricePattern{
+		{priceMonthlyLabelRe, true, false},
+		{priceYearlyLabelRe, false, false},
+		{priceQuarterlyLabelRe, true, true},
+	}
+	suffixPatterns := []pricePattern{
+		{priceMoRe1, true, false},
+		{priceMoRe2, true, false},
+		{priceYrRe, false, false},
+	}
+	patterns := append(append([]pricePattern{}, suffixPatterns...), labelPatterns...)
+	if labelFirst {
+		patterns = append(append([]pricePattern{}, labelPatterns...), suffixPatterns...)
+	}
 	var priceM []string
 	isMonth := false
 	isQuarterly := false
-	if labelFirst {
-		if m := priceMonthlyLabelRe.FindStringSubmatch(text); m != nil {
-			priceM, isMonth = m, true
-		} else if m := priceYearlyLabelRe.FindStringSubmatch(text); m != nil {
-			priceM = m
-		} else if m := priceQuarterlyLabelRe.FindStringSubmatch(text); m != nil {
-			// Quarterly only: monthly equivalent is a third of it.
-			priceM, isMonth, isQuarterly = m, true, true
-		}
-	}
-	if priceM == nil {
-		if m := priceMoRe1.FindStringSubmatch(text); m != nil {
-			priceM, isMonth = m, true
-		} else if m := priceMoRe2.FindStringSubmatch(text); m != nil {
-			priceM, isMonth = m, true
-		} else if m := priceYrRe.FindStringSubmatch(text); m != nil {
-			priceM = m
-		} else if m := priceMonthlyLabelRe.FindStringSubmatch(text); m != nil {
-			priceM, isMonth = m, true
-		} else if m := priceYearlyLabelRe.FindStringSubmatch(text); m != nil {
-			priceM = m
-		} else if m := priceQuarterlyLabelRe.FindStringSubmatch(text); m != nil {
-			// Quarterly only: monthly equivalent is a third of it.
-			priceM, isMonth, isQuarterly = m, true, true
+	// First valid (non-zero, well-formed) price wins; a "$0/mo" promo
+	// or a malformed token never becomes the plan price when a real
+	// price follows it.
+outer:
+	for _, pat := range patterns {
+		for _, m := range pat.re.FindAllStringSubmatch(text, -1) {
+			if parsePriceNum(m) != nil {
+				priceM, isMonth, isQuarterly = m, pat.isMonth, pat.quarterly
+				break outer
+			}
 		}
 	}
 	if priceM == nil {
@@ -841,12 +611,18 @@ func parseProductTextWithOpts(text, name string, buyURL *string, hints *iconHint
 		}
 	}
 
-	locations := extractLocations(text, name, extraLocs)
+	locations := []string{}
+	for _, c := range knownCities {
+		re := regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(c) + `\b`)
+		if re.MatchString(text) {
+			locations = append(locations, c)
+		}
+	}
 
 	var ramMB *int64
 	if ramM != nil {
 		v, _ := strconv.ParseFloat(ramM[1], 64)
-		if u := strings.ToUpper(ramM[2]); u == "GB" || u == "G" {
+		if strings.ToUpper(ramM[2]) == "GB" {
 			v *= 1024
 		}
 		ramMB = intPtr(int64(v))
@@ -872,18 +648,25 @@ func parseProductTextWithOpts(text, name string, buyURL *string, hints *iconHint
 	}
 	var priceMonth, priceYear *float64
 	if isMonth {
-		priceMonth = parseNum(priceM)
+		priceMonth = parsePriceNum(priceM)
 		if isQuarterly && priceMonth != nil {
 			q := *priceMonth / 3
 			priceMonth = &q
 		}
-		if y := priceYr2Re.FindStringSubmatch(text); y != nil {
-			priceYear = parseNum(y)
-		} else if y := priceYearlyLabelRe.FindStringSubmatch(text); y != nil {
-			priceYear = parseNum(y)
+		for _, y := range priceYr2Re.FindAllStringSubmatch(text, -1) {
+			if priceYear = parsePriceNum(y); priceYear != nil {
+				break
+			}
+		}
+		if priceYear == nil {
+			for _, y := range priceYearlyLabelRe.FindAllStringSubmatch(text, -1) {
+				if priceYear = parsePriceNum(y); priceYear != nil {
+					break
+				}
+			}
 		}
 	} else {
-		priceYear = parseNum(priceM)
+		priceYear = parsePriceNum(priceM)
 	}
 
 	var cpu *int64
@@ -922,10 +705,7 @@ func parseProductTextWithOpts(text, name string, buyURL *string, hints *iconHint
 	} else if trafficM != nil {
 		trafficGB = toGB(parseNum(trafficM), trafficM[2])
 	}
-	stock := "in"
-	if outWordsRe.MatchString(text) {
-		stock = "out"
-	}
+	stock := stockFromSignals(text, buySignal)
 	return &ScrapedProduct{
 		Name: name, CPU: cpu, RAMMB: ramMB,
 		StorageGB:        storageGB,
@@ -952,241 +732,212 @@ func storageUnit(m []string) string {
 var archiveBase = "https://web.archive.org"
 var archiveAvailabilityBase = "https://archive.org"
 
-func fetchHTML(urlStr string, timeout time.Duration) (string, string, error) {
-	return fetchHTMLViaEgress(urlStr, timeout)
-}
-
-// fetchHTMLNoBrowser: egress rotation only, no browser-session
-// fallback (logos and other cosmetic fetches).
-func fetchHTMLNoBrowser(urlStr string, timeout time.Duration) (string, string, error) {
-	return fetchHTMLViaEgressMode(urlStr, timeout, false)
-}
-
-// fetchHTMLWithClient is fetchHTML on an explicit client: the WHMCS
-// add-to-cart flow needs a cookie jar (the cart sets a session cookie
-// on cart.php?a=add, and the confproduct page needs it back), while
-// the normal crawl stays on the shared jar-less client so a cart
-// session can never leak into it.
-func fetchHTMLWithClient(client *http.Client, urlStr string, timeout time.Duration) (string, string, error) {
-	body, finalURL, status, _, err := fetchRaw(client, urlStr, timeout)
-	if err != nil {
-		return "", "", err
-	}
-	if status < 200 || status >= 300 {
-		return "", "", fmt.Errorf("HTTP %d fetching %s", status, urlStr)
-	}
-	return body, finalURL, nil
-}
-
-// ---- WHMCS configurable options ("Server Location") ----
+// ---- SSRF-safe fetching ----
 //
-// WHMCS is the standard storefront for most VPS merchants, and its
-// configurable-options form is the only authoritative source for a
-// plan's FULL location list: the "Server Location" dropdown lists
-// every datacenter the plan can be deployed in, while the product
-// page itself usually names at most one city (page title) or none.
-// The parsing below is WHMCS-wide, not tied to any one merchant:
-// any WHMCS store's location dropdown is read the same way.
+// Every scrape fetch (entry, sub-pages, sitemap, archive, stock probe)
+// goes through fetchHTML, so this is the single egress gate:
+//   - scheme must be http/https, host present, no userinfo;
+//   - DNS is resolved in the dialer and every resolved address must be
+//     a public unicast IP (private / loopback / link-local /
+//     unspecified / multicast / reserved are rejected), then the
+//     connection is dialed to a validated IP — a rebinding second
+//     resolution never happens, and TLS still verifies against the
+//     original hostname (the transport derives SNI from the URL);
+//   - redirects are capped and every hop is re-validated (and its
+//     dial goes through the same validating dialer);
+//   - no proxy is used, so environment proxy settings cannot bypass
+//     the dialer validation.
+//
+// allowPrivateFetchForTest is the ONLY relaxation: tests that serve
+// fixtures from httptest (127.0.0.1) set it. It defaults to false and
+// production code never sets it.
+var allowPrivateFetchForTest = false
 
-// whmcsLocLabelRe matches the label of a location-choosing select:
-// "Server Location", "Location", "Datacenter", "Data Center/Centre".
-var whmcsLocLabelRe = regexp.MustCompile(`(?i)\b(server\s+location|datacenter|data\s*cent(er|re)|location)\b`)
+// fetchResolver resolves hostnames for the validating dialer. A
+// variable so tests can simulate rebinding / private answers.
+var fetchResolver = net.DefaultResolver
 
-// whmcsPlaceholderOptionRe matches dropdown placeholder options that
-// are not a location ("Select...", "Choose...", "Please select").
-var whmcsPlaceholderOptionRe = regexp.MustCompile(`(?i)^\s*(select|choose|please|—|-|none)\b`)
+const maxFetchRedirects = 10
+const maxFetchBody = 10 << 20
 
-// isWHMCSLocationSelect reports whether a <select> chooses the
-// datacenter. The label is the signal: WHMCS renders each config
-// option as label + select (label[for=id], or a label in the same
-// form group), and the select's own name/id/aria-label as backup.
-func isWHMCSLocationSelect(sel *goquery.Selection) bool {
-	if id, ok := sel.Attr("id"); ok && id != "" {
-		if lab := sel.Closest("form").Find(`label[for="` + id + `"]`).First(); lab.Length() > 0 {
-			if whmcsLocLabelRe.MatchString(lab.Text()) {
-				return true
-			}
-		}
+var blockedFetchPrefixes = func() []netip.Prefix {
+	var out []netip.Prefix
+	for _, cidr := range []string{
+		"0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8",
+		"169.254.0.0/16", "172.16.0.0/12", "192.0.0.0/29", "192.0.2.0/24",
+		"192.88.99.0/24", "192.168.0.0/16", "198.18.0.0/15",
+		"198.51.100.0/24", "203.0.113.0/24", "224.0.0.0/4", "240.0.0.0/4",
+		"::/128", "::1/128", "64:ff9b::/96", "64:ff9b:1::/48",
+		"100::/64", "2001:db8::/32", "fc00::/7", "fe80::/10", "ff00::/8",
+	} {
+		out = append(out, netip.MustParsePrefix(cidr))
 	}
-	// Label in the same form group / row / panel as the select.
-	found := false
-	sel.Parents().EachWithBreak(func(_ int, anc *goquery.Selection) bool {
-		if cls, ok := anc.Attr("class"); ok {
-			lc := strings.ToLower(cls)
-			if strings.Contains(lc, "form-group") || strings.Contains(lc, "form-row") ||
-				strings.Contains(lc, "configoption") || strings.Contains(lc, "panel") {
-				if lab := anc.Find("label").First(); lab.Length() > 0 && whmcsLocLabelRe.MatchString(lab.Text()) {
-					found = true
-					return false
-				}
-			}
-		}
-		return true
-	})
-	if found {
+	return out
+}()
+
+func isBlockedFetchIP(ip netip.Addr) bool {
+	ip = ip.Unmap()
+	if !ip.IsValid() || ip.IsUnspecified() || ip.IsLoopback() ||
+		ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() ||
+		ip.IsMulticast() || ip.IsInterfaceLocalMulticast() {
 		return true
 	}
-	// The select's own attributes name the option ("Server Location").
-	for _, attr := range []string{"name", "id", "aria-label"} {
-		if v, ok := sel.Attr(attr); ok && whmcsLocLabelRe.MatchString(v) {
+	for _, pre := range blockedFetchPrefixes {
+		if pre.Contains(ip) {
 			return true
 		}
 	}
 	return false
 }
 
-// extractWHMCSConfigLocations reads a WHMCS configurable-options form:
-// the <select> labelled "Server Location" lists every datacenter the
-// product sells in. Each <option> text (and its value, which may carry
-// a datacenter code) is run through the city/code map; placeholders
-// and unmapped values are skipped, never guessed. nil when the page
-// has no such select.
-func extractWHMCSConfigLocations(doc *goquery.Document) []string {
-	var locs []string
-	add := func(city string) {
-		for _, c := range locs {
-			if c == city {
-				return
-			}
-		}
-		locs = append(locs, city)
+// validateFetchURL checks scheme/host shape. Address-level checks
+// happen in the dialer, against the exact IPs being dialed.
+func validateFetchURL(raw string) (*url.URL, error) {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return nil, fmt.Errorf("invalid fetch URL %q: %w", raw, err)
 	}
-	doc.Find("select").Each(func(_ int, sel *goquery.Selection) {
-		if !isWHMCSLocationSelect(sel) {
-			return
-		}
-		sel.Find("option").Each(func(_ int, opt *goquery.Selection) {
-			text := strings.TrimSpace(opt.Text())
-			val, _ := opt.Attr("value")
-			if text == "" || whmcsPlaceholderOptionRe.MatchString(text) {
-				return
-			}
-			for _, city := range extractLocations(text+" "+val, text, nil) {
-				add(city)
-			}
-		})
-	})
-	if len(locs) == 0 {
-		return nil
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return nil, fmt.Errorf("fetch URL scheme %q not allowed: %s", u.Scheme, raw)
 	}
-	return locs
+	if u.Hostname() == "" {
+		return nil, fmt.Errorf("fetch URL has no host: %s", raw)
+	}
+	if u.User != nil {
+		return nil, fmt.Errorf("fetch URL with userinfo not allowed: %s", raw)
+	}
+	if port := u.Port(); port != "" {
+		if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
+			return nil, fmt.Errorf("fetch URL port invalid: %s", raw)
+		}
+	}
+	// A literal IP host can be rejected up front (clearer error); the
+	// dialer re-checks regardless.
+	if ip, err := netip.ParseAddr(u.Hostname()); err == nil && !allowPrivateFetchForTest && isBlockedFetchIP(ip) {
+		return nil, fmt.Errorf("fetch URL host %s is a non-public IP", u.Hostname())
+	}
+	return u, nil
 }
 
-// maxWHMCSConfigFetches caps the config-page enrichment per crawl, and
-// whmcsConfigDeadline caps its total time: each product costs an
-// add-to-cart request plus a config-page request against a storefront
-// that may be behind Cloudflare, so the pass must stay bounded and
-// never fail the crawl.
-const maxWHMCSConfigFetches = 15
-
-var whmcsConfigDeadline = 60 * time.Second
-
-// fetchWHMCSConfigLocations fetches a WHMCS product's config page and
-// returns its "Server Location" option cities. buyURL is the product's
-// add-to-cart link (cart.php?a=add&pid=N). The flow is the standard
-// WHMCS one: add the product to a fresh cart — a new cookie jar per
-// product, so the cart holds only this product and confproduct i=0 is
-// it — then open cart.php?a=confproduct&i=0 and read the location
-// select. Any failure returns nil: the caller keeps the locations it
-// already has (block text / page title). Cloudflare or a missing
-// session therefore degrades to the old behaviour, never an error.
-func fetchWHMCSConfigLocations(buyURL string) []string {
-	u, err := url.Parse(buyURL)
-	if err != nil || u == nil {
-		return nil
+// safeFetchDialContext resolves the host, rejects the dial if ANY
+// resolved address is non-public (mixed answers are a rebinding
+// smell), and dials a validated IP directly.
+func safeFetchDialContext(ctx context.Context, network, addr string) (net.Conn, error) {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil, err
 	}
-	if !strings.Contains(strings.ToLower(u.Path), "cart.php") {
-		return nil
+	dialer := &net.Dialer{Timeout: 15 * time.Second}
+	if allowPrivateFetchForTest {
+		return dialer.DialContext(ctx, network, addr)
 	}
-	q := u.Query()
-	if q.Get("a") != "add" || q.Get("pid") == "" {
-		return nil
-	}
-	// Whole cart flow on one exit; rotate when blocked (Cloudflare).
-	for _, at := range egressAttempts(true) {
-		if _, _, err := fetchHTMLWithClient(at.client, buyURL, 10*time.Second); err != nil {
-			continue
-		}
-		confURL := *u
-		confQ := url.Values{}
-		confQ.Set("a", "confproduct")
-		confQ.Set("i", "0")
-		confURL.RawQuery = confQ.Encode()
-		html, _, err := fetchHTMLWithClient(at.client, confURL.String(), 10*time.Second)
-		if err != nil || cloudflareChallengeRe.MatchString(html) {
-			continue
-		}
-		doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+	var ips []netip.Addr
+	if ip, err := netip.ParseAddr(host); err == nil {
+		ips = []netip.Addr{ip}
+	} else {
+		addrs, err := fetchResolver.LookupIPAddr(ctx, host)
 		if err != nil {
-			return nil
+			return nil, err
 		}
-		return extractWHMCSConfigLocations(doc)
-	}
-	return nil
-}
-
-// mergeConfigLocations unions a config-page location list with the
-// locations a plan already has: the dropdown is authoritative and
-// keeps its page order first, existing cities not in it are appended
-// (a dropdown parse that missed one must not lose a correct city).
-func mergeConfigLocations(config, existing []string) []string {
-	out := append([]string{}, config...)
-	for _, c := range existing {
-		found := false
-		for _, o := range out {
-			if o == c {
-				found = true
-				break
+		for _, a := range addrs {
+			if ip, ok := netip.AddrFromSlice(a.IP); ok {
+				ips = append(ips, ip.Unmap())
 			}
 		}
-		if !found {
-			out = append(out, c)
+	}
+	if len(ips) == 0 {
+		return nil, fmt.Errorf("no addresses for %s", host)
+	}
+	for _, ip := range ips {
+		if isBlockedFetchIP(ip) {
+			return nil, fmt.Errorf("host %s resolves to non-public IP %s", host, ip)
 		}
 	}
-	return out
+	var lastErr error
+	for _, ip := range ips {
+		conn, err := dialer.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
+		if err == nil {
+			return conn, nil
+		}
+		lastErr = err
+	}
+	return nil, lastErr
 }
 
-// enrichWHMCSConfigLocations fills product locations from WHMCS config
-// pages: for products whose buy link is a WHMCS add-to-cart URL, the
-// "Server Location" dropdown is the full location list. Products with
-// no locations go first (they need it most), then the rest, until the
-// fetch cap or the overall deadline. Failures are silent — a product
-// keeps whatever locations it already had.
-func enrichWHMCSConfigLocations(products *[]ScrapedProduct) {
-	if products == nil || len(*products) == 0 {
-		return
+type fetchResult struct {
+	body      string
+	finalURL  string
+	truncated bool
+}
+
+// fetchHTMLFull is fetchHTML plus truncation reporting: a body larger
+// than maxFetchBody is cut and flagged, so callers that care about
+// crawl completeness can tell.
+func fetchHTMLFull(urlStr string, timeout time.Duration) (fetchResult, error) {
+	if _, err := validateFetchURL(urlStr); err != nil {
+		return fetchResult{}, err
 	}
-	deadline := time.Now().Add(whmcsConfigDeadline)
-	ordered := make([]int, 0, len(*products))
-	for i := range *products {
-		if len((*products)[i].Locations) == 0 {
-			ordered = append(ordered, i)
-		}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, urlStr, nil)
+	if err != nil {
+		return fetchResult{}, err
 	}
-	for i := range *products {
-		if len((*products)[i].Locations) > 0 {
-			ordered = append(ordered, i)
-		}
+	req.Header.Set("User-Agent", scraperUA)
+	req.Header.Set("Accept", "text/html,application/xhtml+xml")
+	transport := &http.Transport{
+		Proxy:                 nil, // never bypass the validating dialer
+		DialContext:           safeFetchDialContext,
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          4,
+		IdleConnTimeout:       30 * time.Second,
+		TLSHandshakeTimeout:   15 * time.Second,
+		ResponseHeaderTimeout: timeout,
 	}
-	fetched := 0
-	for _, i := range ordered {
-		if fetched >= maxWHMCSConfigFetches || time.Now().After(deadline) {
-			return
-		}
-		p := &(*products)[i]
-		if p.BuyURL == nil || *p.BuyURL == "" {
-			continue
-		}
-		// The cap counts attempts, not just successes: a storefront
-		// that 403s every config fetch must not trigger an unbounded
-		// run of fast-failing requests up to the deadline.
-		fetched++
-		locs := fetchWHMCSConfigLocations(*p.BuyURL)
-		if len(locs) == 0 {
-			continue
-		}
-		p.Locations = mergeConfigLocations(locs, p.Locations)
+	defer transport.CloseIdleConnections()
+	client := &http.Client{
+		Transport: transport,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= maxFetchRedirects {
+				return fmt.Errorf("too many redirects fetching %s", urlStr)
+			}
+			// Every hop re-validated; the dial for the new host goes
+			// through safeFetchDialContext again.
+			if _, err := validateFetchURL(req.URL.String()); err != nil {
+				return err
+			}
+			return nil
+		},
 	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return fetchResult{}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fetchResult{}, fmt.Errorf("HTTP %d fetching %s", resp.StatusCode, urlStr)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxFetchBody+1))
+	if err != nil {
+		return fetchResult{}, err
+	}
+	truncated := len(body) > maxFetchBody
+	if truncated {
+		body = body[:maxFetchBody]
+	}
+	finalURL := urlStr
+	if resp.Request != nil && resp.Request.URL != nil {
+		finalURL = resp.Request.URL.String()
+	}
+	return fetchResult{body: string(body), finalURL: finalURL, truncated: truncated}, nil
+}
+
+func fetchHTML(urlStr string, timeout time.Duration) (string, string, error) {
+	res, err := fetchHTMLFull(urlStr, timeout)
+	if err != nil {
+		return "", "", err
+	}
+	return res.body, res.finalURL, nil
 }
 
 // productLinkKeywords scores a link as a likely product/plans page.
@@ -1291,15 +1042,8 @@ func categoryLabel(path string) string {
 	if slug == "" {
 		return ""
 	}
-	segs := strings.Split(slug, "/")
-	slug = segs[len(segs)-1]
-	for _, ext := range []string{".html", ".htm", ".php"} {
-		slug = strings.TrimSuffix(slug, ext)
-	}
-	// Generic page names name the page, not the product line:
-	// /vps/introduction.html is the VPS line, /gpu/index.html the GPU line.
-	if (slug == "introduction" || slug == "index") && len(segs) > 1 {
-		slug = segs[len(segs)-2]
+	if i := strings.LastIndex(slug, "/"); i >= 0 {
+		slug = slug[i+1:]
 	}
 	if slug == "" {
 		return ""
@@ -1325,13 +1069,19 @@ func categoryLabel(path string) string {
 	}[slug]; ok {
 		return l
 	}
-	parts := strings.Split(slug, "-")
-	for i, p := range parts {
+	// Empty segments ("kvm--vps", "-vps", "vps-", "--") are dropped;
+	// indexing p[:1] on one used to panic.
+	parts := []string{}
+	for _, p := range strings.Split(slug, "-") {
+		if p == "" {
+			continue
+		}
 		switch strings.ToLower(p) {
 		case "vps", "kvm", "gpu", "seo", "ai", "amd", "ddos", "gbps":
-			parts[i] = strings.ToUpper(p)
+			parts = append(parts, strings.ToUpper(p))
 		default:
-			parts[i] = strings.ToUpper(p[:1]) + p[1:]
+			r := []rune(p)
+			parts = append(parts, strings.ToUpper(string(r[0]))+string(r[1:]))
 		}
 	}
 	return strings.Join(parts, " ")
@@ -1411,254 +1161,13 @@ func groupToken(v string) string {
 	}
 	parts := strings.FieldsFunc(v, func(r rune) bool { return r == '-' || r == '_' })
 	for i, p := range parts {
-		parts[i] = strings.ToUpper(p[:1]) + p[1:]
+		if p == "" {
+			continue
+		}
+		r := []rune(p)
+		parts[i] = strings.ToUpper(string(r[0])) + string(r[1:])
 	}
 	return strings.Join(parts, " ")
-}
-
-// ---- Nuxt __NUXT_DATA__ plans (vmrack.net) ----
-//
-// VMRack is a Nuxt SPA: its pricing page renders no plan text in static
-// HTML — the plans live in the <script id="__NUXT_DATA__"> payload as a
-// devalue array (values reference each other by index). The payload is
-// static HTML, so the scraper can read it without a browser: resolve the
-// references, then take every dict shaped like a plan
-// (name/cpu/mem/sys_disk_capacity/price/traffic/region_name).
-// Prices are integers in 1/10000 USD (56600 -> $5.66; the page's JSON-LD
-// AggregateOffer lowPrice/highPrice 5.66/49.99 confirms the scale).
-// region_name is a {"zh-CN": ..., "en": ...} JSON string — the English
-// city is the location, same format as everywhere else.
-
-var nuxtDataRe = regexp.MustCompile(`(?s)<script[^>]+id="__NUXT_DATA__"[^>]*>(.*?)</script>`)
-
-// scrapeNuxtDataProducts extracts plans from a page's __NUXT_DATA__
-// payload. It returns nothing when the page has no such payload.
-func scrapeNuxtDataProducts(html, base, category string, seen map[string]bool) []ScrapedProduct {
-	m := nuxtDataRe.FindStringSubmatch(html)
-	if m == nil {
-		return nil
-	}
-	var arr []any
-	if err := json.Unmarshal([]byte(strings.TrimSpace(m[1])), &arr); err != nil || len(arr) == 0 {
-		return nil
-	}
-	products := []ScrapedProduct{}
-	for i, v := range arr {
-		d, ok := v.(map[string]any)
-		if !ok {
-			continue
-		}
-		if _, hasName := d["name"]; !hasName {
-			continue
-		}
-		if _, hasPrice := d["price"]; !hasPrice {
-			continue
-		}
-		if _, hasCPU := d["cpu"]; !hasCPU {
-			continue
-		}
-		resolved := resolveNuxtRef(i, arr, 0)
-		dm, ok := resolved.(map[string]any)
-		if !ok {
-			continue
-		}
-		p := nuxtPlanToProduct(dm, base, category)
-		if p == nil {
-			continue
-		}
-		key := scrapeDedupKey(category, p)
-		if seen[key] {
-			continue
-		}
-		seen[key] = true
-		products = append(products, *p)
-	}
-	return products
-}
-
-// resolveNuxtRef resolves one devalue reference: index i into the payload
-// array. A number stored AS an array element is a literal value (the
-// number 2 lives at some index as the JSON number 2); a number stored as
-// a map value or list item is an index into the array. The two cases are
-// kept apart: resolveNuxtRef fetches by index, resolveNuxtValue walks a
-// fetched value and only interprets numbers found inside maps/lists as
-// further references. Depth is capped so a malformed payload cannot
-// recurse forever.
-func resolveNuxtRef(idx int, arr []any, depth int) any {
-	if depth > 10 || idx < 0 || idx >= len(arr) {
-		return nil
-	}
-	return resolveNuxtValue(arr[idx], arr, depth+1)
-}
-
-func resolveNuxtValue(v any, arr []any, depth int) any {
-	if depth > 10 {
-		return nil
-	}
-	switch t := v.(type) {
-	case map[string]any:
-		out := make(map[string]any, len(t))
-		for k, x := range t {
-			out[k] = resolveNuxtChild(x, arr, depth+1)
-		}
-		return out
-	case []any:
-		out := make([]any, len(t))
-		for i, x := range t {
-			out[i] = resolveNuxtChild(x, arr, depth+1)
-		}
-		return out
-	default:
-		return v
-	}
-}
-
-// resolveNuxtChild resolves a value found inside a map or list: a whole
-// JSON number there is a devalue index, anything else is walked as a value.
-func resolveNuxtChild(v any, arr []any, depth int) any {
-	if f, ok := v.(float64); ok {
-		i := int(f)
-		if f == float64(i) {
-			return resolveNuxtRef(i, arr, depth)
-		}
-		return f
-	}
-	return resolveNuxtValue(v, arr, depth)
-}
-
-func nuxtStr(m map[string]any, key string) string {
-	if v, ok := m[key]; ok {
-		if s, ok := v.(string); ok {
-			return s
-		}
-	}
-	return ""
-}
-
-func nuxtFloat(m map[string]any, key string) (float64, bool) {
-	v, ok := m[key]
-	if !ok {
-		return 0, false
-	}
-	switch t := v.(type) {
-	case float64:
-		return t, true
-	case string:
-		f, err := strconv.ParseFloat(strings.TrimSpace(t), 64)
-		return f, err == nil
-	case int:
-		return float64(t), true
-	}
-	return 0, false
-}
-
-// nuxtLocalized reads a {"zh-CN": ..., "en": ...} JSON string and returns
-// the English value (falling back to zh-CN, then the raw string).
-func nuxtLocalized(s string) string {
-	var m map[string]string
-	if err := json.Unmarshal([]byte(s), &m); err == nil {
-		if v := strings.TrimSpace(m["en"]); v != "" {
-			return v
-		}
-		if v := strings.TrimSpace(m["zh-CN"]); v != "" {
-			return v
-		}
-	}
-	return strings.TrimSpace(s)
-}
-
-// nuxtPlanToProduct maps one resolved Nuxt plan dict to a ScrapedProduct.
-// The plan code ("L2.VPS.DC2.2C2G.Base") is line/specs/tier; the display
-// name is built from the product line + line + spec + tier
-// ("LAX-DC2 L2 2C2G Base") so two lines at the same spec stay distinct.
-// Traffic unit 1 is GB, unit 2 is TB; bandwidth is Mbps. Stock stays
-// "unknown": the payload's stock_status codes were not verified.
-func nuxtPlanToProduct(m map[string]any, base, category string) *ScrapedProduct {
-	nameCode := nuxtStr(m, "name")
-	if nameCode == "" {
-		return nil
-	}
-	priceRaw, ok := nuxtFloat(m, "price")
-	if !ok || priceRaw <= 0 {
-		return nil
-	}
-	priceMonth := priceRaw / 10000
-	cpuF, ok := nuxtFloat(m, "cpu")
-	if !ok || cpuF <= 0 {
-		return nil
-	}
-	cpu := int64(cpuF)
-	memF, ok := nuxtFloat(m, "mem")
-	if !ok || memF <= 0 {
-		return nil
-	}
-	ramMB := int64(memF * 1024)
-	storageF, ok := nuxtFloat(m, "sys_disk_capacity")
-	if !ok || storageF <= 0 {
-		return nil
-	}
-	storageGB := storageF
-	if dd, ok := m["data_disk"].([]any); ok {
-		for _, d := range dd {
-			if f, ok := d.(float64); ok {
-				storageGB += f
-			}
-		}
-	}
-	trafficGB := float64(0)
-	if tm, ok := m["traffic"].(map[string]any); ok {
-		if tf, ok := nuxtFloat(tm, "traffic"); ok {
-			unit, _ := nuxtFloat(tm, "unit")
-			if unit == 2 {
-				trafficGB = tf * 1024
-			} else {
-				trafficGB = tf
-			}
-		}
-	}
-	var port *string
-	if bwF, ok := nuxtFloat(m, "bandwidth"); ok && bwF > 0 {
-		var ps string
-		if bwF >= 1000 && math.Mod(bwF, 1000) == 0 {
-			ps = strconv.FormatFloat(bwF/1000, 'f', -1, 64) + "Gbps"
-		} else {
-			ps = strconv.FormatFloat(bwF, 'f', -1, 64) + "Mbps"
-		}
-		port = &ps
-	}
-	ipv4 := int64(1)
-	if ipF, ok := nuxtFloat(m, "ip_num"); ok && ipF > 0 {
-		ipv4 = int64(ipF)
-	}
-	product := nuxtLocalized(nuxtStr(m, "product"))
-	cat := category
-	if product != "" {
-		cat = product
-	}
-	// Display name: "LAX-DC2 L2 2C2G Base". The code is line/spec/tier
-	// with an optional datacenter segment ("L2.VPS.DC2.2C2G.Base" vs
-	// "L3.VPS.2C2G.Base"), so spec/tier are always the last two parts.
-	// Fall back to the raw code when it does not split the expected way.
-	name := nameCode
-	if parts := strings.Split(nameCode, "."); len(parts) >= 4 {
-		spec, tier := parts[len(parts)-2], parts[len(parts)-1]
-		if product != "" {
-			name = product + " " + parts[0] + " " + spec + " " + tier
-		} else {
-			name = parts[0] + " " + spec + " " + tier
-		}
-	}
-	locations := []string{}
-	if city := nuxtLocalized(nuxtStr(m, "region_name")); city != "" {
-		locations = []string{city}
-	}
-	return &ScrapedProduct{
-		Name: name, CPU: &cpu, RAMMB: &ramMB, StorageGB: &storageGB,
-		TrafficGB: &trafficGB, IPv4: ipv4, Locations: locations,
-		PriceMonth: &priceMonth, Currency: "USD", Stock: "unknown",
-		PortSpeed: port, SourceURL: base, Category: cat, Source: "live",
-		Tags: []string{},
-	}
 }
 
 // scrapeDedupKey identifies a plan across live and archive crawls:
@@ -1733,48 +1242,13 @@ func scrapePageProducts(doc *goquery.Document, base string, seen map[string]bool
 // list. It returns the full rule-run output (products, per-rule results,
 // page 4-item check, review items).
 func scrapePageProductsWithRules(doc *goquery.Document, base string, seen map[string]bool, category string, rules []scrapeRule) ruleRunOutput {
-	// WHMCS store group pages have authoritative product cards
-	// (div.product#product{pid}); generic rules misread their sidebar
-	// chrome as products, so the store parser wins outright.
-	if products := scrapeWHMCSStoreProducts(doc, base, category, seen); len(products) > 0 {
-		return ruleRunOutput{Products: products,
-			PageCheck: scrapePageCheck{URL: base, Checked: true, IsProduct: true, Products: len(products)}}
-	}
 	html, _ := doc.Html()
 	return runScrapeRules(doc, html, base, category, rules, seen)
 }
 
 // buyLinkRe scores an anchor as a purchase link ("Buy Now", "Order",
 // "Deploy") when choosing a plan's buy URL.
-var buyLinkRe = regexp.MustCompile(`(?i)buy|order|deploy|checkout|purchase|get started` +
-	`|购买|購買|订购|訂購|下单|下單` +
-	`|sipariş ver|siparis ver|satın al|satin al` +
-	`|bestellen|kaufen` +
-	`|commander|acheter` +
-	`|заказать|купить` +
-	`|comprar|pedir ahora` +
-	`|encomendar` +
-	`|ordina|acquista` +
-	`|kopen` +
-	`|注文|購入` +
-	`|주문|구매` +
-	`|اطلب|اشتري|شراء` +
-	`|ऑर्डर करें|खरीदें` +
-	`|zamów|kup teraz` +
-	`|objednat|koupit` +
-	`|beställ|köp` +
-	`|bestill|kjøp` +
-	`|bestil|køb` +
-	`|tilaa|osta` +
-	`|παραγγελία|αγορά` +
-	`|rendelés|vásárlás` +
-	`|comandă|cumpără` +
-	`|замовити|купити` +
-	`|đặt hàng|mua ngay` +
-	`|สั่งซื้อ|ซื้อเลย` +
-	`|pesan sekarang|beli` +
-	`|bilhin` +
-	`|הזמן|קנה`)
+var buyLinkRe = regexp.MustCompile(`(?i)buy|order|deploy|checkout|purchase|get started`)
 
 // scrapeHeadingProducts parses plans from h2/h3 headings: each heading
 // is a product name, and the text after it — up to the next heading —
@@ -1822,15 +1296,8 @@ func scrapeHeadingProductsWithOpts(doc *goquery.Document, base string, seen map[
 		var buyURL *string
 		for j := idx; j < end; j++ {
 			el := all.Eq(j)
-			if tag := goquery.NodeName(el); tag == "script" || tag == "style" || tag == "noscript" ||
-				tag == "nav" || tag == "header" || tag == "footer" {
+			if tag := goquery.NodeName(el); tag == "script" || tag == "style" || tag == "noscript" {
 				continue
-			}
-			if cls, ok := el.Attr("class"); ok {
-				lc := strings.ToLower(cls)
-				if strings.Contains(lc, "breadcrumb") || strings.Contains(lc, "navbar") {
-					continue
-				}
 			}
 			el.Contents().Each(func(_ int, c *goquery.Selection) {
 				if goquery.NodeName(c) == "#text" {
@@ -1842,17 +1309,6 @@ func scrapeHeadingProductsWithOpts(doc *goquery.Document, base string, seen map[
 			// deploy. The first link of a trailing segment is often
 			// a footer credit ("Designed by ..."), not a purchase
 			// link — a missing buy URL is honest, a wrong one is not.
-			if buyURL == nil {
-				// RakSmart buy buttons are JS calculator calls.
-				for _, attr := range []string{"onclick", "data-click"} {
-					if v, ok := el.Attr(attr); ok {
-						if m := rakBuyRe.FindStringSubmatch(v); m != nil {
-							u := "https://billing.raksmart.com/ec/price?pid=" + m[1] + "&sample_id=" + m[2] + "&lang=en"
-							buyURL = &u
-						}
-					}
-				}
-			}
 			if goquery.NodeName(el) == "a" && buyURL == nil {
 				if href, ok := el.Attr("href"); ok && href != "" && !strings.HasPrefix(href, "#") {
 					if buyLinkRe.MatchString(el.Text()) {
@@ -1865,7 +1321,7 @@ func scrapeHeadingProductsWithOpts(doc *goquery.Document, base string, seen map[
 		if len(text) < 20 || len(text) > 4000 {
 			continue
 		}
-		p := parseProductTextWithOpts(text, name, buyURL, nil, labelFirst, nil)
+		p := parseProductTextWithOpts(text, name, buyURL, nil, labelFirst)
 		if p == nil {
 			continue
 		}
@@ -1887,11 +1343,7 @@ func scrapeHeadingProductsWithOpts(doc *goquery.Document, base string, seen map[
 }
 
 // applyPageFallbacks fills virtualization/architecture from the page text
-// for plans whose own block did not name them (e.g. an "ARM VPS" category),
-// and locations from the page title for plans whose block named no city
-// (e.g. RackNerd KVM rows: the page is "KVM VPS Los Angeles ...", the
-// rows themselves carry no location). Only empty locations are filled —
-// a plan that already has a location keeps it.
+// for plans whose own block did not name them (e.g. an "ARM VPS" category).
 func applyPageFallbacks(doc *goquery.Document, products []ScrapedProduct) {
 	if len(products) == 0 {
 		return
@@ -1913,16 +1365,6 @@ func applyPageFallbacks(doc *goquery.Document, products []ScrapedProduct) {
 			}
 		}
 	}
-	title := strings.TrimSpace(doc.Find("title").First().Text())
-	if title != "" {
-		if cities := extractLocations(title, "", nil); len(cities) > 0 {
-			for i := range products {
-				if len(products[i].Locations) == 0 {
-					products[i].Locations = cities
-				}
-			}
-		}
-	}
 }
 
 // scrapeProvider fetches a provider website and heuristically extracts the
@@ -1940,48 +1382,15 @@ func scrapeProvider(rawURL string) (*scrapeResult, error) {
 // library (shared + provider-specific, with the provider's overrides
 // applied); when rules is nil the in-memory seed library is used.
 func scrapeProviderWithConfig(rawURL string, pc *scrapeConfig, rules []scrapeRule) (*scrapeResult, error) {
-	return scrapeProviderWithConfigMode(rawURL, pc, rules, false)
-}
-
-// scrapeSinglePageWithConfig scrapes one page only: no sitemap discovery,
-// no link following, no archive history. It reuses the same parsing,
-// rule engine, preview shape and apply path as the full crawl, so the
-// preview and Apply button behave identically; the result is marked
-// Single so the apply step never delists products missing from it.
-func scrapeSinglePageWithConfig(rawURL string, pc *scrapeConfig, rules []scrapeRule) (*scrapeResult, error) {
-	return scrapeProviderWithConfigMode(rawURL, pc, rules, true)
-}
-
-func scrapeProviderWithConfigMode(rawURL string, pc *scrapeConfig, rules []scrapeRule, single bool) (*scrapeResult, error) {
 	if rules == nil {
 		rules = defaultSeedRules()
 	}
-	// cart.php is a cart page, not a product page: without a cart
-	// session it shows no product and no config form (a bare GET lands
-	// on the store homepage), so scraping it can only produce garbage
-	// (wrong names, phantom locations). Refuse it outright and point
-	// the admin at a real entry: the provider homepage or a product
-	// page. The WHMCS config page itself is reached per product by
-	// the add-to-cart flow in enrichWHMCSConfigLocations, never by
-	// crawling cart.php.
-	if u, err := url.Parse(rawURL); err == nil && u != nil &&
-		strings.Contains(strings.ToLower(u.Path), "cart.php") {
-		return nil, fmt.Errorf("cart.php 是购物车配置页（需要购物车会话），不是商品页，不能直接抓取；请用商家首页或商品页作为抓取入口（例如商家官网首页）")
-	}
-	// Whole-site crawling is removed: it produced garbage names,
-	// phantom locations and duplicates. Scraping is now adapter
-	// import (provider-specific, structured) or single-page only.
-	// Adapter first; failure/empty falls back to the single page.
-	if ad := adapterForURL(rawURL); ad != nil {
-		if res, err := ad(rawURL, rules); err == nil && len(res.Products) > 0 {
-			return res, nil
-		}
-	}
-	single = true
 	agg := newRuleResultsAgg()
 	var pageChecks []scrapePageCheck
 	var review []scrapeReviewItem
-	html, base, err := fetchHTML(rawURL, 20*time.Second)
+	comp := &crawlCompleteness{}
+	entryRes, err := fetchHTMLFull(rawURL, 20*time.Second)
+	html, base := entryRes.body, entryRes.finalURL
 	if err != nil {
 		// Cloudflare-blocked storefront (HTTP 403 even with a desktop
 		// Chrome UA — TLS fingerprint, not the UA): fall back to the
@@ -1990,12 +1399,15 @@ func scrapeProviderWithConfigMode(rawURL string, pc *scrapeConfig, rules []scrap
 		// any provider whose live site blocks automated fetching gets
 		// archive data instead of a bare 403.
 		if strings.Contains(err.Error(), "HTTP 403") && archiveFallbackEnabled(rules) {
-			if arch, aerr := scrapeProviderArchiveWithConfigMode(rawURL, rules, single); aerr == nil && len(arch.Products) > 0 {
+			if arch, aerr := scrapeProviderArchiveWithConfig(rawURL, rules); aerr == nil && len(arch.Products) > 0 {
 				return arch, nil
 			}
 			return nil, fmt.Errorf("对方网站拦截了自动抓取（Cloudflare，HTTP 403），归档快照也无可用数据：%s。请手动录入商品，或稍后再试。", rawURL)
 		}
 		return nil, err
+	}
+	if entryRes.truncated {
+		comp.add("response_truncated: " + base)
 	}
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
 	if err != nil {
@@ -2008,16 +1420,32 @@ func scrapeProviderWithConfigMode(rawURL string, pc *scrapeConfig, rules []scrap
 	if title == "" {
 		title = strings.TrimSpace(doc.Find("title").First().Text())
 	}
-	// The name comes from the title's first non-generic segment: a
-	// WHMCS store page is titled "Shopping Cart - RackNerd", and the
-	// page word must never become the provider name.
-	name := providerNameFromTitle(title)
+	name := ""
+	if title != "" {
+		parts := regexp.MustCompile(`[-|–—]`).Split(title, -1)
+		name = strings.TrimSpace(parts[0])
+	}
 	if name == "" {
 		if u, err := url.Parse(base); err == nil {
 			name = strings.TrimPrefix(u.Hostname(), "www.")
 		}
 	}
-	logo := extractProviderLogo(doc, base)
+	var logo *string
+	if v, ok := doc.Find(`meta[property="og:image"]`).First().Attr("content"); ok && v != "" {
+		logo = absURL(base, v)
+	} else if v, ok := doc.Find(`meta[name="twitter:image"]`).First().Attr("content"); ok && v != "" {
+		logo = absURL(base, v)
+	} else if v, ok := doc.Find(`link[rel="icon"], link[rel="shortcut icon"]`).First().Attr("href"); ok && v != "" {
+		logo = absURL(base, v)
+	} else {
+		doc.Find("img").EachWithBreak(func(_ int, img *goquery.Selection) bool {
+			if src, ok := img.Attr("src"); ok && strings.Contains(strings.ToLower(src), "logo") {
+				logo = absURL(base, src)
+				return false
+			}
+			return true
+		})
+	}
 	description := ""
 	if v, ok := doc.Find(`meta[name="description"]`).First().Attr("content"); ok {
 		description = strings.TrimSpace(v)
@@ -2029,13 +1457,17 @@ func scrapeProviderWithConfigMode(rawURL string, pc *scrapeConfig, rules []scrap
 	}
 
 	entryURL, _ := url.Parse(base)
-	full := entryURL != nil && strings.Trim(entryURL.Path, "/") == ""
-	if single {
-		// A single-page scrape covers one page only, so it is never a
-		// full crawl — even when the URL is a homepage. Keeping Full
-		// false is what stops the apply step from delisting products
-		// that simply were not on this one page.
-		full = false
+	isRoot := entryURL != nil && strings.Trim(entryURL.Path, "/") == ""
+	if !isRoot {
+		// A crawl that did not start at the homepage cannot prove the
+		// other product lines are gone.
+		comp.add("entry_not_root")
+	}
+	if !pc.useSitemap() {
+		comp.add("sitemap_disabled")
+	}
+	if !pc.followLinks() {
+		comp.add("follow_links_disabled")
 	}
 	seen := map[string]bool{}
 	category := ""
@@ -2054,30 +1486,31 @@ func scrapeProviderWithConfigMode(rawURL string, pc *scrapeConfig, rules []scrap
 	// Discover sub-pages: sitemap first (full crawls), then same-domain
 	// product links from the entry page. The provider config can turn
 	// either off and can include/exclude paths (e.g. soutarmc skips
-	// /vps-hosting/, a landing-page copy of /vps/). Single-page mode
-	// skips discovery entirely: only the given URL is fetched.
+	// /vps-hosting/, a landing-page copy of /vps/).
 	discovered := []string{}
-	if !single {
-		seenURL := map[string]bool{base: true}
-		addLink := func(u string) {
-			if u == "" || seenURL[u] {
-				return
-			}
-			seenURL[u] = true
-			if !pc.urlAllowed(u) {
-				return
-			}
-			discovered = append(discovered, u)
+	seenURL := map[string]bool{base: true}
+	addLink := func(u string) {
+		if u == "" || seenURL[u] {
+			return
 		}
-		if full && pc.useSitemap() {
-			for _, u := range fetchSitemapURLs(base) {
-				addLink(u)
-			}
+		seenURL[u] = true
+		if !pc.urlAllowed(u) {
+			return
 		}
-		if pc.followLinks() {
-			for _, link := range extractProductLinks(doc, base) {
-				addLink(link)
-			}
+		discovered = append(discovered, u)
+	}
+	if isRoot && pc.useSitemap() {
+		sitemapURLs, sitemapReason := fetchSitemapURLs(base)
+		if sitemapReason != "" {
+			comp.add(sitemapReason)
+		}
+		for _, u := range sitemapURLs {
+			addLink(u)
+		}
+	}
+	if pc.followLinks() {
+		for _, link := range extractProductLinks(doc, base) {
+			addLink(link)
 		}
 	}
 	// Crawl every discovered line (caps only as a safety net).
@@ -2089,16 +1522,27 @@ func scrapeProviderWithConfigMode(rawURL string, pc *scrapeConfig, rules []scrap
 	}
 	tried := 0
 	for _, link := range discovered {
-		if tried >= maxPages || len(products) >= maxProducts {
+		if tried >= maxPages {
+			comp.add("max_pages_truncated")
+			break
+		}
+		if len(products) >= maxProducts {
+			comp.add("max_products_truncated")
 			break
 		}
 		tried++
-		subHTML, subBase, err := fetchHTML(link, 20*time.Second)
+		subRes, err := fetchHTMLFull(link, 20*time.Second)
 		if err != nil {
+			comp.add("subpage_fetch_failed: " + link)
 			continue
+		}
+		subHTML, subBase := subRes.body, subRes.finalURL
+		if subRes.truncated {
+			comp.add("response_truncated: " + subBase)
 		}
 		subDoc, err := goquery.NewDocumentFromReader(strings.NewReader(subHTML))
 		if err != nil {
+			comp.add("subpage_parse_failed: " + link)
 			continue
 		}
 		subCat := ""
@@ -2117,6 +1561,10 @@ func scrapeProviderWithConfigMode(rawURL string, pc *scrapeConfig, rules []scrap
 		if subCat != "" {
 			crawledCats = append(crawledCats, struct{ url, cat string }{subBase, subCat})
 		}
+	}
+	if len(products) > maxProducts {
+		products = products[:maxProducts]
+		comp.add("max_products_truncated")
 	}
 	// Landing-page copies (see dropLandingPageCopies): drop them before
 	// the archive phase, and keep those pages out of it too — their
@@ -2137,12 +1585,6 @@ func scrapeProviderWithConfigMode(rawURL string, pc *scrapeConfig, rules []scrap
 			crawledCats = keptCats
 		}
 	}
-	// WHMCS config pages: the "Server Location" dropdown is the
-	// authoritative full location list for a plan. Runs on the live
-	// products only, before the archive phase merges in history
-	// (a snapshot's locations are historical and must not be
-	// overwritten with today's config page).
-	enrichWHMCSConfigLocations(&products)
 	// Archived snapshots: two old captures per crawled line, best effort.
 	// A missed archive (no captures, timeout, non-200) never fails the
 	// live crawl; the whole phase is bounded by one deadline. Archive
@@ -2155,23 +1597,25 @@ func scrapeProviderWithConfigMode(rawURL string, pc *scrapeConfig, rules []scrap
 	// page never fails the live crawl, and the status below says so.
 	archiveStatus := ""
 	histAdded := 0
-	if single {
-		// Single-page mode fetches only the given URL: no archive
-		// snapshots of other pages.
-		archiveStatus = "archive: off (single page)"
-	} else if !archiveHistoryEnabled(rules) {
+	if !archiveHistoryEnabled(rules) {
 		archiveStatus = "archive: off (rule disabled)"
 	} else {
 		deadline := time.Now().Add(90 * time.Second)
 		type archOut struct {
-			products []ScrapedProduct
-			status   string
+			products  []ScrapedProduct
+			status    string
+			truncated bool
 		}
 		archCh := make(chan archOut, len(crawledCats))
 		sem := make(chan struct{}, 4)
 		var wg sync.WaitGroup
 		for _, cc := range crawledCats {
-			if time.Now().After(deadline) || len(products) >= maxProducts {
+			if time.Now().After(deadline) {
+				comp.add("archive_deadline_exceeded")
+				break
+			}
+			if len(products) >= maxProducts {
+				comp.add("max_products_truncated")
 				break
 			}
 			wg.Add(1)
@@ -2179,14 +1623,17 @@ func scrapeProviderWithConfigMode(rawURL string, pc *scrapeConfig, rules []scrap
 				defer wg.Done()
 				sem <- struct{}{}
 				defer func() { <-sem }()
-				prods, status := fetchArchiveSnapshots(cc.url, cc.cat, deadline, rules)
-				archCh <- archOut{products: prods, status: status}
+				prods, status, truncated := fetchArchiveSnapshots(cc.url, cc.cat, deadline, rules)
+				archCh <- archOut{products: prods, status: status, truncated: truncated}
 			}(cc)
 		}
 		wg.Wait()
 		close(archCh)
 		okPages, nonePages, errPages := 0, 0, 0
 		for o := range archCh {
+			if o.truncated {
+				comp.add("response_truncated: archive snapshot")
+			}
 			switch o.status {
 			case "ok":
 				okPages++
@@ -2197,6 +1644,7 @@ func scrapeProviderWithConfigMode(rawURL string, pc *scrapeConfig, rules []scrap
 			}
 			for _, p := range o.products {
 				if len(products) >= maxProducts {
+					comp.add("max_products_truncated")
 					break
 				}
 				key := scrapeDedupKey(p.Category, &p)
@@ -2225,17 +1673,18 @@ func scrapeProviderWithConfigMode(rawURL string, pc *scrapeConfig, rules []scrap
 		note = fmt.Sprintf("%d plan(s) recognized. Review and edit before saving.", len(products))
 	}
 	return &scrapeResult{
-		Provider:      scrapedProvider{Name: name, Website: base, LogoURL: logo, Description: description},
-		Products:      products,
-		FetchedAt:     time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
-		Note:          note,
-		Full:          full,
-		Single:        single,
-		RuleResults:   agg.list(),
-		ConfigApplied: pc != nil,
-		PageChecks:    pageChecks,
-		Review:        review,
-		ArchiveStatus: archiveStatus,
+		Provider:          scrapedProvider{Name: name, Website: base, LogoURL: logo, Description: description},
+		Products:          products,
+		FetchedAt:         time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
+		Note:              note,
+		Full:              comp.full(),
+		IncompleteReason:  comp.reason(),
+		IncompleteReasons: comp.reasons,
+		RuleResults:       agg.list(),
+		ConfigApplied:     pc != nil,
+		PageChecks:        pageChecks,
+		Review:            review,
+		ArchiveStatus:     archiveStatus,
 	}, nil
 }
 
@@ -2279,10 +1728,10 @@ type sitemapXML struct {
 
 // parseSitemapXML splits a sitemap (or sitemap index) body into page URLs
 // and nested sitemap URLs.
-func parseSitemapXML(body string) (urls, sitemaps []string) {
+func parseSitemapXML(body string) (urls, sitemaps []string, ok bool) {
 	var sm sitemapXML
 	if err := xml.Unmarshal([]byte(body), &sm); err != nil {
-		return nil, nil
+		return nil, nil, false
 	}
 	for _, e := range sm.URLs {
 		if e.Loc != "" {
@@ -2294,35 +1743,73 @@ func parseSitemapXML(body string) (urls, sitemaps []string) {
 			sitemaps = append(sitemaps, s.Loc)
 		}
 	}
-	return urls, sitemaps
+	return urls, sitemaps, true
 }
 
 // fetchSitemapURLs returns the provider's product-line URLs from
-// sitemap.xml. Any failure returns an empty list: the crawl still works
-// from the page's own links.
-func fetchSitemapURLs(base string) []string {
+// sitemap.xml, plus an incompleteness reason when discovery could not
+// be completed (fetch/parse failure, truncation, nested-sitemap cap).
+// Nested sitemap URLs and page URLs must be same-host as the entry:
+// a sitemap must not steer the crawl to another origin.
+func fetchSitemapURLs(base string) ([]string, string) {
 	u, err := url.Parse(base)
-	if err != nil {
-		return nil
+	if err != nil || u.Hostname() == "" {
+		return nil, "sitemap_fetch_failed"
 	}
 	smURL := (&url.URL{Scheme: u.Scheme, Host: u.Host, Path: "/sitemap.xml"}).String()
 	out := []string{}
 	seen := map[string]bool{}
+	reason := ""
+	nestedFetched := 0
+	const maxNestedSitemaps = 20
 	var walk func(sitemapURL string, depth int)
 	walk = func(sitemapURL string, depth int) {
 		if depth > 1 {
-			return
-		}
-		b, _, err := fetchHTML(sitemapURL, 15*time.Second)
-		if err != nil {
-			return
-		}
-		urls, nested := parseSitemapXML(b)
-		for _, s := range nested {
-			if !seen[s] {
-				seen[s] = true
-				walk(s, depth+1)
+			if reason == "" {
+				reason = "sitemap_nested_too_deep"
 			}
+			return
+		}
+		res, err := fetchHTMLFull(sitemapURL, 15*time.Second)
+		if err != nil {
+			if reason == "" {
+				reason = "sitemap_fetch_failed"
+			}
+			return
+		}
+		if res.truncated && reason == "" {
+			reason = "response_truncated: " + sitemapURL
+		}
+		urls, nested, ok := parseSitemapXML(res.body)
+		if !ok {
+			if reason == "" {
+				reason = "sitemap_parse_failed"
+			}
+			return
+		}
+		for _, nestedURL := range nested {
+			if seen[nestedURL] {
+				continue
+			}
+			seen[nestedURL] = true
+			nu, err := url.Parse(nestedURL)
+			if err != nil || nu.Hostname() != u.Hostname() ||
+				(nu.Scheme != "http" && nu.Scheme != "https") {
+				// Cross-host nested sitemap: never fetched, and the
+				// crawl cannot claim it covered that part.
+				if reason == "" {
+					reason = "sitemap_cross_host_skipped"
+				}
+				continue
+			}
+			if nestedFetched >= maxNestedSitemaps {
+				if reason == "" {
+					reason = "sitemap_nested_truncated"
+				}
+				continue
+			}
+			nestedFetched++
+			walk(nestedURL, depth+1)
 		}
 		for _, loc := range urls {
 			if loc == "" || seen[loc] {
@@ -2330,7 +1817,11 @@ func fetchSitemapURLs(base string) []string {
 			}
 			seen[loc] = true
 			lu, err := url.Parse(loc)
-			if err != nil || lu.Hostname() != u.Hostname() {
+			if err != nil || lu.Hostname() != u.Hostname() ||
+				(lu.Scheme != "http" && lu.Scheme != "https") {
+				if reason == "" {
+					reason = "sitemap_cross_host_skipped"
+				}
 				continue
 			}
 			if isProductSitemapPath(lu.Path) {
@@ -2340,10 +1831,38 @@ func fetchSitemapURLs(base string) []string {
 	}
 	walk(smURL, 0)
 	sort.Strings(out)
-	return out
+	return out, reason
 }
 
 // ---- archive fallback (Cloudflare-blocked storefronts) ----
+
+// validateArchiveURL restricts archive fetches to archive hosts:
+// the configured archive bases (web.archive.org / archive.org in
+// production, a test server in tests). A snapshot URL handed back by
+// the availability API must not steer the fetch to an arbitrary host.
+func validateArchiveURL(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+		return fmt.Errorf("invalid archive URL %q", raw)
+	}
+	allowed := map[string]bool{}
+	for _, base := range []string{archiveBase, archiveAvailabilityBase} {
+		if bu, err := url.Parse(base); err == nil && bu.Hostname() != "" {
+			allowed[strings.ToLower(bu.Hostname())] = true
+		}
+	}
+	if archiveBase == "https://web.archive.org" {
+		allowed["web.archive.org"] = true
+	}
+	if archiveAvailabilityBase == "https://archive.org" {
+		allowed["archive.org"] = true
+		allowed["web.archive.org"] = true
+	}
+	if !allowed[strings.ToLower(u.Hostname())] {
+		return fmt.Errorf("archive URL host %q not allowed", u.Hostname())
+	}
+	return nil
+}
 
 // fetchArchiveLatest returns the newest web.archive.org snapshot of a
 // page (raw "id_" HTML) plus its capture date ("2006-01-02"). Any
@@ -2351,9 +1870,12 @@ func fetchSitemapURLs(base string) []string {
 // decides whether to fall back further. web.archive.org throttles
 // bursts and fails transiently, so both requests retry (availability
 // twice, snapshot three times with 2s/5s backoff) before giving up.
-func fetchArchiveLatest(pageURL string, deadline time.Time) (string, string, error) {
+func fetchArchiveLatest(pageURL string, deadline time.Time) (string, string, bool, error) {
 	if time.Now().After(deadline) {
-		return "", "", fmt.Errorf("archive deadline exceeded")
+		return "", "", false, fmt.Errorf("archive deadline exceeded")
+	}
+	if _, err := validateFetchURL(pageURL); err != nil {
+		return "", "", false, err
 	}
 	avail := fmt.Sprintf("%s/wayback/available?url=%s", archiveAvailabilityBase, url.QueryEscape(pageURL))
 	var body string
@@ -2366,7 +1888,7 @@ func fetchArchiveLatest(pageURL string, deadline time.Time) (string, string, err
 		time.Sleep(2 * time.Second)
 	}
 	if err != nil {
-		return "", "", err
+		return "", "", false, err
 	}
 	var av struct {
 		ArchivedSnapshots struct {
@@ -2378,11 +1900,11 @@ func fetchArchiveLatest(pageURL string, deadline time.Time) (string, string, err
 		} `json:"archived_snapshots"`
 	}
 	if err := json.Unmarshal([]byte(body), &av); err != nil {
-		return "", "", err
+		return "", "", false, err
 	}
 	c := av.ArchivedSnapshots.Closest
 	if !c.Available || c.URL == "" || len(c.Timestamp) < 8 {
-		return "", "", fmt.Errorf("no archive snapshot for %s", pageURL)
+		return "", "", false, fmt.Errorf("no archive snapshot for %s", pageURL)
 	}
 	// Raw snapshot HTML ("id_" variant): no Wayback toolbar rewrite.
 	snapURL := c.URL
@@ -2392,10 +1914,16 @@ func fetchArchiveLatest(pageURL string, deadline time.Time) (string, string, err
 			snapURL = snapURL[:i] + "/web/" + rest[:j] + "id_" + rest[j:]
 		}
 	}
+	if err := validateArchiveURL(snapURL); err != nil {
+		return "", "", false, err
+	}
 	html := ""
+	truncated := false
 	for attempt := 0; attempt < 3; attempt++ {
-		html, _, err = fetchHTML(snapURL, 20*time.Second)
+		var res fetchResult
+		res, err = fetchHTMLFull(snapURL, 20*time.Second)
 		if err == nil {
+			html, truncated = res.body, res.truncated
 			break
 		}
 		if attempt < 2 {
@@ -2403,10 +1931,10 @@ func fetchArchiveLatest(pageURL string, deadline time.Time) (string, string, err
 		}
 	}
 	if err != nil {
-		return "", "", err
+		return "", "", false, err
 	}
 	date := c.Timestamp[:4] + "-" + c.Timestamp[4:6] + "-" + c.Timestamp[6:8]
-	return html, date, nil
+	return html, date, truncated, nil
 }
 
 // scrapeArchiveDoc parses one archived page the same way the live crawl
@@ -2419,20 +1947,14 @@ func scrapeArchiveDoc(doc *goquery.Document, pageURL, category, snapDate string,
 }
 
 // scrapeArchiveDocWithRules is scrapeArchiveDoc with an explicit rule list.
-// A fallback snapshot is the current catalog as best known (the live site
-// is unreachable), so its plans are NOT delisted and their stock is the
-// stock the page itself shows: a plan the snapshot marks "Out of Stock"
-// is stock='out', not delisted. Delisted is reserved for plans that are
-// actually gone — the apply pass marks those (absent from a full crawl),
-// and the archive-history phase marks old-snapshot plans (see
-// fetchArchiveSnapshots). Source + snapshot date still mark the rows as
-// snapshot data, so the storefront can show the capture date.
 func scrapeArchiveDocWithRules(doc *goquery.Document, pageURL, category, snapDate string, seen map[string]bool, rules []scrapeRule) ruleRunOutput {
 	out := scrapePageProductsWithRules(doc, pageURL, seen, category, rules)
 	applyPageFallbacks(doc, out.Products)
 	for i := range out.Products {
 		out.Products[i].Source = "archive"
 		out.Products[i].SnapshotDate = snapDate
+		out.Products[i].Delisted = true
+		out.Products[i].Stock = "unknown"
 	}
 	return out
 }
@@ -2449,15 +1971,12 @@ func scrapeProviderArchive(entryURL string) (*scrapeResult, error) {
 // scrapeProviderArchiveWithConfig is scrapeProviderArchive with an
 // explicit rule list.
 func scrapeProviderArchiveWithConfig(entryURL string, rules []scrapeRule) (*scrapeResult, error) {
-	return scrapeProviderArchiveWithConfigMode(entryURL, rules, false)
-}
-
-// scrapeProviderArchiveWithConfigMode is the archive fallback with a
-// single-page flag: in single mode only the entry URL's snapshot is
-// parsed, no linked pages are followed.
-func scrapeProviderArchiveWithConfigMode(entryURL string, rules []scrapeRule, single bool) (*scrapeResult, error) {
 	deadline := time.Now().Add(120 * time.Second)
-	entryHTML, snapDate, err := fetchArchiveLatest(entryURL, deadline)
+	// Snapshot data can never prove a live plan is gone: an archive
+	// crawl is never Full, whatever it covered.
+	comp := &crawlCompleteness{}
+	comp.add("archive_snapshot")
+	entryHTML, snapDate, entryTruncated, err := fetchArchiveLatest(entryURL, deadline)
 	if err != nil {
 		return nil, err
 	}
@@ -2482,15 +2001,20 @@ func scrapeProviderArchiveWithConfigMode(entryURL string, rules []scrapeRule, si
 			name = strings.TrimPrefix(u.Hostname(), "www.")
 		}
 	}
-	logo := extractProviderLogo(doc, entryURL)
+	var logo *string
+	if v, ok := doc.Find(`meta[property="og:image"]`).First().Attr("content"); ok && v != "" {
+		logo = absURL(entryURL, v)
+	}
 	description := ""
 	if v, ok := doc.Find(`meta[name="description"]`).First().Attr("content"); ok {
 		description = strings.TrimSpace(v)
 	}
+	if entryTruncated {
+		comp.add("response_truncated: " + entryURL)
+	}
 	entryParsed, _ := url.Parse(entryURL)
-	full := entryParsed != nil && strings.Trim(entryParsed.Path, "/") == ""
-	if single {
-		full = false
+	if entryParsed == nil || strings.Trim(entryParsed.Path, "/") != "" {
+		comp.add("entry_not_root")
 	}
 	category := ""
 	if entryParsed != nil {
@@ -2510,34 +2034,44 @@ func scrapeProviderArchiveWithConfigMode(entryURL string, rules []scrapeRule, si
 	const maxArchivePages = 20
 	const maxProducts = 500
 	tried := 0
-	// Single-page mode parses only the entry URL's snapshot: linked
-	// pages are not followed, even from the archive.
-	if !single {
-		for _, link := range extractProductLinks(doc, entryURL) {
-			if tried >= maxArchivePages || len(products) >= maxProducts || time.Now().After(deadline) {
-				break
-			}
-			tried++
-			subHTML, subDate, err := fetchArchiveLatest(link, deadline)
-			if err != nil {
-				continue
-			}
-			subDoc, err := goquery.NewDocumentFromReader(strings.NewReader(subHTML))
-			if err != nil {
-				continue
-			}
-			subCat := ""
-			if u, err := url.Parse(link); err == nil {
-				subCat = categoryLabel(u.Path)
-			}
-			subOut := scrapeArchiveDocWithRules(subDoc, link, subCat, subDate, seen, rules)
-			agg.merge(subOut.Results)
-			if subOut.PageCheck.Checked {
-				pageChecks = append(pageChecks, subOut.PageCheck)
-			}
-			review = append(review, subOut.Review...)
-			products = append(products, subOut.Products...)
+	for _, link := range extractProductLinks(doc, entryURL) {
+		if tried >= maxArchivePages {
+			comp.add("max_pages_truncated")
+			break
 		}
+		if len(products) >= maxProducts {
+			comp.add("max_products_truncated")
+			break
+		}
+		if time.Now().After(deadline) {
+			comp.add("archive_deadline_exceeded")
+			break
+		}
+		tried++
+		subHTML, subDate, subTruncated, err := fetchArchiveLatest(link, deadline)
+		if err != nil {
+			comp.add("subpage_fetch_failed: " + link)
+			continue
+		}
+		if subTruncated {
+			comp.add("response_truncated: " + link)
+		}
+		subDoc, err := goquery.NewDocumentFromReader(strings.NewReader(subHTML))
+		if err != nil {
+			comp.add("subpage_parse_failed: " + link)
+			continue
+		}
+		subCat := ""
+		if u, err := url.Parse(link); err == nil {
+			subCat = categoryLabel(u.Path)
+		}
+		subOut := scrapeArchiveDocWithRules(subDoc, link, subCat, subDate, seen, rules)
+		agg.merge(subOut.Results)
+		if subOut.PageCheck.Checked {
+			pageChecks = append(pageChecks, subOut.PageCheck)
+		}
+		review = append(review, subOut.Review...)
+		products = append(products, subOut.Products...)
 	}
 	// Same landing-page rule as the live crawl: a snapshot twin of a
 	// plan that is also sold from a store-backed snapshot adds nothing.
@@ -2545,18 +2079,19 @@ func scrapeProviderArchiveWithConfigMode(entryURL string, rules []scrapeRule, si
 	if twinDedupEnabled(rules) {
 		products, _ = dropLandingPageCopies(products)
 	}
-	note := fmt.Sprintf("官网直连被 Cloudflare 拦截（HTTP 403），以下为 web.archive.org 快照数据（首页快照 %s），价格、库存为快照时数据，入库前请核对。", snapDate)
+	note := fmt.Sprintf("官网直连被 Cloudflare 拦截（HTTP 403），以下为 web.archive.org 快照数据（首页快照 %s），价格为快照时价格、库存未知，入库前请核对。", snapDate)
 	return &scrapeResult{
-		Provider:      scrapedProvider{Name: name, Website: entryURL, LogoURL: logo, Description: description},
-		Products:      products,
-		FetchedAt:     time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
-		Note:          note,
-		Full:          full,
-		Single:        single,
-		RuleResults:   agg.list(),
-		PageChecks:    pageChecks,
-		Review:        review,
-		ArchiveStatus: fmt.Sprintf("archive: %d snapshot products", len(products)),
+		Provider:          scrapedProvider{Name: name, Website: entryURL, LogoURL: logo, Description: description},
+		Products:          products,
+		FetchedAt:         time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
+		Note:              note,
+		Full:              false,
+		IncompleteReason:  comp.reason(),
+		IncompleteReasons: comp.reasons,
+		RuleResults:       agg.list(),
+		PageChecks:        pageChecks,
+		Review:            review,
+		ArchiveStatus:     fmt.Sprintf("archive: %d snapshot products", len(products)),
 	}, nil
 }
 
@@ -2571,25 +2106,29 @@ func scrapeProviderArchiveWithConfigMode(entryURL string, rules []scrapeRule, si
 // The status reports the outcome so the caller can say so clearly:
 // "ok" (found products), "none" (no usable captures / nothing parsed),
 // "error" (CDX or snapshot fetch failed).
-func fetchArchiveSnapshots(pageURL, category string, deadline time.Time, rules []scrapeRule) ([]ScrapedProduct, string) {
+func fetchArchiveSnapshots(pageURL, category string, deadline time.Time, rules []scrapeRule) ([]ScrapedProduct, string, bool) {
 	seen := map[string]bool{}
 	if time.Now().After(deadline) {
-		return nil, "error"
+		return nil, "error", false
 	}
 	u, err := url.Parse(pageURL)
-	if err != nil {
-		return nil, "error"
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+		return nil, "error", false
 	}
 	hostPath := u.Hostname() + u.Path
 	cdx := fmt.Sprintf("%s/cdx/search/cdx?url=%s&output=json&fl=timestamp,original,statuscode&filter=statuscode:200&collapse=digest&from=2020&to=2025&limit=2",
-		archiveBase, url.QueryEscape(hostPath))
-	body, _, err := fetchHTML(cdx, 15*time.Second)
-	if err != nil {
-		return nil, "error"
+		strings.TrimRight(archiveBase, "/"), url.QueryEscape(hostPath))
+	if err := validateArchiveURL(cdx); err != nil {
+		return nil, "error", false
 	}
+	cdxRes, err := fetchHTMLFull(cdx, 15*time.Second)
+	if err != nil {
+		return nil, "error", false
+	}
+	truncated := cdxRes.truncated
 	var rows [][]string
-	if err := json.Unmarshal([]byte(body), &rows); err != nil || len(rows) < 2 {
-		return nil, "none"
+	if err := json.Unmarshal([]byte(cdxRes.body), &rows); err != nil || len(rows) < 2 {
+		return nil, "none", truncated
 	}
 	out := []ScrapedProduct{}
 	fetchedAny := false
@@ -2600,42 +2139,58 @@ func fetchArchiveSnapshots(pageURL, category string, deadline time.Time, rules [
 		if len(r) < 3 || r[2] != "200" {
 			continue
 		}
-		snap := fmt.Sprintf("https://web.archive.org/web/%sid_/%s", r[0], r[1])
-		snapHTML, _, err := fetchHTML(snap, 15*time.Second)
+		// CDX rows are remote data: the timestamp must be digits and
+		// the original a plain http/https URL before either is spliced
+		// into a snapshot URL, and the result must stay on an archive
+		// host.
+		if !regexp.MustCompile(`^\d{8,14}$`).MatchString(r[0]) {
+			continue
+		}
+		orig, err := url.Parse(r[1])
+		if err != nil || (orig.Scheme != "http" && orig.Scheme != "https") ||
+			orig.Hostname() == "" || strings.ContainsAny(r[1], " \t\r\n") {
+			continue
+		}
+		snap := fmt.Sprintf("%s/web/%sid_/%s", strings.TrimRight(archiveBase, "/"), r[0], r[1])
+		if err := validateArchiveURL(snap); err != nil {
+			continue
+		}
+		snapRes, err := fetchHTMLFull(snap, 15*time.Second)
 		if err != nil {
 			// web.archive.org throttles bursts (parallel category
 			// fetches); one retry after a short pause usually lands.
 			time.Sleep(2 * time.Second)
-			snapHTML, _, err = fetchHTML(snap, 15*time.Second)
+			snapRes, err = fetchHTMLFull(snap, 15*time.Second)
 			if err != nil {
 				continue
 			}
 		}
+		truncated = truncated || snapRes.truncated
 		fetchedAny = true
-		snapDoc, err := goquery.NewDocumentFromReader(strings.NewReader(snapHTML))
+		snapDoc, err := goquery.NewDocumentFromReader(strings.NewReader(snapRes.body))
 		if err != nil {
 			continue
 		}
 		// Parse against the live page URL so source/buy links stay usable.
-		snapDate := ""
-		if len(r[0]) >= 8 {
-			snapDate = r[0][:4] + "-" + r[0][4:6] + "-" + r[0][6:8]
-		}
+		snapDate := r[0][:4] + "-" + r[0][4:6] + "-" + r[0][6:8]
 		prods := scrapePageProductsWithRules(snapDoc, pageURL, seen, category, rules)
 		for _, p := range prods.Products {
 			p.Delisted = true
 			p.Source = "archive"
 			p.SnapshotDate = snapDate
+			// A snapshot cannot prove current stock, whatever the
+			// archived block claimed.
+			p.Stock = "unknown"
 			out = append(out, p)
 		}
 	}
 	if len(out) > 0 {
-		return out, "ok"
+		return out, "ok", truncated
 	}
 	if fetchedAny {
-		return nil, "none"
+		return nil, "none", truncated
 	}
-	return nil, "error"
+	return nil, "error", truncated
 }
 
 func ptrFloat(f *float64) string {
@@ -2645,81 +2200,103 @@ func ptrFloat(f *float64) string {
 	return strconv.FormatFloat(*f, 'f', -1, 64)
 }
 
-// probeStock judges a product's stock from the webpage's own feedback.
-// Returns "in", "out", or "" (cannot determine — never guess).
-//
-// The buy page is product-specific, so its whole text is the product's
-// feedback: any out-of-stock marker there means this product is out.
-// The source page is usually a shared category page, so whole-page
-// matching would blame this product for a sibling's "Out of Stock" —
-// instead the verdict is read from the window around this product's own
-// name on that page, and "" when the name is not found there at all.
-// A disabled buy button ("Out of Stock" / "Notify me") counts the same
-// as the words: it is the page saying the plan cannot be bought.
-func probeStock(name, sourceURL, buyURL string) string {
+// probeStock determines one product's stock. The buy URL is probed
+// first: it is product-specific, so its page-level signals belong to
+// this product. The source (listing) page is only used when the
+// product's own block can be located there via its buy link — an
+// out-of-stock marker elsewhere on a listing page says nothing about
+// this product. Fetch failure or no signal returns "unknown", never
+// a guessed "in".
+func probeStock(sourceURL, buyURL string) string {
 	if buyURL != "" {
-		html, _, err := fetchHTML(buyURL, 15*time.Second)
-		if err != nil {
-			return ""
+		if html, _, err := fetchHTML(buyURL, 15*time.Second); err == nil {
+			if stock := stockFromPageHTML(html); stock != "unknown" {
+				return stock
+			}
 		}
-		if outWordsRe.MatchString(html) || soldOutControlRe.MatchString(html) {
-			return "out"
+	}
+	if sourceURL != "" && sourceURL != buyURL {
+		if html, finalURL, err := fetchHTML(sourceURL, 15*time.Second); err == nil {
+			if stock := stockFromListingHTML(html, finalURL, buyURL); stock != "unknown" {
+				return stock
+			}
 		}
-		return "in"
 	}
-	if sourceURL == "" {
-		return ""
-	}
-	html, _, err := fetchHTML(sourceURL, 15*time.Second)
-	if err != nil {
-		return ""
-	}
-	name = strings.TrimSpace(name)
-	if name == "" {
-		return ""
-	}
-	// Attribute the verdict to this product's own block: the smallest
-	// element containing the name (its heading/label) plus its parent
-	// (the plan card or table row, which holds the buy button). A whole
-	// page, or a window spanning neighbours, would blame this product
-	// for a sibling's "Out of Stock".
+	return "unknown"
+}
+
+// visiblePageText strips script/style/noscript so stock words in
+// code or templates do not count as page signals.
+func visiblePageText(doc *goquery.Document) string {
+	doc.Find("script, style, noscript, template").Remove()
+	return wsRe.ReplaceAllString(strings.TrimSpace(doc.Find("body").Text()), " ")
+}
+
+// stockFromPageHTML evaluates a product-specific (buy) page.
+func stockFromPageHTML(html string) string {
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
 	if err != nil {
-		return ""
+		return "unknown"
 	}
-	lower := strings.ToLower(name)
-	var target *goquery.Selection
-	targetLen := 0
-	doc.Find("body *").Each(func(_ int, el *goquery.Selection) {
-		txt := el.Text()
-		if len(txt) > 4000 || !strings.Contains(strings.ToLower(txt), lower) {
-			return
+	text := visiblePageText(doc)
+	return stockFromSignals(text, blockBuySignal(doc.Find("body")))
+}
+
+func normalizeProbeURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return raw
+	}
+	u.Fragment = ""
+	u.RawFragment = ""
+	u.Host = strings.ToLower(u.Host)
+	u.Path = strings.TrimSuffix(u.Path, "/")
+	return u.String()
+}
+
+// stockFromListingHTML locates the product block on a listing page by
+// its buy link and evaluates only that block. Without a buy link to
+// anchor on, page-level markers cannot be attributed: unknown.
+func stockFromListingHTML(html, pageURL, buyURL string) string {
+	if buyURL == "" {
+		return "unknown"
+	}
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+	if err != nil {
+		return "unknown"
+	}
+	doc.Find("script, style, noscript, template").Remove()
+	want := normalizeProbeURL(buyURL)
+	var anchor *goquery.Selection
+	doc.Find("a[href]").EachWithBreak(func(_ int, a *goquery.Selection) bool {
+		href, _ := a.Attr("href")
+		abs := absURL(pageURL, href)
+		if abs != nil && normalizeProbeURL(*abs) == want {
+			anchor = a
+			return false
 		}
-		if target == nil || len(txt) < targetLen {
-			target = el
-			targetLen = len(txt)
-		}
+		return true
 	})
-	if target == nil {
-		return ""
+	if anchor == nil {
+		return "unknown"
 	}
-	scopes := []*goquery.Selection{target}
-	if parent := target.Parent(); parent.Length() > 0 && len(parent.Text()) <= 4000 {
-		scopes = append(scopes, parent)
+	// Smallest ancestor that looks like a product block (has a price
+	// or spec text, bounded size); fall back to the anchor's parent.
+	block := anchor.Parent()
+	for anc := anchor.Parent(); anc.Length() > 0; anc = anc.Parent() {
+		if goquery.NodeName(anc) == "body" || goquery.NodeName(anc) == "html" {
+			break
+		}
+		text := wsRe.ReplaceAllString(strings.TrimSpace(anc.Text()), " ")
+		if len(text) > 4000 {
+			break
+		}
+		if len(text) >= 20 && strings.ContainsAny(text, "$€¥") {
+			block = anc
+			break
+		}
+		block = anc
 	}
-	for _, sc := range scopes {
-		if outWordsRe.MatchString(sc.Text()) || soldOutControlRe.MatchString(sc.Text()) {
-			return "out"
-		}
-		if blockSoldOut(sc) {
-			return "out"
-		}
-		// An explicit in-stock label in this plan's own block settles
-		// it before the wider parent scope can blame a sibling's
-		// sold-out marker on this plan.
-		if inWordsRe.MatchString(sc.Text()) {
-			return "in"
-		}
-	}
-	return "in"
+	text := wsRe.ReplaceAllString(strings.TrimSpace(block.Text()), " ")
+	return stockFromSignals(text, blockBuySignal(block))
 }

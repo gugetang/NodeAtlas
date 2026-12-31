@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Bind/unbind flows, verified without real Google/Telegram accounts:
@@ -39,7 +40,9 @@ func TestGoogleBindUnbindFlow(t *testing.T) {
 	if got := bindErrCode(t, rec); got != "invalid_code" {
 		t.Fatalf("after lock: error %q, want invalid_code", got)
 	}
-	// 2. Fresh code, correct code binds.
+	// 2. Fresh code, correct code binds. (Backdate past the 60s resend
+	// cooldown, which locking must not bypass.)
+	backdateBindCodes(t, userID)
 	rec = callBindHandler(t, handleBindCode, token, `{"provider":"google","action":"bind"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("bind code #2: status %d", rec.Code)
@@ -53,6 +56,7 @@ func TestGoogleBindUnbindFlow(t *testing.T) {
 	if got := bindErrCode(t, rec); got != "code_expired" {
 		t.Fatalf("expired code: error %q, want code_expired", got)
 	}
+	backdateBindCodes(t, userID)
 	rec = callBindHandler(t, handleBindCode, token, `{"provider":"google","action":"bind"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("bind code #3: status %d", rec.Code)
@@ -107,6 +111,7 @@ func TestGoogleBindUnbindFlow(t *testing.T) {
 		t.Fatalf("google login after unbind: status %d, body %s, want 403 google_not_bound", rec.Code, rec.Body.String())
 	}
 	// 6. Re-binding the same identity restores login.
+	backdateBindCodes(t, userID)
 	rec = callBindHandler(t, handleBindCode, token, `{"provider":"google","action":"bind"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("re-bind code: status %d", rec.Code)
@@ -133,8 +138,10 @@ func TestTelegramBindUnbindFlow(t *testing.T) {
 		var code string
 		_ = db.QueryRow(`SELECT code FROM tg_proof_codes WHERE used = 0 ORDER BY id DESC LIMIT 1`).Scan(&code)
 		return map[string]any{"ok": true, "result": []any{
-			map[string]any{"message": map[string]any{
-				"text": "bind " + code,
+			map[string]any{"update_id": float64(1), "message": map[string]any{
+				"text": code,
+				"date": float64(time.Now().Unix()),
+				"chat": map[string]any{"type": "private"},
 				"from": map[string]any{"id": float64(12345), "username": "tguser"},
 			}},
 		}}, nil
@@ -235,7 +242,7 @@ func stubBindDeps(t *testing.T) func() {
 	origMail := sendBindMailFunc
 	origGet := tgGetFunc
 	verifyGoogleTokenFunc = func(string) (*googleTokenInfo, error) {
-		return &googleTokenInfo{Aud: "test-client", Email: "guser@example.com", Sub: "google-sub-1", Name: "G User"}, nil
+		return &googleTokenInfo{Aud: "test-client", Email: "guser@example.com", Sub: "google-sub-1", Name: "G User", EmailVerified: "true"}, nil
 	}
 	sendBindMailFunc = func(to, subject, text string) error { return nil }
 	tgGetFunc = func(ctx context.Context, token, method string) (map[string]any, error) {
@@ -333,4 +340,12 @@ func bindTgBound(t *testing.T, userID int64) bool {
 		t.Fatalf("read tg_bound: %v", err)
 	}
 	return n != 0
+}
+
+// backdateBindCodes moves a user's bind codes past the resend cooldown.
+func backdateBindCodes(t *testing.T, userID int64) {
+	t.Helper()
+	if _, err := db.Exec(`UPDATE bind_codes SET created_at = datetime('now', '-61 seconds') WHERE user_id = ?`, userID); err != nil {
+		t.Fatalf("backdate bind codes: %v", err)
+	}
 }

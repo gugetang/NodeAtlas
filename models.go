@@ -6,6 +6,8 @@ package main
 import (
 	"database/sql"
 	"encoding/json"
+	"fmt"
+	"math"
 	"strings"
 )
 
@@ -25,12 +27,21 @@ type userRow struct {
 }
 
 func scanUser(row *sql.Row) (*userRow, error) {
+	return scanUserFrom(row.Scan)
+}
+
+// scanUserFrom scans one user row; email/created_at go through
+// NullString so a legacy NULL never fails the whole lookup.
+func scanUserFrom(scan func(dest ...any) error) (*userRow, error) {
 	u := &userRow{}
-	err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.TelegramUsername,
-		&u.TgChatID, &u.GoogleID, &u.IsAdmin, &u.EmailVerified, &u.CreatedAt)
+	var email, createdAt sql.NullString
+	err := scan(&u.ID, &email, &u.PasswordHash, &u.Name, &u.TelegramUsername,
+		&u.TgChatID, &u.GoogleID, &u.IsAdmin, &u.EmailVerified, &createdAt)
 	if err != nil {
 		return nil, err
 	}
+	u.Email = email.String
+	u.CreatedAt = createdAt.String
 	return u, nil
 }
 
@@ -63,13 +74,15 @@ func getUserByName(name string) (*userRow, error) {
 	var found *userRow
 	n := 0
 	for rows.Next() {
-		u := &userRow{}
-		if err := rows.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.TelegramUsername,
-			&u.TgChatID, &u.GoogleID, &u.IsAdmin, &u.EmailVerified, &u.CreatedAt); err != nil {
+		u, err := scanUserFrom(rows.Scan)
+		if err != nil {
 			return nil, err
 		}
 		found = u
 		n++
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	if n != 1 {
 		return nil, sql.ErrNoRows
@@ -153,16 +166,13 @@ type productJSON struct {
 	ProviderDesc     *string `json:"provider_description,omitempty"`
 	SubscribedAt     *string `json:"subscribed_at,omitempty"`
 	Subscribed       *bool   `json:"subscribed,omitempty"`
-	SubCount         int64   `json:"sub_count"`
-	PromoCode        *string `json:"promo_code,omitempty"`
-	ProviderPayment  *string `json:"provider_payment,omitempty"`
 }
 
 // stockVal returns the stock value ("" when NULL). Node's publicProduct
 // passes the raw DB value through, so stock can be NULL for products created
 // without a stock field; Go must not assume a non-NULL string.
 func (p *productJSON) stockVal() string {
-	if p.Stock == nil {
+	if p == nil || p.Stock == nil {
 		return ""
 	}
 	return *p.Stock
@@ -176,22 +186,9 @@ type productRow struct {
 const productCols = `p.id, p.provider_id, p.name, p.slug, p.cpu, p.ram_mb, p.storage_gb,
 	p.traffic_gb, p.traffic_unlimited, p.ipv4, p.ipv6, p.locations, p.price_month,
 	p.price_year, p.currency, p.original_price, p.original_currency, p.original_period,
-	CASE WHEN COALESCE(p.stock,'unknown') = 'unknown' AND EXISTS (
-		SELECT 1 FROM browser_sessions bs WHERE COALESCE(bs.enabled,1) = 1
-		AND bs.last_status IN ('need_verify','need_login')
-		AND (lower(COALESCE(p.buy_url,'')) LIKE '%://' || lower(bs.host) || '/%'
-			OR lower(COALESCE(p.buy_url,'')) LIKE '%://%.' || lower(bs.host) || '/%'
-			OR lower(COALESCE(p.source_url,'')) LIKE '%://' || lower(bs.host) || '/%'
-			OR lower(COALESCE(p.source_url,'')) LIKE '%://%.' || lower(bs.host) || '/%')
-	) THEN (SELECT bs.last_status FROM browser_sessions bs WHERE COALESCE(bs.enabled,1) = 1
-		AND bs.last_status IN ('need_verify','need_login')
-		AND (lower(COALESCE(p.buy_url,'')) LIKE '%://' || lower(bs.host) || '/%'
-			OR lower(COALESCE(p.buy_url,'')) LIKE '%://%.' || lower(bs.host) || '/%'
-			OR lower(COALESCE(p.source_url,'')) LIKE '%://' || lower(bs.host) || '/%'
-			OR lower(COALESCE(p.source_url,'')) LIKE '%://%.' || lower(bs.host) || '/%')
-		LIMIT 1) ELSE p.stock END, p.virtualization, p.cpu_model, p.arch, p.disk_type, p.port_speed, p.test_ip,
+	p.stock, p.virtualization, p.cpu_model, p.arch, p.disk_type, p.port_speed, p.test_ip,
 	p.buy_url, p.source_url, p.tags, p.featured, p.hot_score, p.views, p.created_at, p.updated_at,
-	p.delisted, p.source, p.snapshot_date, p.promo_code, ((SELECT COUNT(*) FROM subscriptions s WHERE s.product_id = p.id) + (SELECT COUNT(*) FROM guest_subscriptions g WHERE g.product_id = p.id)), (SELECT payment_methods FROM providers WHERE id = p.provider_id)`
+	p.delisted, p.source, p.snapshot_date`
 
 func scanProductRow(row *sql.Rows) (*productJSON, error) {
 	p := &productJSON{}
@@ -205,7 +202,7 @@ func scanProductRow(row *sql.Rows) (*productJSON, error) {
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
 		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
-		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate, &p.PromoCode, &p.SubCount, &p.ProviderPayment)
+		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate)
 	if err != nil {
 		return nil, err
 	}
@@ -229,7 +226,7 @@ func scanProductRowJoined(row *sql.Rows, extra int) (*productJSON, error) {
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
 		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
-		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate, &p.PromoCode, &p.SubCount, &p.ProviderPayment}
+		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate}
 	switch extra {
 	case 1: // provider_name only (admin products list)
 		vals = append(vals, &p.ProviderName)
@@ -243,6 +240,8 @@ func scanProductRowJoined(row *sql.Rows, extra int) (*productJSON, error) {
 		vals = append(vals, &p.ProviderName, &p.ProviderSlug, &p.ProviderLogo, &p.ProviderPremium, &p.ProviderTelegram, &p.ProviderWebsite, &p.ProviderDesc)
 	case 8: // subscriptions: + provider_telegram, subscribed_at
 		vals = append(vals, &p.ProviderName, &p.ProviderSlug, &p.ProviderLogo, &p.ProviderTelegram, &p.SubscribedAt)
+	default:
+		return nil, fmt.Errorf("scanProductRowJoined: unknown extra column count %d", extra)
 	}
 	if err := row.Scan(vals...); err != nil {
 		return nil, err
@@ -255,25 +254,42 @@ func scanProductRowJoined(row *sql.Rows, extra int) (*productJSON, error) {
 	return p, nil
 }
 
-// jsonStrSlice parses a JSON array string into []string (never nil).
+// jsonStrSlice parses a JSON array string into []string (never nil,
+// never containing empty strings — a stored "" tag/location is dirty
+// data that must not render or match).
 func jsonStrSlice(s string) []string {
 	out := []string{}
-	if s == "" {
+	if strings.TrimSpace(s) == "" {
 		return out
 	}
 	var arr []string
-	if err := json.Unmarshal([]byte(s), &arr); err == nil && arr != nil {
-		return arr
+	if err := json.Unmarshal([]byte(s), &arr); err != nil {
+		return out
+	}
+	for _, e := range arr {
+		if strings.TrimSpace(e) != "" {
+			out = append(out, e)
+		}
 	}
 	return out
 }
 
-// toJSONStr marshals a string slice to a JSON array string.
+// toJSONStr marshals a string slice to a JSON array string, dropping
+// empty entries and duplicates (first occurrence wins).
 func toJSONStr(v []string) string {
-	if v == nil {
-		v = []string{}
+	out := []string{}
+	seen := map[string]bool{}
+	for _, e := range v {
+		if strings.TrimSpace(e) == "" || seen[e] {
+			continue
+		}
+		seen[e] = true
+		out = append(out, e)
 	}
-	b, _ := json.Marshal(v)
+	b, err := json.Marshal(out)
+	if err != nil {
+		return "[]"
+	}
 	return string(b)
 }
 
@@ -304,17 +320,26 @@ const providerCols = `id, name, slug, website, logo_url, description, company, f
 
 func scanProviderRow(row *sql.Rows) (*providerRow, error) {
 	p := &providerRow{}
-	err := row.Scan(&p.ID, &p.Name, &p.Slug, &p.Website, &p.LogoURL, &p.Description,
-		&p.Company, &p.Founded, &p.Rating, &p.Premium, &p.Verified, &p.CreatedAt,
+	// description/rating/created_at can be NULL in legacy rows.
+	var desc, createdAt sql.NullString
+	var rating sql.NullFloat64
+	err := row.Scan(&p.ID, &p.Name, &p.Slug, &p.Website, &p.LogoURL, &desc,
+		&p.Company, &p.Founded, &rating, &p.Premium, &p.Verified, &createdAt,
 		&p.Telegram, &p.Region, &p.IsDefault)
 	if err != nil {
 		return nil, err
 	}
+	p.Description = desc.String
+	p.Rating = rating.Float64
+	p.CreatedAt = createdAt.String
 	return p, nil
 }
 
 // providerPublicJSON mirrors Node's publicProvider.
 func providerPublicJSON(p *providerRow, counts map[string]any) map[string]any {
+	if p == nil {
+		return nil
+	}
 	m := map[string]any{
 		"id":          p.ID,
 		"name":        p.Name,
@@ -340,6 +365,9 @@ func providerPublicJSON(p *providerRow, counts map[string]any) map[string]any {
 
 // providerRawJSON is the raw DB row (admin providers list).
 func providerRawJSON(p *providerRow) map[string]any {
+	if p == nil {
+		return nil
+	}
 	return map[string]any{
 		"id":          p.ID,
 		"name":        p.Name,
@@ -386,6 +414,9 @@ func floatPtrEq(a, b *float64) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil
 	}
+	if math.IsNaN(*a) && math.IsNaN(*b) {
+		return true
+	}
 	return *a == *b
 }
 
@@ -403,17 +434,19 @@ func strPtrEq(a, b *string) bool {
 	return *a == *b
 }
 
-// parseProductJSONList parses a JSON array of products (scrape apply input).
-func parseScrapedProducts(raw json.RawMessage) []ScrapedProduct {
-	var out []ScrapedProduct
-	if raw == nil {
-		return out
+// parseScrapedProducts parses a JSON array of products (scrape apply
+// input), surfacing malformed input instead of silently returning an
+// empty list that looks like "the scrape found nothing".
+func parseScrapedProducts(raw json.RawMessage) ([]ScrapedProduct, error) {
+	out := []ScrapedProduct{}
+	if len(raw) == 0 {
+		return out, nil
 	}
-	_ = json.Unmarshal(raw, &out)
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return nil, err
+	}
 	if out == nil {
 		out = []ScrapedProduct{}
 	}
-	return out
+	return out, nil
 }
-
-var _ = strings.TrimSpace

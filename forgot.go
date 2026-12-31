@@ -17,6 +17,7 @@ package main
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -36,33 +37,29 @@ func findUserByAccount(account string) (*userRow, error) {
 }
 
 // handleForgotCode sends the password-recovery code to the account's
-// registered email.
+// registered email. The response is identical whether or not the
+// account exists (and never contains the email), so it cannot be used
+// to enumerate accounts or harvest addresses.
 func handleForgotCode(w http.ResponseWriter, r *http.Request) {
 	b := decodeBody(r)
 	account := strings.TrimSpace(bodyStr(b, "account"))
-	user, err := findUserByAccount(account)
-	if err != nil {
-		writeErr(w, http.StatusBadRequest, "account_not_found")
-		return
-	}
-	// Turnstile when configured, like login and registration.
+	// Turnstile first, before any account lookup.
 	vt := verifyTurnstile(bodyStr(b, "turnstileToken"), clientIP(r))
 	if vt.configured && !vt.ok {
 		writeErr(w, http.StatusForbidden, "turnstile_failed")
 		return
 	}
-	if err := sendAccountChangeCode(user, accountChangePasswordReset, user.Email); err != nil {
-		switch err.Error() {
-		case "email_not_configured":
-			writeErr(w, http.StatusServiceUnavailable, "email_not_configured")
-		case "code_too_frequent":
-			writeErr(w, http.StatusTooManyRequests, "code_too_frequent")
-		default:
-			writeErr(w, http.StatusInternalServerError, "email_send_failed")
-		}
+	if !rateLimitHit("forgot:"+clientIP(r), 10, time.Hour) {
+		writeErr(w, http.StatusTooManyRequests, "code_too_frequent")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "email": user.Email})
+	user, err := findUserByAccount(account)
+	if err == nil && user != nil {
+		// Errors (cooldown, SMTP) are swallowed into the same generic
+		// response: distinguishing them would leak account existence.
+		_ = sendAccountChangeCode(user, accountChangePasswordReset, user.Email)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 // handleForgotReset verifies the recovery code and sets the new password.
@@ -73,7 +70,7 @@ func handleForgotReset(w http.ResponseWriter, r *http.Request) {
 	password := bodyStr(b, "password")
 	user, err := findUserByAccount(account)
 	if err != nil {
-		writeErr(w, http.StatusBadRequest, "account_not_found")
+		writeErr(w, http.StatusBadRequest, "invalid_code")
 		return
 	}
 	if len(password) < 8 {
