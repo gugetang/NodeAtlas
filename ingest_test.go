@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -204,25 +205,30 @@ func TestIngestWebhookGenericSource(t *testing.T) {
 	}
 }
 
-func TestPullLETOffers(t *testing.T) {
+func TestStreamLETOffers(t *testing.T) {
 	openTestDB(t)
-	var gotToken, gotSince string
+	var gotToken, gotSince, gotPath string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotToken = r.Header.Get("X-Ingest-Token")
 		gotSince = r.URL.Query().Get("since")
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"items":[{"source":"LowEndTalk","source_id":"777","merchant":"ExampleHost","product_name":"Starter","price":"9","price_period":"year","buy_url":"https://examplehost.com/order","source_url":"https://lowendtalk.com/discussion/777/x","seq":5}],"next_cursor":5,"total_seq":5}`))
+		gotPath = r.URL.Path
+		w.Header().Set("Content-Type", "text/event-stream")
+		fl := w.(http.Flusher)
+		_, _ = w.Write([]byte(": connected\n\n"))
+		fl.Flush()
+		_, _ = w.Write([]byte("id: 5\nevent: offer\ndata: {\"source\":\"LowEndTalk\",\"source_id\":\"777\",\"merchant\":\"ExampleHost\",\"product_name\":\"Starter\",\"price\":\"9\",\"price_period\":\"year\",\"buy_url\":\"https://examplehost.com/order\",\"source_url\":\"https://lowendtalk.com/discussion/777/x\",\"seq\":5}\n\n"))
+		fl.Flush()
 	}))
 	defer srv.Close()
 	t.Setenv("LET_INGEST_TOKEN", "")
 	setSetting("let_domain", srv.URL)
-	setSetting("let_ingest_token", "pull-token")
-	n, err := pullLETOffersOnce(srv.Client())
+	setSetting("let_ingest_token", "stream-token")
+	n, err := streamLETOffersOnce(context.Background(), srv.Client())
 	if err != nil || n != 1 {
-		t.Fatalf("pull = %d, %v", n, err)
+		t.Fatalf("stream = %d, %v", n, err)
 	}
-	if gotToken != "pull-token" || gotSince != "0" {
-		t.Fatalf("pull request token/since = %q/%q", gotToken, gotSince)
+	if gotToken != "stream-token" || gotSince != "0" || gotPath != "/api/offers/stream" {
+		t.Fatalf("stream request token/since/path = %q/%q/%q", gotToken, gotSince, gotPath)
 	}
 	if v, _ := getSettingString("let_pull_cursor"); v != srv.URL+"|5" {
 		t.Fatalf("cursor = %q", v)
@@ -231,11 +237,11 @@ func TestPullLETOffers(t *testing.T) {
 	if len(events) != 1 || events[0].Source != "LowEndTalk" {
 		t.Fatalf("events = %+v", events)
 	}
-	// Second pull sends the stored cursor.
-	if _, err := pullLETOffersOnce(srv.Client()); err != nil {
+	// Reconnect sends the stored cursor so missed offers replay.
+	if _, err := streamLETOffersOnce(context.Background(), srv.Client()); err != nil {
 		t.Fatal(err)
 	}
 	if gotSince != "5" {
-		t.Fatalf("second pull since = %q, want 5", gotSince)
+		t.Fatalf("reconnect since = %q, want 5", gotSince)
 	}
 }

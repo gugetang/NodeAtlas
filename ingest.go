@@ -16,6 +16,8 @@ package main
 // updates the product fields but never creates a second event.
 
 import (
+	"bufio"
+	"context"
 	"crypto/subtle"
 	"database/sql"
 	"encoding/json"
@@ -732,12 +734,15 @@ func updateLETProduct(tx *sql.Tx, productID int64, o *letOffer, name, buyURL, so
 	return err
 }
 
-// ---- active pull from the sender (LET) ----
+// ---- realtime push from the sender (LET) ----
 //
-// The sender provides the token and exposes GET /api/offers; this
-// site is configured with sender domain + token (let_domain /
-// let_ingest_token) and pulls incrementally every minute using the
-// stored cursor. The sender never needs this site's address.
+// The sender provides the token; this site is configured with the
+// sender domain + token (let_domain / let_ingest_token) and keeps a
+// long-lived connection to GET {domain}/api/offers/stream?since=<seq>.
+// The sender pushes each extracted offer immediately over that
+// connection (SSE); this site never polls on a timer and the sender
+// never needs this site's address. On reconnect the stored cursor
+// replays anything missed.
 
 func letDomain() string {
 	v, _ := getSettingString("let_domain")
@@ -754,90 +759,120 @@ type letPullItem struct {
 	Seq int64 `json:"seq"`
 }
 
-func pullLETOffersOnce(client *http.Client) (int, error) {
+func letCursor(domain string) int64 {
+	if v, ok := getSettingString("let_pull_cursor"); ok {
+		if d, n, found := strings.Cut(v, "|"); found && d == domain {
+			cursor, _ := strconv.ParseInt(n, 10, 64)
+			return cursor
+		}
+	}
+	return 0
+}
+
+// streamLETOffersOnce opens one realtime connection and ingests
+// offers as the sender pushes them, until the connection ends.
+// Returns how many offers were received on this connection.
+func streamLETOffersOnce(ctx context.Context, client *http.Client) (int, error) {
 	domain := letDomain()
 	token := letIngestToken()
 	if domain == "" || token == "" {
 		return 0, nil
 	}
-	// Cursor is keyed by domain: changing the domain restarts at 0.
-	cursor := int64(0)
-	if v, ok := getSettingString("let_pull_cursor"); ok {
-		if d, n, found := strings.Cut(v, "|"); found && d == domain {
-			cursor, _ = strconv.ParseInt(n, 10, 64)
-		}
+	cursor := letCursor(domain)
+	u := domain + "/api/offers/stream?since=" + strconv.FormatInt(cursor, 10)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return 0, err
 	}
+	req.Header.Set("X-Ingest-Token", token)
+	req.Header.Set("Accept", "text/event-stream")
+	resp, err := client.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<20))
+		return 0, &pullError{code: resp.StatusCode}
+	}
+	setSetting("let_pull_status", time.Now().UTC().Format("2006-01-02 15:04:05")+" UTC 实时推送已连接")
 	total := 0
-	for page := 0; page < 10; page++ {
-		u := domain + "/api/offers?since=" + strconv.FormatInt(cursor, 10) + "&limit=100"
-		req, err := http.NewRequest(http.MethodGet, u, nil)
-		if err != nil {
-			return total, err
+	scanner := bufio.NewScanner(resp.Body)
+	scanner.Buffer(make([]byte, 64*1024), 4<<20)
+	var data strings.Builder
+	flush := func() error {
+		if data.Len() == 0 {
+			return nil
 		}
-		req.Header.Set("X-Ingest-Token", token)
-		resp, err := client.Do(req)
-		if err != nil {
-			return total, err
+		raw := []byte(data.String())
+		data.Reset()
+		var item letPullItem
+		if err := json.Unmarshal(raw, &item); err != nil {
+			return nil
 		}
-		body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
-		resp.Body.Close()
-		if err != nil {
-			return total, err
+		offer := item.letOffer
+		if offer.Source.String() == "" {
+			offer.Source = "LowEndTalk"
 		}
-		if resp.StatusCode != http.StatusOK {
-			return total, &pullError{code: resp.StatusCode}
+		if offer.SourceID.String() == "" ||
+			(offer.ProductName.String() == "" && offer.Title.String() == "") ||
+			(offer.Merchant.String() == "" && offer.BuyURL.String() == "") {
+			return nil
 		}
-		var out struct {
-			Items      []json.RawMessage `json:"items"`
-			NextCursor int64             `json:"next_cursor"`
+		if _, err := ingestLETOffer(&offer, raw); err != nil {
+			return err
 		}
-		if err := json.Unmarshal(body, &out); err != nil {
-			return total, err
+		total++
+		if item.Seq > cursor {
+			cursor = item.Seq
+			setSetting("let_pull_cursor", domain+"|"+strconv.FormatInt(cursor, 10))
 		}
-		for _, raw := range out.Items {
-			var item letPullItem
-			if err := json.Unmarshal(raw, &item); err != nil {
-				continue
-			}
-			offer := item.letOffer
-			if offer.Source.String() == "" {
-				offer.Source = "LowEndTalk"
-			}
-			if offer.SourceID.String() == "" ||
-				(offer.ProductName.String() == "" && offer.Title.String() == "") ||
-				(offer.Merchant.String() == "" && offer.BuyURL.String() == "") {
-				continue
-			}
-			if _, err := ingestLETOffer(&offer, raw); err != nil {
+		setSetting("let_pull_status", time.Now().UTC().Format("2006-01-02 15:04:05")+" UTC 实时收到优惠（本连接 "+strconv.Itoa(total)+" 条）")
+		return nil
+	}
+	for scanner.Scan() {
+		line := scanner.Text()
+		switch {
+		case line == "":
+			if err := flush(); err != nil {
 				return total, err
 			}
-			total++
-			if item.Seq > cursor {
-				cursor = item.Seq
+		case strings.HasPrefix(line, "data:"):
+			if data.Len() > 0 {
+				data.WriteByte('\n')
 			}
-		}
-		if out.NextCursor > cursor {
-			cursor = out.NextCursor
-		}
-		setSetting("let_pull_cursor", domain+"|"+strconv.FormatInt(cursor, 10))
-		if len(out.Items) < 100 {
-			break
+			data.WriteString(strings.TrimSpace(line[len("data:"):]))
 		}
 	}
-	setSetting("let_pull_status", time.Now().UTC().Format("2006-01-02 15:04:05")+" UTC 拉取 "+strconv.Itoa(total)+" 条")
-	return total, nil
+	if err := flush(); err != nil {
+		return total, err
+	}
+	return total, scanner.Err()
 }
 
 type pullError struct{ code int }
 
-func (e *pullError) Error() string { return "offers API HTTP " + strconv.Itoa(e.code) }
+func (e *pullError) Error() string { return "offers stream HTTP " + strconv.Itoa(e.code) }
 
-func letPullLoop() {
-	client := &http.Client{Timeout: 20 * time.Second}
+// letStreamLoop keeps the realtime connection up: reconnect with
+// backoff on drop (cursor replays missed offers), idle-check the
+// settings every few seconds while unconfigured so saving the
+// domain + token in admin takes effect without a restart.
+func letStreamLoop() {
+	client := &http.Client{} // no total timeout: long-lived stream
+	backoff := 2 * time.Second
 	for {
-		if _, err := pullLETOffersOnce(client); err != nil {
-			setSetting("let_pull_status", time.Now().UTC().Format("2006-01-02 15:04:05")+" UTC 拉取失败: "+err.Error())
+		if letDomain() == "" || letIngestToken() == "" {
+			time.Sleep(5 * time.Second)
+			continue
 		}
-		time.Sleep(60 * time.Second)
+		_, err := streamLETOffersOnce(context.Background(), client)
+		if err != nil {
+			setSetting("let_pull_status", time.Now().UTC().Format("2006-01-02 15:04:05")+" UTC 实时推送断开，自动重连: "+err.Error())
+		}
+		time.Sleep(backoff)
+		if backoff < 30*time.Second {
+			backoff *= 2
+		}
 	}
 }

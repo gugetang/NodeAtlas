@@ -5250,13 +5250,13 @@ async function renderAdminSettings(body, initialSub) {
       const letEnvSet = !!s.let_ingest_token_env_set;
       sb.insertAdjacentHTML('beforeend', `<div class="panel" style="margin-top:16px">
         <h3>优惠推送 Webhook</h3>
-        <p class="muted">Token 由发送方提供（如 LowEndTalk_Bot 后台「Token设置」添加），在这里填发送方域名和 Token，本站每分钟主动拉取优惠到「实时优惠」，发送方不用填本站地址。任何站带 Token 也可 POST /api/ingest/webhook 推送。</p>
+        <p class="muted">Token 由发送方提供（如 LowEndTalk_Bot 后台「Token设置」添加），在这里填发送方域名和 Token，本站保持长连接，发送方提取到优惠后立即实时推送到「实时优惠」，发送方不用填本站地址，本站也不定时拉取。任何站带 Token 也可 POST /api/ingest/webhook 推送。</p>
         ${letEnvSet ? '<p class="muted">当前 Token 由服务器环境变量 LET_INGEST_TOKEN 锁定，优先级高于这里；在此保存/删除 Token 不会改变生效 Token，需改环境变量并重启容器。</p>' : ''}
         <label>发送方域名（如 LET）</label>
         <input id="letDomainInput" type="url" autocomplete="off" value="${val('let_domain')}" placeholder="https://let.kadi.eu.org">
         <label>Token</label>
-        <input id="letTokenInput" type="password" autocomplete="off" value="${secretVal('let_ingest_token')}" placeholder="未设置（不拉取）">
-        ${s.let_pull_status ? `<p class="muted">上次拉取：${esc(String(s.let_pull_status))}</p>` : ''}
+        <input id="letTokenInput" type="password" autocomplete="off" value="${secretVal('let_ingest_token')}" placeholder="未设置（不接收）">
+        ${s.let_pull_status ? `<p class="muted">实时推送状态：${esc(String(s.let_pull_status))}</p>` : ''}
         <div class="form-actions">
           <span id="letTokenMsg"></span>
           <button class="btn danger" type="button" id="letTokenDelBtn">${esc(t('delete'))}</button>
