@@ -203,3 +203,39 @@ func TestIngestWebhookGenericSource(t *testing.T) {
 		t.Fatalf("events = %+v, want one ExampleSite event", events)
 	}
 }
+
+func TestPullLETOffers(t *testing.T) {
+	openTestDB(t)
+	var gotToken, gotSince string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotToken = r.Header.Get("X-Ingest-Token")
+		gotSince = r.URL.Query().Get("since")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"items":[{"source":"LowEndTalk","source_id":"777","merchant":"ExampleHost","product_name":"Starter","price":"9","price_period":"year","buy_url":"https://examplehost.com/order","source_url":"https://lowendtalk.com/discussion/777/x","seq":5}],"next_cursor":5,"total_seq":5}`))
+	}))
+	defer srv.Close()
+	t.Setenv("LET_INGEST_TOKEN", "")
+	setSetting("let_domain", srv.URL)
+	setSetting("let_ingest_token", "pull-token")
+	n, err := pullLETOffersOnce(srv.Client())
+	if err != nil || n != 1 {
+		t.Fatalf("pull = %d, %v", n, err)
+	}
+	if gotToken != "pull-token" || gotSince != "0" {
+		t.Fatalf("pull request token/since = %q/%q", gotToken, gotSince)
+	}
+	if v, _ := getSettingString("let_pull_cursor"); v != srv.URL+"|5" {
+		t.Fatalf("cursor = %q", v)
+	}
+	events := listStockEvents(10)
+	if len(events) != 1 || events[0].Source != "LowEndTalk" {
+		t.Fatalf("events = %+v", events)
+	}
+	// Second pull sends the stored cursor.
+	if _, err := pullLETOffersOnce(srv.Client()); err != nil {
+		t.Fatal(err)
+	}
+	if gotSince != "5" {
+		t.Fatalf("second pull since = %q, want 5", gotSince)
+	}
+}

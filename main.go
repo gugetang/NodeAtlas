@@ -125,6 +125,7 @@ func main() {
 	go notifyRetryLoop()
 	go dailyMaintenanceLoop()
 	go cookieRefreshLoop()
+	go letPullLoop()
 	go ensureProviderLogos()
 	go ensurePromoLogos()
 	log.Printf("[stock] WHMCS fast lane every %ds (min 15s), RackNerd specials discovery every 10 cycles", fastStockIntervalSeconds())

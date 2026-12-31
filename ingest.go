@@ -731,3 +731,113 @@ func updateLETProduct(tx *sql.Tx, productID int64, o *letOffer, name, buyURL, so
 	_, err := tx.Exec(`UPDATE products SET `+strings.Join(sets, ", ")+` WHERE id = ?`, args...)
 	return err
 }
+
+// ---- active pull from the sender (LET) ----
+//
+// The sender provides the token and exposes GET /api/offers; this
+// site is configured with sender domain + token (let_domain /
+// let_ingest_token) and pulls incrementally every minute using the
+// stored cursor. The sender never needs this site's address.
+
+func letDomain() string {
+	v, _ := getSettingString("let_domain")
+	v = strings.TrimRight(strings.TrimSpace(v), "/")
+	var s string
+	if err := json.Unmarshal([]byte(v), &s); err == nil {
+		v = strings.TrimRight(strings.TrimSpace(s), "/")
+	}
+	return v
+}
+
+type letPullItem struct {
+	letOffer
+	Seq int64 `json:"seq"`
+}
+
+func pullLETOffersOnce(client *http.Client) (int, error) {
+	domain := letDomain()
+	token := letIngestToken()
+	if domain == "" || token == "" {
+		return 0, nil
+	}
+	// Cursor is keyed by domain: changing the domain restarts at 0.
+	cursor := int64(0)
+	if v, ok := getSettingString("let_pull_cursor"); ok {
+		if d, n, found := strings.Cut(v, "|"); found && d == domain {
+			cursor, _ = strconv.ParseInt(n, 10, 64)
+		}
+	}
+	total := 0
+	for page := 0; page < 10; page++ {
+		u := domain + "/api/offers?since=" + strconv.FormatInt(cursor, 10) + "&limit=100"
+		req, err := http.NewRequest(http.MethodGet, u, nil)
+		if err != nil {
+			return total, err
+		}
+		req.Header.Set("X-Ingest-Token", token)
+		resp, err := client.Do(req)
+		if err != nil {
+			return total, err
+		}
+		body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+		resp.Body.Close()
+		if err != nil {
+			return total, err
+		}
+		if resp.StatusCode != http.StatusOK {
+			return total, &pullError{code: resp.StatusCode}
+		}
+		var out struct {
+			Items      []json.RawMessage `json:"items"`
+			NextCursor int64             `json:"next_cursor"`
+		}
+		if err := json.Unmarshal(body, &out); err != nil {
+			return total, err
+		}
+		for _, raw := range out.Items {
+			var item letPullItem
+			if err := json.Unmarshal(raw, &item); err != nil {
+				continue
+			}
+			offer := item.letOffer
+			if offer.Source.String() == "" {
+				offer.Source = "LowEndTalk"
+			}
+			if offer.SourceID.String() == "" ||
+				(offer.ProductName.String() == "" && offer.Title.String() == "") ||
+				(offer.Merchant.String() == "" && offer.BuyURL.String() == "") {
+				continue
+			}
+			if _, err := ingestLETOffer(&offer, raw); err != nil {
+				return total, err
+			}
+			total++
+			if item.Seq > cursor {
+				cursor = item.Seq
+			}
+		}
+		if out.NextCursor > cursor {
+			cursor = out.NextCursor
+		}
+		setSetting("let_pull_cursor", domain+"|"+strconv.FormatInt(cursor, 10))
+		if len(out.Items) < 100 {
+			break
+		}
+	}
+	setSetting("let_pull_status", time.Now().UTC().Format("2006-01-02 15:04:05")+" UTC 拉取 "+strconv.Itoa(total)+" 条")
+	return total, nil
+}
+
+type pullError struct{ code int }
+
+func (e *pullError) Error() string { return "offers API HTTP " + strconv.Itoa(e.code) }
+
+func letPullLoop() {
+	client := &http.Client{Timeout: 20 * time.Second}
+	for {
+		if _, err := pullLETOffersOnce(client); err != nil {
+			setSetting("let_pull_status", time.Now().UTC().Format("2006-01-02 15:04:05")+" UTC 拉取失败: "+err.Error())
+		}
+		time.Sleep(60 * time.Second)
+	}
+}
