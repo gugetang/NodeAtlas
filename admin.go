@@ -1914,8 +1914,57 @@ var (
 	stockCycleMu sync.Mutex
 )
 
-// stockBatchSize is how many products one cycle probes.
-const stockBatchSize = 15
+// stockBatchSize is how many products one cycle probes. Kept small:
+// probing can trigger a headless-browser render, so a big batch at a
+// short interval burns CPU; the cursor rotates through all products.
+const stockBatchSize = 5
+
+// probeCacheTTL bounds how often the same source/buy URL pair is
+// actually probed. Many products share one category/buy page, and the
+// background loop may run every minute; without this each cycle
+// re-renders the same pages. Manual checks share the cache too —
+// stock rarely flips inside 10 minutes, and restock alerts still
+// fire on the first probe after expiry.
+const probeCacheTTL = 10 * time.Minute
+
+type probeCacheEntry struct {
+	result string
+	at     time.Time
+}
+
+var (
+	probeCacheMu sync.Mutex
+	probeCache   = map[string]probeCacheEntry{}
+	// probeStockFn is indirected for tests.
+	probeStockFn = probeStock
+)
+
+// probeStockCached returns the probe result for a src|buy pair,
+// reusing this cycle's and recent cycles' results: identical URLs
+// are probed at most once per probeCacheTTL.
+func probeStockCached(src, buy string) string {
+	key := src + "|" + buy
+	now := time.Now()
+	probeCacheMu.Lock()
+	if e, ok := probeCache[key]; ok && now.Sub(e.at) < probeCacheTTL {
+		probeCacheMu.Unlock()
+		return e.result
+	}
+	probeCacheMu.Unlock()
+
+	result := probeStockFn(src, buy)
+
+	probeCacheMu.Lock()
+	// Prune expired entries so the map stays bounded by live URLs.
+	for k, e := range probeCache {
+		if now.Sub(e.at) >= probeCacheTTL {
+			delete(probeCache, k)
+		}
+	}
+	probeCache[key] = probeCacheEntry{result: result, at: now}
+	probeCacheMu.Unlock()
+	return result
+}
 
 // stockCycle runs one probe pass over the next batch and notifies
 // subscribers when a product flips to "in" from anything else ("out",
@@ -1975,7 +2024,7 @@ func stockCycle() (checked, changed, notified int) {
 		if p.BuyURL != nil {
 			buy = *p.BuyURL
 		}
-		next := probeStock(src, buy)
+		next := probeStockCached(src, buy)
 		if next != "in" && next != "out" {
 			continue // cannot determine; leave stock untouched
 		}

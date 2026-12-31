@@ -396,8 +396,8 @@ func TestStockCheckRotatesAndNotifiesUnknownToIn(t *testing.T) {
 	probeMu.Unlock()
 
 	checked, changed, _ := stockCycle()
-	if checked != 15 || changed != 15 {
-		t.Fatalf("first cycle checked/changed = %d/%d, want 15/15", checked, changed)
+	if checked != stockBatchSize || changed != stockBatchSize {
+		t.Fatalf("first cycle checked/changed = %d/%d, want %d/%d", checked, changed, stockBatchSize, stockBatchSize)
 	}
 	var stock string
 	if err := db.QueryRow(`SELECT stock FROM products WHERE id = ?`, ids[17]).Scan(&stock); err != nil {
@@ -407,9 +407,12 @@ func TestStockCheckRotatesAndNotifiesUnknownToIn(t *testing.T) {
 		t.Fatalf("second-batch product probed in first cycle: stock = %q", stock)
 	}
 
-	checked, changed, _ = stockCycle()
-	if checked != 15 {
-		t.Fatalf("second cycle checked = %d, want 15 (rotation wraps)", checked)
+	// Rotate through the remaining batches until index 17 is covered.
+	for i := 0; i < 3; i++ {
+		checked, changed, _ = stockCycle()
+		if checked != stockBatchSize {
+			t.Fatalf("rotation cycle %d checked = %d, want %d", i, checked, stockBatchSize)
+		}
 	}
 	if err := db.QueryRow(`SELECT stock FROM products WHERE id = ?`, ids[17]).Scan(&stock); err != nil {
 		t.Fatal(err)
