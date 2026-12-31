@@ -1,11 +1,11 @@
 :root {
   color-scheme: light dark;
-  --bg: #eef4fb; --surface: #fff; --text: #0a2540; --muted: #64748b;
-  --border: #dbe7f3; --accent: #1677ff; --accent-hover: #0f62d6;
-  --primary: #1677ff;
-  --green: #16a34a; --green-bg: #dcfce7; --red: #dc2626; --red-bg: #fee2e2;
-  --amber: #d97706; --amber-bg: #fef3c7; --chip: #eef2ff;
-  --glass: rgba(255, 255, 255, .65); --glass-border: rgba(255, 255, 255, .8);
+  --bg: #f9fafe; --surface: #f5f6fe; --text: #021e58; --muted: #829bb6;
+  --border: #e0ebff; --accent: #117ce9; --accent-hover: #3293fb;
+  --primary: #117ce9;
+  --green: #13764a; --green-bg: #f4f8fc; --red: #dc2626; --red-bg: #fee2e2;
+  --amber: #d97706; --amber-bg: #fef3c7; --chip: #e8eefc;
+  --glass: rgba(245, 246, 254, .65); --glass-border: rgba(224, 235, 255, .8);
   --th-bg: #f9fafb; --row-hover: #f9fafb;
   --radius: 14px; --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.05);
   --font-sans: 'Roboto', -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -492,16 +492,16 @@ body{background:linear-gradient(135deg,var(--bg),color-mix(in srgb,var(--accent)
   --container: 1240px; --gutter: var(--space-4);
   --card-pad: 18px; --grid-gap: var(--space-4);
   --fs-h1: 24px; --fs-h2: 20px; --fs-h3: 16px; --fs-body: 15px; --fs-small: 13px;
-  --surface-2: #f4f8fc; --accent-soft: #e3efff;
+  --surface-2: #e6ecfd; --accent-soft: #e8eefc;
   --info: #2563eb; --info-bg: #dbeafe;
   --success: var(--green); --success-bg: var(--green-bg);
   --danger: var(--red); --danger-bg: var(--red-bg);
   --warning: var(--amber); --warning-bg: var(--amber-bg);
-  --gold: #b45309; --gold-bg: #fef3c7;
+  --gold: #d9230f; --gold-bg: #ffe94d;
   --teal: #0f766e; --teal-bg: #ccfbf1;
-  --loc-bg: #eef2f7; --loc-text: #475569;
-  --spec-label: #5b7a99;
-  --tag-border: #bcd6f5;
+  --loc-bg: #eef2f7; --loc-text: #081746;
+  --spec-label: #4c7eb3;
+  --tag-border: #a9c8ec;
 }
 :root[data-theme="dark"] {
   --surface-2: #0f1729; --accent-soft: #1e3a5f;
@@ -844,3 +844,25 @@ body { background: var(--bg); }
 @media (max-width:640px){
   .card-footer .card-actions{flex-basis:176px}
 }
+
+/* Light palette sampled from the reference card (2026-12-31):
+   gradient buy button, tinted tags, bright stock dot. Light only;
+   dark theme keeps its own tokens above. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .tag { background: #e8eefc; color: #1d80e1; }
+  :root:not([data-theme="dark"]) .tag-featured { background: #ffe94d; color: #d9230f; }
+  :root:not([data-theme="dark"]) .stock-dot { background: #00fa7e; }
+  :root:not([data-theme="dark"]) .specs div { border-bottom-color: #e3ebfa; }
+  :root:not([data-theme="dark"]) .btn.buy { background: linear-gradient(180deg, #84bffd, #4a9efb 55%, #3293fb); border-color: #3293fb; }
+  :root:not([data-theme="dark"]) .btn.buy:hover { background: #3293fb; }
+  :root:not([data-theme="dark"]) .btn.sub { background: #e6ecfd; border-color: #bcd6f5; color: #0b3875; }
+  :root:not([data-theme="dark"]) .btn.sub.active { background: #117ce9; border-color: #117ce9; color: #fff; }
+}
+:root[data-theme="light"] .tag { background: #e8eefc; color: #1d80e1; }
+:root[data-theme="light"] .tag-featured { background: #ffe94d; color: #d9230f; }
+:root[data-theme="light"] .stock-dot { background: #00fa7e; }
+:root[data-theme="light"] .specs div { border-bottom-color: #e3ebfa; }
+:root[data-theme="light"] .btn.buy { background: linear-gradient(180deg, #84bffd, #4a9efb 55%, #3293fb); border-color: #3293fb; }
+:root[data-theme="light"] .btn.buy:hover { background: #3293fb; }
+:root[data-theme="light"] .btn.sub { background: #e6ecfd; border-color: #bcd6f5; color: #0b3875; }
+:root[data-theme="light"] .btn.sub.active { background: #117ce9; border-color: #117ce9; color: #fff; }
