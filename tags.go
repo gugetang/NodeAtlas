@@ -37,6 +37,7 @@
 package main
 
 import (
+	"log"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -720,4 +721,43 @@ func handleAdminTagDelete(w http.ResponseWriter, r *http.Request) {
 		"ok": true, "tags": kept,
 		"products_updated": productsUpdated, "topics_updated": topicsUpdated,
 	})
+}
+
+// seedLocationLibrary fills the location tag library once with the
+// world datacenter-city catalog (locCityInfo), so the admin tag
+// library shows every known city grouped 洲 → 国家 → 城市; cities the
+// site actually uses light up in the UI. One-time only (marker
+// setting): cities the admin deletes afterwards stay deleted.
+// Existing entries are kept as-is; only missing cities are appended.
+const locLibrarySeedMarker = "loc_library_seeded_v1"
+
+func seedLocationLibrary() {
+	if _, done := getSettingRaw(locLibrarySeedMarker); done {
+		return
+	}
+	tags := getTagLibrary()
+	seen := map[string]bool{}
+	for _, e := range tags {
+		seen[strings.ToLower(e.Name)] = true
+	}
+	added := 0
+	for _, c := range locCityInfo {
+		if seen[strings.ToLower(c.city)] {
+			continue
+		}
+		seen[strings.ToLower(c.city)] = true
+		tags = append(tags, tagEntry{
+			Name:      c.city,
+			Type:      tagTypeLocation,
+			Continent: continentByCountryZh[c.countryZh],
+			Country:   c.countryZh,
+			State:     c.stateZh,
+		})
+		added++
+	}
+	setTagLibrary(tags)
+	setSetting(locLibrarySeedMarker, "1")
+	if added > 0 {
+		log.Printf("[tags] location library seeded with %d datacenter cities", added)
+	}
 }

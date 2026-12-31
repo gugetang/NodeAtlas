@@ -598,3 +598,37 @@ func TestTagRenameCountsAndRollback(t *testing.T) {
 		t.Fatalf("library lost tag despite delete rollback: %+v", getTagLibrary())
 	}
 }
+
+// The location library seeds once from the datacenter-city catalog;
+// deleted cities stay deleted on later starts.
+func TestSeedLocationLibraryOnce(t *testing.T) {
+	openTestDB(t)
+	seedLocationLibrary()
+	tags := getTagLibrary()
+	locs := 0
+	for _, e := range tags {
+		if e.Type == tagTypeLocation {
+			locs++
+			if e.Continent == "" || e.Country == "" {
+				t.Fatalf("seeded location %q missing grouping: %+v", e.Name, e)
+			}
+		}
+	}
+	if locs != len(locCityInfo) {
+		t.Fatalf("seeded %d locations, want %d", locs, len(locCityInfo))
+	}
+	// Delete one, re-seed: it must not come back.
+	kept := []tagEntry{}
+	for _, e := range tags {
+		if e.Name != "Los Angeles" {
+			kept = append(kept, e)
+		}
+	}
+	setTagLibrary(kept)
+	seedLocationLibrary()
+	for _, e := range getTagLibrary() {
+		if e.Name == "Los Angeles" {
+			t.Fatal("deleted location resurrected by re-seed")
+		}
+	}
+}

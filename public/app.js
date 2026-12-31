@@ -4739,191 +4739,165 @@ function bindCustomChipBox(box, api, reload, msg) {
 }
 
 async function renderSettingsTagLibrary(sb) {
-  const [lib, prodList, navList] = await Promise.all([
-    api('/api/admin/tags'), api('/api/admin/products'), api('/api/admin/nav-tags'),
+  const [lib, prodList] = await Promise.all([
+    api('/api/admin/tags'), api('/api/admin/products'),
   ]);
-  // Library entries are objects {name, type, navId, continent, country};
-  // older clients stored plain strings — normalize defensively.
   let tags = (lib.tags || []).map(e => typeof e === 'string' ? { name: e, type: 'custom' } : e);
   const products = prodList.items || [];
-  const topics = (navList.items || []).filter(t => t.kind === 'topic');
-  const countUsage = (entry) => {
-    // A "location" tag is used by products whose locations name it;
-    // it is never used by topics.
-    if (entry.type === 'location') {
-      return {
-        products: products.filter(p => (p.locations || []).includes(entry.name)).length,
-        topics: 0,
-      };
-    }
-    return {
-      products: products.filter(p => (p.tags || []).includes(entry.name)).length,
-      // A "nav" tag is used by the one topic it follows; a custom tag is
-      // used by topics whose match list names it.
-      topics: entry.type === 'nav'
-        ? (topics.some(x => x.id === entry.navId) ? 1 : 0)
-        : topics.filter(x => ((x.match || {}).tags || []).includes(entry.name)).length,
-    };
-  };
   const tagNames = tags.map(e => e.name);
   const orphans = [...new Set(products.flatMap(p => p.tags || []))].filter(x => !tagNames.includes(x));
   const orphanLocations = [...new Set(products.flatMap(p => p.locations || []))].filter(x => !tagNames.includes(x));
-  const usageText = (entry) => {
-    const u = countUsage(entry);
-    return t('tagUsage').replace('{p}', u.products).replace('{t}', u.topics);
+  // Site locations in use: a library city lights up when a product
+  // names it (English or Chinese form). No counts are shown.
+  const siteLocs = new Set();
+  products.forEach(p => (p.locations || []).forEach(l => siteLocs.add(String(l).toLowerCase())));
+  const isLit = (entry) => {
+    if (siteLocs.has(entry.name.toLowerCase())) return true;
+    const info = LOC_CITY[entry.name];
+    return !!(info && info[3] && siteLocs.has(info[3].toLowerCase()));
   };
-  const render = () => {
-    // Nav tags are hidden here: they follow nav topics and are managed
-    // in Navigation settings (and auto-created by the server when a
-    // topic has none). Keep the original index in data-row so rename /
-    // delete still address the right entry in the full list.
-    const rows = tags.map((entry, i) => ({ entry, i })).filter(({ entry }) => entry.type !== 'nav');
-    const systemRows = tags.filter(e => e.type === 'nav');
-    const idxByName = new Map(tags.map((e, i) => [e.name, i]));
-    const customRows = rows.filter(({ entry }) => entry.type !== 'location');
-    const locEntries = rows.filter(({ entry }) => entry.type === 'location').map(({ entry }) => entry);
-    const locGroups = groupLocations(locEntries);
-    const continents = [...new Set(locEntries.filter(e => e.continent).map(e => e.continent))];
-    const countries = [...new Set(locEntries.filter(e => e.country).map(e => e.country))];
-    // Location rows are inline-edit rows (they need continent /
-    // country inputs). They are shown on demand: clicking a city in
-    // the cascade browser below renders its row in [data-loc-edit]
-    // and bindLocCascade binds its save/delete buttons.
-    // Custom rows are rendered as chips instead — see customChipBoxHtml.
-    const rowHtml = (entry, i) => {
-      return `<div class="panel" data-row="${i}" style="margin-bottom:12px">
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
-            <div style="flex:1;min-width:140px"><label>${esc(t('region'))}</label><input data-f="name" value="${esc(entry.name)}"></div>
-            <div style="min-width:110px"><label>${esc(t('continent'))}</label><input data-f="continent" list="locContinents" value="${esc(entry.continent || '')}"></div>
-            <div style="min-width:110px"><label>${esc(t('country'))}</label><input data-f="country" list="locCountries" value="${esc(entry.country || '')}"></div>
-            <div style="min-width:120px"><span class="badge">${esc(t('tagTypeLocation'))}</span></div>
-            <div style="min-width:180px"><span class="muted">${esc(usageText(entry))}</span></div>
-            <div style="display:flex;gap:4px">
-              <button class="btn small primary" data-save="${i}">${esc(t('save'))}</button>
-              <button class="btn small danger" data-del="${i}">${esc(t('delete'))}</button>
-            </div>
+  const locLabel = (entry) => {
+    const info = LOC_CITY[entry.name];
+    return (LANG === 'zh' && info && info[3]) ? info[3] : entry.name;
+  };
+  // Edit-mode + expanded-continent state survives re-renders.
+  const state = renderSettingsTagLibrary._state || (renderSettingsTagLibrary._state = {
+    customEdit: false, locEdit: false, openContinents: null,
+  });
+  const customEntries = tags.filter(e => e.type === 'custom');
+  const locEntries = tags.filter(e => e.type === 'location');
+  // Group locations 洲 → 国家 → 城市, continents in fixed order.
+  const CONTINENT_ORDER = ['美洲', '欧洲', '亚洲', '大洋洲', '非洲', ''];
+  const byContinent = new Map();
+  locEntries.forEach(e => {
+    const cont = e.continent || '';
+    if (!byContinent.has(cont)) byContinent.set(cont, new Map());
+    const byCountry = byContinent.get(cont);
+    const country = e.country || '';
+    if (!byCountry.has(country)) byCountry.set(country, []);
+    byCountry.get(country).push(e);
+  });
+  const continents = [...byContinent.keys()].sort((a, b) =>
+    CONTINENT_ORDER.indexOf(a) - CONTINENT_ORDER.indexOf(b));
+  if (!state.openContinents) {
+    // Default: expand continents that contain a lit city.
+    state.openContinents = new Set(continents.filter(c =>
+      [...byContinent.get(c).values()].flat().some(isLit)));
+  }
+  const chipHtml = (entry, editing, extraCls) =>
+    `<button type="button" class="taglib-chip ${extraCls || ''}${editing ? ' editing' : ''}" data-tag="${esc(entry.name)}">${esc(entry.type === 'location' ? locLabel(entry) : entry.name)}${editing ? ' ×' : ''}</button>`;
+  sb.innerHTML = `<div class="panel">
+    <h3>${esc(t('tagLibrary'))}</h3>
+    <p class="muted">${esc(t('tagNavHiddenNote'))}</p>
+    <div id="tagMsg"></div>
+    <div style="display:grid;gap:16px;margin-top:12px">
+      <section class="taglib-box">
+        <div class="taglib-head"><h4>${esc(t('tagGroupCustom'))}</h4>
+          <button type="button" class="btn small${state.customEdit ? ' primary' : ''}" data-toggle-custom>${state.customEdit ? '完成' : esc(t('edit'))}</button></div>
+        <div class="taglib-inner">
+          <div class="taglib-chips" data-custom-chips>
+            ${customEntries.length ? customEntries.map(e => chipHtml(e, state.customEdit)).join('') : `<span class="muted">${esc(t('noResults'))}</span>`}
           </div>
-        </div>`;
-    };
-    sb.innerHTML = `<div class="panel">
-      <h3>${esc(t('tagLibrary'))}</h3>
-      <p class="muted">${esc(t('tagNavHiddenNote'))}</p>
-      <form id="addTagForm" style="display:flex;gap:8px;flex-wrap:wrap">
-        <input name="name" placeholder="${esc(t('tagAdd'))}" style="flex:2" required>
-        <select name="type" id="addTagType">
-          <option value="custom">${esc(t('tagTypeCustom'))}</option>
-          <option value="location">${esc(t('tagTypeLocation'))}</option>
-        </select>
-        <input name="continent" id="addTagContinent" list="locContinents" placeholder="${esc(t('continent'))}" style="flex:1" hidden>
-        <input name="country" id="addTagCountry" list="locCountries" placeholder="${esc(t('country'))}" style="flex:1" hidden>
-        <button class="btn primary" type="submit">${esc(t('add'))}</button>
-        <span id="tagMsg"></span>
-      </form>
-      <p class="muted" id="locPreview" style="margin:8px 0 0"></p>
-      <datalist id="locContinents">${continents.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
-      <datalist id="locCountries">${countries.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
-      <div style="margin-top:16px;display:grid;gap:16px">
-        <section style="border:1px solid #a7f3d0;background:#ecfdf5;border-radius:12px;padding:14px">
-          <h4 style="margin:0 0 4px;color:#047857">${esc(t('tagTypeLocation'))}</h4>
-          <p class="muted" style="margin:0 0 10px">产品设置里勾选后，卡片机房行显示所选机房；也可用于地区筛选与补货判断。</p>
-          ${locGroups.length ? locGroups.map(g => `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-            <span class="tag" style="background:#d1fae5;color:#065f46">${esc([g.continent, g.country].filter(Boolean).join(' · ') || t('tagUnclassified'))}</span>
-            ${g.entries.map(e => `<span style="display:inline-flex;gap:6px;align-items:center"><span class="tag" style="background:#fff;border:1px solid #6ee7b7;color:#047857">${esc(e.name)}${e.state ? ` <span class="muted">${esc(e.state)}</span>` : ''} <button type="button" data-del-tag="${esc(e.name)}" title="${esc(t('delete'))}" style="border:0;background:none;cursor:pointer;color:#9ca3af;padding:0">×</button></span><span class="muted">${countUsage(e).products} 个商品</span></span>`).join('')}
-          </div>`).join('') : `<span class="muted">${esc(t('noResults'))}</span>`}
-        </section>
-        <section style="border:1px solid #ddd6fe;background:#f5f3ff;border-radius:12px;padding:14px">
-          <h4 style="margin:0 0 4px;color:#6d28d9">${esc(t('tagGroupCustom'))}</h4>
-          <p class="muted" style="margin:0 0 10px">如 9929、解锁、CN2 GIA；产品设置里勾选后，显示在卡片机房行正下方。</p>
-          <div data-chip-section>${customChipBoxHtml(customRows)}</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${customRows.map(({ entry }) => `<span class="muted">${esc(entry.name)}：${countUsage(entry).products} 个商品</span>`).join('')}</div>
-        </section>
-      </div>
-      ${orphans.length ? `<h3 style="margin-top:20px">${esc(t('tagOrphans'))}</h3>
-      <p class="muted">${esc(t('tagOrphansHint'))}</p>
-      <div>${orphans.map((name, i) => `<span class="tag" style="margin:0 6px 6px 0">${esc(name)} <button class="btn small" data-adopt="${i}">${esc(t('tagAdopt'))}</button></span>`).join('')}</div>` : ''}
-      ${orphanLocations.length ? `<h3 style="margin-top:20px">${esc(t('tagOrphanLocations'))}</h3>
-      <p class="muted">${esc(t('tagOrphanLocationsHint'))}</p>
-      <div>${orphanLocations.map((name, i) => `<span class="tag" style="margin:0 6px 6px 0">${esc(name)} <button class="btn small" data-adopt-loc="${i}">${esc(t('tagAdopt'))}</button></span>`).join('')}</div>` : ''}
-    </div>`;
-    const reload = async () => { await renderSettingsTagLibrary(sb); };
-    const msg = (html) => { const el = document.getElementById('tagMsg'); if (el) el.innerHTML = html; };
-    const typeSel = document.getElementById('addTagType');
-    const contInput = document.getElementById('addTagContinent');
-    const countryInput = document.getElementById('addTagCountry');
-    const nameInput = document.querySelector('#addTagForm [name="name"]');
-    const syncAddForm = () => {
-      const isLoc = typeSel.value === 'location';
-      contInput.hidden = !isLoc;
-      countryInput.hidden = !isLoc;
-      nameInput.placeholder = isLoc ? t('region') : t('tagAdd');
-    };
-    typeSel.onchange = syncAddForm;
-    syncAddForm();
-    // Live recognition: 洛杉矶 -> 美洲 / 美国 / 加利福尼亚 / Los Angeles.
-    const CONTINENT = { '美国': '美洲', '加拿大': '美洲', '香港': '亚洲', '日本': '亚洲', '新加坡': '亚洲', '韩国': '亚洲', '台湾': '亚洲', '印度': '亚洲', '澳大利亚': '大洋洲', '新西兰': '大洋洲', '英国': '欧洲', '德国': '欧洲', '荷兰': '欧洲', '法国': '欧洲', '保加利亚': '欧洲', '俄罗斯': '欧洲', '芬兰': '欧洲', '瑞典': '欧洲', '瑞士': '欧洲', '奥地利': '欧洲', '南非': '非洲' };
-    const preview = document.getElementById('locPreview');
-    nameInput.addEventListener('input', () => {
-      if (typeSel.value !== 'location' || !preview) { if (preview) preview.textContent = ''; return; }
-      const v = nameInput.value.trim();
-      const hit = Object.entries(LOC_CITY).find(([en, e]) => en.toLowerCase() === v.toLowerCase() || e[3] === v);
-      preview.textContent = hit ? [CONTINENT[hit[1][1]], hit[1][1], hit[1][4], hit[0]].filter(Boolean).join(' / ') : '';
-    });
-    const chipSection = sb.querySelector('[data-chip-section]');
-    if (chipSection) bindCustomChipBox(chipSection, api, reload, msg);
-    sb.querySelectorAll('[data-del-tag]').forEach(b => {
-      b.onclick = async () => {
-        if (!confirm(t('tagDeleteConfirm'))) return;
-        try { await api('/api/admin/tags?name=' + encodeURIComponent(b.dataset.delTag), { method: 'DELETE' }); await reload(); }
-        catch (err) { msg(`<span class="error">${esc(err.code || err.message)}</span>`); }
-      };
-    });
-    // Cascading location browser (country | state | city) replaces the
-    // old flat grouped location list. Its save/delete binding lives in
-    // bindLocCascade (bindEditRow) for the selected city's edit row.
-    const cascadeBox = sb.querySelector('[data-loc-cascade]');
-    if (cascadeBox) {
-      bindLocCascade(cascadeBox, locEntries, {
-        editBox: sb.querySelector('[data-loc-edit]'),
-        tags, idxByName, rowHtml, countUsage, usageText, reload, msg,
-      });
-    }
-    document.getElementById('addTagForm').onsubmit = async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const body = { name: fd.get('name') || '', type: fd.get('type') || 'custom' };
-      if (body.type === 'location') {
-        body.continent = (fd.get('continent') || '').trim();
-        body.country = (fd.get('country') || '').trim();
-      }
-      try {
-        await api('/api/admin/tags', { method: 'POST', body: JSON.stringify(body) });
-        await reload();
-      } catch (err) {
-        msg(`<span class="error">${esc(err.code || err.message)}</span>`);
-      }
-    };
-    sb.querySelectorAll('[data-adopt]').forEach(b => {
-      b.onclick = async () => {
-        try {
-          await api('/api/admin/tags', { method: 'POST', body: JSON.stringify({ name: orphans[Number(b.dataset.adopt)], type: 'custom' }) });
-          await reload();
-        } catch (err) {
-          msg(`<span class="error">${esc(err.code || err.message)}</span>`);
-        }
-      };
-    });
-    sb.querySelectorAll('[data-adopt-loc]').forEach(b => {
-      b.onclick = async () => {
-        try {
-          await api('/api/admin/tags', { method: 'POST', body: JSON.stringify({ name: orphanLocations[Number(b.dataset.adoptLoc)], type: 'location' }) });
-          await reload();
-        } catch (err) {
-          msg(`<span class="error">${esc(err.code || err.message)}</span>`);
-        }
-      };
-    });
+          <form class="taglib-add" data-add-custom>
+            <input name="name" placeholder="输入新标签，回车添加…" required>
+            <button class="btn primary" type="submit">+ ${esc(t('tagAdd'))}</button>
+          </form>
+        </div>
+      </section>
+      <section class="taglib-box">
+        <div class="taglib-head"><h4>${esc(t('tagTypeLocation'))}</h4>
+          <button type="button" class="btn small${state.locEdit ? ' primary' : ''}" data-toggle-loc>${state.locEdit ? '完成' : esc(t('edit'))}</button></div>
+        <div class="taglib-inner">
+          ${continents.map(cont => {
+            const open = state.openContinents.has(cont);
+            const byCountry = byContinent.get(cont);
+            return `<div class="taglib-continent">
+              <button type="button" class="taglib-continent-head${open ? ' open' : ''}" data-continent="${esc(cont)}">
+                <span>${esc(cont || t('tagUnclassified'))}</span><span class="chev">${open ? '收起 ∧' : '展开 ∨'}</span>
+              </button>
+              ${open ? [...byCountry.entries()].map(([country, entries]) => {
+                const countryLit = entries.some(isLit);
+                return `<div class="taglib-country">
+                  <div class="taglib-country-name${countryLit ? ' lit' : ''}">${esc(country || t('tagUnclassified'))}</div>
+                  <div class="taglib-chips">${entries.map(e => chipHtml(e, state.locEdit, isLit(e) ? 'lit' : 'dim')).join('')}</div>
+                </div>`;
+              }).join('') : ''}
+            </div>`;
+          }).join('')}
+          <form class="taglib-add" data-add-loc>
+            <input name="name" placeholder="输入城市，回车添加（自动归入洲/国家）…" required>
+            <button class="btn primary" type="submit">+ 添加位置</button>
+          </form>
+        </div>
+      </section>
+    </div>
+    ${orphans.length ? `<h3 style="margin-top:20px">${esc(t('tagOrphans'))}</h3>
+    <p class="muted">${esc(t('tagOrphansHint'))}</p>
+    <div>${orphans.map((name, i) => `<span class="tag" style="margin:0 6px 6px 0">${esc(name)} <button class="btn small" data-adopt="${i}">${esc(t('tagAdopt'))}</button></span>`).join('')}</div>` : ''}
+    ${orphanLocations.length ? `<h3 style="margin-top:20px">${esc(t('tagOrphanLocations'))}</h3>
+    <p class="muted">${esc(t('tagOrphanLocationsHint'))}</p>
+    <div>${orphanLocations.map((name, i) => `<span class="tag" style="margin:0 6px 6px 0">${esc(name)} <button class="btn small" data-adopt-loc="${i}">${esc(t('tagAdopt'))}</button></span>`).join('')}</div>` : ''}
+  </div>`;
+  const reload = async () => { await renderSettingsTagLibrary(sb); };
+  const msg = (html) => { const el = document.getElementById('tagMsg'); if (el) el.innerHTML = html; };
+  const deleteTag = async (name) => {
+    if (!confirm(t('tagDeleteConfirm'))) return;
+    try {
+      await api('/api/admin/tags?name=' + encodeURIComponent(name), { method: 'DELETE' });
+      await reload();
+    } catch (err) { msg(`<span class="error">${esc(err.code || err.message)}</span>`); }
   };
-  render();
+  sb.querySelector('[data-toggle-custom]').onclick = () => { state.customEdit = !state.customEdit; renderSettingsTagLibrary(sb); };
+  sb.querySelector('[data-toggle-loc]').onclick = () => { state.locEdit = !state.locEdit; renderSettingsTagLibrary(sb); };
+  sb.querySelectorAll('[data-continent]').forEach(b => {
+    b.onclick = () => {
+      const c = b.dataset.continent;
+      if (state.openContinents.has(c)) state.openContinents.delete(c);
+      else state.openContinents.add(c);
+      renderSettingsTagLibrary(sb);
+    };
+  });
+  if (state.customEdit) {
+    sb.querySelectorAll('[data-custom-chips] [data-tag]').forEach(chip => {
+      chip.onclick = () => deleteTag(chip.dataset.tag);
+    });
+  }
+  if (state.locEdit) {
+    sb.querySelectorAll('.taglib-country [data-tag]').forEach(chip => {
+      chip.onclick = () => deleteTag(chip.dataset.tag);
+    });
+  }
+  const bindAdd = (selector, type) => {
+    const form = sb.querySelector(selector);
+    if (!form) return;
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const name = new FormData(form).get('name').trim();
+      if (!name) return;
+      try {
+        await api('/api/admin/tags', { method: 'POST', body: JSON.stringify({ name, type }) });
+        await reload();
+      } catch (err) { msg(`<span class="error">${esc(err.code || err.message)}</span>`); }
+    };
+  };
+  bindAdd('[data-add-custom]', 'custom');
+  bindAdd('[data-add-loc]', 'location');
+  sb.querySelectorAll('[data-adopt]').forEach(b => {
+    b.onclick = async () => {
+      try {
+        await api('/api/admin/tags', { method: 'POST', body: JSON.stringify({ name: orphans[Number(b.dataset.adopt)], type: 'custom' }) });
+        await reload();
+      } catch (err) { msg(`<span class="error">${esc(err.code || err.message)}</span>`); }
+    };
+  });
+  sb.querySelectorAll('[data-adopt-loc]').forEach(b => {
+    b.onclick = async () => {
+      try {
+        await api('/api/admin/tags', { method: 'POST', body: JSON.stringify({ name: orphanLocations[Number(b.dataset.adoptLoc)], type: 'location' }) });
+        await reload();
+      } catch (err) { msg(`<span class="error">${esc(err.code || err.message)}</span>`); }
+    };
+  });
 }
 
 async function renderAdminProviders(body) {

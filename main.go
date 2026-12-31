@@ -179,6 +179,7 @@ func main() {
 	// /vps-hosting/; RackNerd/DMIT get their entry URL recorded).
 	seedScrapeConfigs()
 	bootstrapAdmin()
+	seedLocationLibrary()
 	seedExitProxiesFromEnv()
 	go stockLoop()
 	log.Printf("[stock] recheck every %ds (min 60s)", stockCheckIntervalSeconds())
