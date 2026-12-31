@@ -21,6 +21,7 @@ var secretKeys = map[string]bool{
 	"smtp_pass":            true,
 	"google_client_secret": true,
 	"turnstile_secret_key": true,
+	"let_ingest_token":     true,
 }
 
 func handleAdminSettingsGet(w http.ResponseWriter, r *http.Request) {

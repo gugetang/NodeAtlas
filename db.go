@@ -327,7 +327,7 @@ CREATE TABLE IF NOT EXISTS stock_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
   provider_id INTEGER NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
-  event_type TEXT NOT NULL CHECK (event_type IN ('restock','soldout','location','qty','new')),
+  event_type TEXT NOT NULL CHECK (event_type IN ('restock','soldout','location','qty','new','let_offer')),
   prev_stock TEXT DEFAULT '',
   new_stock TEXT DEFAULT '',
   prev_qty INTEGER DEFAULT 0,
@@ -339,6 +339,19 @@ CREATE TABLE IF NOT EXISTS stock_events (
 CREATE INDEX IF NOT EXISTS idx_stock_events_created ON stock_events(created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_stock_events_product ON stock_events(product_id, event_type, detail, created_at);
 CREATE INDEX IF NOT EXISTS idx_stock_events_provider ON stock_events(provider_id, id DESC);
+
+-- LET offer ingest idempotency: one row per source_id pushed by the
+-- LowEndTalk bot; a repeat source_id updates the product but never
+-- creates a second let_offer event. payload keeps the raw push for audit.
+CREATE TABLE IF NOT EXISTS let_ingests (
+  source_id TEXT PRIMARY KEY,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  provider_id INTEGER NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
+  event_id INTEGER NOT NULL DEFAULT 0,
+  payload TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now')),
+  updated_at TEXT DEFAULT (datetime('now'))
+);
 
 -- Private guest messages to the site owner (cooperation / feedback).
 -- Never shown publicly: only the admin endpoints read this table.
@@ -428,6 +441,9 @@ func openDB(dbPath string) error {
 	if _, err := db.Exec(schemaSQL); err != nil {
 		return fmt.Errorf("schema: %w", err)
 	}
+	if err := migrateStockEventsLetOffer(); err != nil {
+		return fmt.Errorf("stock_events migration: %w", err)
+	}
 	for _, m := range []struct{ table, column, ddl string }{
 		{"providers", "telegram", "TEXT"},
 		{"providers", "region", "TEXT"},
@@ -474,6 +490,54 @@ func openDB(dbPath string) error {
 	// Seed the scrape rule library (idempotent: inserts only missing names).
 	if err := seedScrapeRules(); err != nil {
 		return fmt.Errorf("seed scrape rules: %w", err)
+	}
+	return nil
+}
+
+// migrateStockEventsLetOffer rebuilds stock_events when the existing
+// table's CHECK constraint predates the let_offer event type (SQLite
+// cannot alter a CHECK in place). Rows and indexes are preserved.
+func migrateStockEventsLetOffer() error {
+	var sqlText string
+	err := db.QueryRow(`SELECT sql FROM sqlite_master WHERE type='table' AND name='stock_events'`).Scan(&sqlText)
+	if err != nil {
+		return nil // fresh DB: schemaSQL already created the new shape
+	}
+	if strings.Contains(sqlText, "let_offer") {
+		return nil
+	}
+	stmts := []string{
+		`PRAGMA foreign_keys=OFF`,
+		`CREATE TABLE stock_events_new (
+		  id INTEGER PRIMARY KEY AUTOINCREMENT,
+		  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+		  provider_id INTEGER NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
+		  event_type TEXT NOT NULL CHECK (event_type IN ('restock','soldout','location','qty','new','let_offer')),
+		  prev_stock TEXT DEFAULT '',
+		  new_stock TEXT DEFAULT '',
+		  prev_qty INTEGER DEFAULT 0,
+		  new_qty INTEGER DEFAULT 0,
+		  locations TEXT DEFAULT '[]',
+		  detail TEXT DEFAULT '',
+		  created_at TEXT DEFAULT (datetime('now'))
+		)`,
+		`INSERT INTO stock_events_new(id, product_id, provider_id, event_type,
+			prev_stock, new_stock, prev_qty, new_qty, locations, detail, created_at)
+			SELECT id, product_id, provider_id, event_type,
+			prev_stock, new_stock, prev_qty, new_qty, locations, detail, created_at
+			FROM stock_events`,
+		`DROP TABLE stock_events`,
+		`ALTER TABLE stock_events_new RENAME TO stock_events`,
+		`CREATE INDEX IF NOT EXISTS idx_stock_events_created ON stock_events(created_at DESC, id DESC)`,
+		`CREATE INDEX IF NOT EXISTS idx_stock_events_product ON stock_events(product_id, event_type, detail, created_at)`,
+		`CREATE INDEX IF NOT EXISTS idx_stock_events_provider ON stock_events(provider_id, id DESC)`,
+		`PRAGMA foreign_keys=ON`,
+	}
+	for _, q := range stmts {
+		if _, err := db.Exec(q); err != nil {
+			_, _ = db.Exec(`PRAGMA foreign_keys=ON`)
+			return err
+		}
 	}
 	return nil
 }

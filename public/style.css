@@ -624,14 +624,17 @@ nav.main a.active, .admin-sidebar button.active, .admin-tabs button.active {
 .event-item.ev-soldout .event-dot { background: var(--danger); }
 .event-item.ev-location .event-dot { background: var(--info); }
 .event-item.ev-qty .event-dot { background: var(--warning); }
+.event-item.ev-let .event-dot { background: var(--accent); }
 .event-tag { flex: none; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--loc-bg); color: var(--loc-text); }
 .event-tag.ev-restock, .event-tag.ev-new { background: var(--success-bg); color: var(--success); }
 .event-tag.ev-soldout { background: var(--danger-bg); color: var(--danger); }
 .event-tag.ev-location { background: var(--info-bg); color: var(--info); }
 .event-tag.ev-qty { background: var(--warning-bg); color: var(--warning); }
+.event-tag.ev-let { background: var(--accent-soft); color: var(--accent); }
 .event-main { flex: 1 1 220px; min-width: 0; }
 .event-change { color: var(--muted); margin-left: var(--space-2); font-size: var(--fs-small); }
 .event-buy { flex: none; font-weight: 700; font-size: var(--fs-small); }
+.event-source { color: var(--muted); font-size: var(--fs-small); white-space: nowrap; }
 .event-time { flex: none; color: var(--muted); font-size: var(--fs-small); white-space: nowrap; }
 .event-empty { margin: var(--space-3) 0; }
 

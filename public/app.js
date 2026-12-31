@@ -55,7 +55,7 @@ const I18N = {
     navBudget:'实惠', navPremium:'高端', navPerformance:'性能', navDedicated:'独服', navUnlock:'解锁', navRoutes:'线路',
     navBudgetDesc:'月付 2 美元以下的高性价比套餐。', navPremiumDesc:'优质线路与高端套餐。', navPerformanceDesc:'强劲 CPU 与高速硬盘的高性能套餐。',
     navDedicatedDesc:'独立服务器（独服）产品。', navUnlockDesc:'支持流媒体解锁的套餐。', navRoutesDesc:'优质线路（CN2、9929、BGP 等）。',
-    budgetPlans:'实惠套餐', premiumPlans:'高端套餐', hotProducts:'热度商品', myAlerts:'我的提醒',
+    budgetPlans:'实惠套餐', premiumPlans:'高端套餐', hotProducts:'热度产品', myAlerts:'我的提醒',
     homeEmpty:'暂无可展示的产品。首页分区只展示管理员添加的真实商家产品，默认商家产品可在全部产品和分类里查看。',
     domestic:'境内商家', overseas:'境外商家', regionUnset:'未设置', regionLabel:'归属地', defaultProvider:'默认商家',
     tgContact:'TG 联系方式', contactUs:'联系我们', cooperation:'合作', copyrightNotice:'版权声明',
@@ -1263,6 +1263,7 @@ function relTime(v) {
 const EVENT_META = {
   restock: ['补货', 'ev-restock'], soldout: ['售罄', 'ev-soldout'],
   location: ['机房变动', 'ev-location'], qty: ['库存变化', 'ev-qty'], new: ['上新', 'ev-new'],
+  let_offer: ['LET新帖', 'ev-let'],
 };
 function eventChangeText(e) {
   if (e.detail) return String(e.detail);
@@ -1284,17 +1285,21 @@ function stockEventsHtml(events, opts = {}) {
     const change = eventChangeText(e);
     const buy = e.buy_url && /^https?:\/\//i.test(e.buy_url)
       ? `<a class="event-buy" href="${esc(e.buy_url)}" target="_blank" rel="noopener">购买 →</a>` : '';
+    const srcLabel = e.source || (e.event_type === 'let_offer' ? 'LowEndTalk' : '补货监控');
+    const src = e.source_url && /^https?:\/\//i.test(e.source_url)
+      ? `<a class="event-source" href="${esc(e.source_url)}" target="_blank" rel="noopener">来源：${esc(srcLabel)} 原帖 →</a>`
+      : `<span class="event-source">来源：${esc(srcLabel)}</span>`;
     return `<li class="event-item ${cls}">
       <span class="event-dot" aria-hidden="true"></span>
       <span class="event-tag ${cls}">${esc(label)}</span>
-      <span class="event-main"><b>${esc(e.provider_name || '')}</b> ${name}${change ? `<span class="event-change">${esc(change)}</span>` : ''}</span>
+      <span class="event-main"><b>${esc(e.provider_name || '')}</b> ${name}${change ? `<span class="event-change">${esc(change)}</span>` : ''} ${src}</span>
       ${buy}
       <time class="event-time" title="${esc(fmtProjectTime(e.created_at))}">${esc(relTime(e.created_at))}</time>
     </li>`;
   }).join('')}</ol>`
-    : `<div class="notice event-empty">暂无补货动态，商家补货或上新后会在这里第一时间出现。</div>`;
+    : `<div class="notice event-empty">暂无实时优惠，商家补货、上新或 LET 新帖出现后会在这里第一时间显示。</div>`;
   const more = opts.more === false ? '' : `<a href="/events">${esc(t('viewAll'))} →</a>`;
-  return `<div class="section section-head"><h2>补货快讯</h2>${more}</div>
+  return `<div class="section section-head"><h2>实时优惠</h2>${more}</div>
     <div class="panel event-panel">${items}</div>`;
 }
 // All stock events page (/events): newest 100, same timeline.
@@ -1773,9 +1778,9 @@ async function renderHome(view) {
       ${statCardHtml(stats.subscriptions || 0, '订阅统计')}
     </div>
     ${stockEventsHtml(d.events)}
-    ${section('hotProducts', d.hot || [], '/products?sort=hot')}
+    ${section('recent', d.recent || [], '/products?sort=newest')}
     ${section('featured', d.featured || [], '/products?featured=1')}
-    ${section('recent', d.recent || [], '/products?sort=newest')}`;
+    ${section('hotProducts', d.hot || [], '/products?sort=hot')}`;
   bindProductButtons(view);
   bindDcMap(view);
   view.querySelectorAll('[data-del-rule]').forEach(btn => {
@@ -3013,7 +3018,7 @@ async function renderAdminDashboard(body) {
       </div>
     </div>
     ${state.adminUnreadMessages > 0 ? `<div class="notice admin-message-reminder"><span>${esc(t('unreadMessages'))}: <b>${state.adminUnreadMessages}</b></span><a class="btn small primary" href="/admin?tab=messages">${esc(t('adminMessages'))}</a></div>` : ''}
-    ${evList ? stockEventsHtml(evList, { limit: 20, more: false }) : `<div class="panel"><h3>补货快讯</h3><p class="muted">事件接口暂不可用（/api/stock-events），后端上线后这里会显示最近动态。</p></div>`}`;
+    ${evList ? stockEventsHtml(evList, { limit: 20, more: false }) : `<div class="panel"><h3>实时优惠</h3><p class="muted">事件接口暂不可用（/api/stock-events），后端上线后这里会显示最近动态。</p></div>`}`;
 }
 
 async function renderAdminExits(body) {

@@ -55,7 +55,7 @@ func applyQuickFilters(r *http.Request, where *[]string, params *[]any) {
 type stockEventInput struct {
 	ProductID  int64
 	ProviderID int64
-	EventType  string // restock|soldout|location|qty|new
+	EventType  string // restock|soldout|location|qty|new|let_offer
 	PrevStock  string
 	NewStock   string
 	PrevQty    int
@@ -65,7 +65,7 @@ type stockEventInput struct {
 }
 
 var stockEventTypes = map[string]bool{
-	"restock": true, "soldout": true, "location": true, "qty": true, "new": true,
+	"restock": true, "soldout": true, "location": true, "qty": true, "new": true, "let_offer": true,
 }
 
 // recordStockEvent inserts one timeline event, deduplicated: the same
@@ -190,6 +190,11 @@ type stockEventJSON struct {
 	OriginalPeriod *string  `json:"original_period,omitempty"`
 	BuyURL         *string  `json:"buy_url"`
 	Stock          *string  `json:"stock,omitempty"`
+	// Source labels where the event came from: "LowEndTalk" for
+	// let_offer rows, "补货监控" for probe/restock rows. SourceURL is
+	// the LET thread for let_offer rows.
+	Source    string  `json:"source"`
+	SourceURL *string `json:"source_url,omitempty"`
 }
 
 // listStockEvents returns the newest events first (limit capped 100).
@@ -207,11 +212,11 @@ func listStockEvents(limit int) []stockEventJSON {
 	rows, err := db.Query(`SELECT e.id, e.product_id, e.provider_id, e.event_type,
 		e.prev_stock, e.new_stock, e.prev_qty, e.new_qty, e.locations, e.detail, e.created_at,
 		pr.name, pr.slug, p.name, p.price_month, p.price_year, p.currency,
-		p.original_price, p.original_period, p.buy_url, p.stock
+		p.original_price, p.original_period, p.buy_url, p.stock, p.source_url
 		FROM stock_events e
 		JOIN products p ON p.id = e.product_id
 		JOIN providers pr ON pr.id = e.provider_id
-		ORDER BY e.id DESC LIMIT ?`, limit)
+		ORDER BY e.created_at DESC, e.id DESC LIMIT ?`, limit)
 	if err != nil {
 		return out
 	}
@@ -223,10 +228,16 @@ func listStockEvents(limit int) []stockEventJSON {
 			&ev.PrevStock, &ev.NewStock, &ev.PrevQty, &ev.NewQty, &locs, &ev.Detail,
 			&ev.CreatedAt, &ev.ProviderName, &ev.ProviderSlug, &ev.ProductName,
 			&ev.PriceMonth, &ev.PriceYear, &ev.Currency,
-			&ev.OriginalPrice, &ev.OriginalPeriod, &ev.BuyURL, &ev.Stock); err != nil {
+			&ev.OriginalPrice, &ev.OriginalPeriod, &ev.BuyURL, &ev.Stock, &ev.SourceURL); err != nil {
 			continue
 		}
 		ev.Locations = jsonStrSlice(locs)
+		if ev.EventType == "let_offer" {
+			ev.Source = "LowEndTalk"
+		} else {
+			ev.Source = "补货监控"
+			ev.SourceURL = nil
+		}
 		if ev.PriceMonth != nil {
 			ev.Price = ev.PriceMonth
 		} else if ev.PriceYear != nil {

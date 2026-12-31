@@ -154,6 +154,7 @@ func registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/footer-contact", method("GET", handleFooterContact))
 	mux.HandleFunc("/api/home", method("GET", handleHome))
 	mux.HandleFunc("/api/stock-events", method("GET", handleStockEvents))
+	mux.HandleFunc("/api/ingest/let", method("POST", handleIngestLET))
 	mux.HandleFunc("/api/products", method("GET", handleProducts))
 	mux.HandleFunc("/api/filters", method("GET", handleFilters))
 	mux.HandleFunc("/api/search/suggest", method("GET", handleSearchSuggest))
