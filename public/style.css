@@ -800,3 +800,31 @@ body { background: var(--bg); }
 .exit-row input[data-f="name"], .exit-add #newExitName { flex: 1 1 120px; min-width: 0; }
 .exit-row input[data-f="url"], .exit-add #newExitUrl { flex: 2 1 220px; min-width: 0; }
 .exit-status { flex: 1 1 160px; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+
+/* fixed product-card geometry: LET rows with missing specs or long
+   titles occupy exactly the same slots as complete merchant rows */
+.grid{align-items:stretch}
+.card{height:380px;min-height:380px;gap:12px}
+.card:has(.compare-check){height:414px;min-height:414px}
+.card-row1{height:28px;min-height:28px;flex:none}
+.provider-tag{flex:1 1 auto;overflow:hidden}
+.card-name{height:24px;flex:none;margin:0;font-size:17px;line-height:1.4;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.card-name a{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.card>.specs{height:118px;flex:none;grid-template-rows:repeat(3,34px);gap:8px 16px;align-content:start}
+.card>.specs>div{height:34px;min-width:0;align-items:center;padding:6px 0}
+.card>.specs b{min-width:0;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card>.locs{height:24px;flex:none;line-height:24px;overflow:hidden}
+.card-tags{height:24px;flex:none;display:flex;align-items:center;gap:4px;overflow:hidden}
+.card-tags .tags{margin:0;min-height:0;flex-wrap:nowrap;overflow:hidden}
+.card-tags .tag{white-space:nowrap}
+.card-footer{height:54px;flex:none;margin-top:auto;align-items:flex-end;flex-wrap:nowrap;gap:10px}
+.card-footer .card-price{flex:1 1 auto;min-width:104px;height:54px;justify-content:flex-end;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:1px;line-height:1.15;white-space:nowrap}
+.card-footer .card-price .y,.card-footer .card-price .m{font-size:22px;font-weight:800;color:var(--accent);line-height:1.15;margin-left:0}
+.card-footer .card-actions{flex:0 0 188px;height:38px;align-items:stretch;flex-wrap:nowrap}
+.card-footer .card-actions .btn{height:38px;min-height:38px;display:inline-flex;align-items:center;justify-content:center;padding:6px 8px}
+.compare-check{height:22px;flex:none}
+@media (max-width:640px){
+  .card-footer .card-actions{flex-basis:176px}
+  .card-footer .card-price .y,.card-footer .card-price .m{font-size:21px}
+  .card.popover-open{height:auto}
+}

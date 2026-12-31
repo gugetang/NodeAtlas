@@ -374,13 +374,16 @@ func letLocations(raw string) []string {
 		if p == "" {
 			continue
 		}
-		for _, a := range locAliases {
-			if p == a[0] {
-				p = a[1]
-				break
+		p = canonicalizeLocation(p)
+		dup := false
+		for _, x := range out {
+			if x == p {
+				dup = true
 			}
 		}
-		out = append(out, p)
+		if !dup {
+			out = append(out, p)
+		}
 	}
 	if len(out) == 0 {
 		return nil

@@ -126,3 +126,19 @@ func TestLocCityInfoCoversKnownCities(t *testing.T) {
 		}
 	}
 }
+
+func TestCanonicalizeLocationAuto(t *testing.T) {
+	cases := map[string]string{
+		"Phoenix": "Phoenix", "phoenix, AZ": "Phoenix", "PHX": "Phoenix",
+		"Denver, CO, USA": "Denver", "NYC": "New York", "Tokyo (Japan)": "Tokyo",
+		"Unknownville": "Unknownville",
+	}
+	for in, want := range cases {
+		if got := canonicalizeLocation(in); got != want {
+			t.Errorf("canonicalizeLocation(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if got := letLocations("Phoenix, AZ / PHX / Denver"); len(got) != 2 || got[0] != "Phoenix" || got[1] != "Denver" {
+		t.Errorf("letLocations dedupe/canonicalize = %v", got)
+	}
+}

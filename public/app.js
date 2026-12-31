@@ -504,6 +504,7 @@ const LOC_CITY = {
   'Ashburn': ['🇺🇸', '美国', 'United States', '阿什本', '弗吉尼亚州', 'Virginia'],
   'Atlanta': ['🇺🇸', '美国', 'United States', '亚特兰大', '佐治亚州', 'Georgia'],
   'Buffalo': ['🇺🇸', '美国', 'United States', '布法罗', '纽约州', 'New York'],
+  'Phoenix': ['🇺🇸', '美国', 'United States', '凤凰城', '亚利桑那州', 'Arizona'],
   // Hong Kong
   'Hong Kong': ['🇭🇰', '香港', 'Hong Kong', '香港', '', ''],
   // Japan
@@ -558,25 +559,366 @@ const LOC_CITY = {
   'Zurich': ['🇨🇭', '瑞士', 'Switzerland', '苏黎世', '', ''],
   // Austria
   'Vienna': ['🇦🇹', '奥地利', 'Austria', '维也纳', '', ''],
+  // Auto-recognition library: common datacenter cities worldwide, so a
+  // new city from LET/scrape shows flag+country without manual edits.
+  'Denver': ['🇺🇸', '美国', 'United States', '丹佛', '科罗拉多州', 'Colorado'],
+  'Las Vegas': ['🇺🇸', '美国', 'United States', '拉斯维加斯', '内华达州', 'Nevada'],
+  'Houston': ['🇺🇸', '美国', 'United States', '休斯敦', '得克萨斯州', 'Texas'],
+  'San Francisco': ['🇺🇸', '美国', 'United States', '旧金山', '加利福尼亚', 'California'],
+  'San Diego': ['🇺🇸', '美国', 'United States', '圣迭戈', '加利福尼亚', 'California'],
+  'Sacramento': ['🇺🇸', '美国', 'United States', '萨克拉门托', '加利福尼亚', 'California'],
+  'Fremont': ['🇺🇸', '美国', 'United States', '弗里蒙特', '加利福尼亚', 'California'],
+  'Boston': ['🇺🇸', '美国', 'United States', '波士顿', '马萨诸塞州', 'Massachusetts'],
+  'Washington': ['🇺🇸', '美国', 'United States', '华盛顿', '哥伦比亚特区', 'District of Columbia'],
+  'Philadelphia': ['🇺🇸', '美国', 'United States', '费城', '宾夕法尼亚州', 'Pennsylvania'],
+  'Pittsburgh': ['🇺🇸', '美国', 'United States', '匹兹堡', '宾夕法尼亚州', 'Pennsylvania'],
+  'Charlotte': ['🇺🇸', '美国', 'United States', '夏洛特', '北卡罗来纳州', 'North Carolina'],
+  'Raleigh': ['🇺🇸', '美国', 'United States', '罗利', '北卡罗来纳州', 'North Carolina'],
+  'Nashville': ['🇺🇸', '美国', 'United States', '纳什维尔', '田纳西州', 'Tennessee'],
+  'Memphis': ['🇺🇸', '美国', 'United States', '孟菲斯', '田纳西州', 'Tennessee'],
+  'Kansas City': ['🇺🇸', '美国', 'United States', '堪萨斯城', '密苏里州', 'Missouri'],
+  'St Louis': ['🇺🇸', '美国', 'United States', '圣路易斯', '密苏里州', 'Missouri'],
+  'Minneapolis': ['🇺🇸', '美国', 'United States', '明尼阿波利斯', '明尼苏达州', 'Minnesota'],
+  'Milwaukee': ['🇺🇸', '美国', 'United States', '密尔沃基', '威斯康星州', 'Wisconsin'],
+  'Cleveland': ['🇺🇸', '美国', 'United States', '克利夫兰', '俄亥俄州', 'Ohio'],
+  'Columbus': ['🇺🇸', '美国', 'United States', '哥伦布', '俄亥俄州', 'Ohio'],
+  'Cincinnati': ['🇺🇸', '美国', 'United States', '辛辛那提', '俄亥俄州', 'Ohio'],
+  'Indianapolis': ['🇺🇸', '美国', 'United States', '印第安纳波利斯', '印第安纳州', 'Indiana'],
+  'Tucson': ['🇺🇸', '美国', 'United States', '图森', '亚利桑那州', 'Arizona'],
+  'Albuquerque': ['🇺🇸', '美国', 'United States', '阿尔伯克基', '新墨西哥州', 'New Mexico'],
+  'Salt Lake City': ['🇺🇸', '美国', 'United States', '盐湖城', '犹他州', 'Utah'],
+  'Boise': ['🇺🇸', '美国', 'United States', '博伊西', '爱达荷州', 'Idaho'],
+  'Reno': ['🇺🇸', '美国', 'United States', '里诺', '内华达州', 'Nevada'],
+  'Honolulu': ['🇺🇸', '美国', 'United States', '檀香山', '夏威夷州', 'Hawaii'],
+  'Anchorage': ['🇺🇸', '美国', 'United States', '安克雷奇', '阿拉斯加州', 'Alaska'],
+  'Jacksonville': ['🇺🇸', '美国', 'United States', '杰克逊维尔', '佛罗里达州', 'Florida'],
+  'Orlando': ['🇺🇸', '美国', 'United States', '奥兰多', '佛罗里达州', 'Florida'],
+  'New Orleans': ['🇺🇸', '美国', 'United States', '新奥尔良', '路易斯安那州', 'Louisiana'],
+  'Oklahoma City': ['🇺🇸', '美国', 'United States', '俄克拉荷马城', '俄克拉荷马州', 'Oklahoma'],
+  'Austin': ['🇺🇸', '美国', 'United States', '奥斯汀', '得克萨斯州', 'Texas'],
+  'San Antonio': ['🇺🇸', '美国', 'United States', '圣安东尼奥', '得克萨斯州', 'Texas'],
+  'El Paso': ['🇺🇸', '美国', 'United States', '埃尔帕索', '得克萨斯州', 'Texas'],
+  'Bend': ['🇺🇸', '美国', 'United States', '本德', '俄勒冈州', 'Oregon'],
+  'Spokane': ['🇺🇸', '美国', 'United States', '斯波坎', '华盛顿州', 'Washington'],
+  'Calgary': ['🇨🇦', '加拿大', 'Canada', '卡尔加里', '艾伯塔省', 'Alberta'],
+  'Edmonton': ['🇨🇦', '加拿大', 'Canada', '埃德蒙顿', '艾伯塔省', 'Alberta'],
+  'Ottawa': ['🇨🇦', '加拿大', 'Canada', '渥太华', '安大略省', 'Ontario'],
+  'Winnipeg': ['🇨🇦', '加拿大', 'Canada', '温尼伯', '曼尼托巴省', 'Manitoba'],
+  'Quebec City': ['🇨🇦', '加拿大', 'Canada', '魁北克市', '魁北克省', 'Quebec'],
+  'Mexico City': ['🇲🇽', '墨西哥', 'Mexico', '墨西哥城', '', ''],
+  'Sao Paulo': ['🇧🇷', '巴西', 'Brazil', '圣保罗', '', ''],
+  'Santiago': ['🇨🇱', '智利', 'Chile', '圣地亚哥', '', ''],
+  'Buenos Aires': ['🇦🇷', '阿根廷', 'Argentina', '布宜诺斯艾利斯', '', ''],
+  'Bogota': ['🇨🇴', '哥伦比亚', 'Colombia', '波哥大', '', ''],
+  'Lima': ['🇵🇪', '秘鲁', 'Peru', '利马', '', ''],
+  'Manchester': ['🇬🇧', '英国', 'United Kingdom', '曼彻斯特', '英格兰', 'England'],
+  'Birmingham': ['🇬🇧', '英国', 'United Kingdom', '伯明翰', '英格兰', 'England'],
+  'Edinburgh': ['🇬🇧', '英国', 'United Kingdom', '爱丁堡', '苏格兰', 'Scotland'],
+  'Glasgow': ['🇬🇧', '英国', 'United Kingdom', '格拉斯哥', '苏格兰', 'Scotland'],
+  'Cardiff': ['🇬🇧', '英国', 'United Kingdom', '卡迪夫', '威尔士', 'Wales'],
+  'Berlin': ['🇩🇪', '德国', 'Germany', '柏林', '', ''],
+  'Munich': ['🇩🇪', '德国', 'Germany', '慕尼黑', '', ''],
+  'Hamburg': ['🇩🇪', '德国', 'Germany', '汉堡', '', ''],
+  'Nuremberg': ['🇩🇪', '德国', 'Germany', '纽伦堡', '', ''],
+  'Stuttgart': ['🇩🇪', '德国', 'Germany', '斯图加特', '', ''],
+  'Cologne': ['🇩🇪', '德国', 'Germany', '科隆', '', ''],
+  'Dortmund': ['🇩🇪', '德国', 'Germany', '多特蒙德', '', ''],
+  'Rotterdam': ['🇳🇱', '荷兰', 'Netherlands', '鹿特丹', '', ''],
+  'Brussels': ['🇧🇪', '比利时', 'Belgium', '布鲁塞尔', '', ''],
+  'Luxembourg': ['🇱🇺', '卢森堡', 'Luxembourg', '卢森堡', '', ''],
+  'Marseille': ['🇫🇷', '法国', 'France', '马赛', '', ''],
+  'Lyon': ['🇫🇷', '法国', 'France', '里昂', '', ''],
+  'Strasbourg': ['🇫🇷', '法国', 'France', '斯特拉斯堡', '', ''],
+  'Gravelines': ['🇫🇷', '法国', 'France', '格拉沃利讷', '', ''],
+  'Madrid': ['🇪🇸', '西班牙', 'Spain', '马德里', '', ''],
+  'Barcelona': ['🇪🇸', '西班牙', 'Spain', '巴塞罗那', '', ''],
+  'Lisbon': ['🇵🇹', '葡萄牙', 'Portugal', '里斯本', '', ''],
+  'Milan': ['🇮🇹', '意大利', 'Italy', '米兰', '', ''],
+  'Rome': ['🇮🇹', '意大利', 'Italy', '罗马', '', ''],
+  'Warsaw': ['🇵🇱', '波兰', 'Poland', '华沙', '', ''],
+  'Krakow': ['🇵🇱', '波兰', 'Poland', '克拉科夫', '', ''],
+  'Prague': ['🇨🇿', '捷克', 'Czechia', '布拉格', '', ''],
+  'Budapest': ['🇭🇺', '匈牙利', 'Hungary', '布达佩斯', '', ''],
+  'Bucharest': ['🇷🇴', '罗马尼亚', 'Romania', '布加勒斯特', '', ''],
+  'Athens': ['🇬🇷', '希腊', 'Greece', '雅典', '', ''],
+  'Copenhagen': ['🇩🇰', '丹麦', 'Denmark', '哥本哈根', '', ''],
+  'Oslo': ['🇳🇴', '挪威', 'Norway', '奥斯陆', '', ''],
+  'Reykjavik': ['🇮🇸', '冰岛', 'Iceland', '雷克雅未克', '', ''],
+  'Tallinn': ['🇪🇪', '爱沙尼亚', 'Estonia', '塔林', '', ''],
+  'Riga': ['🇱🇻', '拉脱维亚', 'Latvia', '里加', '', ''],
+  'Vilnius': ['🇱🇹', '立陶宛', 'Lithuania', '维尔纽斯', '', ''],
+  'Kyiv': ['🇺🇦', '乌克兰', 'Ukraine', '基辅', '', ''],
+  'Kiev': ['🇺🇦', '乌克兰', 'Ukraine', '基辅', '', ''],
+  'Chisinau': ['🇲🇩', '摩尔多瓦', 'Moldova', '基希讷乌', '', ''],
+  'Belgrade': ['🇷🇸', '塞尔维亚', 'Serbia', '贝尔格莱德', '', ''],
+  'Zagreb': ['🇭🇷', '克罗地亚', 'Croatia', '萨格勒布', '', ''],
+  'Ljubljana': ['🇸🇮', '斯洛文尼亚', 'Slovenia', '卢布尔雅那', '', ''],
+  'Bratislava': ['🇸🇰', '斯洛伐克', 'Slovakia', '布拉迪斯拉发', '', ''],
+  'Saint Petersburg': ['🇷🇺', '俄罗斯', 'Russia', '圣彼得堡', '', ''],
+  'Novosibirsk': ['🇷🇺', '俄罗斯', 'Russia', '新西伯利亚', '', ''],
+  'Ankara': ['🇹🇷', '土耳其', 'Turkey', '安卡拉', '', ''],
+  'Izmir': ['🇹🇷', '土耳其', 'Turkey', '伊兹密尔', '', ''],
+  'Bursa': ['🇹🇷', '土耳其', 'Turkey', '布尔萨', '', ''],
+  'Dubai': ['🇦🇪', '阿联酋', 'United Arab Emirates', '迪拜', '', ''],
+  'Doha': ['🇶🇦', '卡塔尔', 'Qatar', '多哈', '', ''],
+  'Riyadh': ['🇸🇦', '沙特阿拉伯', 'Saudi Arabia', '利雅得', '', ''],
+  'Tel Aviv': ['🇮🇱', '以色列', 'Israel', '特拉维夫', '', ''],
+  'Cairo': ['🇪🇬', '埃及', 'Egypt', '开罗', '', ''],
+  'Lagos': ['🇳🇬', '尼日利亚', 'Nigeria', '拉各斯', '', ''],
+  'Nairobi': ['🇰🇪', '肯尼亚', 'Kenya', '内罗毕', '', ''],
+  'Cape Town': ['🇿🇦', '南非', 'South Africa', '开普敦', '', ''],
+  'Delhi': ['🇮🇳', '印度', 'India', '德里', '', ''],
+  'Bangalore': ['🇮🇳', '印度', 'India', '班加罗尔', '', ''],
+  'Chennai': ['🇮🇳', '印度', 'India', '钦奈', '', ''],
+  'Hyderabad': ['🇮🇳', '印度', 'India', '海得拉巴', '', ''],
+  'Pune': ['🇮🇳', '印度', 'India', '浦那', '', ''],
+  'Kolkata': ['🇮🇳', '印度', 'India', '加尔各答', '', ''],
+  'Lahore': ['🇵🇰', '巴基斯坦', 'Pakistan', '拉合尔', '', ''],
+  'Dhaka': ['🇧🇩', '孟加拉国', 'Bangladesh', '达卡', '', ''],
+  'Bangkok': ['🇹🇭', '泰国', 'Thailand', '曼谷', '', ''],
+  'Kuala Lumpur': ['🇲🇾', '马来西亚', 'Malaysia', '吉隆坡', '', ''],
+  'Jakarta': ['🇮🇩', '印度尼西亚', 'Indonesia', '雅加达', '', ''],
+  'Manila': ['🇵🇭', '菲律宾', 'Philippines', '马尼拉', '', ''],
+  'Ho Chi Minh': ['🇻🇳', '越南', 'Vietnam', '胡志明市', '', ''],
+  'Hanoi': ['🇻🇳', '越南', 'Vietnam', '河内', '', ''],
+  'Shanghai': ['🇨🇳', '中国', 'China', '上海', '', ''],
+  'Beijing': ['🇨🇳', '中国', 'China', '北京', '', ''],
+  'Shenzhen': ['🇨🇳', '中国', 'China', '深圳', '', ''],
+  'Guangzhou': ['🇨🇳', '中国', 'China', '广州', '', ''],
+  'Chengdu': ['🇨🇳', '中国', 'China', '成都', '', ''],
+  'Wuhan': ['🇨🇳', '中国', 'China', '武汉', '', ''],
+  'Nanjing': ['🇨🇳', '中国', 'China', '南京', '', ''],
+  'Hangzhou': ['🇨🇳', '中国', 'China', '杭州', '', ''],
+  'Macau': ['🇲🇴', '澳门', 'Macau', '澳门', '', ''],
+  'Taichung': ['🇹🇼', '台湾', 'Taiwan', '台中', '', ''],
+  'Kaohsiung': ['🇹🇼', '台湾', 'Taiwan', '高雄', '', ''],
+  'Busan': ['🇰🇷', '韩国', 'South Korea', '釜山', '', ''],
+  'Nagoya': ['🇯🇵', '日本', 'Japan', '名古屋', '', ''],
+  'Fukuoka': ['🇯🇵', '日本', 'Japan', '福冈', '', ''],
+  'Perth': ['🇦🇺', '澳大利亚', 'Australia', '珀斯', '', ''],
+  'Brisbane': ['🇦🇺', '澳大利亚', 'Australia', '布里斯班', '', ''],
+  'Adelaide': ['🇦🇺', '澳大利亚', 'Australia', '阿德莱德', '', ''],
+  'Canberra': ['🇦🇺', '澳大利亚', 'Australia', '堪培拉', '', ''],
+  'Wellington': ['🇳🇿', '新西兰', 'New Zealand', '惠灵顿', '', ''],
+  'Christchurch': ['🇳🇿', '新西兰', 'New Zealand', '基督城', '', ''],
+  'Almaty': ['🇰🇿', '哈萨克斯坦', 'Kazakhstan', '阿拉木图', '', ''],
+  'Tbilisi': ['🇬🇪', '格鲁吉亚', 'Georgia', '第比利斯', '', ''],
+  'Yerevan': ['🇦🇲', '亚美尼亚', 'Armenia', '埃里温', '', ''],
+  'Baku': ['🇦🇿', '阿塞拜疆', 'Azerbaijan', '巴库', '', ''],
+  'Tashkent': ['🇺🇿', '乌兹别克斯坦', 'Uzbekistan', '塔什干', '', ''],
+  'Colombo': ['🇱🇰', '斯里兰卡', 'Sri Lanka', '科伦坡', '', ''],
+  'Kathmandu': ['🇳🇵', '尼泊尔', 'Nepal', '加德满都', '', ''],
+  'Ulaanbaatar': ['🇲🇳', '蒙古', 'Mongolia', '乌兰巴托', '', ''],
 };
+const LOC_CODE = {'LAX':'Los Angeles', 'NYC':'New York', 'SJC':'San Jose', 'SEA':'Seattle', 'CHI':'Chicago', 'DAL':'Dallas', 'MIA':'Miami', 'PDX':'Portland', 'SLC':'Salt Lake', 'TPA':'Tampa', 'DTW':'Detroit', 'ASH':'Ashburn', 'ATL':'Atlanta', 'BUF':'Buffalo', 'PHX':'Phoenix', 'HKG':'Hong Kong', 'TYO':'Tokyo', 'SIN':'Singapore', 'SYD':'Sydney', 'SEO':'Seoul', 'OSA':'Osaka', 'TPE':'Taipei', 'BOM':'Mumbai', 'LON':'London', 'FRA':'Frankfurt', 'AMS':'Amsterdam', 'PAR':'Paris', 'DUS':'Dusseldorf', 'SOF':'Sofia', 'MOW':'Moscow', 'TOR':'Toronto', 'MTL':'Montreal', 'VAN':'Vancouver', 'MEL':'Melbourne', 'AKL':'Auckland', 'JNB':'Johannesburg', 'HEL':'Helsinki', 'STO':'Stockholm', 'ZRH':'Zurich', 'VIE':'Vienna', 'FKS':'Falkenstein', 'DEN':'Denver', 'LAS':'Las Vegas', 'HOU':'Houston', 'SFO':'San Francisco', 'SAN':'San Diego', 'SMF':'Sacramento', 'BOS':'Boston', 'IAD':'Washington', 'PHL':'Philadelphia', 'PIT':'Pittsburgh', 'CLT':'Charlotte', 'RDU':'Raleigh', 'BNA':'Nashville', 'MEM':'Memphis', 'MCI':'Kansas City', 'STL':'St Louis', 'MSP':'Minneapolis', 'MKE':'Milwaukee', 'CLE':'Cleveland', 'CMH':'Columbus', 'CVG':'Cincinnati', 'IND':'Indianapolis', 'TUS':'Tucson', 'ABQ':'Albuquerque', 'SLC':'Salt Lake City', 'BOI':'Boise', 'RNO':'Reno', 'HNL':'Honolulu', 'ANC':'Anchorage', 'JAX':'Jacksonville', 'MCO':'Orlando', 'MSY':'New Orleans', 'OKC':'Oklahoma City', 'AUS':'Austin', 'SAT':'San Antonio', 'ELP':'El Paso', 'GEG':'Spokane', 'YYC':'Calgary', 'YEG':'Edmonton', 'YOW':'Ottawa', 'YWG':'Winnipeg', 'YQB':'Quebec City', 'MEX':'Mexico City', 'GRU':'Sao Paulo', 'SCL':'Santiago', 'EZE':'Buenos Aires', 'BOG':'Bogota', 'LIM':'Lima', 'MAN':'Manchester', 'BHX':'Birmingham', 'EDI':'Edinburgh', 'GLA':'Glasgow', 'CWL':'Cardiff', 'BER':'Berlin', 'MUC':'Munich', 'HAM':'Hamburg', 'NUE':'Nuremberg', 'STR':'Stuttgart', 'CGN':'Cologne', 'DTM':'Dortmund', 'RTM':'Rotterdam', 'BRU':'Brussels', 'LUX':'Luxembourg', 'MRS':'Marseille', 'LYS':'Lyon', 'SXB':'Strasbourg', 'MAD':'Madrid', 'BCN':'Barcelona', 'LIS':'Lisbon', 'MXP':'Milan', 'FCO':'Rome', 'WAW':'Warsaw', 'KRK':'Krakow', 'PRG':'Prague', 'BUD':'Budapest', 'OTP':'Bucharest', 'ATH':'Athens', 'CPH':'Copenhagen', 'OSL':'Oslo', 'KEF':'Reykjavik', 'TLL':'Tallinn', 'RIX':'Riga', 'VNO':'Vilnius', 'KBP':'Kyiv', 'KIV':'Chisinau', 'BEG':'Belgrade', 'ZAG':'Zagreb', 'LJU':'Ljubljana', 'BTS':'Bratislava', 'LED':'Saint Petersburg', 'OVB':'Novosibirsk', 'ESB':'Ankara', 'ADB':'Izmir', 'DXB':'Dubai', 'DOH':'Doha', 'RUH':'Riyadh', 'TLV':'Tel Aviv', 'CAI':'Cairo', 'LOS':'Lagos', 'NBO':'Nairobi', 'CPT':'Cape Town', 'DEL':'Delhi', 'BLR':'Bangalore', 'MAA':'Chennai', 'HYD':'Hyderabad', 'PNQ':'Pune', 'CCU':'Kolkata', 'LHE':'Lahore', 'DAC':'Dhaka', 'BKK':'Bangkok', 'KUL':'Kuala Lumpur', 'CGK':'Jakarta', 'MNL':'Manila', 'SGN':'Ho Chi Minh', 'HAN':'Hanoi', 'SHA':'Shanghai', 'PEK':'Beijing', 'SZX':'Shenzhen', 'CAN':'Guangzhou', 'CTU':'Chengdu', 'WUH':'Wuhan', 'NKG':'Nanjing', 'HGH':'Hangzhou', 'MFM':'Macau', 'RMQ':'Taichung', 'KHH':'Kaohsiung', 'PUS':'Busan', 'NGO':'Nagoya', 'FUK':'Fukuoka', 'PER':'Perth', 'BNE':'Brisbane', 'ADL':'Adelaide', 'CBR':'Canberra', 'WLG':'Wellington', 'CHC':'Christchurch', 'ALA':'Almaty', 'TBS':'Tbilisi', 'EVN':'Yerevan', 'GYD':'Baku', 'TAS':'Tashkent', 'CMB':'Colombo', 'KTM':'Kathmandu', 'UBN':'Ulaanbaatar'};
+
+// Auto-recognition: normalize a raw location string and match it against
+// the library — case/diacritics-insensitive, strips ", AZ" / ", USA" /
+// "(...)" suffixes, understands airport codes (PHX) and common aliases.
+// Returns [canonicalCity, LOC_CITY entry] or null when truly unknown.
+const LOC_ALIAS = {'nyc':'New York','la':'Los Angeles','sf':'San Francisco','hk':'Hong Kong','sg':'Singapore','kl':'Kuala Lumpur','saopaulo':'Sao Paulo','st.louis':'St Louis','saintlouis':'St Louis','saltlakecity':'Salt Lake','washingtondc':'Washington','dc':'Washington','hongkong':'Hong Kong','newyorkcity':'New York'};
+function locNorm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g,'');}
+const LOC_BY_NORM = (()=>{const m={};for(const [en,e] of Object.entries(LOC_CITY)){m[locNorm(en)]=[en,e];if(e[3])m[locNorm(e[3])]=[en,e];}return m;})();
+function locInfo(city){
+  if(!city) return null;
+  if(LOC_CITY[city]) return [city, LOC_CITY[city]];
+  let raw=String(city).trim().replace(/\([^)]*\)/g,'').trim();
+  // "Phoenix, AZ" / "Phoenix, Arizona, USA" -> try progressively shorter
+  const parts=raw.split(',').map(x=>x.trim()).filter(Boolean);
+  for(let i=parts.length;i>=1;i--){
+    const cand=parts.slice(0,i).join(' ');
+    const hit=LOC_BY_NORM[locNorm(cand)];
+    if(hit) return hit;
+    const code=LOC_CODE[cand.toUpperCase()];
+    if(code && LOC_CITY[code]) return [code, LOC_CITY[code]];
+    const alias=LOC_ALIAS[locNorm(cand)];
+    if(alias && LOC_CITY[alias]) return [alias, LOC_CITY[alias]];
+  }
+  return null;
+}
+// Extra datacenter cities beyond the scraper's knownCities: display
+// library only, so a LET/scrape location like "Houston" or "Berlin"
+// automatically gets its flag + country without a manual LOC_CITY
+// entry per incident. [flag, country zh, country en, city zh, '', '']
+const LOC_EXTRA = {
+  'Houston': ['🇺🇸','美国','United States','休斯敦','',''], 'Denver': ['🇺🇸','美国','United States','丹佛','',''],
+  'Las Vegas': ['🇺🇸','美国','United States','拉斯维加斯','',''], 'San Francisco': ['🇺🇸','美国','United States','旧金山','',''],
+  'San Diego': ['🇺🇸','美国','United States','圣迭戈','',''], 'Sacramento': ['🇺🇸','美国','United States','萨克拉门托','',''],
+  'Fremont': ['🇺🇸','美国','United States','弗里蒙特','',''], 'Tucson': ['🇺🇸','美国','United States','图森','',''],
+  'Albuquerque': ['🇺🇸','美国','United States','阿尔伯克基','',''], 'Kansas City': ['🇺🇸','美国','United States','堪萨斯城','',''],
+  'St Louis': ['🇺🇸','美国','United States','圣路易斯','',''], 'Minneapolis': ['🇺🇸','美国','United States','明尼阿波利斯','',''],
+  'Nashville': ['🇺🇸','美国','United States','纳什维尔','',''], 'Charlotte': ['🇺🇸','美国','United States','夏洛特','',''],
+  'Raleigh': ['🇺🇸','美国','United States','罗利','',''], 'Orlando': ['🇺🇸','美国','United States','奥兰多','',''],
+  'Jacksonville': ['🇺🇸','美国','United States','杰克逊维尔','',''], 'Baltimore': ['🇺🇸','美国','United States','巴尔的摩','',''],
+  'Philadelphia': ['🇺🇸','美国','United States','费城','',''], 'Pittsburgh': ['🇺🇸','美国','United States','匹兹堡','',''],
+  'Boston': ['🇺🇸','美国','United States','波士顿','',''], 'Washington': ['🇺🇸','美国','United States','华盛顿','',''],
+  'Richmond': ['🇺🇸','美国','United States','里士满','',''], 'Columbus': ['🇺🇸','美国','United States','哥伦布','',''],
+  'Cleveland': ['🇺🇸','美国','United States','克利夫兰','',''], 'Cincinnati': ['🇺🇸','美国','United States','辛辛那提','',''],
+  'Indianapolis': ['🇺🇸','美国','United States','印第安纳波利斯','',''], 'Milwaukee': ['🇺🇸','美国','United States','密尔沃基','',''],
+  'Omaha': ['🇺🇸','美国','United States','奥马哈','',''], 'Oklahoma City': ['🇺🇸','美国','United States','俄克拉荷马城','',''],
+  'New Orleans': ['🇺🇸','美国','United States','新奥尔良','',''], 'Memphis': ['🇺🇸','美国','United States','孟菲斯','',''],
+  'Louisville': ['🇺🇸','美国','United States','路易斯维尔','',''], 'Anchorage': ['🇺🇸','美国','United States','安克雷奇','',''],
+  'Honolulu': ['🇺🇸','美国','United States','檀香山','',''], 'Boise': ['🇺🇸','美国','United States','博伊西','',''],
+  'Reno': ['🇺🇸','美国','United States','里诺','',''], 'Austin': ['🇺🇸','美国','United States','奥斯汀','',''],
+  'San Antonio': ['🇺🇸','美国','United States','圣安东尼奥','',''], 'Fort Worth': ['🇺🇸','美国','United States','沃思堡','',''],
+  'El Paso': ['🇺🇸','美国','United States','埃尔帕索','',''], 'Virginia Beach': ['🇺🇸','美国','United States','弗吉尼亚海滩','',''],
+  'Colorado Springs': ['🇺🇸','美国','United States','科罗拉多斯普林斯','',''], 'Oakland': ['🇺🇸','美国','United States','奥克兰','',''],
+  'Irvine': ['🇺🇸','美国','United States','尔湾','',''], 'Spokane': ['🇺🇸','美国','United States','斯波坎','',''],
+  'Calgary': ['🇨🇦','加拿大','Canada','卡尔加里','',''], 'Edmonton': ['🇨🇦','加拿大','Canada','埃德蒙顿','',''],
+  'Ottawa': ['🇨🇦','加拿大','Canada','渥太华','',''], 'Quebec City': ['🇨🇦','加拿大','Canada','魁北克城','',''],
+  'Winnipeg': ['🇨🇦','加拿大','Canada','温尼伯','',''], 'Halifax': ['🇨🇦','加拿大','Canada','哈利法克斯','',''],
+  'Berlin': ['🇩🇪','德国','Germany','柏林','',''], 'Munich': ['🇩🇪','德国','Germany','慕尼黑','',''],
+  'Hamburg': ['🇩🇪','德国','Germany','汉堡','',''], 'Cologne': ['🇩🇪','德国','Germany','科隆','',''],
+  'Nuremberg': ['🇩🇪','德国','Germany','纽伦堡','',''], 'Strasbourg': ['🇫🇷','法国','France','斯特拉斯堡','',''],
+  'Marseille': ['🇫🇷','法国','France','马赛','',''], 'Lyon': ['🇫🇷','法国','France','里昂','',''],
+  'Madrid': ['🇪🇸','西班牙','Spain','马德里','',''], 'Barcelona': ['🇪🇸','西班牙','Spain','巴塞罗那','',''],
+  'Milan': ['🇮🇹','意大利','Italy','米兰','',''], 'Rome': ['🇮🇹','意大利','Italy','罗马','',''],
+  'Warsaw': ['🇵🇱','波兰','Poland','华沙','',''], 'Prague': ['🇨🇿','捷克','Czechia','布拉格','',''],
+  'Budapest': ['🇭🇺','匈牙利','Hungary','布达佩斯','',''], 'Bucharest': ['🇷🇴','罗马尼亚','Romania','布加勒斯特','',''],
+  'Kyiv': ['🇺🇦','乌克兰','Ukraine','基辅','',''], 'Kiev': ['🇺🇦','乌克兰','Ukraine','基辅','',''],
+  'Riga': ['🇱🇻','拉脱维亚','Latvia','里加','',''], 'Vilnius': ['🇱🇹','立陶宛','Lithuania','维尔纽斯','',''],
+  'Tallinn': ['🇪🇪','爱沙尼亚','Estonia','塔林','',''], 'Copenhagen': ['🇩🇰','丹麦','Denmark','哥本哈根','',''],
+  'Oslo': ['🇳🇴','挪威','Norway','奥斯陆','',''], 'Gothenburg': ['🇸🇪','瑞典','Sweden','哥德堡','',''],
+  'Brussels': ['🇧🇪','比利时','Belgium','布鲁塞尔','',''], 'Luxembourg': ['🇱🇺','卢森堡','Luxembourg','卢森堡','',''],
+  'Geneva': ['🇨🇭','瑞士','Switzerland','日内瓦','',''], 'Bratislava': ['🇸🇰','斯洛伐克','Slovakia','布拉迪斯拉发','',''],
+  'Ljubljana': ['🇸🇮','斯洛文尼亚','Slovenia','卢布尔雅那','',''], 'Zagreb': ['🇭🇷','克罗地亚','Croatia','萨格勒布','',''],
+  'Belgrade': ['🇷🇸','塞尔维亚','Serbia','贝尔格莱德','',''], 'Athens': ['🇬🇷','希腊','Greece','雅典','',''],
+  'Lisbon': ['🇵🇹','葡萄牙','Portugal','里斯本','',''], 'Porto': ['🇵🇹','葡萄牙','Portugal','波尔图','',''],
+  'Manchester': ['🇬🇧','英国','United Kingdom','曼彻斯特','',''], 'Edinburgh': ['🇬🇧','英国','United Kingdom','爱丁堡','',''],
+  'Beijing': ['🇨🇳','中国','China','北京','',''], 'Shanghai': ['🇨🇳','中国','China','上海','',''],
+  'Guangzhou': ['🇨🇳','中国','China','广州','',''], 'Shenzhen': ['🇨🇳','中国','China','深圳','',''],
+  'Chengdu': ['🇨🇳','中国','China','成都','',''], 'Hangzhou': ['🇨🇳','中国','China','杭州','',''],
+  'Wuhan': ['🇨🇳','中国','China','武汉','',''], 'Nanjing': ['🇨🇳','中国','China','南京','',''],
+  'Chongqing': ['🇨🇳','中国','China','重庆','',''], 'Bangkok': ['🇹🇭','泰国','Thailand','曼谷','',''],
+  'Kuala Lumpur': ['🇲🇾','马来西亚','Malaysia','吉隆坡','',''], 'Jakarta': ['🇮🇩','印度尼西亚','Indonesia','雅加达','',''],
+  'Manila': ['🇵🇭','菲律宾','Philippines','马尼拉','',''], 'Ho Chi Minh City': ['🇻🇳','越南','Vietnam','胡志明市','',''],
+  'Hanoi': ['🇻🇳','越南','Vietnam','河内','',''], 'Delhi': ['🇮🇳','印度','India','德里','',''],
+  'New Delhi': ['🇮🇳','印度','India','新德里','',''], 'Bangalore': ['🇮🇳','印度','India','班加罗尔','',''],
+  'Bengaluru': ['🇮🇳','印度','India','班加罗尔','',''], 'Chennai': ['🇮🇳','印度','India','金奈','',''],
+  'Hyderabad': ['🇮🇳','印度','India','海得拉巴','',''], 'Pune': ['🇮🇳','印度','India','浦那','',''],
+  'Kolkata': ['🇮🇳','印度','India','加尔各答','',''], 'Dhaka': ['🇧🇩','孟加拉国','Bangladesh','达卡','',''],
+  'Colombo': ['🇱🇰','斯里兰卡','Sri Lanka','科伦坡','',''], 'Kathmandu': ['🇳🇵','尼泊尔','Nepal','加德满都','',''],
+  'Lahore': ['🇵🇰','巴基斯坦','Pakistan','拉合尔','',''], 'Islamabad': ['🇵🇰','巴基斯坦','Pakistan','伊斯兰堡','',''],
+  'Dubai': ['🇦🇪','阿联酋','United Arab Emirates','迪拜','',''], 'Abu Dhabi': ['🇦🇪','阿联酋','United Arab Emirates','阿布扎比','',''],
+  'Doha': ['🇶🇦','卡塔尔','Qatar','多哈','',''], 'Riyadh': ['🇸🇦','沙特阿拉伯','Saudi Arabia','利雅得','',''],
+  'Jeddah': ['🇸🇦','沙特阿拉伯','Saudi Arabia','吉达','',''], 'Tel Aviv': ['🇮🇱','以色列','Israel','特拉维夫','',''],
+  'Jerusalem': ['🇮🇱','以色列','Israel','耶路撒冷','',''], 'Ankara': ['🇹🇷','土耳其','Turkey','安卡拉','',''],
+  'Izmir': ['🇹🇷','土耳其','Turkey','伊兹密尔','',''], 'Almaty': ['🇰🇿','哈萨克斯坦','Kazakhstan','阿拉木图','',''],
+  'Tashkent': ['🇺🇿','乌兹别克斯坦','Uzbekistan','塔什干','',''], 'Bishkek': ['🇰🇬','吉尔吉斯斯坦','Kyrgyzstan','比什凯克','',''],
+  'Tbilisi': ['🇬🇪','格鲁吉亚','Georgia','第比利斯','',''], 'Yerevan': ['🇦🇲','亚美尼亚','Armenia','埃里温','',''],
+  'Baku': ['🇦🇿','阿塞拜疆','Azerbaijan','巴库','',''], 'Perth': ['🇦🇺','澳大利亚','Australia','珀斯','',''],
+  'Brisbane': ['🇦🇺','澳大利亚','Australia','布里斯班','',''], 'Adelaide': ['🇦🇺','澳大利亚','Australia','阿德莱德','',''],
+  'Canberra': ['🇦🇺','澳大利亚','Australia','堪培拉','',''], 'Wellington': ['🇳🇿','新西兰','New Zealand','惠灵顿','',''],
+  'Christchurch': ['🇳🇿','新西兰','New Zealand','基督城','',''], 'Cape Town': ['🇿🇦','南非','South Africa','开普敦','',''],
+  'Durban': ['🇿🇦','南非','South Africa','德班','',''], 'Cairo': ['🇪🇬','埃及','Egypt','开罗','',''],
+  'Lagos': ['🇳🇬','尼日利亚','Nigeria','拉各斯','',''], 'Nairobi': ['🇰🇪','肯尼亚','Kenya','内罗毕','',''],
+  'Accra': ['🇬🇭','加纳','Ghana','阿克拉','',''], 'Casablanca': ['🇲🇦','摩洛哥','Morocco','卡萨布兰卡','',''],
+  'Sao Paulo': ['🇧🇷','巴西','Brazil','圣保罗','',''], 'Rio de Janeiro': ['🇧🇷','巴西','Brazil','里约热内卢','',''],
+  'Buenos Aires': ['🇦🇷','阿根廷','Argentina','布宜诺斯艾利斯','',''], 'Santiago': ['🇨🇱','智利','Chile','圣地亚哥','',''],
+  'Lima': ['🇵🇪','秘鲁','Peru','利马','',''], 'Bogota': ['🇨🇴','哥伦比亚','Colombia','波哥大','',''],
+  'Mexico City': ['🇲🇽','墨西哥','Mexico','墨西哥城','',''], 'Guadalajara': ['🇲🇽','墨西哥','Mexico','瓜达拉哈拉','',''],
+  'Panama City': ['🇵🇦','巴拿马','Panama','巴拿马城','',''], 'San Juan': ['🇵🇷','波多黎各','Puerto Rico','圣胡安','',''],
+};
+// Country name/code -> [flag, zh, en], for "City, Country" / "City (DE)"
+// strings whose city is not in the library yet.
+const LOC_COUNTRY = {};
+[['US','🇺🇸','美国','United States'],['USA','🇺🇸','美国','United States'],['CA','🇨🇦','加拿大','Canada'],
+ ['GB','🇬🇧','英国','United Kingdom'],['UK','🇬🇧','英国','United Kingdom'],['DE','🇩🇪','德国','Germany'],
+ ['FR','🇫🇷','法国','France'],['NL','🇳🇱','荷兰','Netherlands'],['ES','🇪🇸','西班牙','Spain'],
+ ['IT','🇮🇹','意大利','Italy'],['PL','🇵🇱','波兰','Poland'],['CZ','🇨🇿','捷克','Czechia'],
+ ['AT','🇦🇹','奥地利','Austria'],['CH','🇨🇭','瑞士','Switzerland'],['SE','🇸🇪','瑞典','Sweden'],
+ ['FI','🇫🇮','芬兰','Finland'],['NO','🇳🇴','挪威','Norway'],['DK','🇩🇰','丹麦','Denmark'],
+ ['IE','🇮🇪','爱尔兰','Ireland'],['BE','🇧🇪','比利时','Belgium'],['PT','🇵🇹','葡萄牙','Portugal'],
+ ['GR','🇬🇷','希腊','Greece'],['HU','🇭🇺','匈牙利','Hungary'],['RO','🇷🇴','罗马尼亚','Romania'],
+ ['BG','🇧🇬','保加利亚','Bulgaria'],['HR','🇭🇷','克罗地亚','Croatia'],['RS','🇷🇸','塞尔维亚','Serbia'],
+ ['UA','🇺🇦','乌克兰','Ukraine'],['RU','🇷🇺','俄罗斯','Russia'],['TR','🇹🇷','土耳其','Turkey'],
+ ['HK','🇭🇰','香港','Hong Kong'],['TW','🇹🇼','台湾','Taiwan'],['CN','🇨🇳','中国','China'],
+ ['JP','🇯🇵','日本','Japan'],['KR','🇰🇷','韩国','South Korea'],['SG','🇸🇬','新加坡','Singapore'],
+ ['MY','🇲🇾','马来西亚','Malaysia'],['TH','🇹🇭','泰国','Thailand'],['VN','🇻🇳','越南','Vietnam'],
+ ['ID','🇮🇩','印度尼西亚','Indonesia'],['PH','🇵🇭','菲律宾','Philippines'],['IN','🇮🇳','印度','India'],
+ ['PK','🇵🇰','巴基斯坦','Pakistan'],['BD','🇧🇩','孟加拉国','Bangladesh'],['AE','🇦🇪','阿联酋','United Arab Emirates'],
+ ['QA','🇶🇦','卡塔尔','Qatar'],['SA','🇸🇦','沙特阿拉伯','Saudi Arabia'],['IL','🇮🇱','以色列','Israel'],
+ ['AU','🇦🇺','澳大利亚','Australia'],['NZ','🇳🇿','新西兰','New Zealand'],['ZA','🇿🇦','南非','South Africa'],
+ ['EG','🇪🇬','埃及','Egypt'],['NG','🇳🇬','尼日利亚','Nigeria'],['KE','🇰🇪','肯尼亚','Kenya'],
+ ['BR','🇧🇷','巴西','Brazil'],['AR','🇦🇷','阿根廷','Argentina'],['CL','🇨🇱','智利','Chile'],
+ ['PE','🇵🇪','秘鲁','Peru'],['CO','🇨🇴','哥伦比亚','Colombia'],['MX','🇲🇽','墨西哥','Mexico'],
+ ['PA','🇵🇦','巴拿马','Panama']].forEach(([code,flag,zh,en]) => {
+  LOC_COUNTRY[code.toLowerCase()] = [flag,zh,en];
+  LOC_COUNTRY[en.toLowerCase()] = [flag,zh,en];
+  LOC_COUNTRY[zh] = [flag,zh,en];
+});
+// US state code/name suffix ("Phoenix, AZ") -> United States.
+const LOC_US_STATE = {};
+('AL Alaska AK Arizona AZ Arkansas AR California CA Colorado CO Connecticut CT Delaware DE Florida FL Georgia GA Hawaii HI Idaho ID Illinois IL Indiana IN Iowa IA Kansas KS Kentucky KY Louisiana LA Maine ME Maryland MD Massachusetts MA Michigan MI Minnesota MN Mississippi MS Missouri MO Montana MT Nebraska NE Nevada NV ' +
+ 'New Hampshire NH New Jersey NJ New Mexico NM New York NY North Carolina NC North Dakota ND Ohio OH Oklahoma OK Oregon OR Pennsylvania PA Rhode Island RI South Carolina SC South Dakota SD Tennessee TN Texas TX Utah UT Vermont VT Virginia VA Washington WA West Virginia WV Wisconsin WI Wyoming WY District of Columbia DC')
+ .split(/(?=[A-Z][a-z]+(?: [A-Z][a-z]+)* [A-Z]{2}(?: |$))| /).filter(Boolean)
+ .forEach(tok => { LOC_US_STATE[tok.toLowerCase()] = true; });
+// Datacenter/airport codes and common aliases -> canonical city.
+const LOC_ALIAS_ALL = {phx:'Phoenix',lax:'Los Angeles',nyc:'New York',sjc:'San Jose',sea:'Seattle',chi:'Chicago',ord:'Chicago',dal:'Dallas',dfw:'Dallas',mia:'Miami',pdx:'Portland',slc:'Salt Lake','salt lake city':'Salt Lake',tpa:'Tampa',dtw:'Detroit',ash:'Ashburn',iad:'Ashburn',atl:'Atlanta',buf:'Buffalo',hkg:'Hong Kong',tyo:'Tokyo',nrt:'Tokyo',hnd:'Tokyo',sin:'Singapore',syd:'Sydney',icn:'Seoul',sel:'Seoul',osa:'Osaka',kix:'Osaka',tpe:'Taipei',bom:'Mumbai',lon:'London',lhr:'London',fra:'Frankfurt',ams:'Amsterdam',par:'Paris',cdg:'Paris',dus:'Dusseldorf',sof:'Sofia',mow:'Moscow',yyz:'Toronto',tor:'Toronto',yul:'Montreal',yvr:'Vancouver',mel:'Melbourne',akl:'Auckland',jnb:'Johannesburg',hel:'Helsinki',sto:'Stockholm',arn:'Stockholm',zrh:'Zurich',vie:'Vienna',ist:'Istanbul',khi:'Karachi',dub:'Dublin',ber:'Berlin',muc:'Munich',ham:'Hamburg',mad:'Madrid',bcn:'Barcelona',mxp:'Milan',mil:'Milan',fco:'Rome',waw:'Warsaw',prg:'Prague',bud:'Budapest',otp:'Bucharest',kbp:'Kyiv',rix:'Riga',vno:'Vilnius',tll:'Tallinn',cph:'Copenhagen',osl:'Oslo',bru:'Brussels',gva:'Geneva',bts:'Bratislava',zag:'Zagreb',beg:'Belgrade',ath:'Athens',lis:'Lisbon',man:'Manchester',pek:'Beijing',pvg:'Shanghai',can:'Guangzhou',szx:'Shenzhen',bkk:'Bangkok',kul:'Kuala Lumpur',cgk:'Jakarta',mnl:'Manila',sgn:'Ho Chi Minh City',han:'Hanoi',del:'Delhi',blr:'Bangalore',maa:'Chennai',hyd:'Hyderabad',pnq:'Pune',ccu:'Kolkata',dac:'Dhaka',cmb:'Colombo',ktm:'Kathmandu',lhe:'Lahore',isb:'Islamabad',dxb:'Dubai',auh:'Abu Dhabi',doh:'Doha',ruh:'Riyadh',jed:'Jeddah',tlv:'Tel Aviv',ank:'Ankara',ala:'Almaty',tas:'Tashkent',fru:'Bishkek',tbs:'Tbilisi',evn:'Yerevan',gyd:'Baku',per:'Perth',bne:'Brisbane',adl:'Adelaide',cbr:'Canberra',wlg:'Wellington',cpt:'Cape Town',dur:'Durban',cai:'Cairo',los:'Lagos',nbo:'Nairobi',acc:'Accra',cmn:'Casablanca',gru:'Sao Paulo',gig:'Rio de Janeiro',eze:'Buenos Aires',scl:'Santiago',lim:'Lima',bog:'Bogota',mex:'Mexico City',pty:'Panama City',hou:'Houston',iah:'Houston',den:'Denver',las:'Las Vegas',sfo:'San Francisco',san:'San Diego',smf:'Sacramento',tus:'Tucson',abq:'Albuquerque',mci:'Kansas City',stl:'St Louis',msp:'Minneapolis',bna:'Nashville',clt:'Charlotte',rdu:'Raleigh',mco:'Orlando',jax:'Jacksonville',bwi:'Baltimore',phl:'Philadelphia',pit:'Pittsburgh',bos:'Boston',was:'Washington',dca:'Washington',ric:'Richmond',cmh:'Columbus',cle:'Cleveland',cvg:'Cincinnati',ind:'Indianapolis',mke:'Milwaukee',oma:'Omaha',okc:'Oklahoma City',msy:'New Orleans',mem:'Memphis',sdf:'Louisville',anc:'Anchorage',hnl:'Honolulu',boi:'Boise',rno:'Reno',aus:'Austin',sat:'San Antonio',elp:'El Paso',orf:'Virginia Beach',cos:'Colorado Springs',oak:'Oakland',sna:'Irvine',geg:'Spokane',yyc:'Calgary',yeg:'Edmonton',yow:'Ottawa',ywg:'Winnipeg',yhz:'Halifax'};
+function locNorm2(s) {
+  return String(s == null ? '' : s).replace(/ı/g,'i').replace(/ß/g,'ss').replace(/ø/g,'o').replace(/æ/g,'ae').replace(/đ/g,'d').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/[^a-z0-9一-鿿]+/g, ' ').trim();
+}
+const LOC_INDEX = {};
+[LOC_EXTRA, LOC_CITY].forEach(map => Object.entries(map).forEach(([en, e]) => {
+  LOC_INDEX[locNorm2(en)] = {city: en, e};
+  if (e[3]) LOC_INDEX[locNorm2(e[3])] = {city: en, e};
+}));
+// resolveLoc auto-matches a raw location string against the library:
+// exact/Chinese name, any case, diacritics (Aydın), datacenter code
+// (PHX), "Phoenix, AZ" / "Phoenix, Arizona" / "Phoenix, United States"
+// / "Phoenix (US)" suffixes, and unknown cities with a recognized
+// country/state suffix. Returns {city, e} or null.
+function resolveLoc(raw) {
+  if (raw == null) return null;
+  let s = String(raw).replace(/[\u{1F1E6}-\u{1F1FF}]/gu, '').trim();
+  if (!s) return null;
+  const parts = s.split(/[,，]/).map(x => x.trim()).filter(Boolean);
+  const head = (parts[0] || s).replace(/\([^)]*\)\s*$/, '').trim();
+  const paren = (s.match(/\(([^)]*)\)\s*$/) || [])[1] || '';
+  const lookup = v => LOC_INDEX[locNorm2(v)] || (LOC_ALIAS_ALL[locNorm2(v)] ? LOC_INDEX[locNorm2(LOC_ALIAS_ALL[locNorm2(v)])] : null);
+  let hit = lookup(head) || lookup(s.replace(/\([^)]*\)\s*$/, ''));
+  if (hit) return hit;
+  // Trailing country/state words without a comma: "Phoenix Arizona".
+  const words = head.split(/\s+/);
+  for (let n = Math.min(3, words.length - 1); n >= 1; n--) {
+    const tail = words.slice(-n).join(' ');
+    const rest = words.slice(0, -n).join(' ');
+    hit = lookup(rest);
+    if (hit) return hit;
+    const c = LOC_COUNTRY[tail.toLowerCase()] || LOC_COUNTRY[tail];
+    if (c) return {city: rest, e: [c[0], c[1], c[2], rest, '', '']};
+    if (LOC_US_STATE[tail.toLowerCase()]) return {city: rest, e: ['🇺🇸', '美国', 'United States', rest, '', '']};
+  }
+  // Unknown city, recognized suffix: still flag + country.
+  for (const suf of [...parts.slice(1), paren]) {
+    if (!suf) continue;
+    const c = LOC_COUNTRY[suf.toLowerCase()] || LOC_COUNTRY[suf];
+    if (c) return {city: head, e: [c[0], c[1], c[2], head, '', '']};
+    if (LOC_US_STATE[suf.toLowerCase()]) return {city: head, e: ['🇺🇸', '美国', 'United States', head, '', '']};
+  }
+  return null;
+}
 // One location with country + flag in the current UI language:
 // zh -> "🇺🇸美国 洛杉矶", other languages -> "🇺🇸 United States Los Angeles".
 // Unknown city -> the city name as-is.
 function formatLocation(city) {
-  const e = LOC_CITY[city];
-  if (!e) return city;
-  if (LANG === 'zh') return `${e[0]}${e[1]} ${e[3]}`;
-  return `${e[0]} ${e[2]} ${city}`;
+  const r = resolveLoc(city);
+  if (!r) return city;
+  const e = r.e;
+  if (LANG === 'zh') return `${e[0]}${e[1]} ${e[3] || r.city}`;
+  return `${e[0]} ${e[2]} ${r.city}`;
 }
 // Full hierarchy for the detail page: country + state + city.
 // zh -> "🇺🇸美国 加利福尼亚 洛杉矶", other languages ->
 // "🇺🇸 United States California Los Angeles". No state -> same as
 // formatLocation. Unknown city -> the city name as-is.
 function formatLocationFull(city) {
-  const e = LOC_CITY[city];
-  if (!e) return city;
-  if (LANG === 'zh') return e[4] ? `${e[0]}${e[1]} ${e[4]} ${e[3]}` : `${e[0]}${e[1]} ${e[3]}`;
-  return e[5] ? `${e[0]} ${e[2]} ${e[5]} ${city}` : `${e[0]} ${e[2]} ${city}`;
+  const r = resolveLoc(city);
+  if (!r) return city;
+  const e = r.e;
+  if (LANG === 'zh') return e[4] ? `${e[0]}${e[1]} ${e[4]} ${e[3] || r.city}` : `${e[0]}${e[1]} ${e[3] || r.city}`;
+  return e[5] ? `${e[0]} ${e[2]} ${e[5]} ${r.city}` : `${e[0]} ${e[2]} ${r.city}`;
 }
 // Grouped locations: consecutive cities in the same country carry
 // the flag + country only once — "🇺🇸美国 洛杉矶、芝加哥、达拉斯、
@@ -585,13 +927,14 @@ function formatLocationFull(city) {
 function formatLocGrouped(list, full) {
   let prevCountry = null;
   return (list || []).map(city => {
-    const e = LOC_CITY[city];
-    if (!e) { prevCountry = null; return city; }
+    const r = resolveLoc(city);
+    if (!r) { prevCountry = null; return city; }
+    const e = r.e;
     const same = e[2] === prevCountry;
     prevCountry = e[2];
     if (!same) return full ? formatLocationFull(city) : formatLocation(city);
-    if (LANG === 'zh') return full && e[4] ? `${e[4]} ${e[3]}` : e[3];
-    return full && e[5] ? `${e[5]} ${city}` : city;
+    if (LANG === 'zh') return full && e[4] ? `${e[4]} ${e[3] || r.city}` : (e[3] || r.city);
+    return full && e[5] ? `${e[5]} ${r.city}` : r.city;
   });
 }
 // Card/table summary: up to 4 locations grouped by country, then
@@ -1319,11 +1662,10 @@ function cardHtml(p, opts = {}) {
       <span class="provider-name">${esc(p.provider_name)}</span></span>
       <span class="card-row1-right">${p.featured ? `<span class="tag tag-featured">推荐</span>` : ''}${stockBadge(p)}</span>
     </div>
-    <h3 class="card-name"><a href="/product/${p.id}">${esc(p.name)}</a></h3>
+    <h3 class="card-name"><a href="/product/${p.id}" title="${esc(p.name)}">${esc(p.name)}</a></h3>
     <div class="specs">${specRowsHtml(p)}</div>
     ${locLineHtml(p)}
-    ${customTagsHtml(p)}
-    ${p.promo_code ? `<div class="tags"><span class="tag">优惠码 ${esc(p.promo_code)}</span></div>` : ''}
+    <div class="card-tags">${customTagsHtml(p)}${p.promo_code ? `<div class="tags"><span class="tag">优惠码 ${esc(p.promo_code)}</span></div>` : ''}</div>
     <div class="card-footer">
       <div class="price card-price">${priceHtml(p)}</div>
       <div class="card-actions">${buyButtonHtml(p, true)}${subscribeButtonHtml(p, true)}${tgButtonHtml(p, true)}</div>
@@ -1668,7 +2010,7 @@ const LOC_COORDS = {
   'Seattle':[47.61,-122.33],'Chicago':[41.88,-87.63],'Dallas':[32.78,-96.8],
   'Miami':[25.76,-80.19],'Portland':[45.52,-122.68],'Salt Lake':[40.76,-111.89],
   'Tampa':[27.95,-82.46],'Detroit':[42.33,-83.05],'Ashburn':[39.04,-77.49],
-  'Atlanta':[33.75,-84.39],'Buffalo':[42.89,-78.88],'Hong Kong':[22.32,114.17],
+  'Atlanta':[33.75,-84.39],'Buffalo':[42.89,-78.88],'Phoenix':[33.45,-112.07],'Hong Kong':[22.32,114.17],
   'Tokyo':[35.68,139.69],'Osaka':[34.69,135.5],'Singapore':[1.35,103.82],
   'Sydney':[-33.87,151.21],'Melbourne':[-37.81,144.96],'Seoul':[37.57,126.98],
   'Taipei':[25.03,121.57],'Mumbai':[19.08,72.88],'London':[51.51,-0.13],
@@ -1680,6 +2022,154 @@ const LOC_COORDS = {
   'Istanbul':[41.01,28.98],'Karachi':[24.86,67.0],'Dublin':[53.35,-6.26],
   'Beauharnois':[45.31,-73.87],'Helsinki':[60.17,24.94],'Stockholm':[59.33,18.07],
   'Zurich':[47.38,8.54],'Vienna':[48.21,16.37],
+  'Denver':[39.74,-104.99],
+  'Las Vegas':[36.17,-115.14],
+  'Houston':[29.76,-95.37],
+  'San Francisco':[37.77,-122.42],
+  'San Diego':[32.72,-117.16],
+  'Sacramento':[38.58,-121.49],
+  'Fremont':[37.55,-121.99],
+  'Boston':[42.36,-71.06],
+  'Washington':[38.91,-77.04],
+  'Philadelphia':[39.95,-75.17],
+  'Pittsburgh':[40.44,-79.99],
+  'Charlotte':[35.23,-80.84],
+  'Raleigh':[35.78,-78.64],
+  'Nashville':[36.16,-86.78],
+  'Memphis':[35.15,-90.05],
+  'Kansas City':[39.1,-94.58],
+  'St Louis':[38.63,-90.2],
+  'Minneapolis':[44.98,-93.27],
+  'Milwaukee':[43.04,-87.91],
+  'Cleveland':[41.5,-81.69],
+  'Columbus':[39.96,-83.0],
+  'Cincinnati':[39.1,-84.51],
+  'Indianapolis':[39.77,-86.16],
+  'Tucson':[32.22,-110.97],
+  'Albuquerque':[35.08,-106.65],
+  'Salt Lake City':[40.76,-111.89],
+  'Boise':[43.62,-116.21],
+  'Reno':[39.53,-119.81],
+  'Honolulu':[21.31,-157.86],
+  'Anchorage':[61.22,-149.9],
+  'Jacksonville':[30.33,-81.66],
+  'Orlando':[28.54,-81.38],
+  'New Orleans':[29.95,-90.07],
+  'Oklahoma City':[35.47,-97.52],
+  'Austin':[30.27,-97.74],
+  'San Antonio':[29.42,-98.49],
+  'El Paso':[31.76,-106.49],
+  'Bend':[44.06,-121.31],
+  'Spokane':[47.66,-117.43],
+  'Calgary':[51.04,-114.07],
+  'Edmonton':[53.55,-113.49],
+  'Ottawa':[45.42,-75.7],
+  'Winnipeg':[49.9,-97.14],
+  'Quebec City':[46.81,-71.21],
+  'Mexico City':[19.43,-99.13],
+  'Sao Paulo':[-23.55,-46.63],
+  'Santiago':[-33.45,-70.67],
+  'Buenos Aires':[-34.6,-58.38],
+  'Bogota':[4.71,-74.07],
+  'Lima':[-12.05,-77.04],
+  'Manchester':[53.48,-2.24],
+  'Birmingham':[52.48,-1.9],
+  'Edinburgh':[55.95,-3.19],
+  'Glasgow':[55.86,-4.25],
+  'Cardiff':[51.48,-3.18],
+  'Berlin':[52.52,13.4],
+  'Munich':[48.14,11.58],
+  'Hamburg':[53.55,9.99],
+  'Nuremberg':[49.45,11.08],
+  'Stuttgart':[48.78,9.18],
+  'Cologne':[50.94,6.96],
+  'Dortmund':[51.51,7.47],
+  'Rotterdam':[51.92,4.48],
+  'Brussels':[50.85,4.35],
+  'Luxembourg':[49.61,6.13],
+  'Marseille':[43.3,5.37],
+  'Lyon':[45.76,4.83],
+  'Strasbourg':[48.57,7.75],
+  'Gravelines':[50.99,2.13],
+  'Madrid':[40.42,-3.7],
+  'Barcelona':[41.39,2.17],
+  'Lisbon':[38.72,-9.14],
+  'Milan':[45.46,9.19],
+  'Rome':[41.9,12.5],
+  'Warsaw':[52.23,21.01],
+  'Krakow':[50.06,19.94],
+  'Prague':[50.08,14.44],
+  'Budapest':[47.5,19.04],
+  'Bucharest':[44.43,26.1],
+  'Athens':[37.98,23.73],
+  'Copenhagen':[55.68,12.57],
+  'Oslo':[59.91,10.75],
+  'Reykjavik':[64.15,-21.94],
+  'Tallinn':[59.44,24.75],
+  'Riga':[56.95,24.11],
+  'Vilnius':[54.69,25.28],
+  'Kyiv':[50.45,30.52],
+  'Kiev':[50.45,30.52],
+  'Chisinau':[47.01,28.86],
+  'Belgrade':[44.82,20.46],
+  'Zagreb':[45.81,15.98],
+  'Ljubljana':[46.05,14.51],
+  'Bratislava':[48.15,17.11],
+  'Saint Petersburg':[59.93,30.34],
+  'Novosibirsk':[55.01,82.93],
+  'Ankara':[39.93,32.86],
+  'Izmir':[38.42,27.14],
+  'Bursa':[40.19,29.06],
+  'Dubai':[25.2,55.27],
+  'Doha':[25.29,51.53],
+  'Riyadh':[24.71,46.68],
+  'Tel Aviv':[32.09,34.78],
+  'Cairo':[30.04,31.24],
+  'Lagos':[6.52,3.37],
+  'Nairobi':[-1.29,36.82],
+  'Cape Town':[-33.92,18.42],
+  'Delhi':[28.61,77.21],
+  'Bangalore':[12.97,77.59],
+  'Chennai':[13.08,80.27],
+  'Hyderabad':[17.39,78.49],
+  'Pune':[18.52,73.86],
+  'Kolkata':[22.57,88.36],
+  'Lahore':[31.55,74.34],
+  'Dhaka':[23.81,90.41],
+  'Bangkok':[13.76,100.5],
+  'Kuala Lumpur':[3.14,101.69],
+  'Jakarta':[-6.21,106.85],
+  'Manila':[14.6,120.98],
+  'Ho Chi Minh':[10.82,106.63],
+  'Hanoi':[21.03,105.85],
+  'Shanghai':[31.23,121.47],
+  'Beijing':[39.9,116.4],
+  'Shenzhen':[22.55,114.06],
+  'Guangzhou':[23.13,113.26],
+  'Chengdu':[30.57,104.07],
+  'Wuhan':[30.59,114.31],
+  'Nanjing':[32.06,118.8],
+  'Hangzhou':[30.27,120.15],
+  'Macau':[22.2,113.55],
+  'Taichung':[24.14,120.68],
+  'Kaohsiung':[22.62,120.31],
+  'Busan':[35.18,129.08],
+  'Nagoya':[35.18,136.91],
+  'Fukuoka':[33.59,130.4],
+  'Perth':[-31.95,115.86],
+  'Brisbane':[-27.47,153.03],
+  'Adelaide':[-34.93,138.6],
+  'Canberra':[-35.28,149.13],
+  'Wellington':[-41.29,174.78],
+  'Christchurch':[-43.53,172.64],
+  'Almaty':[43.24,76.89],
+  'Tbilisi':[41.72,44.79],
+  'Yerevan':[40.19,44.51],
+  'Baku':[40.41,49.87],
+  'Tashkent':[41.31,69.24],
+  'Colombo':[6.93,79.86],
+  'Kathmandu':[27.71,85.32],
+  'Ulaanbaatar':[47.89,106.91],
 };
 // Simplified continent outlines (equirectangular, viewBox 1000x500).
 const WORLD_PATHS = [

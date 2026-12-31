@@ -321,7 +321,7 @@ func handleHome(w http.ResponseWriter, r *http.Request) {
 var locAliases = [][2]string{
 	{"香港", "Hong Kong"}, {"洛杉矶", "Los Angeles"}, {"纽约", "New York"}, {"圣何塞", "San Jose"},
 	{"西雅图", "Seattle"}, {"芝加哥", "Chicago"}, {"达拉斯", "Dallas"}, {"迈阿密", "Miami"},
-	{"坦帕", "Tampa"}, {"底特律", "Detroit"}, {"波特兰", "Portland"}, {"盐湖城", "Salt Lake"},
+	{"坦帕", "Tampa"}, {"底特律", "Detroit"}, {"凤凰城", "Phoenix"}, {"波特兰", "Portland"}, {"盐湖城", "Salt Lake"},
 	{"东京", "Tokyo"}, {"新加坡", "Singapore"}, {"悉尼", "Sydney"}, {"首尔", "Seoul"},
 	{"伦敦", "London"}, {"法兰克福", "Frankfurt"}, {"阿姆斯特丹", "Amsterdam"}, {"莫斯科", "Moscow"},
 	{"索菲亚", "Sofia"}, {"杜塞尔多夫", "Dusseldorf"}, {"伍斯特", "Worcestershire"}, {"大阪", "Osaka"},
@@ -355,6 +355,7 @@ var locCityInfo = []struct {
 	{"Ashburn", "美国", "United States", "弗吉尼亚州", "Virginia"},
 	{"Atlanta", "美国", "United States", "佐治亚州", "Georgia"},
 	{"Buffalo", "美国", "United States", "纽约州", "New York"},
+	{"Phoenix", "美国", "United States", "亚利桑那州", "Arizona"},
 	{"Hong Kong", "香港", "Hong Kong", "", ""},
 	{"Tokyo", "日本", "Japan", "东京都", "Tokyo"},
 	{"Osaka", "日本", "Japan", "大阪府", "Osaka"},
@@ -388,6 +389,154 @@ var locCityInfo = []struct {
 	{"Karachi", "巴基斯坦", "Pakistan", "信德省", "Sindh"},
 	{"Dublin", "爱尔兰", "Ireland", "", ""},
 	{"Beauharnois", "加拿大", "Canada", "魁北克省", "Quebec"},
+	{"Denver", "美国", "United States", "科罗拉多州", "Colorado"},
+	{"Las Vegas", "美国", "United States", "内华达州", "Nevada"},
+	{"Houston", "美国", "United States", "得克萨斯州", "Texas"},
+	{"San Francisco", "美国", "United States", "加利福尼亚", "California"},
+	{"San Diego", "美国", "United States", "加利福尼亚", "California"},
+	{"Sacramento", "美国", "United States", "加利福尼亚", "California"},
+	{"Fremont", "美国", "United States", "加利福尼亚", "California"},
+	{"Boston", "美国", "United States", "马萨诸塞州", "Massachusetts"},
+	{"Washington", "美国", "United States", "哥伦比亚特区", "District of Columbia"},
+	{"Philadelphia", "美国", "United States", "宾夕法尼亚州", "Pennsylvania"},
+	{"Pittsburgh", "美国", "United States", "宾夕法尼亚州", "Pennsylvania"},
+	{"Charlotte", "美国", "United States", "北卡罗来纳州", "North Carolina"},
+	{"Raleigh", "美国", "United States", "北卡罗来纳州", "North Carolina"},
+	{"Nashville", "美国", "United States", "田纳西州", "Tennessee"},
+	{"Memphis", "美国", "United States", "田纳西州", "Tennessee"},
+	{"Kansas City", "美国", "United States", "密苏里州", "Missouri"},
+	{"St Louis", "美国", "United States", "密苏里州", "Missouri"},
+	{"Minneapolis", "美国", "United States", "明尼苏达州", "Minnesota"},
+	{"Milwaukee", "美国", "United States", "威斯康星州", "Wisconsin"},
+	{"Cleveland", "美国", "United States", "俄亥俄州", "Ohio"},
+	{"Columbus", "美国", "United States", "俄亥俄州", "Ohio"},
+	{"Cincinnati", "美国", "United States", "俄亥俄州", "Ohio"},
+	{"Indianapolis", "美国", "United States", "印第安纳州", "Indiana"},
+	{"Tucson", "美国", "United States", "亚利桑那州", "Arizona"},
+	{"Albuquerque", "美国", "United States", "新墨西哥州", "New Mexico"},
+	{"Salt Lake City", "美国", "United States", "犹他州", "Utah"},
+	{"Boise", "美国", "United States", "爱达荷州", "Idaho"},
+	{"Reno", "美国", "United States", "内华达州", "Nevada"},
+	{"Honolulu", "美国", "United States", "夏威夷州", "Hawaii"},
+	{"Anchorage", "美国", "United States", "阿拉斯加州", "Alaska"},
+	{"Jacksonville", "美国", "United States", "佛罗里达州", "Florida"},
+	{"Orlando", "美国", "United States", "佛罗里达州", "Florida"},
+	{"New Orleans", "美国", "United States", "路易斯安那州", "Louisiana"},
+	{"Oklahoma City", "美国", "United States", "俄克拉荷马州", "Oklahoma"},
+	{"Austin", "美国", "United States", "得克萨斯州", "Texas"},
+	{"San Antonio", "美国", "United States", "得克萨斯州", "Texas"},
+	{"El Paso", "美国", "United States", "得克萨斯州", "Texas"},
+	{"Bend", "美国", "United States", "俄勒冈州", "Oregon"},
+	{"Spokane", "美国", "United States", "华盛顿州", "Washington"},
+	{"Calgary", "加拿大", "Canada", "艾伯塔省", "Alberta"},
+	{"Edmonton", "加拿大", "Canada", "艾伯塔省", "Alberta"},
+	{"Ottawa", "加拿大", "Canada", "安大略省", "Ontario"},
+	{"Winnipeg", "加拿大", "Canada", "曼尼托巴省", "Manitoba"},
+	{"Quebec City", "加拿大", "Canada", "魁北克省", "Quebec"},
+	{"Mexico City", "墨西哥", "Mexico", "", ""},
+	{"Sao Paulo", "巴西", "Brazil", "", ""},
+	{"Santiago", "智利", "Chile", "", ""},
+	{"Buenos Aires", "阿根廷", "Argentina", "", ""},
+	{"Bogota", "哥伦比亚", "Colombia", "", ""},
+	{"Lima", "秘鲁", "Peru", "", ""},
+	{"Manchester", "英国", "United Kingdom", "英格兰", "England"},
+	{"Birmingham", "英国", "United Kingdom", "英格兰", "England"},
+	{"Edinburgh", "英国", "United Kingdom", "苏格兰", "Scotland"},
+	{"Glasgow", "英国", "United Kingdom", "苏格兰", "Scotland"},
+	{"Cardiff", "英国", "United Kingdom", "威尔士", "Wales"},
+	{"Berlin", "德国", "Germany", "", ""},
+	{"Munich", "德国", "Germany", "", ""},
+	{"Hamburg", "德国", "Germany", "", ""},
+	{"Nuremberg", "德国", "Germany", "", ""},
+	{"Stuttgart", "德国", "Germany", "", ""},
+	{"Cologne", "德国", "Germany", "", ""},
+	{"Dortmund", "德国", "Germany", "", ""},
+	{"Rotterdam", "荷兰", "Netherlands", "", ""},
+	{"Brussels", "比利时", "Belgium", "", ""},
+	{"Luxembourg", "卢森堡", "Luxembourg", "", ""},
+	{"Marseille", "法国", "France", "", ""},
+	{"Lyon", "法国", "France", "", ""},
+	{"Strasbourg", "法国", "France", "", ""},
+	{"Gravelines", "法国", "France", "", ""},
+	{"Madrid", "西班牙", "Spain", "", ""},
+	{"Barcelona", "西班牙", "Spain", "", ""},
+	{"Lisbon", "葡萄牙", "Portugal", "", ""},
+	{"Milan", "意大利", "Italy", "", ""},
+	{"Rome", "意大利", "Italy", "", ""},
+	{"Warsaw", "波兰", "Poland", "", ""},
+	{"Krakow", "波兰", "Poland", "", ""},
+	{"Prague", "捷克", "Czechia", "", ""},
+	{"Budapest", "匈牙利", "Hungary", "", ""},
+	{"Bucharest", "罗马尼亚", "Romania", "", ""},
+	{"Athens", "希腊", "Greece", "", ""},
+	{"Copenhagen", "丹麦", "Denmark", "", ""},
+	{"Oslo", "挪威", "Norway", "", ""},
+	{"Reykjavik", "冰岛", "Iceland", "", ""},
+	{"Tallinn", "爱沙尼亚", "Estonia", "", ""},
+	{"Riga", "拉脱维亚", "Latvia", "", ""},
+	{"Vilnius", "立陶宛", "Lithuania", "", ""},
+	{"Kyiv", "乌克兰", "Ukraine", "", ""},
+	{"Kiev", "乌克兰", "Ukraine", "", ""},
+	{"Chisinau", "摩尔多瓦", "Moldova", "", ""},
+	{"Belgrade", "塞尔维亚", "Serbia", "", ""},
+	{"Zagreb", "克罗地亚", "Croatia", "", ""},
+	{"Ljubljana", "斯洛文尼亚", "Slovenia", "", ""},
+	{"Bratislava", "斯洛伐克", "Slovakia", "", ""},
+	{"Saint Petersburg", "俄罗斯", "Russia", "", ""},
+	{"Novosibirsk", "俄罗斯", "Russia", "", ""},
+	{"Ankara", "土耳其", "Turkey", "", ""},
+	{"Izmir", "土耳其", "Turkey", "", ""},
+	{"Bursa", "土耳其", "Turkey", "", ""},
+	{"Dubai", "阿联酋", "United Arab Emirates", "", ""},
+	{"Doha", "卡塔尔", "Qatar", "", ""},
+	{"Riyadh", "沙特阿拉伯", "Saudi Arabia", "", ""},
+	{"Tel Aviv", "以色列", "Israel", "", ""},
+	{"Cairo", "埃及", "Egypt", "", ""},
+	{"Lagos", "尼日利亚", "Nigeria", "", ""},
+	{"Nairobi", "肯尼亚", "Kenya", "", ""},
+	{"Cape Town", "南非", "South Africa", "", ""},
+	{"Delhi", "印度", "India", "", ""},
+	{"Bangalore", "印度", "India", "", ""},
+	{"Chennai", "印度", "India", "", ""},
+	{"Hyderabad", "印度", "India", "", ""},
+	{"Pune", "印度", "India", "", ""},
+	{"Kolkata", "印度", "India", "", ""},
+	{"Lahore", "巴基斯坦", "Pakistan", "", ""},
+	{"Dhaka", "孟加拉国", "Bangladesh", "", ""},
+	{"Bangkok", "泰国", "Thailand", "", ""},
+	{"Kuala Lumpur", "马来西亚", "Malaysia", "", ""},
+	{"Jakarta", "印度尼西亚", "Indonesia", "", ""},
+	{"Manila", "菲律宾", "Philippines", "", ""},
+	{"Ho Chi Minh", "越南", "Vietnam", "", ""},
+	{"Hanoi", "越南", "Vietnam", "", ""},
+	{"Shanghai", "中国", "China", "", ""},
+	{"Beijing", "中国", "China", "", ""},
+	{"Shenzhen", "中国", "China", "", ""},
+	{"Guangzhou", "中国", "China", "", ""},
+	{"Chengdu", "中国", "China", "", ""},
+	{"Wuhan", "中国", "China", "", ""},
+	{"Nanjing", "中国", "China", "", ""},
+	{"Hangzhou", "中国", "China", "", ""},
+	{"Macau", "澳门", "Macau", "", ""},
+	{"Taichung", "台湾", "Taiwan", "", ""},
+	{"Kaohsiung", "台湾", "Taiwan", "", ""},
+	{"Busan", "韩国", "South Korea", "", ""},
+	{"Nagoya", "日本", "Japan", "", ""},
+	{"Fukuoka", "日本", "Japan", "", ""},
+	{"Perth", "澳大利亚", "Australia", "", ""},
+	{"Brisbane", "澳大利亚", "Australia", "", ""},
+	{"Adelaide", "澳大利亚", "Australia", "", ""},
+	{"Canberra", "澳大利亚", "Australia", "", ""},
+	{"Wellington", "新西兰", "New Zealand", "", ""},
+	{"Christchurch", "新西兰", "New Zealand", "", ""},
+	{"Almaty", "哈萨克斯坦", "Kazakhstan", "", ""},
+	{"Tbilisi", "格鲁吉亚", "Georgia", "", ""},
+	{"Yerevan", "亚美尼亚", "Armenia", "", ""},
+	{"Baku", "阿塞拜疆", "Azerbaijan", "", ""},
+	{"Tashkent", "乌兹别克斯坦", "Uzbekistan", "", ""},
+	{"Colombo", "斯里兰卡", "Sri Lanka", "", ""},
+	{"Kathmandu", "尼泊尔", "Nepal", "", ""},
+	{"Ulaanbaatar", "蒙古", "Mongolia", "", ""},
 }
 
 // Continent by Chinese country name, for auto-classifying a location
@@ -402,13 +551,153 @@ var continentByCountryZh = map[string]string{
 	"保加利亚": "欧洲", "俄罗斯": "欧洲", "芬兰": "欧洲", "瑞典": "欧洲",
 	"瑞士": "欧洲", "奥地利": "欧洲", "土耳其": "亚洲", "爱尔兰": "欧洲",
 	"南非": "非洲",
+	"墨西哥": "美洲",
+	"巴西": "美洲",
+	"智利": "美洲",
+	"阿根廷": "美洲",
+	"哥伦比亚": "美洲",
+	"秘鲁": "美洲",
+	"比利时": "欧洲",
+	"卢森堡": "欧洲",
+	"西班牙": "欧洲",
+	"葡萄牙": "欧洲",
+	"意大利": "欧洲",
+	"波兰": "欧洲",
+	"捷克": "欧洲",
+	"匈牙利": "欧洲",
+	"罗马尼亚": "欧洲",
+	"希腊": "欧洲",
+	"丹麦": "欧洲",
+	"挪威": "欧洲",
+	"冰岛": "欧洲",
+	"爱沙尼亚": "欧洲",
+	"拉脱维亚": "欧洲",
+	"立陶宛": "欧洲",
+	"乌克兰": "欧洲",
+	"摩尔多瓦": "欧洲",
+	"塞尔维亚": "欧洲",
+	"克罗地亚": "欧洲",
+	"斯洛文尼亚": "欧洲",
+	"斯洛伐克": "欧洲",
+	"阿联酋": "亚洲",
+	"卡塔尔": "亚洲",
+	"沙特阿拉伯": "亚洲",
+	"以色列": "亚洲",
+	"埃及": "非洲",
+	"尼日利亚": "非洲",
+	"肯尼亚": "非洲",
+	"孟加拉国": "亚洲",
+	"泰国": "亚洲",
+	"马来西亚": "亚洲",
+	"印度尼西亚": "亚洲",
+	"菲律宾": "亚洲",
+	"越南": "亚洲",
+	"中国": "亚洲",
+	"澳门": "亚洲",
+	"哈萨克斯坦": "亚洲",
+	"格鲁吉亚": "亚洲",
+	"亚美尼亚": "亚洲",
+	"阿塞拜疆": "亚洲",
+	"乌兹别克斯坦": "亚洲",
+	"斯里兰卡": "亚洲",
+	"尼泊尔": "亚洲",
+	"蒙古": "亚洲",
+}
+
+
+// canonicalizeLocation auto-recognizes a raw location string against the
+// city library: case-insensitive, strips ", AZ" / ", USA" / "(...)"
+// suffixes, understands airport codes (PHX -> Phoenix) and Chinese
+// aliases. Returns the canonical English city name; unknown input is
+// returned trimmed as-is (never guessed).
+func canonicalizeLocation(input string) string {
+	raw := strings.TrimSpace(input)
+	if raw == "" {
+		return raw
+	}
+	// drop parenthetical notes
+	for {
+		i, j := strings.Index(raw, "("), strings.Index(raw, ")")
+		if i < 0 || j < i {
+			break
+		}
+		raw = strings.TrimSpace(raw[:i] + raw[j+1:])
+	}
+	parts := strings.Split(raw, ",")
+	for n := len(parts); n >= 1; n-- {
+		cand := strings.TrimSpace(strings.Join(parts[:n], " "))
+		for _, pair := range locAliases {
+			if cand == pair[0] {
+				cand = pair[1]
+				break
+			}
+		}
+		for _, c := range locCityInfo {
+			if strings.EqualFold(c.city, cand) {
+				return c.city
+			}
+		}
+		if city, ok := locCodeToCity[strings.ToLower(cand)]; ok {
+			return city
+		}
+		switch strings.ToLower(strings.ReplaceAll(cand, " ", "")) {
+		case "nyc", "newyorkcity":
+			return "New York"
+		case "la":
+			return "Los Angeles"
+		case "sf":
+			return "San Francisco"
+		case "hk", "hongkong":
+			return "Hong Kong"
+		case "sg":
+			return "Singapore"
+		case "kl":
+			return "Kuala Lumpur"
+		case "saltlakecity":
+			return "Salt Lake"
+		case "washingtondc", "dc":
+			return "Washington"
+		}
+	}
+	// Unknown city with a recognized country/state suffix: keep the
+	// suffix so the frontend library can still add flag + country.
+	if len(parts) > 1 {
+		suf := strings.TrimSpace(parts[len(parts)-1])
+		if _, ok := continentByCountryZh[suf]; ok {
+			return raw
+		}
+		switch strings.ToLower(suf) {
+		case "us", "usa", "united states", "ca", "canada", "gb", "uk", "united kingdom",
+			"de", "germany", "fr", "france", "nl", "netherlands", "es", "spain",
+			"it", "italy", "pl", "poland", "cz", "czechia", "at", "austria",
+			"ch", "switzerland", "se", "sweden", "fi", "finland", "no", "norway",
+			"dk", "denmark", "ie", "ireland", "be", "belgium", "pt", "portugal",
+			"gr", "greece", "hu", "hungary", "ro", "romania", "bg", "bulgaria",
+			"hr", "croatia", "rs", "serbia", "ua", "ukraine", "ru", "russia",
+			"tr", "turkey", "hk", "hong kong", "tw", "taiwan", "cn", "china",
+			"jp", "japan", "kr", "south korea", "sg", "singapore", "my", "malaysia",
+			"th", "thailand", "vn", "vietnam", "id", "indonesia", "ph", "philippines",
+			"in", "india", "pk", "pakistan", "bd", "bangladesh", "ae", "united arab emirates",
+			"qa", "qatar", "sa", "saudi arabia", "il", "israel", "au", "australia",
+			"nz", "new zealand", "za", "south africa", "eg", "egypt", "ng", "nigeria",
+			"ke", "kenya", "br", "brazil", "ar", "argentina", "cl", "chile",
+			"pe", "peru", "co", "colombia", "mx", "mexico", "pa", "panama",
+			"al", "ak", "az", "arizona", "ar", "ca-state", "co-state", "ct", "de-state",
+			"fl", "ga", "hi", "id-state", "il-state", "in-state", "ia", "ks", "ky",
+			"la-state", "me", "md", "ma", "mi", "mn", "ms", "mo", "mt", "ne", "nv",
+			"nh", "nj", "nm", "ny", "nc", "nd", "oh", "ok", "or", "pa-state", "ri",
+			"sc", "sd", "tn", "tx", "texas", "ut", "vt", "va", "wa", "wv", "wi", "wy", "dc":
+			return raw
+		}
+	}
+	return strings.TrimSpace(parts[0])
 }
 
 // resolveLocationInput recognizes a city input (Chinese or English)
 // and returns its canonical stored name plus continent/country/state
 // in Chinese. ok=false when the city is unknown.
 func resolveLocationInput(input string) (name, continent, country, state string, ok bool) {
-	input = strings.TrimSpace(input)
+	input = canonicalizeLocation(input)
 	cityEn := input
 	for _, pair := range locAliases {
 		if input == pair[0] {
