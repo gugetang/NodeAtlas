@@ -663,7 +663,7 @@ func renderBrowserDOM(s *browserSession, bin, profile, target string) (string, e
 	// into the merchant page within seconds; one that does not is
 	// returned as-is and classified need_verify.
 	var dom string
-	pollDeadline := time.Now().Add(45 * time.Second)
+	pollDeadline := time.Now().Add(20 * time.Second)
 	for {
 		time.Sleep(2 * time.Second)
 		res, err := call("Runtime.evaluate", map[string]any{
