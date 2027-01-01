@@ -21,8 +21,10 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"net/http/httputil"
@@ -38,6 +40,7 @@ import (
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
+	"golang.org/x/net/websocket"
 )
 
 type browserSession struct {
@@ -412,6 +415,10 @@ func chromiumArgs(bin, profile string, exitID int64, headed bool) []string {
 		// Never let WebRTC UDP bypass the configured exit and leak
 		// the container's real IP next to the exit IP.
 		"--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+		// Same fingerprint in verification window and probe:
+		// navigator.webdriver must not differ between them, or
+		// Cloudflare re-challenges the probe despite cf_clearance.
+		"--disable-blink-features=AutomationControlled",
 		// Private Network Access: public pages must not reach
 		// private-network subresources from inside Chromium.
 		// (Top-level target is pre-validated in fetchBrowserDOM /
@@ -453,7 +460,15 @@ func proxyArg(exitID int64) string {
 	return scheme + "://" + u.Host
 }
 
-var browserProbeMu sync.Mutex
+// Per-session probe locks: one merchant's slow render must not
+// queue every other merchant behind a single global mutex. The
+// profile singleton only requires serializing the same session.
+var browserProbeMus sync.Map // sessionID -> *sync.Mutex
+
+func browserProbeMuFor(id int64) *sync.Mutex {
+	m, _ := browserProbeMus.LoadOrStore(id, &sync.Mutex{})
+	return m.(*sync.Mutex)
+}
 
 // classifyBrowserDOM: same shared verdict order as every lane
 // (see classifyStockPage). A bare password field in the rendered
@@ -518,10 +533,196 @@ func browserSessionRecentlyBlocked(s *browserSession) bool {
 		return false
 	}
 	t, err := time.Parse("2006-01-02 15:04:05", s.LastProbedAt)
-	return err == nil && time.Since(t) < 5*time.Minute
+	return err == nil && time.Since(t) < 60*time.Second
 }
 
-// fetchBrowserDOM renders target in headless Chromium with the
+// renderBrowserDOM renders target in HEADED Chromium under Xvfb —
+// the exact same browser the admin used in the verification window
+// (same profile, UA, exit, fingerprint flags). Headless Chromium
+// was re-challenged by Cloudflare despite a valid cf_clearance
+// from the headed window (headless fingerprint differs), leaving
+// sessions stuck in "grace". CDP (remote debugging on localhost)
+// navigates and reads the DOM; if a challenge page appears we only
+// wait for normal page load, never solve it — a still-challenged
+// page returns as need_verify for the admin to pass by hand.
+// Falls back to headless --dump-dom when Xvfb is unavailable.
+func renderBrowserDOM(s *browserSession, bin, profile, target string) (string, error) {
+	xvfb, err := exec.LookPath("Xvfb")
+	if err != nil {
+		return renderHeadlessDOM(s, bin, profile, target)
+	}
+	display := fmt.Sprintf(":%d", 100+int(s.ID%50))
+	port := 19200 + int(s.ID%100)
+	screen := fmt.Sprintf("%dx%dx24", browserWindowWidth, browserWindowHeight)
+	xcmd := exec.Command(xvfb, display, "-screen", "0", screen, "-nolisten", "tcp")
+	xcmd.Env = append(os.Environ(), browserEnv(profile)...)
+	xcmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if err := xcmd.Start(); err != nil {
+		return renderHeadlessDOM(s, bin, profile, target)
+	}
+	defer func() {
+		_ = syscall.Kill(-xcmd.Process.Pid, syscall.SIGTERM)
+		_, _ = xcmd.Process.Wait()
+	}()
+	time.Sleep(600 * time.Millisecond)
+	clearStaleSingleton(profile)
+	args := append(chromiumArgs(bin, profile, s.ExitID, true),
+		"--remote-debugging-address=127.0.0.1",
+		fmt.Sprintf("--remote-debugging-port=%d", port),
+		"about:blank")
+	cmd := exec.Command(bin, args...)
+	cmd.Env = append(os.Environ(), append(browserEnv(profile), "DISPLAY="+display)...)
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if err := cmd.Start(); err != nil {
+		return "", err
+	}
+	defer func() {
+		// SIGTERM first so Chromium flushes cookies (cf_clearance
+		// renewal) to the persistent profile.
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
+		done := make(chan struct{})
+		go func() { _, _ = cmd.Process.Wait(); close(done) }()
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+			<-done
+		}
+	}()
+	base := fmt.Sprintf("http://127.0.0.1:%d", port)
+	client := &http.Client{Timeout: 5 * time.Second}
+	deadline := time.Now().Add(15 * time.Second)
+	for {
+		resp, err := client.Get(base + "/json/version")
+		if err == nil && resp.StatusCode == 200 {
+			resp.Body.Close()
+			break
+		}
+		if resp != nil {
+			resp.Body.Close()
+		}
+		if time.Now().After(deadline) {
+			return "", fmt.Errorf("chromium devtools did not start")
+		}
+		time.Sleep(300 * time.Millisecond)
+	}
+	req, _ := http.NewRequest(http.MethodPut, base+"/json/new?"+url.QueryEscape(target), nil)
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	resp.Body.Close()
+	var tab struct {
+		WebSocketDebuggerURL string `json:"webSocketDebuggerUrl"`
+	}
+	if err := json.Unmarshal(body, &tab); err != nil || tab.WebSocketDebuggerURL == "" {
+		return "", fmt.Errorf("chromium devtools tab: %s", strings.TrimSpace(string(body)))
+	}
+	ws, err := websocket.Dial(tab.WebSocketDebuggerURL, "", "http://127.0.0.1/")
+	if err != nil {
+		return "", err
+	}
+	defer ws.Close()
+	_ = ws.SetDeadline(time.Now().Add(60 * time.Second))
+	id := 0
+	call := func(method string, params map[string]any) (json.RawMessage, error) {
+		id++
+		msg, _ := json.Marshal(map[string]any{"id": id, "method": method, "params": params})
+		if err := websocket.Message.Send(ws, string(msg)); err != nil {
+			return nil, err
+		}
+		for {
+			var raw string
+			if err := websocket.Message.Receive(ws, &raw); err != nil {
+				return nil, err
+			}
+			var reply struct {
+				ID     int             `json:"id"`
+				Result json.RawMessage `json:"result"`
+				Error  json.RawMessage `json:"error"`
+			}
+			if err := json.Unmarshal([]byte(raw), &reply); err != nil || reply.ID != id {
+				continue // event, not our reply
+			}
+			if len(reply.Error) > 0 {
+				return nil, fmt.Errorf("cdp %s: %s", method, reply.Error)
+			}
+			return reply.Result, nil
+		}
+	}
+	if _, err := call("Page.enable", nil); err != nil {
+		return "", err
+	}
+	if _, err := call("Page.navigate", map[string]any{"url": target}); err != nil {
+		return "", err
+	}
+	// Poll the DOM until it settles on a real page or the deadline:
+	// a Cloudflare interstitial that clears via cf_clearance turns
+	// into the merchant page within seconds; one that does not is
+	// returned as-is and classified need_verify.
+	var dom string
+	pollDeadline := time.Now().Add(45 * time.Second)
+	for {
+		time.Sleep(2 * time.Second)
+		res, err := call("Runtime.evaluate", map[string]any{
+			"expression":    "document.documentElement ? document.documentElement.outerHTML : ''",
+			"returnByValue": true,
+		})
+		if err != nil {
+			return dom, err
+		}
+		var eval struct {
+			Result struct {
+				Value string `json:"value"`
+			} `json:"result"`
+		}
+		if err := json.Unmarshal(res, &eval); err == nil && eval.Result.Value != "" {
+			dom = eval.Result.Value
+		}
+		if dom != "" && !cloudflareChallengeRe.MatchString(dom) && len(dom) > 500 {
+			// Give late JS (config form / stock banner) a beat,
+			// then take the final DOM.
+			time.Sleep(1500 * time.Millisecond)
+			if res, err := call("Runtime.evaluate", map[string]any{
+				"expression":    "document.documentElement ? document.documentElement.outerHTML : ''",
+				"returnByValue": true,
+			}); err == nil {
+				var eval2 struct {
+					Result struct {
+						Value string `json:"value"`
+					} `json:"result"`
+				}
+				if err := json.Unmarshal(res, &eval2); err == nil && eval2.Result.Value != "" {
+					dom = eval2.Result.Value
+				}
+			}
+			return dom, nil
+		}
+		if time.Now().After(pollDeadline) {
+			return dom, nil
+		}
+	}
+}
+
+func renderHeadlessDOM(s *browserSession, bin, profile, target string) (string, error) {
+	clearStaleSingleton(profile)
+	args := append(chromiumArgs(bin, profile, s.ExitID, false),
+		"--headless=new", "--disable-gpu",
+		"--timeout=45000",
+		"--dump-dom", target)
+	ctx, cancel := context.WithTimeout(context.Background(), 70*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, bin, args...)
+	cmd.Env = append(os.Environ(), browserEnv(profile)...)
+	out, err := cmd.Output()
+	if err != nil && len(out) < 200 {
+		return "", fmt.Errorf("chromium: %v", err)
+	}
+	return string(out), nil
+}
+
+// fetchBrowserDOM renders target in headed Chromium (Xvfb) with the
 // session's persistent profile (cf_clearance from the admin's manual
 // verification rides along; no account login is involved unless the
 // page itself demands one). Returns DOM + status:
@@ -555,9 +756,6 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 	browserDOMCacheMu.Lock()
 	if e, ok := browserDOMCache[key]; ok {
 		ttl := 60 * time.Second
-		if e.status != "ok" {
-			ttl = 5 * time.Minute
-		}
 		if time.Since(e.at) < ttl {
 			browserDOMCacheMu.Unlock()
 			return e.dom, e.status
@@ -565,16 +763,17 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 	}
 	browserDOMCacheMu.Unlock()
 
-	browserProbeMu.Lock()
-	defer browserProbeMu.Unlock()
+	probeMu := browserProbeMuFor(s.ID)
+	probeMu.Lock()
+	defer probeMu.Unlock()
 	record := func(status, errMsg string) {
 		// Manual verification grace is its own status, never "ok":
-		// the headless probe is still challenged, only the admin's
+		// the probe is still challenged, only the admin's
 		// manual pass is recent. True ok requires a clean render.
 		if status == "need_verify" || status == "need_login" {
 			if t, err := time.Parse("2006-01-02 15:04:05", s.ManualVerifiedAt); err == nil && time.Since(t) < 24*time.Hour {
 				status = "grace"
-				errMsg = "manual verification grace: headless probe still challenged (" + errMsg + ")"
+				errMsg = "manual verification grace: probe still challenged (" + errMsg + ")"
 			}
 		}
 		s.LastStatus, s.LastError = status, errMsg
@@ -598,7 +797,7 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 		if status == "need_verify" || status == "need_login" {
 			if t, err := time.Parse("2006-01-02 15:04:05", s.ManualVerifiedAt); err == nil && time.Since(t) < 24*time.Hour {
 				status = "grace"
-				errMsg = "manual verification grace: headless probe still challenged (" + errMsg + ")"
+				errMsg = "manual verification grace: probe still challenged (" + errMsg + ")"
 			}
 		}
 		record(status, errMsg)
@@ -631,17 +830,7 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 	}
 	profile := browserProfileDir(s.ID)
 	_ = os.MkdirAll(profile, 0o700)
-	clearStaleSingleton(profile)
-	args := append(chromiumArgs(bin, profile, s.ExitID, false),
-		"--headless=new", "--disable-gpu",
-		"--virtual-time-budget=20000", "--timeout=45000",
-		"--dump-dom", target)
-	ctx, cancel := context.WithTimeout(context.Background(), 70*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, bin, args...)
-	cmd.Env = append(os.Environ(), browserEnv(profile)...)
-	out, err := cmd.Output()
-	dom := string(out)
+	dom, err := renderBrowserDOM(s, bin, profile, target)
 	if err != nil && len(dom) < 200 {
 		return finish("", "fail", fmt.Sprintf("chromium: %v", err))
 	}
@@ -838,7 +1027,7 @@ func browserLoginRunning(id int64) bool {
 }
 
 // clearStaleSingleton removes Chromium's profile singleton files.
-// Callers hold browserProbeMu and have confirmed no login window is
+// Callers hold the per-session probe lock and have confirmed no login window is
 // using the profile, so any lock left is from a dead process; a
 // stale lock makes the next Chromium hand off to a dead socket and
 // exit immediately, leaving a blank desktop in noVNC.
@@ -1011,8 +1200,9 @@ func startBrowserLogin(s *browserSession) error {
 	loginMu.Unlock()
 
 	// Wait for any in-flight headless probe to release the profile.
-	browserProbeMu.Lock()
-	defer browserProbeMu.Unlock()
+	probeMu := browserProbeMuFor(s.ID)
+	probeMu.Lock()
+	defer probeMu.Unlock()
 
 	p.mu.Lock()
 	stopped := p.stopped

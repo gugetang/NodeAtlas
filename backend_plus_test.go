@@ -64,8 +64,8 @@ func TestScrapeWHMCSStoreProducts(t *testing.T) {
 }
 
 func TestProbeBackoffDelay(t *testing.T) {
-	if probeBackoffDelay(0) != 0 || probeBackoffDelay(1) != time.Minute ||
-		probeBackoffDelay(3) != 4*time.Minute || probeBackoffDelay(20) != 30*time.Minute {
+	if probeBackoffDelay(0) != 0 || probeBackoffDelay(1) != 5*time.Second ||
+		probeBackoffDelay(3) != 20*time.Second || probeBackoffDelay(20) != 20*time.Second {
 		t.Fatal("backoff delays wrong")
 	}
 }

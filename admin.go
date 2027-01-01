@@ -1956,6 +1956,9 @@ func applyStockProbe(p *productJSON) (int, int) {
 		return 0, 0
 	}
 	start := time.Now()
+	// Stamp the attempt time immediately: a slow verdict (browser
+	// queue, blocked exits) must not leave the check time stale.
+	_, _ = db.Exec(`UPDATE products SET updated_at = datetime('now') WHERE id = ?`, p.ID)
 	next, locs := probeStockEx(p.Name, src, buy)
 	if next == "need_verify" || next == "need_login" {
 		// Undetermined until the admin passes verification (or logs
@@ -2125,14 +2128,18 @@ func stockCycle() (checked, changed, notified int) {
 
 // stockLoop runs the background recheck loop forever.
 func stockLoop() {
+	time.Sleep(5 * time.Second)
 	for {
-		time.Sleep(time.Duration(stockCheckIntervalSeconds()) * time.Second)
+		cycleStart := time.Now()
 		func() {
 			defer func() {
 				_ = recover()
 			}()
 			stockCycle()
 		}()
+		if wait := time.Duration(stockCheckIntervalSeconds())*time.Second - time.Since(cycleStart); wait > 0 {
+			time.Sleep(wait)
+		}
 	}
 }
 

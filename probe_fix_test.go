@@ -196,3 +196,11 @@ func TestClassifyStockPageOrderAllShapes(t *testing.T) {
 		t.Errorf("browser loose words: %q/%q", stock, status)
 	}
 }
+
+func TestProbeBackoffWithinFastLane(t *testing.T) {
+	for streak := 1; streak <= 60; streak++ {
+		if d := probeBackoffDelay(streak); d <= 0 || d >= 30*time.Second {
+			t.Fatalf("streak %d delay %s must stay under the 30s fast lane", streak, d)
+		}
+	}
+}

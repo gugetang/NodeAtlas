@@ -24,6 +24,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
@@ -295,20 +296,18 @@ func probeStockEx(name, sourceURL, buyURL string) (string, []string) {
 		return stock, nil
 	}
 	if whmcsPID(buyURL) != "" {
-		// Known Cloudflare-gated domain with a verified session:
-		// render directly instead of burning every exit first.
-		// Known blocked domain: report 需验证/需登录 without
-		// hammering the challenge every cycle.
-		if s := browserSessionForHost(buyURL); s != nil &&
-			(s.LastStatus == "ok" || s.LastStatus == "grace" || browserSessionRecentlyBlocked(s)) {
-			if stock, locs, status := probeBrowserSessionStatus(s, buyURL); stock != "" {
-				return stock, locs
-			} else if status == "need_verify" || status == "need_login" || status == "grace" {
-				if status == "grace" {
-					status = "need_verify"
-				}
-				return status, nil
+		// Known blocked domain: report 需验证/需登录 instantly
+		// without hammering the challenge or queueing a browser
+		// render every cycle. Otherwise HTTP first (parallel, ~1s):
+		// a verified session must not force every product of that
+		// merchant through one serial Chromium profile (~8s each,
+		// which stretched the 30s lane to ~2min). Browser is the
+		// fallback when HTTP is actually blocked.
+		if s := browserSessionForHost(buyURL); s != nil && browserSessionRecentlyBlocked(s) {
+			if s.LastStatus == "grace" {
+				return "need_verify", nil
 			}
+			return s.LastStatus, nil
 		}
 		// Normal path: HTTP probe through the exits first.
 		if stock, locs, blocked := probeWHMCSStockBlocked(buyURL); stock != "" {
@@ -329,10 +328,8 @@ func probeStockEx(name, sourceURL, buyURL string) (string, []string) {
 				return status, nil
 			}
 		}
-		// Undetermined stays undetermined. The generic page probe
-		// defaults any fetched buy page without sold-out words to
-		// "in" — for a WHMCS cart link that guesses 有货 from a
-		// login/cart/listing page, so it must not run here.
+		// Undetermined stays undetermined: a WHMCS cart link must
+		// not fall through to the generic page probe.
 		return "", nil
 	}
 	if stock := probeStock(name, sourceURL, buyURL); stock != "" {
@@ -342,7 +339,10 @@ func probeStockEx(name, sourceURL, buyURL string) (string, []string) {
 	// consulted the domain session; surface its blocked state.
 	for _, u := range []string{buyURL, sourceURL} {
 		if s := browserSessionForHost(u); s != nil &&
-			(s.LastStatus == "need_verify" || s.LastStatus == "need_login") {
+			(s.LastStatus == "need_verify" || s.LastStatus == "need_login" || s.LastStatus == "grace") {
+			if s.LastStatus == "grace" {
+				return "need_verify", nil
+			}
 			return s.LastStatus, nil
 		}
 	}
@@ -381,7 +381,7 @@ func fastStockIntervalSeconds() int {
 // applying the same flip/notify logic as the slow cycle.
 func fastStockCycle() (checked, changed, notified int) {
 	rows, err := db.Query(`SELECT ` + productCols + ` FROM products p
-		WHERE buy_url IS NOT NULL AND COALESCE(p.delisted, 0) = 0 ORDER BY id`)
+		WHERE buy_url IS NOT NULL AND COALESCE(p.delisted, 0) = 0 ORDER BY p.updated_at ASC, p.id`)
 	if err != nil {
 		return 0, 0, 0
 	}
@@ -397,12 +397,29 @@ func fastStockCycle() (checked, changed, notified int) {
 		}
 	}
 	rows.Close()
+	// Parallel workers: serial probing made one cycle last ~2min
+	// (11 browser renders x ~8s), so the nominal 30s lane refreshed
+	// check times every ~2min. Oldest check time first.
+	start := time.Now()
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 8)
 	for _, p := range all {
-		checked++
-		c, n := applyStockProbe(p)
-		changed += c
-		notified += n
+		wg.Add(1)
+		sem <- struct{}{}
+		go func(p *productJSON) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			c, n := applyStockProbe(p)
+			mu.Lock()
+			checked++
+			changed += c
+			notified += n
+			mu.Unlock()
+		}(p)
 	}
+	wg.Wait()
+	log.Printf("[stock] fast lane cycle checked=%d duration=%s", checked, time.Since(start).Round(time.Millisecond))
 	return checked, changed, notified
 }
 
@@ -412,8 +429,9 @@ func fastStockCycle() (checked, changed, notified int) {
 // interval).
 func fastStockLoop() {
 	cycle := 0
+	time.Sleep(2 * time.Second) // first cycle soon after restart
 	for {
-		time.Sleep(time.Duration(fastStockIntervalSeconds()) * time.Second)
+		cycleStart := time.Now()
 		func() {
 			defer func() { _ = recover() }()
 			cycle++
@@ -424,6 +442,11 @@ func fastStockLoop() {
 				}
 			}
 		}()
+		// Period is measured from cycle start, not sleep-after-cycle
+		// (which made the real period interval + cycle duration).
+		if wait := time.Duration(fastStockIntervalSeconds())*time.Second - time.Since(cycleStart); wait > 0 {
+			time.Sleep(wait)
+		}
 	}
 }
 

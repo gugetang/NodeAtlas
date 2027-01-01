@@ -119,15 +119,19 @@ func scrapeWHMCSStoreProducts(doc *goquery.Document, base, category string, seen
 
 // ---- probe history + backoff ----
 
-// probeBackoffDelay: undetermined probes back off exponentially from
-// 1min, capped at 30min. A determined result resets the streak.
+// probeBackoffDelay: undetermined probes back off briefly (5s
+// doubling, capped at 20s) so the 30s fast lane still attempts —
+// and stamps the check time — every cycle. Expensive work is
+// gated separately: browser renders by the 5min recently-blocked
+// gate + DOM cache, not by starving the attempt itself. A
+// determined result resets the streak.
 func probeBackoffDelay(failStreak int) time.Duration {
 	if failStreak <= 0 {
 		return 0
 	}
-	d := time.Minute << uint(failStreak-1)
-	if d > 30*time.Minute || d <= 0 {
-		d = 30 * time.Minute
+	d := 5 * time.Second << uint(failStreak-1)
+	if d > 20*time.Second || d <= 0 {
+		d = 20 * time.Second
 	}
 	return d
 }
