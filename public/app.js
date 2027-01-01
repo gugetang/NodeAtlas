@@ -3519,10 +3519,8 @@ async function renderAdminExits(body) {
       </div>
       <p class="muted" id="exitMsg"></p>
     </div>
-    <div class="panel" id="cookiePanel"><h3>商家 Cookie 续期</h3><p class="muted">加载中…</p></div>
-    <div class="panel" id="browserPanel"><h3>商家浏览器会话</h3><p class="muted">加载中…</p></div>`;
-  renderAdminCookies(items);
-  renderAdminBrowserSessions(items);
+    <div class="panel" id="sessionPanel"><h3>商家会话</h3><p class="muted">加载中…</p></div>`;
+  renderAdminSessions(items);
   const msg = (text, isErr) => {
     const el = document.getElementById('exitMsg');
     if (el) { el.textContent = text; el.style.color = isErr ? 'var(--danger, #d33)' : ''; }
@@ -3577,164 +3575,122 @@ async function renderAdminExits(body) {
   });
 }
 
-async function renderAdminCookies(exits) {
-  const panel = document.getElementById('cookiePanel');
+async function renderAdminSessions(exits) {
+  const panel = document.getElementById('sessionPanel');
   if (!panel) return;
-  let items = [];
-  try { items = (await api('/api/admin/cookies')).items || []; } catch (e) { /* older backend */ }
-  const exitOpts = (sel) => `<option value="0" ${!sel ? 'selected' : ''}>直连</option>` +
-    (exits || []).map(e => `<option value="${e.id}" ${sel === e.id ? 'selected' : ''}>${esc(e.name || e.url)}</option>`).join('');
-  const status = (c) => !c.last_refreshed_at ? '<span class="muted">未刷新</span>'
-    : c.last_status === 'ok' ? `<span class="badge in">正常</span> <span class="muted">${esc(c.last_refreshed_at)}</span>`
-    : `<span class="badge out">${c.last_status === 'challenge' ? '被挑战页拦截' : '失败'}</span> <span class="muted">${esc(c.last_error || '')}</span>`;
-  panel.innerHTML = `<h3>商家 Cookie 续期</h3>
-    <p class="muted">按商家域名配置出口、刷新网址和间隔（默认每天）：定时经该出口访问刷新网址续期 cookie，库存探针带 cookie 抓取。cookie 绑定出口 IP 与 UA；如商家有 Cloudflare 挑战，先用该出口正常浏览器访问一次，再把 cookie 粘贴进来（只显示名称，不回显值）。</p>
-    ${items.map(c => `<div class="exit-row" data-cookie="${c.id}">
-      <input data-f="host" value="${esc(c.host)}" aria-label="域名">
-      <input data-f="refresh_url" value="${esc(c.refresh_url)}" aria-label="刷新网址">
-      <select data-f="exit_id" aria-label="出口">${exitOpts(c.exit_id)}</select>
-      <input data-f="interval_hours" type="number" min="1" value="${c.interval_hours || 24}" aria-label="间隔小时" title="间隔（小时）">
-      <input data-f="cookie" placeholder="${c.has_cookie ? '已存：' + esc(c.cookie_names) + '（留空不改）' : '粘贴 Cookie'}" aria-label="Cookie">
-      <label class="switch"><input data-f="enabled" type="checkbox" ${c.enabled ? 'checked' : ''}><span class="track"></span></label>
-      <span class="exit-status">${status(c)}</span>
-      <button class="btn small" data-cookie-refresh="${c.id}">立即刷新</button>
-      <button class="btn small primary" data-cookie-save="${c.id}">${esc(t('save'))}</button>
-      <button class="btn small danger" data-cookie-del="${c.id}">${esc(t('delete'))}</button>
-    </div>`).join('') || '<p class="muted">暂无配置。</p>'}
-    <div class="exit-row exit-add">
-      <input id="newCookieHost" placeholder="域名（如 dmit.io）">
-      <input id="newCookieUrl" placeholder="刷新网址（如 https://www.dmit.io/）">
-      <select id="newCookieExit">${exitOpts(0)}</select>
-      <input id="newCookieHours" type="number" min="1" value="24" title="间隔（小时）">
-      <input id="newCookieVal" placeholder="粘贴 Cookie（可空）">
-      <span></span><span></span>
-      <button class="btn primary" id="addCookieBtn">${esc(t('add'))}配置</button>
-    </div>
-    <p class="muted" id="cookieMsg"></p>`;
-  const msg = (text, isErr) => { const el = document.getElementById('cookieMsg'); if (el) { el.textContent = text; el.style.color = isErr ? 'var(--danger, #d33)' : ''; } };
-  document.getElementById('addCookieBtn').onclick = async () => {
-    try {
-      await api('/api/admin/cookies', { method: 'POST', body: JSON.stringify({
-        host: document.getElementById('newCookieHost').value.trim(),
-        refresh_url: document.getElementById('newCookieUrl').value.trim(),
-        exit_id: Number(document.getElementById('newCookieExit').value),
-        interval_hours: Number(document.getElementById('newCookieHours').value) || 24,
-        cookie: document.getElementById('newCookieVal').value.trim(), enabled: true,
-      }) });
-      await renderAdminCookies(exits);
-    } catch (e) { msg(e.code || e.message, true); }
-  };
-  panel.querySelectorAll('[data-cookie-save]').forEach(btn => btn.onclick = async () => {
-    const row = btn.closest('[data-cookie]');
-    const get = (f) => row.querySelector(`[data-f="${f}"]`);
-    try {
-      await api('/api/admin/cookies/' + btn.dataset.cookieSave, { method: 'PUT', body: JSON.stringify({
-        host: get('host').value.trim(), refresh_url: get('refresh_url').value.trim(),
-        exit_id: Number(get('exit_id').value), interval_hours: Number(get('interval_hours').value) || 24,
-        cookie: get('cookie').value.trim(), enabled: !!get('enabled').checked,
-      }) });
-      msg('已保存');
-    } catch (e) { msg(e.code || e.message, true); }
-  });
-  panel.querySelectorAll('[data-cookie-refresh]').forEach(btn => btn.onclick = async () => {
-    btn.disabled = true; msg('刷新中…');
-    try { await api(`/api/admin/cookies/${btn.dataset.cookieRefresh}/refresh`, { method: 'POST' }); await renderAdminCookies(exits); }
-    catch (e) { msg(e.code || e.message, true); btn.disabled = false; }
-  });
-  panel.querySelectorAll('[data-cookie-del]').forEach(btn => btn.onclick = async () => {
-    if (!confirm(t('confirmDelete'))) return;
-    await api('/api/admin/cookies/' + btn.dataset.cookieDel, { method: 'DELETE' });
-    await renderAdminCookies(exits);
-  });
-}
-
-
-async function renderAdminBrowserSessions(exits) {
-  const panel = document.getElementById('browserPanel');
-  if (!panel) return;
-  let items = [];
-  try { items = (await api('/api/admin/browser-sessions')).items || []; } catch (e) { /* older backend */ }
-  // Keep the currently selected exit as an option even if the exits
-  // list failed to load; otherwise saving silently resets it to 直连.
+  let browsers = [], cookies = [];
+  try { browsers = (await api('/api/admin/browser-sessions')).items || []; } catch (e) { /* older backend */ }
+  try { cookies = (await api('/api/admin/cookies')).items || []; } catch (e) { /* older backend */ }
+  const byHost = {};
+  browsers.forEach(b => { (byHost[b.host] = byHost[b.host] || { host: b.host }).browser = b; });
+  cookies.forEach(c => { (byHost[c.host] = byHost[c.host] || { host: c.host }).cookie = c; });
+  const rows = Object.values(byHost).sort((a, b) => a.host.localeCompare(b.host));
   const exitOpts = (sel) => `<option value="0" ${!sel ? 'selected' : ''}>直连</option>` +
     (sel && !(exits || []).some(e => e.id === sel) ? `<option value="${sel}" selected>出口 #${sel}</option>` : '') +
     (exits || []).map(e => `<option value="${e.id}" ${sel === e.id ? 'selected' : ''}>${esc(e.name || e.url)}</option>`).join('');
-  const status = (c) => c.last_status === 'ok' ? `<span class="badge in">正常</span> <span class="muted">库存 ${esc(c.last_stock || '-')} · ${esc(c.last_probed_at || '')}</span>`
-    : c.last_status === 'need_verify' ? `<span class="badge out">需手动验证</span> <span class="muted">${esc(c.last_error || '')}</span>`
-    : c.last_status === 'need_login' ? `<span class="badge out">需登录</span> <span class="muted">${esc(c.last_error || '')}</span>`
-    : c.last_status ? `<span class="badge out">失败</span> <span class="muted">${esc(c.last_error || '')}</span>`
-    : '<span class="muted">未探针</span>';
-  panel.innerHTML = `<h3>商家浏览器会话</h3>
-    <p class="muted">抓取/探针被 Cloudflare 人机验证拦截时自动走这里（同域名只建一个会话，新域名自动创建）。点「验证窗口」手动过一次人机验证即可，不需要商家账号密码；验证后点「结束验证」，cf_clearance 保存在持久目录里，后续探针自动通过。仅页面本身要求账号时才需在窗口里登录。过期会自动提醒站长重新验证。</p>
-    ${items.map(c => `<div class="exit-row" data-browser="${c.id}">
-      <input data-f="host" value="${esc(c.host)}" aria-label="域名">
-      <input data-f="login_url" value="${esc(c.login_url)}" aria-label="登录网址">
-      <input data-f="probe_url" value="${esc(c.probe_url)}" aria-label="探针网址">
-      <select data-f="exit_id" aria-label="出口">${exitOpts(c.exit_id)}</select>
-      <label class="switch"><input data-f="enabled" type="checkbox" ${c.enabled ? 'checked' : ''}><span class="track"></span></label>
-      <span class="exit-status">${status(c)}${c.login_running ? ' <span class="badge in">验证窗口开着</span>' : ''}</span>
-      <button class="btn small" data-browser-login="${c.id}">验证窗口</button>
-      <button class="btn small" data-browser-stop="${c.id}">结束验证</button>
-      <button class="btn small" data-browser-probe="${c.id}">测试探针</button>
-      <button class="btn small primary" data-browser-save="${c.id}">${esc(t('save'))}</button>
-      <button class="btn small danger" data-browser-del="${c.id}">${esc(t('delete'))}</button>
-    </div>`).join('') || '<p class="muted">暂无配置。抓取被 Cloudflare 拦截时会自动按域名创建；也可手动添加，例：域名 dmit.io，验证网址 https://www.dmit.io/cart.php?a=add&amp;pid=186，探针同址，出口选香港。</p>'}
+  const exitName = (id) => { const e = (exits || []).find(x => x.id === id); return e ? (e.name || e.url) : (id ? '出口 #' + id : '直连'); };
+  const status = (r) => {
+    const b = r.browser;
+    if (b && b.last_status === 'ok') return `<span class="badge in">正常</span>`;
+    if (b && (b.last_status === 'need_verify' || b.last_status === 'need_login')) return `<span class="badge out">需验证</span>`;
+    if (b && b.last_status) return `<span class="badge out">失败</span>`;
+    if (r.cookie && r.cookie.last_status === 'ok') return `<span class="badge in">正常</span>`;
+    if (r.cookie && r.cookie.last_status) return `<span class="badge out">失败</span>`;
+    return '<span class="muted">未探针</span>';
+  };
+  panel.innerHTML = `<h3>商家会话</h3>
+    <p class="muted">被 Cloudflare 拦截的商家统一管理：点「编辑」展开，验证窗口手动过一次人机验证，Cookie 自动续期，探针自动通过，不需要商家账号密码。</p>
+    ${rows.map(r => {
+      const b = r.browser || {}, c = r.cookie || {};
+      const url = b.probe_url || b.login_url || c.refresh_url || '';
+      const exitId = b.exit_id || c.exit_id || 0;
+      return `<div class="session-row" data-session="${esc(r.host)}" data-browser="${b.id || ''}" data-cookie="${c.id || ''}">
+      <div class="session-head">
+        <strong>${esc(r.host)}</strong> ${status(r)}
+        <span class="muted">${esc(exitName(exitId))}${b.last_stock ? ' · 库存 ' + esc(b.last_stock) : ''}${b.login_running ? ' · 验证窗口开着' : ''}</span>
+        <button class="btn small" data-session-edit style="margin-left:auto">编辑</button>
+      </div>
+      <div class="session-body" hidden>
+        <div class="row"><div style="flex:1"><label>验证/探针网址</label><input data-f="url" value="${esc(url)}" placeholder="https://www.example.com/cart.php?a=add&pid=1"></div></div>
+        <div class="row">
+          <div><label>出口</label><select data-f="exit_id">${exitOpts(exitId)}</select></div>
+          <div><label>续期间隔（小时）</label><input data-f="interval_hours" type="number" min="1" value="${c.interval_hours || 24}"></div>
+          <div style="flex:1"><label>Cookie</label><input data-f="cookie" placeholder="${c.has_cookie ? '已存：' + esc(c.cookie_names) + '（留空不改）' : '粘贴 Cookie（可空）'}"></div>
+        </div>
+        <div class="form-actions">
+          ${b.id ? `<button class="btn small" data-session-login>验证窗口</button>
+          <button class="btn small" data-session-stop>结束验证</button>
+          <button class="btn small" data-session-probe>测试探针</button>` : ''}
+          ${c.id ? '<button class="btn small" data-session-refresh>立即续期</button>' : ''}
+          <button class="btn small primary" data-session-save>${esc(t('save'))}</button>
+          <button class="btn small danger" data-session-del>${esc(t('delete'))}</button>
+        </div>
+      </div>
+    </div>`;
+    }).join('') || '<p class="muted">暂无配置。抓取被 Cloudflare 拦截时会自动按域名创建；也可手动添加。</p>'}
     <div class="exit-row exit-add">
-      <input id="newBrowserHost" placeholder="域名（如 dmit.io）">
-      <input id="newBrowserLogin" placeholder="验证网址">
-      <input id="newBrowserProbe" placeholder="探针网址（购物车链接）">
-      <select id="newBrowserExit">${exitOpts(0)}</select>
+      <input id="newSessionHost" placeholder="域名（如 dmit.io）">
+      <input id="newSessionUrl" placeholder="验证/探针网址（购物车链接）">
       <span></span><span></span>
-      <button class="btn primary" id="addBrowserBtn">${esc(t('add'))}会话</button>
+      <button class="btn primary" id="addSessionBtn" style="margin-left:auto">${esc(t('add'))}会话</button>
     </div>
-    <p class="muted" id="browserMsg"></p>`;
-  const msg = (text, isErr) => { const el = document.getElementById('browserMsg'); if (el) { el.textContent = text; el.style.color = isErr ? 'var(--danger, #d33)' : ''; } };
-  document.getElementById('addBrowserBtn').onclick = async () => {
+    <p class="muted" id="sessionMsg"></p>`;
+  const msg = (text, isErr) => { const el = document.getElementById('sessionMsg'); if (el) { el.textContent = text; el.style.color = isErr ? 'var(--danger, #d33)' : ''; } };
+  panel.querySelectorAll('[data-session-edit]').forEach(btn => btn.onclick = () => {
+    const bodyEl = btn.closest('[data-session]').querySelector('.session-body');
+    bodyEl.hidden = !bodyEl.hidden;
+    btn.textContent = bodyEl.hidden ? '编辑' : '收起';
+  });
+  document.getElementById('addSessionBtn').onclick = async () => {
+    const host = document.getElementById('newSessionHost').value.trim();
+    const url = document.getElementById('newSessionUrl').value.trim();
     try {
-      await api('/api/admin/browser-sessions', { method: 'POST', body: JSON.stringify({
-        host: document.getElementById('newBrowserHost').value.trim(),
-        login_url: document.getElementById('newBrowserLogin').value.trim(),
-        probe_url: document.getElementById('newBrowserProbe').value.trim(),
-        exit_id: Number(document.getElementById('newBrowserExit').value),
-      }) });
-      await renderAdminBrowserSessions(exits);
+      await api('/api/admin/browser-sessions', { method: 'POST', body: JSON.stringify({ host, login_url: url, probe_url: url, exit_id: 0 }) });
+      await api('/api/admin/cookies', { method: 'POST', body: JSON.stringify({ host, refresh_url: url, exit_id: 0, interval_hours: 24, cookie: '' }) }).catch(() => {});
+      await renderAdminSessions(exits);
     } catch (e) { msg(e.code || e.message, true); }
   };
-  panel.querySelectorAll('[data-browser-save]').forEach(btn => btn.onclick = async () => {
-    const row = btn.closest('[data-browser]'); const get = (f) => row.querySelector(`[data-f="${f}"]`);
+  panel.querySelectorAll('[data-session-save]').forEach(btn => btn.onclick = async () => {
+    const row = btn.closest('[data-session]');
+    const get = (f) => row.querySelector(`[data-f="${f}"]`);
+    const host = row.dataset.session, url = get('url').value.trim();
+    const exitId = Number(get('exit_id').value);
     try {
-      await api('/api/admin/browser-sessions/' + btn.dataset.browserSave, { method: 'PUT', body: JSON.stringify({
-        host: get('host').value.trim(), login_url: get('login_url').value.trim(),
-        probe_url: get('probe_url').value.trim(), exit_id: Number(get('exit_id').value),
-        enabled: !!get('enabled').checked,
-      }) });
+      if (row.dataset.browser) {
+        await api('/api/admin/browser-sessions/' + row.dataset.browser, { method: 'PUT', body: JSON.stringify({ host, login_url: url, probe_url: url, exit_id: exitId, enabled: true }) });
+      } else {
+        await api('/api/admin/browser-sessions', { method: 'POST', body: JSON.stringify({ host, login_url: url, probe_url: url, exit_id: exitId }) });
+      }
+      const cookieBody = { host, refresh_url: url, exit_id: exitId, interval_hours: Number(get('interval_hours').value) || 24, cookie: get('cookie').value.trim(), enabled: true };
+      if (row.dataset.cookie) await api('/api/admin/cookies/' + row.dataset.cookie, { method: 'PUT', body: JSON.stringify(cookieBody) });
+      else await api('/api/admin/cookies', { method: 'POST', body: JSON.stringify(cookieBody) });
       msg('已保存');
+      await renderAdminSessions(exits);
     } catch (e) { msg(e.code || e.message, true); }
   });
-  panel.querySelectorAll('[data-browser-login]').forEach(btn => btn.onclick = async () => {
-    btn.disabled = true; msg('启动验证窗口…');
-    try {
-      const d = await api(`/api/admin/browser-sessions/${btn.dataset.browserLogin}/login-start`, { method: 'POST' });
-      window.open(d.vnc_path, '_blank');
-      msg('验证窗口已开：手动过人机验证后回来点「结束验证」');
-      await renderAdminBrowserSessions(exits);
-    } catch (e) { msg(e.code || e.message, true); btn.disabled = false; }
-  });
-  panel.querySelectorAll('[data-browser-stop]').forEach(btn => btn.onclick = async () => {
-    btn.disabled = true;
-    try { await api(`/api/admin/browser-sessions/${btn.dataset.browserStop}/login-stop`, { method: 'POST' }); await renderAdminBrowserSessions(exits); }
-    catch (e) { msg(e.code || e.message, true); btn.disabled = false; }
-  });
-  panel.querySelectorAll('[data-browser-probe]').forEach(btn => btn.onclick = async () => {
-    btn.disabled = true; msg('浏览器探针中（约30秒）…');
-    try { await api(`/api/admin/browser-sessions/${btn.dataset.browserProbe}/probe`, { method: 'POST' }); await renderAdminBrowserSessions(exits); }
-    catch (e) { msg(e.code || e.message, true); btn.disabled = false; }
-  });
-  panel.querySelectorAll('[data-browser-del]').forEach(btn => btn.onclick = async () => {
+  panel.querySelectorAll('[data-session-del]').forEach(btn => btn.onclick = async () => {
     if (!confirm(t('confirmDelete'))) return;
-    await api('/api/admin/browser-sessions/' + btn.dataset.browserDel, { method: 'DELETE' });
-    await renderAdminBrowserSessions(exits);
+    const row = btn.closest('[data-session]');
+    try {
+      if (row.dataset.browser) await api('/api/admin/browser-sessions/' + row.dataset.browser, { method: 'DELETE' });
+      if (row.dataset.cookie) await api('/api/admin/cookies/' + row.dataset.cookie, { method: 'DELETE' });
+      await renderAdminSessions(exits);
+    } catch (e) { msg(e.code || e.message, true); }
   });
+  const act = (sel, fn, busy) => panel.querySelectorAll(sel).forEach(btn => btn.onclick = async () => {
+    const row = btn.closest('[data-session]');
+    btn.disabled = true; if (busy) msg(busy);
+    try { await fn(row); await renderAdminSessions(exits); }
+    catch (e) { msg(e.code || e.message, true); btn.disabled = false; }
+  });
+  act('[data-session-login]', async (row) => {
+    const d = await api(`/api/admin/browser-sessions/${row.dataset.browser}/login-start`, { method: 'POST' });
+    window.open(d.vnc_path, '_blank');
+    msg('验证窗口已开：手动过人机验证后回来点「结束验证」');
+  }, '启动验证窗口…');
+  act('[data-session-stop]', (row) => api(`/api/admin/browser-sessions/${row.dataset.browser}/login-stop`, { method: 'POST' }));
+  act('[data-session-probe]', (row) => api(`/api/admin/browser-sessions/${row.dataset.browser}/probe`, { method: 'POST' }), '浏览器探针中（约30秒）…');
+  act('[data-session-refresh]', (row) => api(`/api/admin/cookies/${row.dataset.cookie}/refresh`, { method: 'POST' }), '刷新中…');
 }
 
 async function renderAdminMessages(body) {
