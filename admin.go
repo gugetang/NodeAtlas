@@ -1963,6 +1963,10 @@ func applyStockProbe(p *productJSON) (int, int) {
 		// any known in/out verdict, record a failed probe for
 		// backoff, and let the API show 需验证/需登录 for unknowns.
 		recordProbe(p.ID, "", locs, time.Since(start))
+		// Still stamp the check time: the probe ran, it just could
+		// not get a verdict until verification/login. Known stock
+		// is kept; probe_status exposes 需验证/需登录 alongside it.
+		_, _ = db.Exec(`UPDATE products SET updated_at = datetime('now') WHERE id = ?`, p.ID)
 		return 0, 0
 	}
 	recordProbe(p.ID, next, locs, time.Since(start))

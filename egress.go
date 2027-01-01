@@ -531,14 +531,17 @@ func egressAttempts(jar bool) []egressAttempt {
 			direct.client.Jar = j
 		}
 	}
+	if !exitEnabled() {
+		// Master switch off: direct only, even if exits are enabled.
+		return []egressAttempt{direct}
+	}
 	exits := listExitProxies(true)
 	if len(exits) == 0 {
 		return []egressAttempt{direct}
 	}
-	// One active exit: the enabled one is the default route; turning
-	// it off (no enabled exit) means direct. Enabling an exit in the
-	// admin disables the others, so at most one is enabled.
-	ordered := exits[:1]
+	// Every enabled exit is tried in order when an attempt looks
+	// blocked; direct is the last fallback.
+	ordered := exits
 	var proxies []egressAttempt
 	for _, e := range ordered {
 		tr, err := transportForExit(e.URL)
@@ -824,9 +827,6 @@ func handleAdminExitCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id, _ := res.LastInsertId()
-	if enabled == 1 {
-		_, _ = db.Exec(`UPDATE exit_proxies SET enabled = 0 WHERE id != ?`, id)
-	}
 	e, _ := getExitProxy(id)
 	writeJSON(w, http.StatusCreated, map[string]any{"item": exitProxyPublic(e)})
 }
@@ -846,6 +846,7 @@ func handleAdminExitByID(w http.ResponseWriter, r *http.Request) {
 				setSetting("exit_enabled", "1")
 			} else {
 				setSetting("exit_enabled", "0")
+				stopAllBrowserLogins()
 			}
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"enabled": exitEnabled()})
@@ -910,9 +911,6 @@ func handleAdminExitByID(w http.ResponseWriter, r *http.Request) {
 			updated_at = datetime('now') WHERE id = ?`, name, rawURL, enabled, sortOrder, id); err != nil {
 			writeErr(w, http.StatusInternalServerError, "db_error")
 			return
-		}
-		if enabled == 1 {
-			_, _ = db.Exec(`UPDATE exit_proxies SET enabled = 0 WHERE id != ?`, id)
 		}
 		stopBrowserLoginsForExit(id)
 		updated, _ := getExitProxy(id)

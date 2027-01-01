@@ -214,6 +214,9 @@ func cookieAttempt(rawURL string) *egressAttempt {
 	if c == nil || c.cookieHeader == "" {
 		return nil
 	}
+	if c.ExitID > 0 && !exitEnabled() {
+		return nil // master exit switch off: do not route via exit
+	}
 	client, _, err := clientForCookieConfig(c)
 	if err != nil {
 		return nil

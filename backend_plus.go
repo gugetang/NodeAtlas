@@ -176,6 +176,15 @@ func recordProbe(productID int64, result string, locs []string, dur time.Duratio
 		productID, streak, next)
 }
 
+// clearProbeBackoff resets one product's failure backoff so the
+// next probe runs immediately (manual verification just passed).
+func clearProbeBackoff(productID int64) {
+	if db == nil {
+		return
+	}
+	_, _ = db.Exec(`UPDATE product_probe_state SET fail_streak = 0, next_probe_at = '', updated_at = datetime('now') WHERE product_id = ?`, productID)
+}
+
 // ---- notification retry queue ----
 
 func enqueueNotifyRetry(userID, productID int64, channel, message string) {

@@ -107,6 +107,52 @@ func whmcsPageIn(html string) bool {
 	return found
 }
 
+// classifyStockPage is the ONE verdict order for every lane
+// (WHMCS HTTP, browser session, generic buy page), all merchants:
+//
+//  1. Cloudflare challenge        -> need_verify
+//  2. Definitive sold-out wording -> out
+//     (strong out words / notify-me control; wins over a config
+//     page that still renders for a sold-out plan, DMIT-style)
+//  3. Real buyable evidence       -> in
+//     (WHMCS config form, enabled buy control, cart/checkout
+//     link/form, explicit in-stock words, or the server itself
+//     redirecting add-to-cart to confproduct)
+//  4. Ambiguous out words         -> out
+//     (weak words like "unavailable" only count when there is
+//     no buyable evidence: config pages use them per-location)
+//  5. Password wall               -> need_login
+//  6. Anything else               -> unknown, never guessed
+func classifyStockPage(html string, confRedirect bool) (stock, status string, locs []string) {
+	if cloudflareChallengeRe.MatchString(html) {
+		return "", "need_verify", nil
+	}
+	visible := visiblePageText(html)
+	if whmcsPageOut(html) || soldOutControlRe.MatchString(visible) {
+		return "out", "ok", nil
+	}
+	if doc, err := goquery.NewDocumentFromReader(strings.NewReader(html)); err == nil && blockSoldOut(doc.Selection) {
+		return "out", "ok", nil
+	}
+	if confRedirect || whmcsPageIn(html) || inWordsRe.MatchString(visible) {
+		if doc, err := goquery.NewDocumentFromReader(strings.NewReader(html)); err == nil {
+			locs = extractWHMCSConfigLocations(doc)
+		}
+		return "in", "ok", locs
+	}
+	if doc, err := goquery.NewDocumentFromReader(strings.NewReader(html)); err == nil && blockBuyable(doc.Selection) {
+		return "in", "ok", nil
+	}
+	if outWordsRe.MatchString(visible) {
+		return "out", "ok", nil
+	}
+	lower := strings.ToLower(html)
+	if browserDOMNeedsLogin(html, "") || strings.Contains(lower, "clientarea.php?login") {
+		return "", "need_login", nil
+	}
+	return "", "fail", nil
+}
+
 // probeWHMCSStock probes one WHMCS add-to-cart link, rotating exits
 // when an attempt is blocked (Cloudflare / network): the whole cart
 // flow (add + confproduct, one cookie jar) stays on a single exit.
@@ -147,27 +193,22 @@ func probeWHMCSStockWithClient(client *http.Client, buyURL string) (string, []st
 	if err != nil {
 		return "", nil, true
 	}
-	if cloudflareChallengeRe.MatchString(html) {
+	// Add-to-cart redirecting to confproduct is the server saying
+	// the plan entered the cart: real buyable evidence (step 3),
+	// still behind challenge + definitive sold-out checks.
+	stock, status, locs := classifyStockPage(html, strings.Contains(finalURL, "a=confproduct"))
+	switch status {
+	case "need_verify":
 		return "", nil, true
-	}
-	// Sold-out wording wins over the confproduct redirect: some
-	// themes (DMIT) land on the full config page for a sold-out
-	// plan, banner included — that redirect alone is not 有货.
-	if whmcsPageOut(html) {
-		return "out", nil, false
-	}
-	if strings.Contains(finalURL, "a=confproduct") {
-		var locs []string
-		if doc, err := goquery.NewDocumentFromReader(strings.NewReader(html)); err == nil {
-			locs = extractWHMCSConfigLocations(doc)
-		}
-		return "in", locs, false
-	}
-	if visible := visiblePageText(html); outWordsRe.MatchString(visible) || soldOutControlRe.MatchString(visible) {
-		return "out", nil, false
+	case "need_login":
+		return "need_login", nil, false
+	case "ok":
+		return stock, locs, false
 	}
 	// Some WHMCS themes land on the product page first and only reach
 	// confproduct via a second hop with the cart session cookie.
+	// This hop is not a server redirect, so no confRedirect trust:
+	// the page itself must carry buyable evidence.
 	u, err := url.Parse(buyURL)
 	if err != nil {
 		return "", nil, false
@@ -177,22 +218,18 @@ func probeWHMCSStockWithClient(client *http.Client, buyURL string) (string, []st
 	confQ.Set("a", "confproduct")
 	confQ.Set("i", "0")
 	confURL.RawQuery = confQ.Encode()
-	html, finalURL, err = fetchHTMLWithClient(client, confURL.String(), 15*time.Second)
-	if err != nil || cloudflareChallengeRe.MatchString(html) {
+	html, _, err = fetchHTMLWithClient(client, confURL.String(), 15*time.Second)
+	if err != nil {
 		return "", nil, true
 	}
-	if whmcsPageOut(html) {
-		return "out", nil, false
-	}
-	if strings.Contains(finalURL, "a=confproduct") {
-		var locs []string
-		if doc, err := goquery.NewDocumentFromReader(strings.NewReader(html)); err == nil {
-			locs = extractWHMCSConfigLocations(doc)
-		}
-		return "in", locs, false
-	}
-	if visible := visiblePageText(html); outWordsRe.MatchString(visible) || soldOutControlRe.MatchString(visible) {
-		return "out", nil, false
+	stock, status, locs = classifyStockPage(html, false)
+	switch status {
+	case "need_verify":
+		return "", nil, true
+	case "need_login":
+		return "need_login", nil, false
+	case "ok":
+		return stock, locs, false
 	}
 	return "", nil, false
 }
@@ -263,10 +300,13 @@ func probeStockEx(name, sourceURL, buyURL string) (string, []string) {
 		// Known blocked domain: report 需验证/需登录 without
 		// hammering the challenge every cycle.
 		if s := browserSessionForHost(buyURL); s != nil &&
-			(s.LastStatus == "ok" || browserSessionRecentlyBlocked(s)) {
+			(s.LastStatus == "ok" || s.LastStatus == "grace" || browserSessionRecentlyBlocked(s)) {
 			if stock, locs, status := probeBrowserSessionStatus(s, buyURL); stock != "" {
 				return stock, locs
-			} else if status == "need_verify" || status == "need_login" {
+			} else if status == "need_verify" || status == "need_login" || status == "grace" {
+				if status == "grace" {
+					status = "need_verify"
+				}
 				return status, nil
 			}
 		}
@@ -280,9 +320,12 @@ func probeStockEx(name, sourceURL, buyURL string) (string, []string) {
 			// (cf_clearance) is enough — no account required.
 			if stock, locs, status := probeViaBrowserSessionStatus(buyURL); stock != "" {
 				return stock, locs
-			} else if status == "need_verify" || status == "need_login" {
+			} else if status == "need_verify" || status == "need_login" || status == "grace" {
 				// Sentinel: callers must not persist it as stock
 				// (DB CHECK); the API shows 需验证/需登录.
+				if status == "grace" {
+					status = "need_verify"
+				}
 				return status, nil
 			}
 		}

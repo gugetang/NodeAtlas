@@ -211,7 +211,7 @@ var outWordsRe = regexp.MustCompile(`(?i)out of stock|sold out|no longer availab
 	`|ausverkauft|nicht verfügbar|nicht verfugbar` +
 	`|rupture de stock|en rupture|épuisé` +
 	`|нет в наличии|нет на складе|распродано` +
-	`|agotado|sin stock|fuera de stock` +
+	`|agotado|\bsin stock\b|fuera de stock` +
 	`|esgotado|sem estoque` +
 	`|esaurito|non disponibile` +
 	`|uitverkocht|niet beschikbaar` +
@@ -678,6 +678,58 @@ func blockSoldOut(s *goquery.Selection) bool {
 		return true
 	})
 	return soldOut
+}
+
+// strongBuyRe: a buy control label that is real orderable evidence.
+// Bare "order"/"buy" in nav or footer links is not.
+var strongBuyRe = regexp.MustCompile(`(?i)order\s+now|buy\s+now|add\s+to\s+cart|checkout|deploy\s+now|purchase\s+now|立即购买|加入购物车|立即订购|现在购买|购买|订购|下单`)
+
+// blockBuyable reports real purchase evidence inside a scope: an
+// enabled buy control, a cart/checkout link, or a config/cart form.
+// Absence of sold-out words alone never proves 有货.
+func blockBuyable(s *goquery.Selection) bool {
+	buyable := false
+	s.Find("button, a, input").EachWithBreak(func(_ int, el *goquery.Selection) bool {
+		if _, ok := el.Attr("disabled"); ok {
+			return true
+		}
+		if cls, ok := el.Attr("class"); ok && strings.Contains(strings.ToLower(cls), "disabled") {
+			return true
+		}
+		label := strings.TrimSpace(el.Text())
+		if label == "" {
+			if v, ok := el.Attr("value"); ok {
+				label = strings.TrimSpace(v)
+			}
+		}
+		if strongBuyRe.MatchString(label) {
+			buyable = true
+			return false
+		}
+		if href, ok := el.Attr("href"); ok {
+			h := strings.ToLower(href)
+			if strings.Contains(h, "cart.php?a=add") ||
+				strings.Contains(h, "/checkout") || strings.Contains(h, "checkout.php") {
+				buyable = true
+				return false
+			}
+		}
+		return true
+	})
+	if buyable {
+		return true
+	}
+	s.Find("form").EachWithBreak(func(_ int, f *goquery.Selection) bool {
+		action, _ := f.Attr("action")
+		a := strings.ToLower(action)
+		if strings.Contains(a, "confproduct") || strings.Contains(a, "checkout") ||
+			strings.Contains(a, "cart.php") {
+			buyable = true
+			return false
+		}
+		return true
+	})
+	return buyable
 }
 
 // iconHints carries spec values read from icon-labelled spec items
@@ -2663,10 +2715,14 @@ func probeStock(name, sourceURL, buyURL string) string {
 		if err != nil {
 			return ""
 		}
-		if outWordsRe.MatchString(html) || soldOutControlRe.MatchString(html) {
-			return "out"
+		// Same verdict order as WHMCS/browser (classifyStockPage):
+		// challenge -> definitive out -> real buyable -> weak out
+		// -> password wall -> unknown. Sentinels pass through.
+		stock, status, _ := classifyStockPage(html, false)
+		if status == "need_verify" || status == "need_login" {
+			return status
 		}
-		return "in"
+		return stock
 	}
 	if sourceURL == "" {
 		return ""
@@ -2674,6 +2730,9 @@ func probeStock(name, sourceURL, buyURL string) string {
 	html, _, err := fetchHTML(sourceURL, 15*time.Second)
 	if err != nil {
 		return ""
+	}
+	if cloudflareChallengeRe.MatchString(html) {
+		return "need_verify"
 	}
 	name = strings.TrimSpace(name)
 	if name == "" {
@@ -2709,18 +2768,18 @@ func probeStock(name, sourceURL, buyURL string) string {
 		scopes = append(scopes, parent)
 	}
 	for _, sc := range scopes {
-		if outWordsRe.MatchString(sc.Text()) || soldOutControlRe.MatchString(sc.Text()) {
+		// Same order, scoped to this plan's block: definitive out
+		// (strong words / sold-out control) -> real buyable evidence
+		// -> weak out words -> unknown.
+		if whmcsStrongOutRe.MatchString(sc.Text()) || soldOutControlRe.MatchString(sc.Text()) || blockSoldOut(sc) {
 			return "out"
 		}
-		if blockSoldOut(sc) {
-			return "out"
-		}
-		// An explicit in-stock label in this plan's own block settles
-		// it before the wider parent scope can blame a sibling's
-		// sold-out marker on this plan.
-		if inWordsRe.MatchString(sc.Text()) {
+		if inWordsRe.MatchString(sc.Text()) || blockBuyable(sc) {
 			return "in"
 		}
+		if outWordsRe.MatchString(sc.Text()) {
+			return "out"
+		}
 	}
-	return "in"
+	return ""
 }

@@ -1389,9 +1389,13 @@ function stockBadge(p) {
   // snapshot-time price is never mistaken for a current one.
   const arch = (p.source === 'archive' && p.snapshot_date)
     ? ` <span class="badge archive">${esc(t('archiveSnapshot').replace('{d}', p.snapshot_date))}</span>` : '';
+  // probe_status (需验证/需登录/宽限) shows alongside known stock,
+  // never replacing the in/out verdict.
+  const probe = (p.probe_status && p.stock !== p.probe_status)
+    ? ` <span class="badge need-login">${esc(t(p.probe_status === 'need_login' ? 'needLoginStock' : 'needVerifyStock'))}</span>` : '';
   if (p.delisted) return `<span class="badge delisted">${esc(t('delisted'))}</span>${arch}`;
-  if (p.stock === 'in') return `<span class="badge in"><span class="stock-dot" aria-hidden="true"></span>${esc(t('inStock'))}</span>${arch}`;
-  if (p.stock === 'out') return `<span class="badge out">${esc(t('outOfStock'))}</span>${arch}`;
+  if (p.stock === 'in') return `<span class="badge in"><span class="stock-dot" aria-hidden="true"></span>${esc(t('inStock'))}</span>${probe}${arch}`;
+  if (p.stock === 'out') return `<span class="badge out">${esc(t('outOfStock'))}</span>${probe}${arch}`;
   if (p.stock === 'need_login' || p.stock === 'need_verify') return `<span class="badge need-login">${esc(t(p.stock === 'need_verify' ? 'needVerifyStock' : 'needLoginStock'))}</span>${arch}`;
   return `<span class="badge unknown">${esc(t('unknownStock'))}</span>${arch}`;
 }
@@ -3613,6 +3617,7 @@ async function renderAdminSessions(exits) {
   const status = (r) => {
     const b = r.browser;
     if (b && b.last_status === 'ok') return `<span class="badge in">正常</span>`;
+    if (b && b.last_status === 'grace') return `<span class="badge out">宽限中·探针仍被拦</span>`;
     if (b && (b.last_status === 'need_verify' || b.last_status === 'need_login')) return `<span class="badge out">需验证</span>`;
     if (b && b.last_status) return `<span class="badge out">失败</span>`;
     if (r.cookie && r.cookie.last_status === 'ok') return `<span class="badge in">正常</span>`;
@@ -3629,7 +3634,7 @@ async function renderAdminSessions(exits) {
       <div class="session-head">
         <strong>${esc(r.host)}</strong>
         <span class="muted">${esc(duration(r))}</span> ${status(r)}
-        <span class="muted">${esc(exitName(exitId))}${b.login_running ? ' · 验证窗口开着' : ''}</span>
+        <span class="muted">${esc(exitName(exitId))}${b.login_running ? ' · 验证窗口开着' : ''}${b.last_error ? ' · ' + esc(b.last_error) : ''}</span>
         <button class="btn small" data-session-edit style="margin-left:auto">编辑</button>
       </div>
       <div class="session-body" hidden>

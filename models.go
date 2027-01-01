@@ -123,7 +123,10 @@ type productJSON struct {
 	OriginalCurrency *string  `json:"original_currency"`
 	OriginalPeriod   *string  `json:"original_period"`
 	Stock            *string  `json:"stock"`
-	Delisted         bool     `json:"delisted"`
+	// ProbeStatus is need_verify/need_login when the domain browser
+	// session is blocked, shown alongside (never overwriting) Stock.
+	ProbeStatus *string `json:"probe_status,omitempty"`
+	Delisted    bool    `json:"delisted"`
 	// Source is "live" or "archive"; SnapshotDate is the archive
 	// capture date ("2006-01-02") for archive rows, empty otherwise.
 	Source           *string  `json:"source,omitempty"`
@@ -190,7 +193,14 @@ const productCols = `p.id, p.provider_id, p.name, p.slug, p.cpu, p.ram_mb, p.sto
 			OR lower(COALESCE(p.buy_url,'')) LIKE '%://%.' || lower(bs.host) || '/%'
 			OR lower(COALESCE(p.source_url,'')) LIKE '%://' || lower(bs.host) || '/%'
 			OR lower(COALESCE(p.source_url,'')) LIKE '%://%.' || lower(bs.host) || '/%')
-		LIMIT 1) ELSE p.stock END, p.virtualization, p.cpu_model, p.arch, p.disk_type, p.traffic_direction, p.port_speed, p.test_ip,
+		LIMIT 1) ELSE p.stock END,
+	(SELECT bs.last_status FROM browser_sessions bs WHERE COALESCE(bs.enabled,1) = 1
+		AND bs.last_status IN ('need_verify','need_login','grace')
+		AND (lower(COALESCE(p.buy_url,'')) LIKE '%://' || lower(bs.host) || '/%'
+			OR lower(COALESCE(p.buy_url,'')) LIKE '%://%.' || lower(bs.host) || '/%'
+			OR lower(COALESCE(p.source_url,'')) LIKE '%://' || lower(bs.host) || '/%'
+			OR lower(COALESCE(p.source_url,'')) LIKE '%://%.' || lower(bs.host) || '/%')
+		LIMIT 1), p.virtualization, p.cpu_model, p.arch, p.disk_type, p.traffic_direction, p.port_speed, p.test_ip,
 	p.buy_url, p.source_url, p.tags, p.featured, p.hot_score, p.views, p.created_at, p.updated_at,
 	p.delisted, p.source, p.snapshot_date, p.promo_code, ((SELECT COUNT(*) FROM subscriptions s WHERE s.product_id = p.id) + (SELECT COUNT(*) FROM guest_subscriptions g WHERE g.product_id = p.id)), (SELECT payment_methods FROM providers WHERE id = p.provider_id)`
 
@@ -204,7 +214,7 @@ func scanProductRow(row *sql.Rows) (*productJSON, error) {
 	err := row.Scan(&p.ID, &p.ProviderID, &p.Name, &p.Slug, &p.CPU, &p.RAMMB,
 		&p.StorageGB, &p.TrafficGB, &tu, &p.IPv4, &p.IPv6, &locs,
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
-		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType, &p.TrafficDirection,
+		&p.OriginalPeriod, &p.Stock, &p.ProbeStatus, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType, &p.TrafficDirection,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
 		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate, &p.PromoCode, &p.SubCount, &p.ProviderPayment)
 	if err != nil {
@@ -228,7 +238,7 @@ func scanProductRowJoined(row *sql.Rows, extra int) (*productJSON, error) {
 	vals := []any{&p.ID, &p.ProviderID, &p.Name, &p.Slug, &p.CPU, &p.RAMMB,
 		&p.StorageGB, &p.TrafficGB, &tu, &p.IPv4, &p.IPv6, &locs,
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
-		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType, &p.TrafficDirection,
+		&p.OriginalPeriod, &p.Stock, &p.ProbeStatus, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType, &p.TrafficDirection,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
 		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate, &p.PromoCode, &p.SubCount, &p.ProviderPayment}
 	switch extra {

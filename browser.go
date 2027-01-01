@@ -96,6 +96,58 @@ func getBrowserSession(id int64) (*browserSession, string, error) {
 // normalizeBrowserHost folds www/bare variants into one domain key so
 // every product/page of a merchant shares a single browser session
 // (one cf_clearance, one manual verification).
+
+// resolveBrowserSessionExit binds the session to the first enabled
+// exit when it has none (or its exit was disabled/deleted), so a
+// verification window / probe never silently falls back to the
+// server's direct IP — Cloudflare loops forever on that IP and the
+// cf_clearance in the profile is bound to the exit IP anyway.
+// When exits are configured but none is usable (all disabled, or
+// the master switch is off) it returns an explicit error instead
+// of browsing direct. No exits configured at all = direct is the
+// admin's only route, allowed.
+func resolveBrowserSessionExit(s *browserSession) error {
+	if s == nil || db == nil {
+		return nil
+	}
+	all := listExitProxies(false)
+	if len(all) == 0 {
+		s.ExitID = 0
+		return nil
+	}
+	if !exitEnabled() {
+		return fmt.Errorf("出口总开关已关闭：验证窗口/探针不会改走服务器直连 IP（会被 Cloudflare 循环拦截），请先在出口管理打开总开关")
+	}
+	enabled := listExitProxies(true)
+	if len(enabled) == 0 {
+		return fmt.Errorf("已配置出口但全部被禁用：验证窗口/探针不会改走服务器直连 IP（会被 Cloudflare 循环拦截），请先启用一个出口")
+	}
+	for _, e := range enabled {
+		if e.ID == s.ExitID {
+			return nil
+		}
+	}
+	s.ExitID = enabled[0].ID
+	if s.ID > 0 {
+		_, _ = db.Exec(`UPDATE browser_sessions SET exit_id=?, updated_at=datetime('now') WHERE id=?`, s.ExitID, s.ID)
+	}
+	log.Printf("[browser] session %s auto-bound to first enabled exit_id=%d", s.Host, s.ExitID)
+	return nil
+}
+
+func stopAllBrowserLogins() {
+	loginMu.Lock()
+	procs := make([]*loginProc, 0, len(loginProcs))
+	for id, p := range loginProcs {
+		procs = append(procs, p)
+		delete(loginProcs, id)
+	}
+	loginMu.Unlock()
+	for _, p := range procs {
+		stopLoginProc(p)
+	}
+}
+
 func normalizeBrowserHost(host string) string {
 	host = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(host, ".")))
 	host = strings.TrimSuffix(host, ".")
@@ -153,6 +205,7 @@ func ensureBrowserSessionForURL(rawURL string) *browserSession {
 		if !s.Enabled {
 			return nil
 		}
+		_ = resolveBrowserSessionExit(s)
 		if u, err := url.Parse(rawURL); err == nil {
 			if h := normalizeBrowserHost(u.Hostname()); len(h) < len(normalizeBrowserHost(s.Host)) &&
 				browserHostMatches(h, s.Host) && db != nil {
@@ -167,8 +220,10 @@ func ensureBrowserSessionForURL(rawURL string) *browserSession {
 		return nil
 	}
 	var exitID int64
-	if exits := listExitProxies(true); len(exits) > 0 {
-		exitID = exits[0].ID
+	if exitEnabled() {
+		if exits := listExitProxies(true); len(exits) > 0 {
+			exitID = exits[0].ID
+		}
 	}
 	host := normalizeBrowserHost(u.Hostname())
 	res, err := db.Exec(`INSERT INTO browser_sessions(host, exit_id, login_url, probe_url, enabled, last_status, last_error)
@@ -377,7 +432,7 @@ func chromiumArgs(bin, profile string, exitID int64, headed bool) []string {
 // Credentials in proxy URL are supported by Chromium for http proxies;
 // socks5 with auth is not, so it is passed without (documented limit).
 func proxyArg(exitID int64) string {
-	if exitID <= 0 {
+	if exitID <= 0 || !exitEnabled() {
 		return ""
 	}
 	e, err := getExitProxy(exitID)
@@ -400,40 +455,22 @@ func proxyArg(exitID int64) string {
 
 var browserProbeMu sync.Mutex
 
-// classifyBrowserDOM: stock verdict + status from rendered DOM.
+// classifyBrowserDOM: same shared verdict order as every lane
+// (see classifyStockPage). A bare password field in the rendered
+// DOM is a login wall here because the browser session target is
+// the merchant page itself, not a marketing page with a header
+// login modal — but only after challenge/sold-out/buyable checks.
 func classifyBrowserDOM(dom string) (stock, status string, locs []string) {
-	if cloudflareChallengeRe.MatchString(dom) {
-		return "", "need_verify", nil
-	}
-	lower := strings.ToLower(dom)
-	loginMarkers := []string{`type="password"`, "type='password'", "clientarea.php?login"}
-	// Sold-out wording wins over config-page markers: some WHMCS
-	// themes (DMIT) still render the full Configure Product / Order
-	// Summary page for a sold-out plan, with "Out of Stock" on it.
-	// Checking confproduct first flipped DMIT pid188 to 有货.
-	if whmcsPageOut(dom) {
-		return "out", "ok", nil
-	}
-	// A real config form (not a stray confproduct link/script in the
-	// header) is the in-stock evidence.
-	if whmcsPageIn(dom) {
-		if doc, err := goquery.NewDocumentFromReader(strings.NewReader(dom)); err == nil {
-			locs = extractWHMCSConfigLocations(doc)
-		}
-		return "in", "ok", locs
-	}
-	if visible := visiblePageText(dom); outWordsRe.MatchString(visible) || soldOutControlRe.MatchString(visible) {
-		return "out", "ok", nil
-	}
-	for _, m := range loginMarkers {
-		if strings.Contains(lower, m) {
-			return "", "need_login", nil
+	stock, status, locs = classifyStockPage(dom, false)
+	if status == "fail" {
+		lower := strings.ToLower(dom)
+		for _, m := range []string{`type="password"`, "type='password'"} {
+			if strings.Contains(lower, m) {
+				return "", "need_login", nil
+			}
 		}
 	}
-	if strings.Contains(lower, "cart.php") || strings.Contains(lower, "configure") || strings.Contains(lower, "order") {
-		return "in", "ok", nil
-	}
-	return "", "fail", nil
+	return stock, status, locs
 }
 
 // probeBrowserSession renders probeURL (or override) in headless
@@ -477,12 +514,7 @@ func clearBrowserDOMCache(sessionID int64) {
 }
 
 func browserSessionRecentlyBlocked(s *browserSession) bool {
-	if s.ManualVerifiedAt != "" {
-		if t, err := time.Parse("2006-01-02 15:04:05", s.ManualVerifiedAt); err == nil && time.Since(t) < 24*time.Hour {
-			return false
-		}
-	}
-	if s.LastStatus != "need_verify" && s.LastStatus != "need_login" {
+	if s.LastStatus != "need_verify" && s.LastStatus != "need_login" && s.LastStatus != "grace" {
 		return false
 	}
 	t, err := time.Parse("2006-01-02 15:04:05", s.LastProbedAt)
@@ -496,6 +528,14 @@ func browserSessionRecentlyBlocked(s *browserSession) bool {
 // ok | need_verify (Cloudflare challenge) | need_login (password
 // wall) | fail. Session status is recorded; stock is left to callers.
 func fetchBrowserDOM(s *browserSession, target string) (string, string) {
+	if err := resolveBrowserSessionExit(s); err != nil {
+		log.Printf("[browser] %s probe not run direct: %v", s.Host, err)
+		s.LastStatus, s.LastError = "fail", err.Error()
+		if db != nil && s.ID > 0 {
+			_, _ = db.Exec(`UPDATE browser_sessions SET last_status='fail', last_error=?, updated_at=datetime('now') WHERE id=?`, err.Error(), s.ID)
+		}
+		return "", "fail"
+	}
 	if target == "" {
 		target = s.ProbeURL
 	}
@@ -528,12 +568,13 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 	browserProbeMu.Lock()
 	defer browserProbeMu.Unlock()
 	record := func(status, errMsg string) {
-		// Manual verification grace: within 30 minutes of the admin
-		// passing the challenge by hand, a headless re-challenge does
-		// not flip the session back to need_verify.
+		// Manual verification grace is its own status, never "ok":
+		// the headless probe is still challenged, only the admin's
+		// manual pass is recent. True ok requires a clean render.
 		if status == "need_verify" || status == "need_login" {
 			if t, err := time.Parse("2006-01-02 15:04:05", s.ManualVerifiedAt); err == nil && time.Since(t) < 24*time.Hour {
-				status, errMsg = "ok", ""
+				status = "grace"
+				errMsg = "manual verification grace: headless probe still challenged (" + errMsg + ")"
 			}
 		}
 		s.LastStatus, s.LastError = status, errMsg
@@ -556,7 +597,8 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 	finish := func(dom, status, errMsg string) (string, string) {
 		if status == "need_verify" || status == "need_login" {
 			if t, err := time.Parse("2006-01-02 15:04:05", s.ManualVerifiedAt); err == nil && time.Since(t) < 24*time.Hour {
-				status, errMsg = "ok", ""
+				status = "grace"
+				errMsg = "manual verification grace: headless probe still challenged (" + errMsg + ")"
 			}
 		}
 		record(status, errMsg)
@@ -569,12 +611,18 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 	if browserLoginRunning(s.ID) {
 		// Verification window holds the profile; do not record over
 		// its state mid-verification.
-		if s.LastStatus == "need_verify" || s.LastStatus == "need_login" {
+		if s.LastStatus == "need_verify" || s.LastStatus == "need_login" || s.LastStatus == "grace" {
+			if s.LastStatus == "grace" {
+				return "", "need_verify"
+			}
 			return "", s.LastStatus
 		}
 		return "", "need_verify"
 	}
 	if browserSessionRecentlyBlocked(s) {
+		if s.LastStatus == "grace" {
+			return "", "need_verify"
+		}
 		return "", s.LastStatus
 	}
 	bin := chromiumBin()
@@ -652,7 +700,7 @@ func fetchViaBrowserSession(rawURL string) (string, error) {
 	switch status {
 	case "ok":
 		return dom, nil
-	case "need_verify":
+	case "need_verify", "grace":
 		return "", errBrowserNeedVerify
 	case "need_login":
 		return "", errBrowserNeedLogin
@@ -918,6 +966,9 @@ func watchChromium(p *loginProc, c *exec.Cmd) {
 }
 
 func startBrowserLogin(s *browserSession) error {
+	if err := resolveBrowserSessionExit(s); err != nil {
+		return err
+	}
 	signature := browserLoginSignature(s)
 	loginMu.Lock()
 	if p, ok := loginProcs[s.ID]; ok {
@@ -1106,6 +1157,11 @@ func handleAdminBrowserSessionsList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	items := listBrowserSessions()
+	for _, s := range items {
+		if err := resolveBrowserSessionExit(s); err != nil {
+			s.LastError = err.Error()
+		}
+	}
 	if items == nil {
 		items = []*browserSession{}
 	}
@@ -1138,6 +1194,11 @@ func handleAdminBrowserSessionCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	exitID, _ := bodyInt(b, "exit_id")
+	{
+		tmp := &browserSession{Host: host, ExitID: exitID}
+		_ = resolveBrowserSessionExit(tmp)
+		exitID = tmp.ExitID
+	}
 	enabled := 1
 	if v, ok := bodyBool(b, "enabled"); ok && !v {
 		enabled = 0
@@ -1213,10 +1274,13 @@ func handleAdminBrowserSessionByID(w http.ResponseWriter, r *http.Request) {
 			// blocked verdict and re-probe immediately so cf_clearance
 			// is exercised while it is fresh.
 			clearBrowserDOMCache(id)
-			_, _ = db.Exec(`UPDATE browser_sessions SET last_status='ok', last_error='',
+			// Not "ok" yet: only a clean headless render earns ok
+			// (or grace if still challenged). Clear product backoff
+			// and re-probe this domain's products immediately.
+			_, _ = db.Exec(`UPDATE browser_sessions SET last_status='', last_error='',
 				last_probed_at='', manual_verified_at=datetime('now') WHERE id=?`, id)
 			if fresh, _, err := getBrowserSession(id); err == nil && fresh.Enabled {
-				go probeBrowserSession(fresh, "")
+				go reprobeProductsForSession(fresh)
 			}
 			writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 			return
@@ -1267,6 +1331,7 @@ func handleAdminBrowserSessionByID(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusConflict, "browser_session_domain_exists")
 			return
 		}
+		_ = resolveBrowserSessionExit(s)
 		if _, err := db.Exec(`UPDATE browser_sessions SET host=?, exit_id=?, login_url=?, probe_url=?,
 			enabled=?, updated_at=datetime('now') WHERE id=?`,
 			s.Host, s.ExitID, s.LoginURL, s.ProbeURL, enabled, id); err != nil {
@@ -1291,12 +1356,55 @@ func handleAdminBrowserSessionByID(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// reprobeProductsForSession clears probe backoff for every product
+// on the session's domain and re-probes them immediately, so a
+// manual verification pass refreshes stock + check time at once
+// instead of waiting out the failure backoff (DMIT sat 30min).
+func reprobeProductsForSession(s *browserSession) int {
+	if db == nil || s == nil {
+		return 0
+	}
+	rows, err := db.Query(`SELECT ` + productCols + ` FROM products p WHERE COALESCE(p.delisted,0) = 0 ORDER BY p.id`)
+	if err != nil {
+		return 0
+	}
+	var targets []*productJSON
+	for rows.Next() {
+		p, err := scanProductRow(rows)
+		if err != nil {
+			continue
+		}
+		for _, u := range []string{strVal(p.BuyURL), strVal(p.SourceURL)} {
+			if u != "" && browserHostMatches(hostOf(u), s.Host) {
+				targets = append(targets, p)
+				break
+			}
+		}
+	}
+	rows.Close()
+	for _, p := range targets {
+		clearProbeBackoff(p.ID)
+		applyStockProbe(p)
+	}
+	if len(targets) == 0 && s.Enabled {
+		probeBrowserSession(s, "")
+	}
+	return len(targets)
+}
+
+func strVal(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
 // browserSessionRenewLoop renews manually verified sessions every 15 minutes.
 func browserSessionRenewLoop() {
 	for {
 		time.Sleep(15 * time.Minute)
 		for _, s := range listBrowserSessions() {
-			if s.ManualVerifiedAt != "" && s.LastStatus == "ok" {
+			if s.ManualVerifiedAt != "" && (s.LastStatus == "ok" || s.LastStatus == "grace") {
 				probeBrowserSession(s, "")
 			}
 		}
