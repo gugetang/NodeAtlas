@@ -949,3 +949,6 @@ body { background: var(--bg); }
 
 .loc-added{color:#16a34a;font-weight:600}
 .loc-removed{color:#dc2626;font-weight:600}
+
+.card>.locs{font-size:13.5px}
+.card>.locs .locs-one{display:flex;align-items:center;gap:4px}
