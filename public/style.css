@@ -961,3 +961,10 @@ body { background: var(--bg); }
 .detail-row{justify-content:flex-start}
 .detail-row .muted{flex:0 0 110px}
 .detail-row b{text-align:left}
+
+.product-detail .specs{grid-template-columns:1fr 1fr}
+.product-detail .specs>div{justify-content:flex-start}
+.product-detail .specs .spec-ic{flex:0 0 50%}
+.product-detail .specs b{text-align:left}
+.detail-row .muted{flex:0 0 25%}
+.pay-chip:first-child{margin-left:0}

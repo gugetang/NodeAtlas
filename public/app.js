@@ -1555,7 +1555,7 @@ function payIconsHtml(p) {
     `<span class="pay-chip">${icons[m] ? `<img src="https://www.google.com/s2/favicons?domain=${icons[m]}&sz=64" alt="">` : ''}${esc(m)}</span>`).join('') || '—';
 }
 function productDetailHtml(p) {
-  const row = (k, v) => `<div class="detail-row"><span class="muted">${esc(k)}</span><b>${v}</b></div>`;
+  const row = (k, v) => `<div class="detail-row"><span class="muted">${k === '机房' ? `<span class="spec-ic">${ICONS.pin}机房</span>` : esc(k)}</span><b>${v}</b></div>`;
   return `<div class="product-detail">
     <div class="card-row1">
       <span class="provider-tag">${providerLogoHtml(p)}<span class="provider-name">${esc(p.provider_name)}</span></span>
@@ -1563,7 +1563,7 @@ function productDetailHtml(p) {
     </div>
     <h3 class="detail-title">${esc(p.name)}</h3>
     <div class="specs">${specRowsHtml(p, true)}</div>
-    ${row(t('locations'), esc(locAll(p.locations)))}
+    ${row('机房', esc(locAll(p.locations)))}
     ${row('标签', customTagsHtml(p) || '—')}
     ${row('优惠码', p.promo_code ? esc(p.promo_code) : '—')}
     ${row(t('testIp'), esc(p.test_ip || '—'))}
