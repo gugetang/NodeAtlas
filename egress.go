@@ -8,10 +8,10 @@ package main
 // The admin can configure multiple HTTP/HTTPS/SOCKS5 exits; fetchHTML
 // and the WHMCS probe flow try the configured strategy:
 //
-//   - direct_first (default): direct first, and only when the response
+//   - exits off: direct only.
 //     looks blocked (Cloudflare challenge / 403 / 429 / 503 / network
 //     error) rotate through the enabled exits one by one.
-//   - proxy_first: rotate through the enabled exits first, direct last.
+//   - exits on: rotate through the enabled exits first, direct last.
 //
 // Exits are stored in exit_proxies (url may carry credentials; the API
 // only ever returns it with the password masked). Health checks query
@@ -480,18 +480,6 @@ func exitEnabled() bool {
 	return true
 }
 
-func exitStrategy() string {
-	if v := os.Getenv("EXIT_STRATEGY"); v == "proxy_first" || v == "direct_first" {
-		return v
-	}
-	if db != nil {
-		if v, ok := getSettingRaw("exit_strategy"); ok && (v == "proxy_first" || v == "direct_first") {
-			return v
-		}
-	}
-	return "direct_first"
-}
-
 // seedExitProxiesFromEnv imports EXIT_PROXIES (comma-separated URLs) once,
 // when the table is still empty — a fresh deploy can preconfigure exits
 // without opening the admin UI.
@@ -543,9 +531,6 @@ func egressAttempts(jar bool) []egressAttempt {
 			direct.client.Jar = j
 		}
 	}
-	if !exitEnabled() {
-		return []egressAttempt{direct}
-	}
 	exits := listExitProxies(true)
 	if len(exits) == 0 {
 		return []egressAttempt{direct}
@@ -574,10 +559,9 @@ func egressAttempts(jar bool) []egressAttempt {
 	if len(proxies) == 0 {
 		return []egressAttempt{direct}
 	}
-	if exitStrategy() == "proxy_first" {
-		return append(proxies, direct)
-	}
-	return append([]egressAttempt{direct}, proxies...)
+	// Exits on: exits first (rotated), direct as fallback.
+	// Exits off (handled above): direct only.
+	return append(proxies, direct)
 }
 
 // egressBypassHost: archive.org snapshots are public and large; never
@@ -812,7 +796,7 @@ func handleAdminExitsList(w http.ResponseWriter, r *http.Request) {
 		items = append(items, exitProxyPublic(e))
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"items": items, "enabled": exitEnabled(), "strategy": exitStrategy(),
+		"items": items, "enabled": exitEnabled(),
 	})
 }
 
@@ -860,10 +844,7 @@ func handleAdminExitByID(w http.ResponseWriter, r *http.Request) {
 				setSetting("exit_enabled", "0")
 			}
 		}
-		if s := bodyStr(b, "strategy"); s == "direct_first" || s == "proxy_first" {
-			setSetting("exit_strategy", s)
-		}
-		writeJSON(w, http.StatusOK, map[string]any{"enabled": exitEnabled(), "strategy": exitStrategy()})
+		writeJSON(w, http.StatusOK, map[string]any{"enabled": exitEnabled()})
 		return
 	}
 	if rest == "check-all" && r.Method == http.MethodPost {

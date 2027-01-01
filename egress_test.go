@@ -56,7 +56,7 @@ func TestIsBlockedResponse(t *testing.T) {
 }
 
 // A blocked exit (403 Cloudflare) rotates to the next exit; the second
-// HTTP proxy serves the page. Direct is last under proxy_first, so the
+// HTTP proxy serves the page. Direct is last when exits are on, so the
 // test never touches the real network.
 func TestFetchHTMLRotatesExitsOnBlock(t *testing.T) {
 	openTestDB(t)
@@ -77,7 +77,6 @@ func TestFetchHTMLRotatesExitsOnBlock(t *testing.T) {
 		}
 	}
 	setSetting("exit_enabled", "1")
-	setSetting("exit_strategy", "proxy_first")
 	egressCounter.Store(0) // start at first exit (blocked), rotate to second
 	body, _, err := fetchHTML("http://store.example/cart.php?a=add&pid=186", 10*time.Second)
 	if err != nil {
@@ -117,8 +116,8 @@ func TestAdminExitsCRUD(t *testing.T) {
 		t.Fatalf("stored exit = %+v, %v", e, err)
 	}
 	rec = callAdmin(t, handleAdminExitByID, http.MethodPut, "/api/admin/exits/settings", token,
-		`{"enabled":true,"strategy":"proxy_first"}`)
-	if rec.Code != http.StatusOK || exitStrategy() != "proxy_first" || !exitEnabled() {
+		`{"enabled":true}`)
+	if rec.Code != http.StatusOK || !exitEnabled() {
 		t.Fatalf("settings: %d %s", rec.Code, rec.Body.String())
 	}
 	rec = callAdmin(t, handleAdminExitByID, http.MethodDelete, "/api/admin/exits/1", token, "")

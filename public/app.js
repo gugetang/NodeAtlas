@@ -3502,35 +3502,20 @@ async function renderAdminExits(body) {
   body.innerHTML = `<div class="panel">
       <h3>出口管理</h3>
       <p class="muted">抓取与库存探针的出口。商家站被 Cloudflare 拦截（如 DMIT 的 cart.php?a=add&amp;pid= 链接）时自动换下一条出口重试。支持 http://、https://、socks5://（可带账号密码，密码保存后只显示 ****）。</p>
-      <div class="row">
-        <div><label>使用出口</label>
-          <select id="exitEnabled"><option value="1" ${d.enabled ? 'selected' : ''}>启用</option><option value="0" ${d.enabled ? '' : 'selected'}>停用（全部直连）</option></select></div>
-        <div><label>策略</label>
-          <select id="exitStrategy">
-            <option value="direct_first" ${d.strategy !== 'proxy_first' ? 'selected' : ''}>直连优先，被拦换出口</option>
-            <option value="proxy_first" ${d.strategy === 'proxy_first' ? 'selected' : ''}>出口优先轮换，直连兜底</option>
-          </select></div>
-      </div>
-      <div class="form-actions"><span id="exitSettingsMsg"></span>
-        <button class="btn" id="exitCheckAll">全部检测</button>
-        <button class="btn primary" id="exitSettingsSave">${esc(t('save'))}</button></div>
-    </div>
-    <div class="panel">
-      <h3>出口列表</h3>
-      <div id="exitRows">${items.map(e => `<div class="exit-row" data-exit="${e.id}">
+      <div id="exitRows" style="margin-top:16px">${items.map(e => `<div class="exit-row" data-exit="${e.id}">
           <input data-f="name" value="${esc(e.name || '')}" placeholder="备注（如 香港）" aria-label="备注">
           <input data-f="url" value="${esc(e.url || '')}" placeholder="socks5://host:1080" aria-label="出口地址">
-          <label class="promo-enabled"><input data-f="enabled" type="checkbox" ${e.enabled ? 'checked' : ''}> 启用</label>
           <span class="exit-status">${statusHtml(e)}${e.last_checked_at ? `<br><span class="muted">${esc(String(e.last_checked_at).replace('T', ' '))}</span>` : ''}</span>
           <button class="btn small" data-exit-check="${e.id}">检测</button>
           <button class="btn small primary" data-exit-save="${e.id}">${esc(t('save'))}</button>
           <button class="btn small danger" data-exit-del="${e.id}">${esc(t('delete'))}</button>
+          <label class="switch" style="margin-left:auto"><input data-f="enabled" type="checkbox" ${e.enabled ? 'checked' : ''}><span class="track"></span></label>
         </div>`).join('') || '<p class="muted">暂无出口，添加后被 Cloudflare 拦截的商家（如 DMIT）会自动换出口抓取。</p>'}</div>
       <div class="exit-row exit-add">
         <input id="newExitName" placeholder="备注（如 香港）" aria-label="备注">
         <input id="newExitUrl" placeholder="socks5://host:1080 或 http://host:8080" aria-label="出口地址">
         <span></span><span></span>
-        <button class="btn primary" id="addExitBtn">${esc(t('add'))}出口</button>
+        <button class="btn primary" id="addExitBtn" style="margin-left:auto">${esc(t('add'))}出口</button>
       </div>
       <p class="muted" id="exitMsg"></p>
     </div>
@@ -3541,20 +3526,6 @@ async function renderAdminExits(body) {
   const msg = (text, isErr) => {
     const el = document.getElementById('exitMsg');
     if (el) { el.textContent = text; el.style.color = isErr ? 'var(--danger, #d33)' : ''; }
-  };
-  document.getElementById('exitSettingsSave').onclick = async () => {
-    try {
-      await api('/api/admin/exits/settings', { method: 'PUT', body: JSON.stringify({
-        enabled: document.getElementById('exitEnabled').value === '1',
-        strategy: document.getElementById('exitStrategy').value,
-      }) });
-      msg('已保存');
-    } catch (e) { msg(e.code || e.message, true); }
-  };
-  document.getElementById('exitCheckAll').onclick = async (ev) => {
-    ev.target.disabled = true; msg('检测中…');
-    try { await api('/api/admin/exits/check-all', { method: 'POST' }); await renderAdminExits(body); }
-    catch (e) { msg(e.code || e.message, true); ev.target.disabled = false; }
   };
   document.getElementById('addExitBtn').onclick = async () => {
     const url = document.getElementById('newExitUrl').value.trim();
@@ -3612,7 +3583,7 @@ async function renderAdminCookies(exits) {
       <select data-f="exit_id" aria-label="出口">${exitOpts(c.exit_id)}</select>
       <input data-f="interval_hours" type="number" min="1" value="${c.interval_hours || 24}" aria-label="间隔小时" title="间隔（小时）">
       <input data-f="cookie" placeholder="${c.has_cookie ? '已存：' + esc(c.cookie_names) + '（留空不改）' : '粘贴 Cookie'}" aria-label="Cookie">
-      <label class="promo-enabled"><input data-f="enabled" type="checkbox" ${c.enabled ? 'checked' : ''}> 启用</label>
+      <label class="switch"><input data-f="enabled" type="checkbox" ${c.enabled ? 'checked' : ''}><span class="track"></span></label>
       <span class="exit-status">${status(c)}</span>
       <button class="btn small" data-cookie-refresh="${c.id}">立即刷新</button>
       <button class="btn small primary" data-cookie-save="${c.id}">${esc(t('save'))}</button>
@@ -3688,7 +3659,7 @@ async function renderAdminBrowserSessions(exits) {
       <input data-f="login_url" value="${esc(c.login_url)}" aria-label="登录网址">
       <input data-f="probe_url" value="${esc(c.probe_url)}" aria-label="探针网址">
       <select data-f="exit_id" aria-label="出口">${exitOpts(c.exit_id)}</select>
-      <label class="promo-enabled"><input data-f="enabled" type="checkbox" ${c.enabled ? 'checked' : ''}> 启用</label>
+      <label class="switch"><input data-f="enabled" type="checkbox" ${c.enabled ? 'checked' : ''}><span class="track"></span></label>
       <span class="exit-status">${status(c)}${c.login_running ? ' <span class="badge in">验证窗口开着</span>' : ''}</span>
       <button class="btn small" data-browser-login="${c.id}">验证窗口</button>
       <button class="btn small" data-browser-stop="${c.id}">结束验证</button>
@@ -3857,8 +3828,8 @@ function ruleFormHtml(r) {
     <select name="kind">${['selector', 'heading', 'label_prices', 'icon_specs', 'archive', 'archive_history', 'twin_dedup', 'four_specs'].map(k => `<option value="${k}" ${r && r.kind === k ? 'selected' : ''}>${esc(kindLabel(k))}</option>`).join('')}</select>
     <label>${esc(t('rulePriority'))}</label>
     <input name="priority" type="number" value="${r ? r.priority : 10}">
-    <label><input name="enabled" type="checkbox" ${!r || r.enabled ? 'checked' : ''}> ${esc(t('ruleEnabled'))}</label>
-    <label><input name="only_when_few" type="checkbox" ${r && r.only_when_few ? 'checked' : ''}> ${esc(t('ruleOnlyWhenFew'))}</label>
+    <label class="switch"><input name="enabled" type="checkbox" ${!r || r.enabled ? 'checked' : ''}><span class="track"></span><span>${esc(t('ruleEnabled'))}</span></label>
+    <label class="switch"><input name="only_when_few" type="checkbox" ${r && r.only_when_few ? 'checked' : ''}><span class="track"></span><span>${esc(t('ruleOnlyWhenFew'))}</span></label>
     <label>${esc(t('ruleUrlPatterns'))}</label>
     <textarea name="url_patterns" rows="2">${esc(list(r && r.url_patterns))}</textarea>
     <label>${esc(t('rulePagePatterns'))}</label>
@@ -3896,7 +3867,7 @@ async function renderAdminScrapeRules(body) {
   const scoped = rules.filter(r => r.provider_id);
   const row = (r) => `<tr data-id="${r.id}">
     <td>${esc(r.name)}</td><td>${esc(kindLabel(r.kind))}</td><td>${r.priority}</td>
-    <td><input type="checkbox" data-enable="${r.id}" ${r.enabled ? 'checked' : ''}></td>
+    <td><label class="switch"><input type="checkbox" data-enable="${r.id}" ${r.enabled ? 'checked' : ''}><span class="track"></span></label></td>
     <td>${esc((r.url_patterns || []).join(', '))}</td><td>${esc((r.page_patterns || []).join(', '))}</td>
     <td>${(r.selectors || []).length}</td>
     <td style="white-space:nowrap">
@@ -3998,8 +3969,8 @@ async function renderAdminProviderScrapeConfig(body, providerId) {
     <form id="scrapeConfigForm">
       <label>${esc(t('scrapeConfigEntry'))}</label>
       <input name="entry_url" value="${esc(c.entry_url || '')}" placeholder="${esc(pr.website || '')}">
-      <label><input name="use_sitemap" type="checkbox" ${c.use_sitemap !== false ? 'checked' : ''}> ${esc(t('scrapeConfigSitemap'))}</label>
-      <label><input name="follow_links" type="checkbox" ${c.follow_links !== false ? 'checked' : ''}> ${esc(t('scrapeConfigFollowLinks'))}</label>
+      <label class="switch"><input name="use_sitemap" type="checkbox" ${c.use_sitemap !== false ? 'checked' : ''}><span class="track"></span><span>${esc(t('scrapeConfigSitemap'))}</span></label>
+      <label class="switch"><input name="follow_links" type="checkbox" ${c.follow_links !== false ? 'checked' : ''}><span class="track"></span><span>${esc(t('scrapeConfigFollowLinks'))}</span></label>
       <label>${esc(t('scrapeConfigExclude'))}</label>
       <textarea name="exclude_patterns" rows="3">${esc(list(c.exclude_patterns))}</textarea>
       <label>${esc(t('scrapeConfigInclude'))}</label>
@@ -4889,14 +4860,14 @@ async function renderAdminProviders(body) {
       <td><input type="number" value="${pr.founded || ''}" data-f="founded" style="width:70px"></td>
       <td style="white-space:nowrap">${['PayPal','支付宝','微信','Visa','Mastercard','USDT','银联'].map(m=>`<label style="margin-right:6px"><input type="checkbox" data-pay="${m}" ${(pr.payment_methods||'').includes(m)?'checked':''}>${m}</label>`).join('')}</td>
       <td><input type="number" step="0.1" min="0" max="5" value="${pr.rating || 0}" data-f="rating" style="width:60px"></td>
-      <td><input type="checkbox" data-f="premium" ${pr.premium ? 'checked' : ''}></td>
+      <td><label class="switch"><input type="checkbox" data-f="premium" ${pr.premium ? 'checked' : ''}><span class="track"></span></label></td>
       <td><input value="${esc(pr.telegram || '')}" data-f="telegram" style="width:120px" placeholder="@username"></td>
       <td><select data-f="region">
         <option value="" ${!pr.region ? 'selected' : ''}>${esc(t('regionUnset'))}</option>
         <option value="domestic" ${pr.region === 'domestic' ? 'selected' : ''}>${esc(t('domestic'))}</option>
         <option value="overseas" ${pr.region === 'overseas' ? 'selected' : ''}>${esc(t('overseas'))}</option>
       </select></td>
-      <td><input type="checkbox" data-f="is_default" ${pr.is_default ? 'checked' : ''}></td>
+      <td><label class="switch"><input type="checkbox" data-f="is_default" ${pr.is_default ? 'checked' : ''}><span class="track"></span></label></td>
       <td style="white-space:nowrap"><button class="btn small" data-products="${pr.id}">${esc(t('products'))} (${counts[pr.id] || 0})</button> <button class="btn small" data-scrape-cfg="${pr.id}">${esc(t('scrapeConfigBtn'))}</button></td>
       <td style="white-space:nowrap">
         <button class="btn small primary" data-save="${pr.id}">${esc(t('save'))}</button>
@@ -5182,7 +5153,7 @@ async function renderAdminProviderProducts(body, providerId) {
         <option value="out" ${p.stock === 'out' ? 'selected' : ''}>${esc(t('outOfStock'))}</option>
         <option value="unknown" ${p.stock === 'unknown' || p.stock === 'need_login' || p.stock === 'need_verify' ? 'selected' : ''}>${esc((p.stock === 'need_login' || p.stock === 'need_verify') ? t(p.stock === 'need_verify' ? 'needVerifyStock' : 'needLoginStock') : t('unknownStock'))}</option>
       </select></td>
-      <td><input type="checkbox" data-f="featured" disabled ${p.featured ? 'checked' : ''} style="width:auto"></td>
+      <td><label class="switch"><input type="checkbox" data-f="featured" disabled ${p.featured ? 'checked' : ''} style="width:auto"><span class="track"></span></label></td>
       <td style="white-space:nowrap"><button class="btn small" data-tags="${p.id}">${esc(t('tags'))} (${(p.tags || []).length})</button></td>
       <td style="white-space:nowrap">
         <button class="btn small" data-edit-prod="${p.id}">编辑</button>
@@ -5480,7 +5451,7 @@ async function renderAdminSettings(body, initialSub) {
         <label>快线间隔（秒，WHMCS 商家）</label>
         <input name="fast_stock_interval_seconds" type="number" min="15" step="1" value="${Math.max(15, Math.round(s.fast_stock_interval_seconds || 30))}">
         <p class="muted">快线只探 WHMCS 商家，慢线不再重复探它们。间隔太小容易触发商家限流，最低 15 秒，默认 30 秒。</p>
-        <label style="display:flex;gap:8px;align-items:center;margin-top:14px"><input type="checkbox" name="show_rules_menu" style="width:auto" ${String(s.show_rules_menu) === 'true' ? 'checked' : ''}> 显示规则库菜单</label>
+        <div style="margin-top:14px"><label class="switch"><input type="checkbox" name="show_rules_menu" style="width:auto" ${String(s.show_rules_menu) === 'true' ? 'checked' : ''}><span class="track"></span><span>显示规则库菜单</span></label></div>
         <p class="muted">默认隐藏；开启后规则库出现在原位置（导航设置与抓取记录之间）。规则本身始终生效。</p>
         <h3 style="margin-top:18px">${esc(t('footerContact'))}</h3>
         <label>${esc(t('footerEmail'))}</label><input name="footer_email" type="email" value="${val('footer_email')}">
@@ -5543,7 +5514,7 @@ async function renderAdminSettings(body, initialSub) {
             <span class="promo-drag" title="拖动排序" aria-label="拖动排序">⠿</span>
             <input data-f="name" value="${esc(it.name)}" placeholder="名称" aria-label="名称">
             <input data-f="url" value="${esc(it.url)}" placeholder="https://" aria-label="URL">
-            <label class="promo-enabled"><input data-f="enabled" type="checkbox" ${it.enabled ? 'checked' : ''}> 启用</label>
+            <label class="switch"><input data-f="enabled" type="checkbox" ${it.enabled ? 'checked' : ''}><span class="track"></span></label>
             <button class="btn small danger" data-pdel="${i}">${esc(t('delete'))}</button>
           </div>`).join('') || '<p class="muted">暂无推广链接</p>'}</div>
         <div class="form-actions">
