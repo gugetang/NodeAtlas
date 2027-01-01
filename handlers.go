@@ -1266,10 +1266,10 @@ func handleProductClick(w http.ResponseWriter, r *http.Request) {
 
 func handleProviders(w http.ResponseWriter, r *http.Request) {
 	region := r.URL.Query().Get("region")
-	where := ""
+	where := "WHERE COALESCE(pr.enabled, 1) = 1"
 	var args []any
 	if region == "domestic" || region == "overseas" {
-		where = `WHERE pr.region = ?`
+		where += ` AND pr.region = ?`
 		args = append(args, region)
 	}
 	items := listProvidersWithCounts(where, args)
@@ -1286,7 +1286,7 @@ func providersColumns() int {
 }
 
 func listProvidersWithCounts(where string, args []any) []map[string]any {
-	rows, err := db.Query(`SELECT pr.id, pr.name, pr.slug, pr.website, pr.logo_url, pr.description, pr.company, pr.founded, pr.rating, pr.premium, pr.verified, pr.created_at, pr.telegram, pr.region, pr.is_default, pr.payment_methods,
+	rows, err := db.Query(`SELECT pr.id, pr.name, pr.slug, pr.website, pr.logo_url, pr.description, pr.company, pr.founded, pr.rating, pr.premium, pr.verified, pr.created_at, pr.telegram, pr.region, pr.is_default, pr.enabled, pr.payment_methods,
 		(SELECT COUNT(*) FROM products p WHERE p.provider_id = pr.id) AS product_count,
 		(SELECT COUNT(*) FROM products p WHERE p.provider_id = pr.id AND p.stock = 'in' AND COALESCE(p.delisted, 0) = 0) AS in_stock_count
 		FROM providers pr `+where+` ORDER BY pr.premium DESC, product_count DESC, pr.name ASC`, args...)
@@ -1301,7 +1301,7 @@ func listProvidersWithCounts(where string, args []any) []map[string]any {
 		var pay *string
 		err := rows.Scan(&p.ID, &p.Name, &p.Slug, &p.Website, &p.LogoURL, &p.Description,
 			&p.Company, &p.Founded, &p.Rating, &p.Premium, &p.Verified, &p.CreatedAt,
-			&p.Telegram, &p.Region, &p.IsDefault, &pay, &pc, &isc)
+			&p.Telegram, &p.Region, &p.IsDefault, &p.Enabled, &pay, &pc, &isc)
 		if err != nil {
 			continue
 		}
@@ -1323,7 +1323,7 @@ func handleProviderDetail(w http.ResponseWriter, r *http.Request) {
 	p := &providerRow{}
 	err := row.Scan(&p.ID, &p.Name, &p.Slug, &p.Website, &p.LogoURL, &p.Description,
 		&p.Company, &p.Founded, &p.Rating, &p.Premium, &p.Verified, &p.CreatedAt,
-		&p.Telegram, &p.Region, &p.IsDefault)
+		&p.Telegram, &p.Region, &p.IsDefault, &p.Enabled)
 	if err != nil {
 		writeErr(w, http.StatusNotFound, "not_found")
 		return

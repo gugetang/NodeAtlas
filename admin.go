@@ -846,7 +846,7 @@ func handleAdminProviderUpdate(w http.ResponseWriter, r *http.Request) {
 	err := db.QueryRow(`SELECT `+providerCols+` FROM providers WHERE id = ?`, id).Scan(
 		&cur.ID, &cur.Name, &cur.Slug, &cur.Website, &cur.LogoURL, &cur.Description,
 		&cur.Company, &cur.Founded, &cur.Rating, &cur.Premium, &cur.Verified, &cur.CreatedAt,
-		&cur.Telegram, &cur.Region, &cur.IsDefault)
+		&cur.Telegram, &cur.Region, &cur.IsDefault, &cur.Enabled)
 	if err != nil {
 		writeErr(w, http.StatusNotFound, "not_found")
 		return
@@ -940,6 +940,9 @@ func handleAdminProviderUpdate(w http.ResponseWriter, r *http.Request) {
 		company=?, founded=?, rating=?, premium=?, verified=?, telegram=?, region=?, is_default=? WHERE id=?`,
 		name, slug, nullStrVal(website), nullStrVal(logoURL), desc, nullStrVal(company),
 		nullIntVal(founded), rating, prem, ver, nullStrVal(tg), nullStrVal(region), isDef, id)
+	if v, ok := bodyBool(b, "enabled"); ok {
+		_, _ = db.Exec(`UPDATE providers SET enabled=? WHERE id=?`, boolInt(v), id)
+	}
 	if bodyHas(b, "payment_methods") {
 		_, _ = db.Exec(`UPDATE providers SET payment_methods=? WHERE id=?`, nullStr(cleanTextField(bodyStr(b, "payment_methods"))), id)
 	}

@@ -4760,10 +4760,21 @@ async function renderSettingsTagLibrary(sb) {
 async function renderAdminProviders(body) {
   const [d, prodList] = await Promise.all([api('/api/admin/providers'), api('/api/admin/products')]);
   const counts = {};
-  (prodList.items || []).forEach(p => { counts[p.provider_id] = (counts[p.provider_id] || 0) + 1; });
+  const locsByProvider = {};
+  (prodList.items || []).forEach(p => {
+    counts[p.provider_id] = (counts[p.provider_id] || 0) + 1;
+    (p.locations || []).forEach(loc => {
+      locsByProvider[p.provider_id] = locsByProvider[p.provider_id] || new Set();
+      locsByProvider[p.provider_id].add(loc);
+    });
+  });
+  const logoHtml = (pr) => pr.logo_url
+    ? `<img class="provider-logo" src="${esc(pr.logo_url)}" alt="" onerror="this.outerHTML='<span class=\\'provider-logo-fallback\\'>${esc((pr.name || '?')[0])}</span>'">`
+    : `<span class="provider-logo-fallback">${esc((pr.name || '?')[0])}</span>`;
+  const siteText = (pr) => String(pr.website || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
   body.innerHTML = `<div class="panel">
     <h3>商品地址</h3>
-    <p class="muted">粘贴产品购买链接，自动识别商家；新商家自动建档（名称、官网、Logo 从域名抓取）。</p>
+    <p class="muted">粘贴产品购买链接，自动识别商家；新商家自动建档（名称、官网、Logo、介绍、付款方式从域名抓取）。</p>
     <form id="addProductFromUrlForm" class="inline-form">
       <input name="url" type="url" required placeholder="商品地址 https://… *" style="flex:1">
       <button class="btn primary" type="submit" style="margin-left:auto">添加</button>
@@ -4771,248 +4782,115 @@ async function renderAdminProviders(body) {
     <div id="fromUrlMsg"></div>
   </div>
   <div class="panel">
-    <h3>${esc(t('adminProviders'))}</h3>
-    <div class="table-scroll"><table class="admin"><thead><tr>
-      <th>${esc(t('name'))}</th><th>${esc(t('website'))}</th><th>${esc(t('company'))}</th><th>${esc(t('founded'))}</th>
-      <th>支付方式</th><th>${esc(t('rating'))}</th><th>${esc(t('premium'))}</th><th>${esc(t('tgContact'))}</th><th>${esc(t('regionLabel'))}</th><th>${esc(t('defaultProvider'))}</th><th>${esc(t('products'))}</th><th>${esc(t('actions'))}</th>
-    </tr></thead><tbody>
-    ${d.items.map(pr => `<tr data-id="${pr.id}">
-      <td><input value="${esc(pr.name)}" data-f="name"></td>
-      <td><input value="${esc(pr.website || '')}" data-f="website" style="width:170px"></td>
-      <td><input value="${esc(pr.company || '')}" data-f="company"></td>
-      <td><input type="number" value="${pr.founded || ''}" data-f="founded" style="width:70px"></td>
-      <td style="white-space:nowrap">${['PayPal','支付宝','微信','Visa','Mastercard','USDT','银联'].map(m=>`<label style="margin-right:6px"><input type="checkbox" data-pay="${m}" ${(pr.payment_methods||'').includes(m)?'checked':''}>${m}</label>`).join('')}</td>
-      <td><input type="number" step="0.1" min="0" max="5" value="${pr.rating || 0}" data-f="rating" style="width:60px"></td>
-      <td><label class="switch"><input type="checkbox" data-f="premium" ${pr.premium ? 'checked' : ''}><span class="track"></span></label></td>
-      <td><input value="${esc(pr.telegram || '')}" data-f="telegram" style="width:120px" placeholder="@username"></td>
-      <td><select data-f="region">
-        <option value="" ${!pr.region ? 'selected' : ''}>${esc(t('regionUnset'))}</option>
-        <option value="domestic" ${pr.region === 'domestic' ? 'selected' : ''}>${esc(t('domestic'))}</option>
-        <option value="overseas" ${pr.region === 'overseas' ? 'selected' : ''}>${esc(t('overseas'))}</option>
-      </select></td>
-      <td><label class="switch"><input type="checkbox" data-f="is_default" ${pr.is_default ? 'checked' : ''}><span class="track"></span></label></td>
-      <td style="white-space:nowrap"><button class="btn small" data-products="${pr.id}">${esc(t('products'))} (${counts[pr.id] || 0})</button> <button class="btn small" data-scrape-cfg="${pr.id}">${esc(t('scrapeConfigBtn'))}</button></td>
-      <td style="white-space:nowrap">
-        <button class="btn small primary" data-save="${pr.id}">${esc(t('save'))}</button>
-        <button class="btn small danger" data-del="${pr.id}">${esc(t('delete'))}</button>
-      </td></tr>
-      <tr data-id="${pr.id}" data-info-row>
-        <td colspan="12" style="white-space:normal">
-          <label>商家介绍 <input value="${esc(pr.description || '')}" data-f="description" style="width:38%"></label>
-          <label>联系邮箱 <input value="${esc(pr.contact_email || '')}" data-f="contact_email" style="width:180px"></label>
-          <label>退款政策 <input value="${esc(pr.refund_policy || '')}" data-f="refund_policy" style="width:28%"></label>
-        </td>
-      </tr>`).join('')}
-    </tbody></table></div>
-    <h3 style="margin-top:20px">${esc(t('addProvider'))}</h3>
-    <form id="addProviderForm" class="inline-form">
-      <input name="name" required placeholder="${esc(t('name'))} *" style="flex:2">
-      <input name="website" placeholder="${esc(t('website'))}" style="flex:2">
-      <input name="company" placeholder="${esc(t('company'))}" style="flex:1">
-      <button class="btn primary" type="submit">${esc(t('add'))}</button>
-    </form>
-    <div id="provMsg"></div>
-  </div>`;
-  body.querySelectorAll('[data-products]').forEach(b => {
-    b.onclick = () => { navigate('/admin?tab=providers&provider=' + b.dataset.products); };
+    ${d.items.map(pr => `<div class="session-row" data-provider="${pr.id}">
+      <div class="session-head">
+        <label class="switch"><input type="checkbox" data-prov-enabled ${pr.enabled ? 'checked' : ''}><span class="track"></span></label>
+        ${logoHtml(pr)}<strong>${esc(pr.name)}</strong>
+        <span class="muted">${esc(siteText(pr))}</span>
+        <button class="btn small" data-prov-products="${pr.id}" style="margin-left:auto">${counts[pr.id] || 0} 个商品</button>
+        <button class="btn small" data-prov-edit="${pr.id}">编辑</button>
+      </div>
+    </div>`).join('') || '<p class="muted">暂无商家。</p>'}
+    <p class="muted" id="provMsg"></p>
+  </div>
+  <div id="provModal"></div>`;
+  const msg = (text, isErr) => { const el = document.getElementById('provMsg'); if (el) { el.textContent = text; el.style.color = isErr ? 'var(--danger, #d33)' : ''; } };
+  body.querySelectorAll('[data-prov-products]').forEach(b => {
+    b.onclick = () => { navigate('/admin?tab=providers&provider=' + b.dataset.provProducts); };
   });
-  body.querySelectorAll('[data-scrape-cfg]').forEach(b => {
-    b.onclick = () => { navigate('/admin?tab=providers&provider=' + b.dataset.scrapeCfg + '&scrapeConfig=1'); };
-  });
-  body.querySelectorAll('[data-edit-prod]').forEach(b => {
-    b.onclick = () => {
-      const tr = body.querySelector(`tr[data-id="${b.dataset.editProd}"]`);
-      tr.querySelectorAll('[data-f]').forEach(el => { el.disabled = false; });
-      const linkRow = body.querySelector(`tr[data-links="${b.dataset.editProd}"]`);
-      if (linkRow) linkRow.querySelectorAll('[data-f]').forEach(el => { el.disabled = false; });
-      b.hidden = true;
-      tr.querySelector('[data-save]').hidden = false;
+  body.querySelectorAll('[data-prov-enabled]').forEach(sw => {
+    sw.onchange = async () => {
+      const id = sw.closest('[data-provider]').dataset.provider;
+      try { await api('/api/admin/providers/' + id, { method: 'PUT', body: JSON.stringify({ enabled: !!sw.checked }) }); }
+      catch (e) { msg(e.code || e.message, true); sw.checked = !sw.checked; }
     };
   });
-  body.querySelectorAll('[data-save]').forEach(b => {
-    b.onclick = async () => {
-      const tr = body.querySelector(`tr[data-id="${b.dataset.save}"]`);
-      const get = (f) => { const el = tr.querySelector(`[data-f="${f}"]`); return el.type === 'checkbox' ? el.checked : el.value; };
-      await api('/api/admin/providers/' + b.dataset.save, { method: 'PUT', body: JSON.stringify({
-        name: get('name'), website: get('website'), company: get('company'),
-        founded: get('founded') ? Number(get('founded')) : null, rating: Number(get('rating') || 0), premium: get('premium'),
-        telegram: get('telegram') || null, region: get('region') || null, is_default: get('is_default'), payment_methods: [...tr.querySelectorAll('[data-pay]:checked')].map(el=>el.dataset.pay).join(' '),
-        description: (body.querySelector(`tr[data-id="${b.dataset.save}"][data-info-row] [data-f="description"]`) || {}).value || '',
-        contact_email: (body.querySelector(`tr[data-id="${b.dataset.save}"][data-info-row] [data-f="contact_email"]`) || {}).value || '',
-        refund_policy: (body.querySelector(`tr[data-id="${b.dataset.save}"][data-info-row] [data-f="refund_policy"]`) || {}).value || '',
-      }) });
-      document.getElementById('provMsg').innerHTML = `<div class="success">${esc(t('saved'))}</div>`;
-    };
-  });
-  body.querySelectorAll('[data-del]').forEach(b => {
-    b.onclick = async () => {
+  const openEdit = (pr) => {
+    const locs = [...(locsByProvider[pr.id] || [])];
+    const pay = ['PayPal', '支付宝', '微信', 'Visa', 'Mastercard', 'USDT', '银联'];
+    const modal = document.getElementById('provModal');
+    modal.innerHTML = `<div class="modal-mask"><div class="modal-card">
+      <div class="session-head">${logoHtml(pr)}<strong style="font-size:18px">编辑商家</strong>
+        <button class="btn small" data-modal-close style="margin-left:auto">✕</button></div>
+      <div class="row">
+        <div style="flex:1"><label>商家名</label><input data-f="name" value="${esc(pr.name)}"></div>
+        <div style="flex:1"><label>网址</label><input data-f="website" value="${esc(pr.website || '')}"></div>
+      </div>
+      <div><label>商家介绍</label><input data-f="description" value="${esc(pr.description || '')}" placeholder="自动识别，可改"></div>
+      <div class="row">
+        <div style="flex:1"><label>公司</label><input data-f="company" value="${esc(pr.company || '')}"></div>
+        <div><label>成立年份</label><input data-f="founded" type="number" value="${pr.founded || ''}"></div>
+        <div><label>评分</label><input data-f="rating" type="number" step="0.1" min="0" max="5" value="${pr.rating || 0}"></div>
+      </div>
+      <div class="row">
+        <div style="flex:1"><label>Telegram</label><input data-f="telegram" value="${esc(pr.telegram || '')}" placeholder="@username"></div>
+        <div style="flex:1"><label>联系邮箱</label><input data-f="contact_email" value="${esc(pr.contact_email || '')}"></div>
+      </div>
+      <div><label>退款政策</label><input data-f="refund_policy" value="${esc(pr.refund_policy || '')}"></div>
+      <div><label>数据中心位置</label><div>${locs.length ? formatLocGrouped(locs, true).map(x => `<span class="tag tag-loc">${esc(x)}</span>`).join(' ') : '<span class="muted">暂无（随产品自动识别）</span>'}</div></div>
+      <div><label>付款方式</label><div>${pay.map(m => `<label style="margin-right:10px"><input type="checkbox" data-pay="${m}" ${(pr.payment_methods || '').includes(m) ? 'checked' : ''}>${m}</label>`).join('')}</div></div>
+      <div class="row">
+        <label class="switch"><input type="checkbox" data-f="premium" ${pr.premium ? 'checked' : ''}><span class="track"></span><span>推荐商家</span></label>
+        <label class="switch"><input type="checkbox" data-f="is_default" ${pr.is_default ? 'checked' : ''}><span class="track"></span><span>默认商家</span></label>
+        <label>地区 <select data-f="region">
+          <option value="" ${!pr.region ? 'selected' : ''}>未设置</option>
+          <option value="domestic" ${pr.region === 'domestic' ? 'selected' : ''}>国内</option>
+          <option value="overseas" ${pr.region === 'overseas' ? 'selected' : ''}>海外</option>
+        </select></label>
+      </div>
+      <div class="form-actions">
+        <button class="btn small" data-modal-scrape>抓取配置</button>
+        <button class="btn small danger" data-modal-del>删除商家</button>
+        <span style="margin-left:auto"></span>
+        <button class="btn small" data-modal-close>取消</button>
+        <button class="btn small primary" data-modal-save>保存</button>
+      </div>
+      <p class="muted" id="modalMsg"></p>
+    </div></div>`;
+    const close = () => { modal.innerHTML = ''; };
+    modal.querySelectorAll('[data-modal-close]').forEach(b => b.onclick = close);
+    modal.querySelector('.modal-mask').onclick = (e) => { if (e.target.classList.contains('modal-mask')) close(); };
+    modal.querySelector('[data-modal-scrape]').onclick = () => { navigate('/admin?tab=providers&provider=' + pr.id + '&scrapeConfig=1'); };
+    modal.querySelector('[data-modal-del]').onclick = async () => {
       if (!confirm(t('confirmDelete'))) return;
-      await api('/api/admin/providers/' + b.dataset.del, { method: 'DELETE' });
-      route(true);
+      await api('/api/admin/providers/' + pr.id, { method: 'DELETE' });
+      close(); route(true);
     };
+    modal.querySelector('[data-modal-save]').onclick = async () => {
+      const get = (f) => { const el = modal.querySelector(`[data-f="${f}"]`); return el.type === 'checkbox' ? el.checked : el.value; };
+      try {
+        await api('/api/admin/providers/' + pr.id, { method: 'PUT', body: JSON.stringify({
+          name: get('name'), website: get('website'), company: get('company'),
+          founded: get('founded') ? Number(get('founded')) : null, rating: Number(get('rating') || 0),
+          premium: get('premium'), is_default: get('is_default'),
+          telegram: get('telegram') || null, region: get('region') || null,
+          payment_methods: [...modal.querySelectorAll('[data-pay]:checked')].map(el => el.dataset.pay).join(' '),
+          description: get('description'), contact_email: get('contact_email'), refund_policy: get('refund_policy'),
+        }) });
+        close(); route(true);
+      } catch (e) {
+        const el = document.getElementById('modalMsg');
+        if (el) { el.textContent = e.code || e.message; el.style.color = 'var(--danger, #d33)'; }
+      }
+    };
+  };
+  body.querySelectorAll('[data-prov-edit]').forEach(b => {
+    b.onclick = () => openEdit(d.items.find(pr => String(pr.id) === b.dataset.provEdit));
   });
   document.getElementById('addProductFromUrlForm').onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    const msg = document.getElementById('fromUrlMsg');
+    const m = document.getElementById('fromUrlMsg');
     try {
       await api('/api/admin/products/from-url', { method: 'POST', body: JSON.stringify({
         url: String(fd.get('url') || '').trim(),
       }) });
-      msg.innerHTML = '<div class="success">已添加，正在刷新…</div>';
+      m.innerHTML = '<div class="success">已添加，正在刷新…</div>';
       route(true);
     } catch (err) {
-      msg.innerHTML = `<div class="error">${esc(err.code || err.message)}</div>`;
+      m.innerHTML = `<div class="error">${esc(err.code || err.message)}</div>`;
     }
   };
-  document.getElementById('addProviderForm').onsubmit = async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    await api('/api/admin/providers', { method: 'POST', body: JSON.stringify({ name: fd.get('name'), website: fd.get('website'), company: fd.get('company') }) });
-    route(true);
-  };
-}
-
-// 产品管理是商家管理下的子菜单：一个商家就是一个分组，产品只在所属
-// 商家的分组下管理。后端接口、数据库、API 字段一律不动，这里只按
-// provider_id 在前端过滤；新增/保存时 provider_id 固定为当前分组商家。
-// Product tag picker: library tags grouped by type, plus a locations
-// section. Checking a "nav" tag classifies the product into the topic
-// it follows; custom tags do not classify; location tags set the
-// product's locations. Older string entries are treated as custom.
-// Locations the product already carries but that are not in the library
-// (e.g. from scraping) show up as checked free-form boxes, so saving
-// never drops them silently.
-function tagPickerHtml(library, productTags, productLocations) {
-  const entries = (library || []).map(e => typeof e === 'string' ? { name: e, type: 'custom' } : e);
-  const navLib = entries.filter(e => e.type === 'nav');
-  const customLib = entries.filter(e => e.type !== 'nav' && e.type !== 'location');
-  const locLib = entries.filter(e => e.type === 'location');
-  const boxes = (list, attr, selected) => `<div style="display:flex;gap:10px;flex-wrap:wrap">${list.map(e => `<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-${attr}="${esc(e.name)}" style="width:auto" ${(selected || []).includes(e.name) ? 'checked' : ''}> ${esc(e.name)}</label>`).join('')}</div>`;
-  let html = '';
-  if (navLib.length) html += `<div class="muted" style="margin-bottom:4px">${esc(t('tagGroupNav'))}</div>` + boxes(navLib, 'tag', productTags);
-  const locNames = new Set(locLib.map(e => e.name));
-  const freeLocs = (productLocations || []).filter(x => !locNames.has(x));
-  const locBox = (e) => `<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-location="${esc(e.name)}" style="width:auto" ${(productLocations || []).includes(e.name) ? 'checked' : ''}> ${esc(e.name)}</label>`;
-  html += `<div class="muted" style="margin:8px 0 4px">${esc(t('tagTypeLocation'))}</div>`;
-  // One shared boxes container keeps bindLocationPicker's lookup working:
-  // groups render inside it, free locations follow at the end.
-  html += `<div data-location-boxes>`;
-  for (const g of groupLocations(locLib)) {
-    const unclassified = !g.continent && !g.country;
-    if (unclassified) {
-      html += `<div class="muted" style="margin:6px 0 2px">${esc(t('tagUnclassified'))}</div>`;
-    } else {
-      if (g.continent) html += `<div style="font-weight:700;margin:6px 0 2px">${esc(g.continent)}</div>`;
-      if (g.country) html += `<div class="muted" style="margin:4px 0 2px 12px">${esc(g.country)}</div>`;
-    }
-    html += `<div style="display:flex;gap:10px;flex-wrap:wrap">${g.entries.map(locBox).join('')}</div>`;
-  }
-  if (freeLocs.length) html += `<div style="display:flex;gap:10px;flex-wrap:wrap">${freeLocs.map(name => `<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-location="${esc(name)}" data-free="1" style="width:auto" checked> ${esc(name)}</label>`).join('')}</div>`;
-  html += `</div>`;
-  html += `<div style="margin-top:6px;max-width:280px">
-      <input data-location-input placeholder="${esc(t('locationInputPh'))}" autocomplete="off">
-      <div data-location-suggest style="display:none;margin-top:6px"></div>
-    </div>
-    <p class="muted" style="margin:4px 0 0">${esc(t('locationInputHint'))}</p>`;
-  if (customLib.length) html += `<div class="muted" style="margin:8px 0 4px">${esc(t('tagGroupCustom'))}</div>` + boxes(customLib, 'tag', productTags);
-  return html;
-}
-
-// Location-library matcher for the product editor input: a query
-// matches an entry by its English city name, or (via LOC_CITY) by its
-// Chinese city/state/country name or its English state/country name.
-// Typing "洛杉矶", "加利福尼亚" or "美国" therefore surfaces
-// "Los Angeles"; entries not in LOC_CITY match by English name only.
-function locEntryMatches(e, q) {
-  if (e.name.toLowerCase().includes(q)) return true;
-  // Library entries may be named in Chinese (洛杉矶) or English
-  // (Los Angeles); resolve both to the LOC_CITY record so partial
-  // input like 洛杉 / los / 加利 / 美国 all match.
-  const info = LOC_CITY[e.name] || Object.values(LOC_CITY).find(v => v[3] === e.name);
-  if (info && [info[1], info[2], info[3], info[4], info[5]].some(v => v && v.toLowerCase().includes(q))) return true;
-  return [e.continent, e.country, e.state].some(v => v && v.toLowerCase().includes(q));
-}
-
-// Location input inside one product picker row: typing filters the
-// location library by substring and offers matches; Enter or a click
-// adds the value. A value with no library match is still added as a
-// free-form location (scraped location names are arbitrary, the library
-// must not restrict them). Added values become checked boxes, so the
-// row's save button submits them with the rest.
-// When the typed text matches a library entry (e.g. Chinese "洛杉矶"
-// matching "Los Angeles"), the ENTRY's English city name is added, so
-// the card display can resolve its flag + country; the raw typed text
-// is only added when nothing matches.
-function bindLocationPicker(row, library) {
-  const input = row.querySelector('[data-location-input]');
-  const suggest = row.querySelector('[data-location-suggest]');
-  const boxes = row.querySelector('[data-location-boxes]');
-  if (!input || !suggest || !boxes) return;
-  const locEntries = (library || []).filter(e => e && e.type === 'location');
-  const findBox = (name) => Array.from(boxes.querySelectorAll('[data-location]')).find(el => el.dataset.location === name);
-  const addLocation = (name) => {
-    name = (name || '').trim();
-    if (!name) return;
-    const box = findBox(name);
-    if (box) { box.checked = true; return; }
-    const label = document.createElement('label');
-    label.style.cssText = 'display:flex;gap:4px;align-items:center';
-    const boxEl = document.createElement('input');
-    boxEl.type = 'checkbox';
-    boxEl.style.width = 'auto';
-    boxEl.checked = true;
-    boxEl.dataset.location = name;
-    boxEl.dataset.free = '1';
-    label.appendChild(boxEl);
-    label.appendChild(document.createTextNode(' ' + name));
-    boxes.appendChild(label);
-  };
-  const hideSuggest = () => { suggest.style.display = 'none'; suggest.innerHTML = ''; };
-  const matchesFor = (q) => {
-    const lib = locEntries.filter(e => locEntryMatches(e, q));
-    // Also surface known cities not yet in the library (typing 洛杉
-    // matches 洛杉矶/Los Angeles even before it is added there).
-    const known = Object.entries(LOC_CITY)
-      .filter(([en, info]) => !lib.some(e => e.name === en || e.name === info[3]))
-      .filter(([en, info]) => en.toLowerCase().includes(q) || [info[1], info[2], info[3], info[4], info[5]].some(v => v && v.toLowerCase().includes(q)))
-      .map(([en]) => ({ name: en, type: 'location' }));
-    return [...lib, ...known];
-  };
-  input.addEventListener('input', () => {
-    const q = input.value.trim().toLowerCase();
-    if (!q) { hideSuggest(); return; }
-    const matches = matchesFor(q);
-    if (!matches.length) { hideSuggest(); return; }
-    suggest.innerHTML = '';
-    matches.slice(0, 8).forEach(e => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn small';
-      b.style.margin = '0 6px 6px 0';
-      // Full hierarchy ("🇺🇸美国 加利福尼亚 洛杉矶") so the user sees
-      // the country association before adding it; entries not in
-      // LOC_CITY keep the old "city · country · continent" path.
-      b.textContent = LOC_CITY[e.name] ? formatLocationFull(e.name) : locPath(e);
-      b.onclick = () => { addLocation(e.name); input.value = ''; hideSuggest(); input.focus(); };
-      suggest.appendChild(b);
-    });
-    suggest.style.display = 'block';
-  });
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      // Resolve to the matched library entry's English city name
-      // ("洛杉矶" -> "Los Angeles") so the card shows flag + country;
-      // with no match, keep adding the typed value as-is.
-      const matches = matchesFor(input.value.trim().toLowerCase());
-      addLocation(matches.length ? matches[0].name : input.value);
-      input.value = '';
-      hideSuggest();
-    }
-    if (e.key === 'Escape') hideSuggest();
-  });
-  input.addEventListener('blur', () => setTimeout(hideSuggest, 150));
 }
 
 async function renderAdminProviderProducts(body, providerId) {

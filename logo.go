@@ -17,6 +17,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"log"
 	"net/http"
@@ -24,6 +25,8 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -284,6 +287,116 @@ func logoCandidates(website, currentLogo string) []string {
 // ensureProviderLogos localizes every provider logo that is not
 // already a local file. Safe to run repeatedly (startup + daily);
 // providers already localized are skipped without network traffic.
+
+// detectPaymentMethods scans a provider site for payment keywords.
+// Only fills when payment_methods is empty (never overwrites manual).
+var paymentKeywords = []struct {
+	name string
+	keys []string
+}{
+	{"PayPal", []string{"paypal"}},
+	{"支付宝", []string{"alipay", "支付宝"}},
+	{"微信", []string{"wechat pay", "wechatpay", "微信支付"}},
+	{"Visa", []string{"visa"}},
+	{"Mastercard", []string{"mastercard", "master card"}},
+	{"USDT", []string{"usdt", "tether"}},
+	{"银联", []string{"unionpay", "银联"}},
+}
+
+func detectPaymentMethods(providerID int64, website string) {
+	if website == "" {
+		return
+	}
+	var pay, company, telegram, contactEmail, refund *string
+	var desc string
+	var founded *int64
+	_ = db.QueryRow(`SELECT payment_methods, COALESCE(description,''), company, founded, telegram, contact_email, refund_policy
+		FROM providers WHERE id = ?`, providerID).Scan(&pay, &desc, &company, &founded, &telegram, &contactEmail, &refund)
+	empty := func(p *string) bool { return p == nil || strings.TrimSpace(*p) == "" }
+	needPay, needDesc := empty(pay), strings.TrimSpace(desc) == ""
+	needTG, needEmail, needRefund := empty(telegram), empty(contactEmail), empty(refund)
+	needFounded := founded == nil || *founded == 0
+	if !needPay && !needDesc && !needTG && !needEmail && !needRefund && !needFounded {
+		return
+	}
+	page, _, err := fetchHTML(website, 20*time.Second)
+	if err != nil || page == "" {
+		return
+	}
+	lower := strings.ToLower(page)
+	if needPay {
+		var found []string
+		for _, pk := range paymentKeywords {
+			for _, k := range pk.keys {
+				if strings.Contains(lower, k) {
+					found = append(found, pk.name)
+					break
+				}
+			}
+		}
+		if len(found) > 0 {
+			_, _ = db.Exec(`UPDATE providers SET payment_methods = ? WHERE id = ? AND COALESCE(payment_methods,'') = ''`,
+				strings.Join(found, " "), providerID)
+			log.Printf("[payment] provider %d detected %s", providerID, strings.Join(found, " "))
+		}
+	}
+	if needDesc {
+		if d := metaDescription(page); d != "" {
+			_, _ = db.Exec(`UPDATE providers SET description = ? WHERE id = ? AND COALESCE(description,'') = ''`, d, providerID)
+		}
+	}
+	if needTG {
+		if m := tgLinkRe.FindStringSubmatch(page); m != nil {
+			_, _ = db.Exec(`UPDATE providers SET telegram = ? WHERE id = ? AND COALESCE(telegram,'') = ''`, "@"+m[1], providerID)
+		}
+	}
+	if needEmail {
+		if m := mailtoRe.FindStringSubmatch(page); m != nil {
+			_, _ = db.Exec(`UPDATE providers SET contact_email = ? WHERE id = ? AND COALESCE(contact_email,'') = ''`, m[1], providerID)
+		}
+	}
+	if needFounded {
+		if m := foundedRe.FindStringSubmatch(page); m != nil {
+			if y, err := strconv.Atoi(m[1]); err == nil && y >= 1990 && y <= time.Now().Year() {
+				_, _ = db.Exec(`UPDATE providers SET founded = ? WHERE id = ? AND COALESCE(founded,0) = 0`, y, providerID)
+			}
+		}
+	}
+	if needRefund {
+		for _, kw := range []string{"money-back", "money back", "refund policy", "退款"} {
+			if strings.Contains(lower, kw) {
+				_, _ = db.Exec(`UPDATE providers SET refund_policy = ? WHERE id = ? AND COALESCE(refund_policy,'') = ''`,
+					"官网有退款政策（自动识别，详见官网）", providerID)
+				break
+			}
+		}
+	}
+}
+
+var (
+	tgLinkRe  = regexp.MustCompile(`(?i)(?:t\.me|telegram\.me)/([A-Za-z0-9_]{4,})`)
+	mailtoRe  = regexp.MustCompile(`(?i)mailto:([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})`)
+	foundedRe = regexp.MustCompile(`(?i)(?:since|founded in|established in|©|copyright)\s*(20[0-2][0-9]|19[9][0-9])`)
+)
+
+var metaDescRe = regexp.MustCompile(`(?is)<meta[^>]+(?:name|property)=["'](?:description|og:description)["'][^>]*content=["']([^"']+)["']|<meta[^>]+content=["']([^"']+)["'][^>]*(?:name|property)=["'](?:description|og:description)["']`)
+
+func metaDescription(page string) string {
+	m := metaDescRe.FindStringSubmatch(page)
+	if m == nil {
+		return ""
+	}
+	d := m[1]
+	if d == "" {
+		d = m[2]
+	}
+	d = strings.TrimSpace(html.UnescapeString(d))
+	if len([]rune(d)) > 200 {
+		d = string([]rune(d)[:200])
+	}
+	return d
+}
+
 func ensureProviderLogos() {
 	rows, err := db.Query(`SELECT id, slug, COALESCE(website,''), COALESCE(logo_url,'') FROM providers`)
 	if err != nil {
@@ -303,6 +416,7 @@ func ensureProviderLogos() {
 	rows.Close()
 	dir := providerLogoDir()
 	for _, p := range provs {
+		detectPaymentMethods(p.id, p.site)
 		if strings.HasPrefix(p.lg, "/logos/") {
 			if _, err := os.Stat(filepath.Join(dir, path.Base(p.lg))); err == nil {
 				continue

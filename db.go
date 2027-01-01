@@ -461,6 +461,7 @@ func openDB(dbPath string) error {
 		{"providers", "payment_methods", "TEXT"},
 		{"providers", "contact_email", "TEXT"},
 		{"providers", "refund_policy", "TEXT"},
+		{"providers", "enabled", "INTEGER DEFAULT 1"},
 		{"products", "promo_code", "TEXT"},
 		{"users", "email_verified", "INTEGER DEFAULT 0"},
 		// Login-method bindings: tg_bound marks an explicit TG *login*

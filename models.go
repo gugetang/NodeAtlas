@@ -295,18 +295,19 @@ type providerRow struct {
 	Telegram    *string
 	Region      *string
 	IsDefault   int64
+	Enabled     int64
 }
 
 // providerCols is the explicit column list for provider reads (same reason
 // as userCols: never SELECT * — a migrated table's physical column order
 // can differ from the CREATE TABLE order).
-const providerCols = `id, name, slug, website, logo_url, description, company, founded, rating, premium, verified, created_at, telegram, region, is_default`
+const providerCols = `id, name, slug, website, logo_url, description, company, founded, rating, premium, verified, created_at, telegram, region, is_default, enabled`
 
 func scanProviderRow(row *sql.Rows) (*providerRow, error) {
 	p := &providerRow{}
 	err := row.Scan(&p.ID, &p.Name, &p.Slug, &p.Website, &p.LogoURL, &p.Description,
 		&p.Company, &p.Founded, &p.Rating, &p.Premium, &p.Verified, &p.CreatedAt,
-		&p.Telegram, &p.Region, &p.IsDefault)
+		&p.Telegram, &p.Region, &p.IsDefault, &p.Enabled)
 	if err != nil {
 		return nil, err
 	}
@@ -331,6 +332,7 @@ func providerPublicJSON(p *providerRow, counts map[string]any) map[string]any {
 		"telegram":    nilOrStr(p.Telegram),
 		"region":      nilOrStr(p.Region),
 		"is_default":  p.IsDefault != 0,
+		"enabled":     p.Enabled != 0,
 	}
 	for k, v := range counts {
 		m[k] = v
@@ -356,6 +358,7 @@ func providerRawJSON(p *providerRow) map[string]any {
 		"telegram":    p.Telegram,
 		"region":      p.Region,
 		"is_default":  p.IsDefault,
+		"enabled":     p.Enabled,
 	}
 }
 
