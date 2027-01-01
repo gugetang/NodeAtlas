@@ -1282,3 +1282,15 @@ func handleAdminBrowserSessionByID(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
 	}
 }
+
+// browserSessionRenewLoop renews manually verified sessions every 15 minutes.
+func browserSessionRenewLoop() {
+	for {
+		time.Sleep(15 * time.Minute)
+		for _, s := range listBrowserSessions() {
+			if s.ManualVerifiedAt != "" && s.LastStatus == "ok" {
+				probeBrowserSession(s, "")
+			}
+		}
+	}
+}

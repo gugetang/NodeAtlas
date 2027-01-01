@@ -187,6 +187,7 @@ func main() {
 	go notifyRetryLoop()
 	go dailyMaintenanceLoop()
 	go cookieRefreshLoop()
+	go browserSessionRenewLoop()
 	go letStreamLoop()
 	go ensureProviderLogos()
 	go ensurePromoLogos()
