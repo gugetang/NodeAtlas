@@ -3537,6 +3537,18 @@ async function renderAdminExits(body) {
       await renderAdminExits(body);
     } catch (e) { msg(e.code === 'invalid_exit_url' ? '出口地址格式不对（需 http/https/socks5）' : (e.code || e.message), true); }
   };
+  body.querySelectorAll('[data-exit] [data-f="enabled"]').forEach(sw => {
+    sw.onchange = async () => {
+      const row = sw.closest('[data-exit]');
+      const get = (f) => row.querySelector(`[data-f="${f}"]`);
+      try {
+        await api('/api/admin/exits/' + row.dataset.exit, { method: 'PUT', body: JSON.stringify({
+          name: get('name').value.trim(), url: get('url').value.trim(), enabled: !!sw.checked,
+        }) });
+        await renderAdminExits(body);
+      } catch (e) { msg(e.code || e.message, true); }
+    };
+  });
   body.querySelectorAll('[data-exit-save]').forEach(btn => {
     btn.onclick = async () => {
       const row = btn.closest('[data-exit]');

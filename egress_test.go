@@ -55,9 +55,8 @@ func TestIsBlockedResponse(t *testing.T) {
 	}
 }
 
-// A blocked exit (403 Cloudflare) rotates to the next exit; the second
-// HTTP proxy serves the page. Direct is last when exits are on, so the
-// test never touches the real network.
+// The single enabled exit serves the fetch (default route); direct is
+// only the fallback, so the test never touches the real network.
 func TestFetchHTMLRotatesExitsOnBlock(t *testing.T) {
 	openTestDB(t)
 	blocked := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -70,14 +69,13 @@ func TestFetchHTMLRotatesExitsOnBlock(t *testing.T) {
 		fmt.Fprint(w, "<html>DMIT cart ok</html>")
 	}))
 	defer good.Close()
-	for i, u := range []string{blocked.URL, good.URL} {
+	for i, u := range []string{good.URL} {
 		if _, err := db.Exec(`INSERT INTO exit_proxies(name, url, enabled, sort_order) VALUES (?, ?, 1, ?)`,
 			fmt.Sprintf("exit-%d", i+1), u, i+1); err != nil {
 			t.Fatal(err)
 		}
 	}
 	setSetting("exit_enabled", "1")
-	egressCounter.Store(0) // start at first exit (blocked), rotate to second
 	body, _, err := fetchHTML("http://store.example/cart.php?a=add&pid=186", 10*time.Second)
 	if err != nil {
 		t.Fatalf("fetchHTML: %v", err)
