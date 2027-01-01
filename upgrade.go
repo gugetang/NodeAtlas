@@ -425,7 +425,8 @@ func handleAdminProviderFromTemplate(w http.ResponseWriter, r *http.Request) {
 	}
 	created, _ := getProviderByID(id)
 	out := map[string]any{
-		"id": id, "existed": false, "created": true, "template": tpl,
+		"id": id, "existed": false, "created": true,
+		"template": tpl,
 	}
 	if created != nil {
 		out["provider"] = providerRawJSON(created)
@@ -467,6 +468,91 @@ func parseProductURL(raw string) (pid, buyURL string, isWHMCS bool) {
 // picks them up automatically); any other link is stored as both
 // buy_url and source_url. Same provider + same pid (or same buy_url
 // for non-pid links) returns the existing product instead of a copy.
+// rootDomain reduces a hostname to its registrable-ish root
+// (my.racknerd.com -> racknerd.com).
+func rootDomain(host string) string {
+	host = strings.ToLower(strings.TrimSpace(host))
+	parts := strings.Split(host, ".")
+	if len(parts) <= 2 {
+		return host
+	}
+	// co.uk / com.cn style second-level suffixes keep three labels.
+	if len(parts[len(parts)-1]) == 2 && len(parts[len(parts)-2]) <= 3 {
+		return strings.Join(parts[len(parts)-3:], ".")
+	}
+	return strings.Join(parts[len(parts)-2:], ".")
+}
+
+// resolveProviderForURL finds the provider for a product link by
+// domain, creating it when new: name/logo come from the domain
+// (template preset when known, otherwise the domain label; the logo
+// is fetched from the site favicon in the background).
+func resolveProviderForURL(rawURL string) (*providerRow, bool, error) {
+	host := hostOf(rawURL)
+	if host == "" {
+		return nil, false, fmt.Errorf("invalid_url")
+	}
+	root := rootDomain(host)
+	rows, err := db.Query(`SELECT id, COALESCE(website,'') FROM providers`)
+	if err != nil {
+		return nil, false, err
+	}
+	var matchID int64
+	for rows.Next() {
+		var id int64
+		var site string
+		if rows.Scan(&id, &site) == nil && site != "" && rootDomain(hostOf(site)) == root {
+			matchID = id
+			break
+		}
+	}
+	rows.Close()
+	if matchID > 0 {
+		p, err := getProviderByID(matchID)
+		return p, false, err
+	}
+	// Known preset by domain: create with its proper name/description.
+	for i := range providerTemplates {
+		tpl := &providerTemplates[i]
+		if rootDomain(hostOf(tpl.Website)) == root || rootDomain(hostOf(tpl.WHMCSBase)) == root {
+			if existing, err := getProviderBySlug(tpl.Slug); err == nil {
+				return existing, false, nil
+			}
+			res, err := db.Exec(`INSERT INTO providers(name, slug, website, description, verified)
+				VALUES (?, ?, ?, ?, 1)`, tpl.Name, tpl.Slug, tpl.Website, tpl.Description)
+			if err != nil {
+				return nil, false, err
+			}
+			id, _ := res.LastInsertId()
+			if _, ok := getScrapeConfig(id); !ok && tpl.ScrapeURL != "" {
+				_ = putScrapeConfig(id, &scrapeConfig{EntryURL: tpl.ScrapeURL})
+			}
+			go ensureProviderLogos()
+			p, err := getProviderByID(id)
+			return p, true, err
+		}
+	}
+	label := strings.Split(root, ".")[0]
+	name := strings.ToUpper(label[:1]) + label[1:]
+	slug := slugify(label)
+	website := "https://" + host
+	res, err := db.Exec(`INSERT INTO providers(name, slug, website, verified)
+		VALUES (?, ?, ?, 0)`, name, slug, website)
+	if err != nil {
+		// Slug taken by an unrelated provider: suffix it.
+		slug = slug + "-" + strconv.FormatInt(time.Now().UnixMilli(), 10)
+		res, err = db.Exec(`INSERT INTO providers(name, slug, website, verified)
+			VALUES (?, ?, ?, 0)`, name, slug, website)
+		if err != nil {
+			return nil, false, err
+		}
+	}
+	id, _ := res.LastInsertId()
+	go ensureProviderLogos()
+	p, err := getProviderByID(id)
+	return p, true, err
+}
+
 func handleAdminProductFromURL(w http.ResponseWriter, r *http.Request) {
 	if requireAdmin(w, r) == nil {
 		return
@@ -474,14 +560,29 @@ func handleAdminProductFromURL(w http.ResponseWriter, r *http.Request) {
 	b := decodeBody(r)
 	providerID, _ := bodyInt(b, "provider_id")
 	rawURL := strings.TrimSpace(bodyStr(b, "url"))
-	if providerID <= 0 || rawURL == "" {
-		writeErr(w, http.StatusBadRequest, "provider_and_url_required")
+	if rawURL == "" {
+		writeErr(w, http.StatusBadRequest, "url_required")
 		return
 	}
-	provider, err := getProviderByID(providerID)
-	if err != nil {
-		writeErr(w, http.StatusNotFound, "provider_not_found")
-		return
+	var provider *providerRow
+	providerCreated := false
+	if providerID > 0 {
+		p, err := getProviderByID(providerID)
+		if err != nil {
+			writeErr(w, http.StatusNotFound, "provider_not_found")
+			return
+		}
+		provider = p
+	} else {
+		// No provider chosen: resolve by link domain, auto-create
+		// the provider (name + website + logo) when new.
+		p, created, err := resolveProviderForURL(rawURL)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, "invalid_url")
+			return
+		}
+		provider, providerCreated = p, created
+		providerID = p.ID
 	}
 	pid, buyURL, isWHMCS := parseProductURL(rawURL)
 	if buyURL == "" {
@@ -520,6 +621,7 @@ func handleAdminProductFromURL(w http.ResponseWriter, r *http.Request) {
 	if existingID > 0 {
 		out := map[string]any{
 			"id": existingID, "existed": true, "created": false,
+			"provider_id": providerID, "provider_name": provider.Name, "provider_created": providerCreated,
 			"pid": pid, "buy_url": buyURL, "whmcs": isWHMCS,
 		}
 		if p, err := getProductRowByID(existingID); err == nil {
@@ -562,6 +664,7 @@ func handleAdminProductFromURL(w http.ResponseWriter, r *http.Request) {
 	})
 	out := map[string]any{
 		"id": id, "existed": false, "created": true,
+		"provider_id": providerID, "provider_name": provider.Name, "provider_created": providerCreated,
 		"pid": pid, "buy_url": buyURL, "whmcs": isWHMCS,
 	}
 	if p, err := getProductRowByID(id); err == nil {

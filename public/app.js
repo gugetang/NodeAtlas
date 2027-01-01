@@ -4762,15 +4762,11 @@ async function renderAdminProviders(body) {
   const counts = {};
   (prodList.items || []).forEach(p => { counts[p.provider_id] = (counts[p.provider_id] || 0) + 1; });
   body.innerHTML = `<div class="panel">
-    <h3>按链接添加产品</h3>
+    <h3>商品地址</h3>
+    <p class="muted">粘贴产品购买链接，自动识别商家；新商家自动建档（名称、官网、Logo 从域名抓取）。</p>
     <form id="addProductFromUrlForm" class="inline-form">
-      <select name="provider_id" required>
-        <option value="">选择商家 *</option>
-        ${d.items.map(pr => `<option value="${pr.id}">${esc(pr.name)}</option>`).join('')}
-      </select>
-      <input name="url" type="url" required placeholder="产品链接 https://… *">
-      <input name="name" placeholder="产品名称（可选）">
-      <button class="btn primary" type="submit">添加产品</button>
+      <input name="url" type="url" required placeholder="商品地址 https://… *" style="flex:1">
+      <button class="btn primary" type="submit" style="margin-left:auto">添加</button>
     </form>
     <div id="fromUrlMsg"></div>
   </div>
@@ -4861,8 +4857,7 @@ async function renderAdminProviders(body) {
     const msg = document.getElementById('fromUrlMsg');
     try {
       await api('/api/admin/products/from-url', { method: 'POST', body: JSON.stringify({
-        provider_id: Number(fd.get('provider_id')), url: String(fd.get('url') || '').trim(),
-        name: String(fd.get('name') || '').trim(),
+        url: String(fd.get('url') || '').trim(),
       }) });
       msg.innerHTML = '<div class="success">已添加，正在刷新…</div>';
       route(true);
