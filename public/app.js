@@ -416,8 +416,9 @@ async function loadNavTags() {
   return state.navTags;
 }
 function tagLabel(tag) {
+  if (tag.label) return tag.label;
   if (tag.labelKey) return t(tag.labelKey);
-  return tag.label || tag.id;
+  return tag.id;
 }
 function tagHref(tag) {
   switch (tag.kind) {
@@ -1091,7 +1092,7 @@ async function renderNav() {
   // order, then 商家 / 排行 (in stored order) — providers and ranking
   // always come after the tags, whatever order the stored list has.
   // Array.sort is stable, so the stored order is kept within each group.
-  const tags = (await loadNavTags()).filter(t => t.kind !== 'subscriptions' && t.kind !== 'admin' && tagHref(t) !== '/about');
+  const tags = (await loadNavTags()).filter(t => t.enabled !== false && t.kind !== 'subscriptions' && t.kind !== 'admin' && tagHref(t) !== '/about');
   const rank = (t) => t.kind === 'home' ? 0 : t.kind === 'topic' ? 1 : 2;
   tags.sort((a, b) => rank(a) - rank(b));
   if (!tags.length) return;
@@ -3999,132 +4000,118 @@ function mergeNavTags(full, edited, match) {
 // 一次保存，避免两处各自保存互相覆盖。行编辑、上移/下移、删除、
 // 新增专题与原来完全一致。
 async function renderSettingsNavigation(sb) {
-  const [d, lib] = await Promise.all([api('/api/admin/nav-tags'), api('/api/admin/tags')]);
-  const full = d.items || [];
-  const boundByNav = {};
-  ((lib.tags || [])).forEach(e => { if (e && e.type === 'nav' && e.navId) boundByNav[e.navId] = e.name; });
-  let items = full.filter(t => t.kind !== 'topic');
-  let tags = full.filter(t => t.kind === 'topic');
-  sb.innerHTML = `<div class="panel" id="navPanel"></div><div class="panel" id="tagPanel"></div>
-    <div class="form-actions">
-      <span id="navAllMsg"></span>
-      <button class="btn primary" id="saveNavAllBtn">${esc(t('save'))}</button>
-    </div>`;
-  const navPanel = document.getElementById('navPanel');
-  const tagPanel = document.getElementById('tagPanel');
-  const readNavRows = () => {
-    navPanel.querySelectorAll('[data-row]').forEach((rowEl) => {
-      const i = Number(rowEl.dataset.row);
-      const tag = items[i];
-      const get = (f) => rowEl.querySelector(`[data-f="${f}"]`);
-      // Built-in rows (home/providers/ranking) carry a labelKey: their
-      // name comes from i18n, the input is disabled and nothing is
-      // written back — otherwise saving would store an empty label.
-      if (get('label') && !tag.labelKey) tag.label = get('label').value;
-    });
-  };
-  const readTagRows = () => {
-    tagPanel.querySelectorAll('[data-row]').forEach((rowEl) => {
-      const i = Number(rowEl.dataset.row);
-      const tag = tags[i];
-      const get = (f) => rowEl.querySelector(`[data-f="${f}"]`);
-      if (get('label')) tag.label = get('label').value;
-      if (get('title')) tag.title = get('title').value;
-      if (get('desc')) tag.desc = get('desc').value;
-      const m = tag.match || (tag.match = {});
-      const mode = get('matchMode') ? get('matchMode').value : 'keyword';
-      const vals = (get('matchValues') ? get('matchValues').value : '').split(',').map(s => s.trim()).filter(Boolean);
-      m.keywords = mode === 'keyword' ? vals : [];
-      m.tags = mode === 'tag' ? vals : [];
-      m.minPrice = get('minPrice') && get('minPrice').value !== '' ? Number(get('minPrice').value) : null;
-      m.maxPrice = get('maxPrice') && get('maxPrice').value !== '' ? Number(get('maxPrice').value) : null;
-      delete tag.labelKey; delete tag.titleKey; delete tag.descKey;
-    });
-  };
-  // Built-in rows store a labelKey, not a label, so the name box must
-  // show the resolved i18n name (tagLabel): showing tag.label alone
-  // left 首页 / 商家 / 排行 blank. The name is not editable for these
-  // rows — it follows the current language — so the input is disabled.
-  const navRowHtml = (tag, i) => `<div class="panel" data-row="${i}" style="margin-bottom:12px">
-      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
-        <div style="flex:1;min-width:140px"><label>${esc(t('navTagName'))}</label><input data-f="label" value="${esc(tag.labelKey ? t(tag.labelKey) : (tag.label || ''))}"${tag.labelKey ? ' disabled' : ''}></div>
-        <div style="min-width:110px"><label>ID</label><input value="${esc(tag.id)}" disabled></div>
-        <div style="min-width:110px"><label>${esc(t('navTagMatch'))}</label><input value="${esc(tag.kind)}" disabled></div>
-        <div style="display:flex;gap:4px">
-          <button class="btn small" data-up="${i}" ${i === 0 ? 'disabled' : ''}>\u2191 ${esc(t('moveUp'))}</button>
-          <button class="btn small" data-down="${i}" ${i === items.length - 1 ? 'disabled' : ''}>\u2193 ${esc(t('moveDown'))}</button>
-          <button class="btn small danger" data-del="${i}" ${tag.id === 'home' ? 'disabled' : ''}>${esc(t('delete'))}</button>
-        </div>
-      </div>
-    </div>`;
-  const renderNavPanel = () => {
-    navPanel.innerHTML = `<h3>${esc(t('navSettings'))}</h3>
-      <div id="navRows">${items.map(navRowHtml).join('')}</div>`;
-    navPanel.querySelectorAll('[data-up]').forEach(b => { b.onclick = () => { readNavRows(); const i = Number(b.dataset.up); [items[i - 1], items[i]] = [items[i], items[i - 1]]; renderNavPanel(); }; });
-    navPanel.querySelectorAll('[data-down]').forEach(b => { b.onclick = () => { readNavRows(); const i = Number(b.dataset.down); [items[i + 1], items[i]] = [items[i], items[i + 1]]; renderNavPanel(); }; });
-    navPanel.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => { readNavRows(); items.splice(Number(b.dataset.del), 1); renderNavPanel(); }; });
-  };
-  const tagRowHtml = (tag, i) => {
+  const d = await api('/api/admin/nav-tags');
+  let items = (d.items || []).filter(t => t.kind !== 'subscriptions' && t.kind !== 'admin');
+  const ruleText = (tag) => {
+    if (tag.kind !== 'topic') return '固定页面';
     const m = tag.match || {};
-    const mode = (m.tags && m.tags.length) ? 'tag' : 'keyword';
-    const values = mode === 'tag' ? (m.tags || []).join(', ') : (m.keywords || []).join(', ');
-    return `<div class="panel" data-row="${i}" style="margin-bottom:12px">
-      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
-        <div style="flex:1;min-width:140px"><label>${esc(t('navTagName'))}</label><input data-f="label" value="${esc(tag.label || '')}"></div>
-        <div style="min-width:110px"><label>ID</label><input value="${esc(tag.id)}" disabled></div>
-        <div style="min-width:110px"><label>${esc(t('navTagMatch'))}</label><input value="${esc(tag.kind)}" disabled></div>
-        <div style="display:flex;gap:4px">
-          <button class="btn small" data-up="${i}" ${i === 0 ? 'disabled' : ''}>\u2191 ${esc(t('moveUp'))}</button>
-          <button class="btn small" data-down="${i}" ${i === tags.length - 1 ? 'disabled' : ''}>\u2193 ${esc(t('moveDown'))}</button>
-          <button class="btn small danger" data-del="${i}">${esc(t('delete'))}</button>
-        </div>
-      </div>
-      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-        <div style="flex:1;min-width:140px"><label>${esc(t('navTagTitle'))}</label><input data-f="title" value="${esc(tag.title || '')}"></div>
-        <div style="flex:2;min-width:180px"><label>${esc(t('navTagDesc'))}</label><input data-f="desc" value="${esc(tag.desc || '')}"></div>
-      </div>
-      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-        <div style="min-width:130px"><label>${esc(t('matchMode'))}</label><select data-f="matchMode">
-          <option value="keyword" ${mode === 'keyword' ? 'selected' : ''}>${esc(t('matchByKeyword'))}</option>
-          <option value="tag" ${mode === 'tag' ? 'selected' : ''}>${esc(t('matchByTag'))}</option>
-        </select></div>
-        <div style="flex:2;min-width:180px"><label>${esc(t('matchKeywords'))} / ${esc(t('matchTags'))}</label><input data-f="matchValues" value="${esc(values)}" placeholder="CN2, 9929"></div>
-        <div style="min-width:100px"><label>${esc(t('minPrice'))}</label><input type="number" step="0.01" data-f="minPrice" value="${m.minPrice != null ? m.minPrice : ''}"></div>
-        <div style="min-width:100px"><label>${esc(t('maxPrice'))}</label><input type="number" step="0.01" data-f="maxPrice" value="${m.maxPrice != null ? m.maxPrice : ''}"></div>
-      </div>
-      ${boundByNav[tag.id] ? `<div class="row" style="margin-top:8px"><span class="muted">${esc(t('tagNavBound'))}：${esc(boundByNav[tag.id])}</span></div>` : ''}
-    </div>`;
+    const parts = [];
+    if ((m.keywords || []).length) parts.push('关键词 ' + m.keywords.join(','));
+    if ((m.tags || []).length) parts.push('标签 ' + m.tags.join(','));
+    if ((m.virtualizations || []).length) parts.push(m.virtualizations.join(','));
+    if ((m.locations || []).length) parts.push(m.locations.join(','));
+    if (m.minRamMb) parts.push('内存≥' + (m.minRamMb / 1024) + 'G');
+    if (m.minCpu) parts.push(m.minCpu + '核+');
+    if (m.minPrice != null || m.maxPrice != null) parts.push('$' + (m.minPrice ?? 0) + '–' + (m.maxPrice ?? '∞'));
+    return parts.join(' · ') || '未设置';
   };
-  const renderTagPanel = () => {
-    tagPanel.innerHTML = `<h3>${esc(t('tagSettings'))}</h3>
-      <div id="tagRows">${tags.map(tagRowHtml).join('')}</div>
-      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
-        <button class="btn" id="addTagBtn">${esc(t('addNavTag'))}</button>
-      </div>`;
-    tagPanel.querySelectorAll('[data-up]').forEach(b => { b.onclick = () => { readTagRows(); const i = Number(b.dataset.up); [tags[i - 1], tags[i]] = [tags[i], tags[i - 1]]; renderTagPanel(); }; });
-    tagPanel.querySelectorAll('[data-down]').forEach(b => { b.onclick = () => { readTagRows(); const i = Number(b.dataset.down); [tags[i + 1], tags[i]] = [tags[i], tags[i + 1]]; renderTagPanel(); }; });
-    tagPanel.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => { readTagRows(); tags.splice(Number(b.dataset.del), 1); renderTagPanel(); }; });
-    document.getElementById('addTagBtn').onclick = () => {
-      readTagRows();
-      tags.push({ id: 'tag-' + Date.now(), label: '', kind: 'topic', title: '', desc: '', match: { keywords: [], tags: [], virtualizations: [], cpuModels: [], diskTypes: [], minPrice: null, maxPrice: null } });
-      renderTagPanel();
+  sb.innerHTML = `<div class="panel" id="navPanel"></div><div id="navModal"></div>`;
+  const panel = document.getElementById('navPanel');
+  const save = async () => {
+    await api('/api/admin/nav-tags', { method: 'PUT', body: JSON.stringify({ items }) });
+    state.navTags = null;
+    await loadNavTags();
+    renderNav();
+  };
+  const render = () => {
+    panel.innerHTML = `<div class="session-head"><strong>导航设置</strong>
+        <button class="btn small primary" id="addNavTag" style="margin-left:auto">新增标签</button></div>
+      ${items.map((tag, i) => `<div class="session-row" draggable="true" data-nav-row="${i}">
+        <div class="session-head" style="flex-wrap:wrap">
+          <span class="muted" title="拖动排序" style="cursor:grab">≡</span>
+          <label class="switch"><input type="checkbox" data-nav-enabled ${tag.enabled === false ? '' : 'checked'} ${tag.kind === 'home' ? 'disabled' : ''}><span class="track"></span></label>
+          <strong>${esc(tag.label || (tag.labelKey ? t(tag.labelKey) : tag.id))}</strong>
+          <span class="muted">${esc(tag.id)}</span>
+          <span class="muted">${esc(ruleText(tag))}</span>
+          <span style="margin-left:auto"></span>
+          <button class="btn small" data-nav-edit="${i}" ${tag.kind === 'home' ? 'disabled' : ''}>编辑</button>
+          <button class="btn small danger" data-nav-del="${i}" ${tag.kind !== 'topic' ? 'disabled' : ''}>删除</button>
+        </div></div>`).join('')}
+      <p class="muted" id="navMsg"></p>`;
+    panel.querySelectorAll('[data-nav-enabled]').forEach(sw => {
+      sw.onchange = async () => {
+        const i = Number(sw.closest('[data-nav-row]').dataset.navRow);
+        items[i].enabled = sw.checked;
+        try { await save(); } catch (e) { sw.checked = !sw.checked; }
+      };
+    });
+    panel.querySelectorAll('[data-nav-del]').forEach(b => {
+      b.onclick = async () => {
+        if (!confirm(t('confirmDelete'))) return;
+        items.splice(Number(b.dataset.navDel), 1);
+        await save(); render();
+      };
+    });
+    panel.querySelectorAll('[data-nav-edit]').forEach(b => {
+      b.onclick = () => openEdit(Number(b.dataset.navEdit));
+    });
+    document.getElementById('addNavTag').onclick = () => {
+      items.push({ id: 'tag-' + Date.now(), label: '新标签', kind: 'topic', match: { keywords: [], tags: [], virtualizations: [], cpuModels: [], diskTypes: [], minPrice: null, maxPrice: null } });
+      openEdit(items.length - 1, true);
+    };
+    let dragFrom = null;
+    panel.querySelectorAll('[data-nav-row]').forEach(row => {
+      row.ondragstart = () => { dragFrom = Number(row.dataset.navRow); };
+      row.ondragover = (e) => e.preventDefault();
+      row.ondrop = async () => {
+        const to = Number(row.dataset.navRow);
+        if (dragFrom == null || dragFrom === to) return;
+        const [moved] = items.splice(dragFrom, 1);
+        items.splice(to, 0, moved);
+        dragFrom = null;
+        await save(); render();
+      };
+    });
+  };
+  const openEdit = (i, isNew) => {
+    const tag = items[i];
+    const modal = document.getElementById('navModal');
+    const m = tag.match || {};
+    modal.innerHTML = `<div class="modal-mask"><div class="modal-card">
+      <div class="session-head"><strong style="font-size:18px">编辑导航</strong>
+        <button class="btn small" data-modal-close style="margin-left:auto">✕</button></div>
+      <div><label>标签名称</label><input data-f="label" value="${esc(tag.label || (tag.labelKey ? t(tag.labelKey) : ''))}"></div>
+      <div><label>ID</label><input data-f="id" value="${esc(tag.id)}" ${tag.kind !== 'topic' ? 'disabled' : ''}></div>
+      ${tag.kind === 'topic' ? `<div><label>规则（关键词，逗号分隔）</label><input data-f="keywords" value="${esc((m.keywords || []).join(', '))}" placeholder="CN2, 9929"></div>` : '<p class="muted">固定页面，只改名称。</p>'}
+      <div class="form-actions">
+        <span style="margin-left:auto"></span>
+        <button class="btn small" data-modal-close>取消</button>
+        <button class="btn small primary" data-modal-save>保存</button>
+      </div>
+      <p class="muted" id="navModalMsg"></p>
+    </div></div>`;
+    const close = () => { modal.innerHTML = ''; if (isNew) { items.splice(i, 1); render(); } };
+    modal.querySelectorAll('[data-modal-close]').forEach(b => b.onclick = close);
+    modal.querySelector('.modal-mask').onclick = (e) => { if (e.target.classList.contains('modal-mask')) close(); };
+    modal.querySelector('[data-modal-save]').onclick = async () => {
+      const get = (f) => { const el = modal.querySelector(`[data-f="${f}"]`); return el ? el.value.trim() : ''; };
+      tag.label = get('label') || tag.label;
+      if (tag.kind === 'topic') {
+        tag.id = get('id').toLowerCase().replace(/[^a-z0-9-]+/g, '-') || tag.id;
+        tag.match = tag.match || { tags: [], virtualizations: [], cpuModels: [], diskTypes: [], minPrice: null, maxPrice: null };
+        tag.match.keywords = get('keywords').split(',').map(s => s.trim()).filter(Boolean);
+      }
+      try {
+        await save();
+        modal.innerHTML = '';
+        render();
+      } catch (e) {
+        const el = document.getElementById('navModalMsg');
+        if (el) { el.textContent = e.code || e.message; el.style.color = 'var(--danger, #d33)'; }
+      }
     };
   };
-  renderNavPanel();
-  renderTagPanel();
-  document.getElementById('saveNavAllBtn').onclick = async () => {
-    readNavRows(); readTagRows();
-    try {
-      const merged = mergeNavTags(mergeNavTags(full, items, (x) => x.kind !== 'topic'), tags, 'topic');
-      await api('/api/admin/nav-tags', { method: 'PUT', body: JSON.stringify({ items: merged }) });
-      state.navTags = null;
-      await loadNavTags();
-      renderNav();
-      document.getElementById('navAllMsg').innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
-    } catch (err) {
-      document.getElementById('navAllMsg').innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
-    }
-  };
+  render();
 }
 
 // 标签库：产品标签的统一词库，已提为后台主菜单（与系统设置平级）。

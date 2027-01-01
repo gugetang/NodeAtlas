@@ -40,6 +40,7 @@ type navTag struct {
 	DescKey  *string   `json:"descKey,omitempty"`
 	Desc     *string   `json:"desc,omitempty"`
 	Match    *navMatch `json:"match,omitempty"`
+	Enabled  *bool     `json:"enabled,omitempty"`
 }
 
 func emptyMatch() *navMatch {
@@ -389,7 +390,7 @@ func cleanNavTags(items []navTag) []navTag {
 				id = "tag"
 			}
 		}
-		tag := navTag{ID: truncateRunes(id, 40), Kind: kind}
+		tag := navTag{ID: truncateRunes(id, 40), Kind: kind, Enabled: t.Enabled}
 		if t.LabelKey != nil {
 			tag.LabelKey = t.LabelKey
 		}
