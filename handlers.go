@@ -228,6 +228,9 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		"copyrightNotice":        settingOrEmpty("copyright_notice"),
 		"systemAnnouncement":     settingOrEmpty("system_announcement"),
 		"coopNote":               settingOrEmpty("coop_note"),
+		"mapProvider":            settingOrEmpty("map_provider"),
+		"googleMapsKey":          settingOrEmpty("google_maps_key"),
+		"mapStyle":               settingOrEmpty("map_style"),
 	})
 }
 

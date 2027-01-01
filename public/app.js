@@ -2067,65 +2067,116 @@ const WORLD_PATHS = [
   'M905,415 L945,400 L955,440 L920,455 Z', // New Zealand
 ];
 function mapXY(lat, lon) { return [((lon + 180) / 360 * 1000).toFixed(1), ((90 - lat) / 180 * 500).toFixed(1)]; }
+function siteDark() {
+  const t = document.documentElement.getAttribute('data-theme');
+  if (t === 'dark') return true;
+  if (t === 'light') return false;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
 function dcMapHtml(locs) {
   const pts = (locs || []).filter(l => LOC_COORDS[l.city])
     .sort((a, b) => b.plans - a.plans);
   if (!pts.length) return '';
-  const dots = pts.map((l, i) => {
-    const [x, y] = mapXY(...LOC_COORDS[l.city]);
-    const r = Math.min(10, 4.5 + Math.sqrt(l.plans) * 1.4);
-    const label = LANG === 'zh' && LOC_CITY[l.city] ? LOC_CITY[l.city][3] : l.city;
-    const anchor = Number(x) > 880 ? 'end' : 'start';
-    const lx = Number(x) + (anchor === 'end' ? -(r + 5) : r + 5);
-    return `<g class="dc-point${i === 0 ? ' active' : ''}" data-dc="${i}" data-x="${(Number(x)/10).toFixed(1)}" data-y="${((Number(y)-28)/4.4).toFixed(1)}" tabindex="0" role="button" aria-label="${esc(formatLocation(l.city))}，点击查看套餐"><title>${esc(formatLocation(l.city))} · ${l.plans} 个套餐，点击查看</title><circle class="dc-halo" cx="${x}" cy="${y}" r="${(r * 2.1).toFixed(1)}"/><circle class="dc-dot" cx="${x}" cy="${y}" r="${r.toFixed(1)}"/><text class="dc-label" x="${lx.toFixed(1)}" y="${(Number(y) + 4).toFixed(1)}" text-anchor="${anchor}">${esc(label)}</text></g>`;
-  }).join('');
   const info = (l) => `<b>${esc(formatLocation(l.city))}</b>
     <span>${esc((l.providers || []).join('、'))}</span>
     <span>${l.plans} 个套餐 · ${l.inStock} 个在售</span>
     <a href="/products?locations=${encodeURIComponent(l.city)}">查看套餐 →</a>`;
   return `<div class="section section-head"><h2>数据中心分布</h2><span class="muted">${pts.length} 个机房位置 · 点击城市查看套餐</span></div>
     <div class="panel dc-map-panel">
-      <svg class="dc-map" viewBox="0 28 1000 440" role="img" aria-label="数据中心分布地图">
-        ${WORLD_PATHS.map(d => `<path class="dc-land" d="${d}"/>`).join('')}${dots}
-      </svg>
-      <div class="dc-tip" id="dcTip" hidden></div>
+      <div id="dcRealMap" class="dc-real-map"></div>
       <div class="dc-info" id="dcInfo">${info(pts[0])}</div>
     </div>
     <script type="application/json" id="dcData">${JSON.stringify(pts).replace(/</g, '\\u003c')}<\/script>`;
 }
-function bindDcMap(view) {
+function loadScriptOnce(src) {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${src}"]`)) return resolve();
+    const el = document.createElement('script');
+    el.src = src; el.onload = resolve; el.onerror = reject;
+    document.head.appendChild(el);
+  });
+}
+function loadCssOnce(href) {
+  if (document.querySelector(`link[href="${href}"]`)) return;
+  const el = document.createElement('link');
+  el.rel = 'stylesheet'; el.href = href;
+  document.head.appendChild(el);
+}
+async function bindDcMap(view) {
   const dataEl = view.querySelector('#dcData');
   const infoEl = view.querySelector('#dcInfo');
-  if (!dataEl || !infoEl) return;
+  const mapEl = view.querySelector('#dcRealMap');
+  if (!dataEl || !infoEl || !mapEl) return;
   let pts = [];
   try { pts = JSON.parse(dataEl.textContent); } catch { return; }
-  const tipEl = view.querySelector('#dcTip');
-  const show = (i, el) => {
-    const l = pts[i];
-    if (!l) return;
-    if (tipEl && el) {
-      tipEl.innerHTML = `<b>${esc(formatLocation(l.city))}</b><span>${esc((l.providers || []).join('、') || '—')}</span><span>${l.plans} 个套餐 · ${l.inStock} 个在售，点击查看</span>`;
-      tipEl.style.left = el.dataset.x + '%';
-      tipEl.style.top = el.dataset.y + '%';
-      tipEl.hidden = false;
-    }
-    view.querySelectorAll('.dc-point').forEach(d => d.classList.toggle('active', Number(d.dataset.dc) === i));
+  const cfg = await loadConfig().catch(() => ({}));
+  const provider = cfg.mapProvider || 'leaflet';
+  const style = cfg.mapStyle || 'auto';
+  const dark = style === 'auto' ? siteDark() : false;
+  const show = (l) => {
     infoEl.innerHTML = `<b>${esc(formatLocation(l.city))}</b>
       <span>${esc((l.providers || []).join('、'))}</span>
       <span>${l.plans} 个套餐 · ${l.inStock} 个在售</span>
       <a href="/products?locations=${encodeURIComponent(l.city)}">查看套餐 →</a>`;
   };
-  view.querySelectorAll('.dc-point').forEach(d => {
-    const go = () => {
-      const l = pts[Number(d.dataset.dc)];
-      if (l) navigate('/products?locations=' + encodeURIComponent(l.city));
-    };
-    d.addEventListener('click', go);
-    d.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-    d.addEventListener('mouseenter', () => show(Number(d.dataset.dc), d));
-    d.addEventListener('mouseleave', () => { const t = view.querySelector('#dcTip'); if (t) t.hidden = true; });
-    d.addEventListener('focus', () => show(Number(d.dataset.dc), d));
-  });
+  const label = (l) => LANG === 'zh' && LOC_CITY[l.city] ? LOC_CITY[l.city][3] : l.city;
+  const tiles = {
+    standard: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', '© OpenStreetMap'],
+    dark: ['https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', '© OpenStreetMap © CARTO'],
+    satellite: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', 'Esri'],
+    terrain: ['https://tile.opentopomap.org/{z}/{x}/{y}.png', '© OpenTopoMap'],
+  };
+  const tileKey = dark ? 'dark' : (tiles[style] ? style : 'standard');
+  try {
+    if (provider === 'google' && cfg.googleMapsKey) {
+      await loadScriptOnce('https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(cfg.googleMapsKey));
+      const map = new google.maps.Map(mapEl, {
+        center: { lat: 25, lng: 10 }, zoom: 2,
+        mapTypeId: style === 'satellite' ? 'satellite' : style === 'hybrid' ? 'hybrid' : style === 'terrain' ? 'terrain' : 'roadmap',
+        styles: dark ? [{ elementType: 'geometry', stylers: [{ color: '#1d2c4d' }] }, { elementType: 'labels.text.fill', stylers: [{ color: '#8ec3b9' }] }, { elementType: 'labels.text.stroke', stylers: [{ color: '#1a3646' }] }, { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0e1626' }] }] : [],
+      });
+      pts.forEach(l => {
+        const [lat, lon] = LOC_COORDS[l.city];
+        const m = new google.maps.Marker({ position: { lat, lng: lon }, map, title: label(l) });
+        m.addListener('click', () => { show(l); });
+        m.addListener('dblclick', () => navigate('/products?locations=' + encodeURIComponent(l.city)));
+      });
+    } else if (provider === 'maplibre') {
+      loadCssOnce('/vendor/maplibre-gl.css');
+      await loadScriptOnce('/vendor/maplibre-gl.js');
+      const map = new maplibregl.Map({
+        container: mapEl, center: [10, 25], zoom: 1.4,
+        style: dark ? 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
+          : 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+      });
+      map.addControl(new maplibregl.NavigationControl());
+      pts.forEach(l => {
+        const [lat, lon] = LOC_COORDS[l.city];
+        const el = document.createElement('div');
+        el.className = 'dc-marker';
+        el.textContent = label(l);
+        el.onclick = () => show(l);
+        el.ondblclick = () => navigate('/products?locations=' + encodeURIComponent(l.city));
+        new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
+      });
+    } else {
+      loadCssOnce('/vendor/leaflet.css');
+      await loadScriptOnce('/vendor/leaflet.js');
+      const map = L.map(mapEl).setView([25, 10], 2);
+      const [url, attr] = tiles[tileKey];
+      L.tileLayer(url, { attribution: attr, maxZoom: 18 }).addTo(map);
+      pts.forEach(l => {
+        const [lat, lon] = LOC_COORDS[l.city];
+        const r = Math.min(14, 6 + Math.sqrt(l.plans) * 2);
+        const m = L.circleMarker([lat, lon], { radius: r, color: '#fff', weight: 2, fillColor: '#117ce9', fillOpacity: .92 }).addTo(map);
+        m.bindTooltip(label(l), { permanent: false });
+        m.on('click', () => show(l));
+        m.on('dblclick', () => navigate('/products?locations=' + encodeURIComponent(l.city)));
+      });
+    }
+  } catch (e) {
+    mapEl.innerHTML = '<div class="notice">地图加载失败</div>';
+  }
 }
 
 async function renderDcMapPage(view) {
@@ -5217,6 +5268,12 @@ async function renderAdminSettings(body, initialSub) {
           <div><label>全部商家排列</label><select name="providers_columns"><option value="4" ${Number(s.providers_columns) === 5 ? '' : 'selected'}>横排 4 列</option><option value="5" ${Number(s.providers_columns) === 5 ? 'selected' : ''}>横排 5 列</option></select></div>
         </div>
         <div style="margin-top:10px"><label class="switch"><input type="checkbox" name="show_rules_menu" style="width:auto" ${String(s.show_rules_menu) === 'true' ? 'checked' : ''}><span class="track"></span><span>显示规则库菜单</span></label></div>
+        <h4>地图设置</h4>
+        <div class="row">
+          <div><label>地图服务</label><select name="map_provider"><option value="leaflet" ${val('map_provider') === 'maplibre' || val('map_provider') === 'google' ? '' : 'selected'}>Leaflet + OSM（免 Key）</option><option value="maplibre" ${val('map_provider') === 'maplibre' ? 'selected' : ''}>MapLibre + OSM（免 Key）</option><option value="google" ${val('map_provider') === 'google' ? 'selected' : ''}>Google 地图（需 Key）</option></select></div>
+          <div><label>地图样式</label><select name="map_style"><option value="auto" ${val('map_style') && val('map_style') !== 'auto' ? '' : 'selected'}>跟随站点深浅色</option><option value="standard" ${val('map_style') === 'standard' ? 'selected' : ''}>标准</option><option value="satellite" ${val('map_style') === 'satellite' ? 'selected' : ''}>卫星</option><option value="hybrid" ${val('map_style') === 'hybrid' ? 'selected' : ''}>混合</option><option value="terrain" ${val('map_style') === 'terrain' ? 'selected' : ''}>地形</option></select></div>
+        </div>
+        <label>Google Maps API Key</label><input name="google_maps_key" value="${esc(val('google_maps_key') || '')}" placeholder="AIza…（选 Google 时必填）">
         <h3 style="margin-top:18px">页脚设置</h3>
         <h4>关于</h4>
         <label>站点介绍</label><textarea name="site_intro" rows="3" style="width:100%">${esc(val('site_intro') || "NodeAtlas 是 VPS 优惠与补货监控站：持续收录各家商家的套餐、价格与实时库存，热门特价自动发现，缺货套餐可订阅补货通知，不用注册，填邮箱或 Telegram 即可。支持按商家、机房位置、CPU、内存、硬盘、流量、价格与线路标签筛选对比，价格只显示商家实际计费周期，不折算、不误导。库存与价格由程序定时探测商家页面并及时更新，下单前请以商家官网为准。希望帮你用更少的时间，找到更合适的服务器。")}</textarea>
@@ -5263,6 +5320,9 @@ async function renderAdminSettings(body, initialSub) {
           system_announcement: String(fd.get('system_announcement') || '').trim(),
           coop_note: String(fd.get('coop_note') || '').trim(),
           show_rules_menu: fd.get('show_rules_menu') === 'on' ? 'true' : 'false',
+          map_provider: fd.get('map_provider'),
+          map_style: fd.get('map_style'),
+          google_maps_key: String(fd.get('google_maps_key') || '').trim(),
         }, document.getElementById('siteMsg'));
         state.config = null; await loadConfig();
         applySiteBrand();
