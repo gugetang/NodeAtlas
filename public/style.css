@@ -952,3 +952,8 @@ body { background: var(--bg); }
 
 .card>.locs{font-size:13.5px}
 .card>.locs .locs-one{display:flex;align-items:center;gap:4px}
+
+.card-footer{flex-direction:row;align-items:center;justify-content:space-between;height:54px}
+.card-footer .card-price{flex:1 1 50%;justify-content:center;align-items:flex-start}
+.card-footer .card-actions{flex:0 1 46%;width:auto;justify-content:flex-end}
+.card-footer .card-actions .btn{flex:0 1 92px}
