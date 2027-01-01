@@ -150,6 +150,11 @@ func probeDue(productID int64) bool {
 	if err != nil {
 		return true
 	}
+	// Retroactive cap: backoff rows written by older versions
+	// (up to 30min) must not starve the 30s lane after upgrade.
+	if t.After(time.Now().UTC().Add(20 * time.Second)) {
+		return true
+	}
 	return !time.Now().UTC().Before(t)
 }
 
