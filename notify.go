@@ -531,3 +531,29 @@ func notifySubscriberLocChange(user *userRow, product *productJSON, newLocs, rem
 	}
 	return outcomes
 }
+
+func notifySubscriptionChange(user *userRow, productID int64, subscribed bool) {
+	var name, provider string
+	_ = db.QueryRow(`SELECT p.name, pr.name FROM products p JOIN providers pr ON pr.id=p.provider_id WHERE p.id=?`, productID).Scan(&name, &provider)
+	action := "已订阅"
+	if !subscribed {
+		action = "已取消订阅"
+	}
+	text := fmt.Sprintf("🔔 %s：%s %s", action, provider, name)
+	if user.TelegramUsername != nil && *user.TelegramUsername != "" {
+		chatID := ""
+		if user.TgChatID != nil {
+			chatID = *user.TgChatID
+		}
+		if chatID == "" {
+			chatID = resolveTgChatID(*user.TelegramUsername)
+		}
+		if chatID != "" && tgToken() != "" {
+			_ = sendTelegram(chatID, text)
+		}
+	}
+	if user.Email != "" && smtpConfig() != nil {
+		_ = sendEmail(user.Email, action+": "+name, text)
+	}
+	_, _ = db.Exec(`INSERT INTO notifications(user_id, product_id, channel, status, message) VALUES (?, ?, 'system', 'sent', ?)`, user.ID, productID, text)
+}

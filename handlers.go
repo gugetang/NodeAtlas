@@ -2028,7 +2028,10 @@ func handleSubscriptionCreate(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "needs_contact")
 		return
 	}
-	_, _ = db.Exec(`INSERT OR IGNORE INTO subscriptions(user_id, product_id) VALUES (?, ?)`, u.ID, productID)
+	res, _ := db.Exec(`INSERT OR IGNORE INTO subscriptions(user_id, product_id) VALUES (?, ?)`, u.ID, productID)
+	if n, _ := res.RowsAffected(); n > 0 {
+		go notifySubscriptionChange(u, productID, true)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
@@ -2043,7 +2046,10 @@ func handleSubscriptionDelete(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "not_found")
 		return
 	}
-	_, _ = db.Exec(`DELETE FROM subscriptions WHERE user_id = ? AND product_id = ?`, u.ID, id)
+	res, _ := db.Exec(`DELETE FROM subscriptions WHERE user_id = ? AND product_id = ?`, u.ID, id)
+	if n, _ := res.RowsAffected(); n > 0 {
+		go notifySubscriptionChange(u, id, false)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
