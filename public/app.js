@@ -1505,7 +1505,7 @@ function eventChangeText(e) {
   return bits.join(' · ');
 }
 function stockEventsHtml(events, opts = {}) {
-  const limit = opts.limit || 5;
+  const limit = opts.limit || 20;
   const list = (Array.isArray(events) ? events : []).slice(0, limit);
   const items = list.length ? `<ol class="event-timeline">${list.map(e => {
     const [label, cls] = EVENT_META[e.event_type] || [e.event_type || '动态', 'ev-qty'];
@@ -1530,7 +1530,7 @@ function stockEventsHtml(events, opts = {}) {
     : `<div class="notice event-empty">暂无实时优惠，商家补货、上新或新优惠推送出现后会在这里第一时间显示。</div>`;
   const more = opts.more === false ? '' : `<a href="/events">${esc(t('viewAll'))} →</a>`;
   return `<div class="section section-head"><h2>实时优惠</h2>${more}</div>
-    <div class="panel event-panel">${items}</div>`;
+    <div class="panel event-panel event-scroll">${items}</div>`;
 }
 // All stock events page (/events): newest 100, same timeline.
 async function renderEventsPage(view) {
