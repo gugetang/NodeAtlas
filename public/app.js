@@ -5405,11 +5405,16 @@ async function renderAdminSettings(body, initialSub) {
     } else if (sub === 'login') {
       sb.innerHTML = `<div class="panel"><form id="loginForm">
         <h3>${esc(t('loginSettings'))}</h3>
-        <label>${esc(t('googleClientId'))}</label><input name="google_client_id" value="${val('google_client_id')}">
-        <label>${esc(t('googleClientSecret'))}</label><input name="google_client_secret" type="password" value="${secretVal('google_client_secret')}">
-        <h3 style="margin-top:18px">${esc(t('turnstile'))}</h3>
-        <label>${esc(t('turnstileSiteKey'))}</label><input name="turnstile_site_key" value="${val('turnstile_site_key')}">
-        <label>${esc(t('turnstileSecretKey'))}</label><input name="turnstile_secret_key" type="password" value="${secretVal('turnstile_secret_key')}">
+        <h4>Google 一键登录</h4>
+        <div class="row">
+          <div><label>Client ID</label><input name="google_client_id" value="${val('google_client_id')}"></div>
+          <div><label>Client Secret</label><input name="google_client_secret" type="password" value="${secretVal('google_client_secret')}"></div>
+        </div>
+        <h4>Cloudflare 人机验证</h4>
+        <div class="row">
+          <div><label>Site Key</label><input name="turnstile_site_key" value="${val('turnstile_site_key')}"></div>
+          <div><label>Secret Key</label><input name="turnstile_secret_key" type="password" value="${secretVal('turnstile_secret_key')}"></div>
+        </div>
         <div class="form-actions"><span id="loginMsg"></span><button class="btn primary" type="submit">${esc(t('save'))}</button></div>
       </form></div>`;
       document.getElementById('loginForm').onsubmit = async (e) => {
@@ -5442,16 +5447,15 @@ async function renderAdminStats(body) {
       <div class="stat"><b>${d.unique || 0}</b><span>${esc(t('uniqueVisitors'))}</span></div>
       <div class="stat"><b>${d.today || 0}</b><span>${esc(t('todayVisits'))}</span></div>
     </div>
-    <p class="muted">${esc(t('retentionNote'))}</p>
-    <h3 style="margin-top:18px">${esc(t('byCountry'))}</h3>
+    <h4>${esc(t('byCountry'))}</h4>
     ${byCountry.length ? `<table class="admin"><thead><tr><th>${esc(t('byCountry'))}</th><th>${esc(t('totalVisits'))}</th></tr></thead>
     <tbody>${byCountry.map(c => `<tr><td>${esc(c.key)}</td><td>${c.count}</td></tr>`).join('')}</tbody></table>`
     : `<p class="muted">${esc(t('noVisits'))}</p>`}
-    <h3 style="margin-top:18px">${esc(t('byDay'))}</h3>
+    <h4>${esc(t('byDay'))}</h4>
     ${byDay.length ? `<table class="admin"><thead><tr><th>${esc(t('byDay'))}</th><th>${esc(t('totalVisits'))}</th></tr></thead>
     <tbody>${byDay.map(x => `<tr><td>${esc(x.key)}</td><td>${x.count}</td></tr>`).join('')}</tbody></table>`
     : `<p class="muted">${esc(t('noVisits'))}</p>`}
-    <h3 style="margin-top:18px">${esc(t('recentVisits'))}</h3>
+    <h4>${esc(t('recentVisits'))}</h4>
     ${recent.length ? `<table class="admin"><thead><tr><th>${esc(t('createdAt'))}</th><th>IP</th><th>${esc(t('byCountry'))}</th><th>${esc(t('url'))}</th><th>User-Agent</th></tr></thead>
     <tbody>${recent.map(v => `<tr><td>${fmt(v.created_at)}</td><td class="mono">${esc(v.ip)}</td><td>${esc(v.country)}</td><td class="mono">${esc(v.path)}</td><td class="mono">${esc((v.user_agent || '').slice(0, 60))}</td></tr>`).join('')}</tbody></table>`
     : `<p class="muted">${esc(t('noVisits'))}</p>`}
