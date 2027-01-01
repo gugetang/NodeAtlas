@@ -970,3 +970,9 @@ body { background: var(--bg); }
 .pay-chip:first-child{margin-left:0}
 
 .btn.sub.active{background:linear-gradient(180deg,#84bffd,#4a9efb 55%,#3293fb);border-color:#3293fb;color:#fff}
+
+.detail{max-width:860px;margin:0 auto}
+.product-detail .specs>div{justify-content:space-between}
+.product-detail .specs .spec-ic{flex:none}
+.product-detail .specs b{text-align:right}
+.detail-row .muted{flex:0 0 140px}
