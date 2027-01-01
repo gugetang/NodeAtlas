@@ -946,3 +946,6 @@ body { background: var(--bg); }
 .event-scroll .event-item{min-height:57px;box-sizing:border-box;flex-wrap:nowrap}
 .event-scroll::-webkit-scrollbar{width:6px}
 .event-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+.loc-added{color:#16a34a;font-weight:600}
+.loc-removed{color:#dc2626;font-weight:600}

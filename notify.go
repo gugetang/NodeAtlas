@@ -430,6 +430,9 @@ func notifySubscriber(user *userRow, product *productJSON) []notifyOutcome {
 // direct order link is included: flash sales sell out in minutes, and
 // routing through the catalog page first costs the sale.
 func notifySubscriberLoc(user *userRow, product *productJSON, newLocs []string) []notifyOutcome {
+	return notifySubscriberLocChange(user, product, newLocs, nil)
+}
+func notifySubscriberLocChange(user *userRow, product *productJSON, newLocs, removedLocs []string) []notifyOutcome {
 	outcomes := []notifyOutcome{}
 	publicURL := strings.TrimSuffix(getEnv("PUBLIC_URL", ""), "/")
 	productURL := fmt.Sprintf("%s/product/%d", publicURL, product.ID)
@@ -458,6 +461,13 @@ func notifySubscriberLoc(user *userRow, product *productJSON, newLocs []string) 
 	text := fmt.Sprintf("✅ %s 补货：%s", providerName, product.Name)
 	if len(newLocs) > 0 {
 		text += "\n📍 新增机房：" + strings.Join(newLocs, ", ")
+	}
+	if len(removedLocs) > 0 {
+		text = fmt.Sprintf("📍 %s 机房变动：%s", providerName, product.Name)
+		if len(newLocs) > 0 {
+			text += "\n新增机房：" + strings.Join(newLocs, ", ")
+		}
+		text += "\n减少机房：" + strings.Join(removedLocs, ", ")
 	}
 	if cfg := productConfigLines(product); cfg != "" {
 		text += "\n商品配置\n" + cfg

@@ -1496,7 +1496,15 @@ const EVENT_META = {
   let_offer: ['新优惠', 'ev-let'],
 };
 function eventChangeText(e) {
-  if (e.detail) return String(e.detail);
+  if (e.event_type === 'location' && e.detail) {
+    return String(e.detail).split(';').map(part => {
+      const sign = part[0], names = part.slice(1);
+      if (sign === '+') return `<span class="loc-added">+${esc(names)}</span>`;
+      if (sign === '-') return `<span class="loc-removed">-${esc(names)}</span>`;
+      return esc(part);
+    }).join(' ');
+  }
+  if (e.detail) return esc(String(e.detail));
   const bits = [];
   const stockLabel = v => ({ in: '有货', out: '缺货', unknown: '未知', need_login: '需登录', need_verify: '需验证' }[v] || v || '—');
   if (e.prev_stock != null || e.new_stock != null) bits.push(`库存 ${stockLabel(e.prev_stock)} → ${stockLabel(e.new_stock)}`);

@@ -1982,15 +1982,22 @@ func applyStockProbe(p *productJSON) (int, int) {
 	// datacenters orderable now. A location appearing that was not
 	// there before is a restock for that location even when the plan
 	// as a whole stayed "in".
-	var newLocs []string
+	var newLocs, removedLocs []string
 	if next == "in" && len(locs) > 0 {
 		old := map[string]bool{}
 		for _, l := range p.Locations {
 			old[l] = true
 		}
+		cur := map[string]bool{}
 		for _, l := range locs {
+			cur[l] = true
 			if !old[l] {
 				newLocs = append(newLocs, l)
+			}
+		}
+		for _, l := range p.Locations {
+			if !cur[l] {
+				removedLocs = append(removedLocs, l)
 			}
 		}
 		if !strSliceEq(p.Locations, locs) {
@@ -2003,7 +2010,7 @@ func applyStockProbe(p *productJSON) (int, int) {
 	// 60s dedup inside recordStockEvent absorbs fast-lane repeats.
 	recordProbeEvents(p, prev, next, prevLocs, locs)
 	restock := prev == "out" && next == "in"
-	locRestock := next == "in" && prev == "in" && len(newLocs) > 0 && len(p.Locations) > len(newLocs)
+	locRestock := next == "in" && prev == "in" && (len(newLocs) > 0 || len(removedLocs) > 0) && len(prevLocs) > 0
 	if !restock && !locRestock {
 		return changed, 0
 	}
@@ -2030,7 +2037,7 @@ func applyStockProbe(p *productJSON) (int, int) {
 	already := map[int64]bool{}
 	for _, u := range users {
 		already[u.ID] = true
-		outs := notifySubscriberLoc(u, &p2, newLocs)
+		outs := notifySubscriberLocChange(u, &p2, newLocs, removedLocs)
 		for _, o := range outs {
 			if o.Status == "sent" {
 				notified++
@@ -2053,7 +2060,7 @@ func applyStockProbe(p *productJSON) (int, int) {
 		}
 		guestRows.Close()
 		for _, gu := range guests {
-			for _, o := range notifySubscriberLoc(gu, &p2, newLocs) {
+			for _, o := range notifySubscriberLocChange(gu, &p2, newLocs, removedLocs) {
 				if o.Status == "sent" {
 					notified++
 					break

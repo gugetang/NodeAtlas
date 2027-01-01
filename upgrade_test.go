@@ -82,15 +82,15 @@ func TestStockEventsRecordDedupAndList(t *testing.T) {
 	if n := recordProbeEvents(p, "in", "out", []string{"Los Angeles", "Chicago"}, nil); n != 1 {
 		t.Fatalf("soldout recorded %d, want 1", n)
 	}
-	// in -> in with a new location records location + qty.
+	// in -> in with a new location records one location event.
 	if n := recordProbeEvents(p, "in", "in", []string{"Los Angeles"},
-		[]string{"Los Angeles", "Dallas"}); n != 2 {
-		t.Fatalf("location+qty recorded %d, want 2", n)
+		[]string{"Los Angeles", "Dallas"}); n != 1 {
+		t.Fatalf("location recorded %d, want 1", n)
 	}
-	// Location count drop without additions records qty only.
+	// Location drop records one location event with removed names.
 	if n := recordProbeEvents(p, "in", "in", []string{"Los Angeles", "Dallas", "Miami"},
 		[]string{"Los Angeles"}); n != 1 {
-		t.Fatalf("qty drop recorded %d, want 1", n)
+		t.Fatalf("location drop recorded %d, want 1", n)
 	}
 	// unknown -> in is a first determination, not a restock.
 	if n := recordProbeEvents(p, "unknown", "in", nil, []string{"Los Angeles"}); n != 0 {
@@ -102,12 +102,12 @@ func TestStockEventsRecordDedupAndList(t *testing.T) {
 	}
 
 	events := listStockEvents(20)
-	if len(events) != 5 {
-		t.Fatalf("listStockEvents = %d, want 5: %+v", len(events), events)
+	if len(events) != 4 {
+		t.Fatalf("listStockEvents = %d, want 4: %+v", len(events), events)
 	}
 	// Newest first, joined names/price/buy_url present.
-	if events[0].EventType != "qty" || events[0].PrevQty != 3 || events[0].NewQty != 1 {
-		t.Fatalf("newest event = %+v, want qty 3->1", events[0])
+	if events[0].EventType != "location" || events[0].PrevQty != 3 || events[0].NewQty != 1 {
+		t.Fatalf("newest event = %+v, want location 3->1", events[0])
 	}
 	var restock *stockEventJSON
 	for i := range events {

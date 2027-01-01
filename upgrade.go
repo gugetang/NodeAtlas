@@ -142,20 +142,34 @@ func recordProbeEvents(p *productJSON, prev, next string, prevLocs, locs []strin
 		for _, l := range prevLocs {
 			old[l] = true
 		}
-		var added []string
+		var added, removed []string
+		cur := map[string]bool{}
 		for _, l := range locs {
+			cur[l] = true
 			if !old[l] {
 				added = append(added, l)
 			}
 		}
-		if len(added) > 0 {
+		for _, l := range prevLocs {
+			if !cur[l] {
+				removed = append(removed, l)
+			}
+		}
+		if len(added) > 0 || len(removed) > 0 {
+			parts := []string{}
+			if len(added) > 0 {
+				parts = append(parts, "+"+strings.Join(added, ","))
+			}
+			if len(removed) > 0 {
+				parts = append(parts, "-"+strings.Join(removed, ","))
+			}
 			in := base
 			in.EventType = "location"
 			in.Locations = locs
-			in.Detail = strings.Join(added, ",")
+			in.Detail = strings.Join(parts, ";")
 			record(in)
 		}
-		if len(locs) != len(prevLocs) {
+		if len(added) == 0 && len(removed) == 0 && len(locs) != len(prevLocs) {
 			in := base
 			in.EventType = "qty"
 			in.Locations = locs
