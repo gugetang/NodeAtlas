@@ -1530,7 +1530,7 @@ function stockEventsHtml(events, opts = {}) {
     return `<li class="event-item ${cls}">
       <span class="event-dot" aria-hidden="true"></span>
       <span class="event-tag ${cls}">${esc(label)}</span>
-      <span class="event-main"><b>${esc(e.provider_name || '')}</b> ${name}${change ? `<span class="event-change">${esc(change)}</span>` : ''} ${src}</span>
+      <span class="event-main"><b>${esc(e.provider_name || '')}</b> ${name}${change ? `<span class="event-change">${change}</span>` : ''} ${src}</span>
       ${buy}
       <time class="event-time" title="${esc(fmtProjectTime(e.created_at))}">${esc(relTime(e.created_at))}</time>
     </li>`;
