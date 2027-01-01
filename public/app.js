@@ -3787,7 +3787,6 @@ async function renderAdminScrapeLibrary(body) {
   const d = await api('/api/admin/scrape-library');
   const row = (a) => `<div class="card" style="padding:12px"><b>${esc(a.name)}</b> <span class="muted">${esc(a.host || a.kind)}</span><p class="muted" style="margin:6px 0 0">${esc(a.desc)}</p></div>`;
   body.innerHTML = `<h2>商家适配器</h2><div class="grid">${(d.adapters||[]).map(row).join('')}</div>
-    <h2 style="margin-top:20px">通用模板</h2><div class="grid">${(d.templates||[]).map(row).join('')}</div>
     <h2 style="margin-top:20px">城市 / Logo 库</h2><p class="muted">已知城市 ${d.cities} 个（洲/国家/州自动识别）；Logo：${esc(d.logoRule||'')}</p>`;
 }
 async function renderAdminScrapeRules(body) {
