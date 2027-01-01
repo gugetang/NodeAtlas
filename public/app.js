@@ -4762,10 +4762,8 @@ async function renderAdminProviders(body) {
   const [d, prodList] = await Promise.all([api('/api/admin/providers'), api('/api/admin/products')]);
   const counts = {};
   (prodList.items || []).forEach(p => { counts[p.provider_id] = (counts[p.provider_id] || 0) + 1; });
-  body.innerHTML = `<div class="panel" id="providerTemplatesPanel">
-    <h3>模板一键添加商家</h3>
-    <div id="providerTemplates"><p class="muted">${esc(t('loading'))}</p></div>
-    <h3 class="panel-subhead">按链接添加产品</h3>
+  body.innerHTML = `<div class="panel">
+    <h3>按链接添加产品</h3>
     <form id="addProductFromUrlForm" class="inline-form">
       <select name="provider_id" required>
         <option value="">选择商家 *</option>
@@ -4858,36 +4856,6 @@ async function renderAdminProviders(body) {
       route(true);
     };
   });
-  // Provider templates (new backend endpoint; tolerate absence).
-  (async () => {
-    const box = document.getElementById('providerTemplates');
-    try {
-      const td = await api('/api/admin/provider-templates');
-      const templates = td.templates || td.items || [];
-      if (!templates.length) { box.innerHTML = '<p class="muted">暂无可用模板。</p>'; return; }
-      box.innerHTML = `<div class="template-grid">${templates.map(tp => `
-        <div class="template-card">
-          <b>${esc(tp.name || tp.key || '')}</b>
-          ${tp.website ? `<span class="muted template-site">${esc(tp.website)}</span>` : ''}
-          ${tp.description ? `<p class="muted">${esc(tp.description)}</p>` : ''}
-          <button class="btn small primary" type="button" data-template="${esc(tp.key || tp.slug || '')}">一键添加</button>
-        </div>`).join('')}</div><div id="templateMsg"></div>`;
-      box.querySelectorAll('[data-template]').forEach(b => {
-        b.onclick = async () => {
-          b.disabled = true;
-          try {
-            await api('/api/admin/providers/from-template', { method: 'POST', body: JSON.stringify({ template: b.dataset.template }) });
-            route(true);
-          } catch (err) {
-            b.disabled = false;
-            document.getElementById('templateMsg').innerHTML = `<div class="error">${esc(err.code || err.message)}</div>`;
-          }
-        };
-      });
-    } catch {
-      box.innerHTML = '<p class="muted">模板接口暂不可用（/api/admin/provider-templates），后端上线后可在此一键添加常见商家。</p>';
-    }
-  })();
   document.getElementById('addProductFromUrlForm').onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);

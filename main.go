@@ -356,8 +356,6 @@ func registerRoutes(mux *http.ServeMux) {
 			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
 		}
 	})
-	mux.HandleFunc("/api/admin/provider-templates", method("GET", handleAdminProviderTemplates))
-	mux.HandleFunc("/api/admin/providers/from-template", method("POST", handleAdminProviderFromTemplate))
 	mux.HandleFunc("/api/admin/products/from-url", method("POST", handleAdminProductFromURL))
 	mux.HandleFunc("/api/admin/providers", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {

@@ -199,79 +199,6 @@ func TestQuickFilters(t *testing.T) {
 	}
 }
 
-// ---- provider templates ----
-
-func TestProviderTemplatesAndFromTemplate(t *testing.T) {
-	openTestDB(t)
-	token := makeAdminToken(t)
-
-	// Admin-only.
-	rec := callAdmin(t, handleAdminProviderTemplates, http.MethodGet,
-		"/api/admin/provider-templates", "", "")
-	if rec.Code != http.StatusUnauthorized {
-		t.Fatalf("templates without admin: %d", rec.Code)
-	}
-	rec = callAdmin(t, handleAdminProviderTemplates, http.MethodGet,
-		"/api/admin/provider-templates", token, "")
-	items := upgradeJSON(t, rec.Body.Bytes())["items"].([]any)
-	if len(items) != 7 {
-		t.Fatalf("templates = %d, want 7", len(items))
-	}
-	slugs := map[string]bool{}
-	for _, it := range items {
-		m := it.(map[string]any)
-		slugs[fmt.Sprint(m["slug"])] = true
-		for _, k := range []string{"name", "website", "whmcs_base", "scrape_url", "description"} {
-			if fmt.Sprint(m[k]) == "" || m[k] == nil {
-				t.Fatalf("template %v missing %s", m["slug"], k)
-			}
-		}
-	}
-	for _, want := range []string{"bandwagonhost", "dmit", "greencloud", "racknerd",
-		"buyvm", "rabisu", "raksmart"} {
-		if !slugs[want] {
-			t.Fatalf("missing template %q in %v", want, slugs)
-		}
-	}
-
-	// Create, then re-create: same id, existed=true, one row.
-	rec = callAdmin(t, handleAdminProviderFromTemplate, http.MethodPost,
-		"/api/admin/providers/from-template", token, `{"template":"racknerd"}`)
-	out := upgradeJSON(t, rec.Body.Bytes())
-	if rec.Code != http.StatusOK || out["created"] != true {
-		t.Fatalf("from-template create: %d %s", rec.Code, rec.Body.String())
-	}
-	id1 := out["id"].(float64)
-	rec = callAdmin(t, handleAdminProviderFromTemplate, http.MethodPost,
-		"/api/admin/providers/from-template", token, `{"template":"RackNerd"}`)
-	out = upgradeJSON(t, rec.Body.Bytes())
-	if out["existed"] != true || out["id"].(float64) != id1 {
-		t.Fatalf("from-template again: %s", rec.Body.String())
-	}
-	var n int
-	_ = db.QueryRow(`SELECT COUNT(*) FROM providers WHERE slug='racknerd'`).Scan(&n)
-	if n != 1 {
-		t.Fatalf("racknerd providers = %d, want 1", n)
-	}
-	// Chinese name resolves to BandwagonHost.
-	rec = callAdmin(t, handleAdminProviderFromTemplate, http.MethodPost,
-		"/api/admin/providers/from-template", token, `{"template":"搬瓦工"}`)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("from-template 搬瓦工: %d %s", rec.Code, rec.Body.String())
-	}
-	// Unknown template 404s; no token 401s.
-	rec = callAdmin(t, handleAdminProviderFromTemplate, http.MethodPost,
-		"/api/admin/providers/from-template", token, `{"template":"nope"}`)
-	if rec.Code != http.StatusNotFound {
-		t.Fatalf("unknown template: %d", rec.Code)
-	}
-	rec = callAdmin(t, handleAdminProviderFromTemplate, http.MethodPost,
-		"/api/admin/providers/from-template", "", `{"template":"dmit"}`)
-	if rec.Code != http.StatusUnauthorized {
-		t.Fatalf("from-template without admin: %d", rec.Code)
-	}
-}
-
 // ---- pid parsing / product from URL ----
 
 func TestParseProductURL(t *testing.T) {
@@ -381,7 +308,6 @@ func TestUpgradeRoutesRegistered(t *testing.T) {
 	// /api/admin/products/ subtree handlers: unauthenticated calls
 	// reach requireAdmin (401), not the subtree method switch (405).
 	for _, path := range []string{
-		"/api/admin/providers/from-template",
 		"/api/admin/products/from-url",
 	} {
 		rec := callAdmin(t, mux.ServeHTTP, http.MethodPost, path, "",
@@ -393,9 +319,5 @@ func TestUpgradeRoutesRegistered(t *testing.T) {
 	rec := callAdmin(t, mux.ServeHTTP, http.MethodGet, "/api/stock-events", "", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET /api/stock-events: %d %s", rec.Code, rec.Body.String())
-	}
-	rec = callAdmin(t, mux.ServeHTTP, http.MethodGet, "/api/admin/provider-templates", "", "")
-	if rec.Code != http.StatusUnauthorized {
-		t.Fatalf("GET provider-templates unauthenticated: %d", rec.Code)
 	}
 }
