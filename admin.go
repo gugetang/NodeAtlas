@@ -1966,6 +1966,7 @@ func applyStockProbe(p *productJSON) (int, int) {
 		return 0, 0
 	}
 	recordProbe(p.ID, next, locs, time.Since(start))
+	_, _ = db.Exec(`UPDATE products SET updated_at = datetime('now') WHERE id = ?`, p.ID)
 	if next == "" {
 		return 0, 0
 	}

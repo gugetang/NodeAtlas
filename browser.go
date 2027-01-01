@@ -430,6 +430,9 @@ func classifyBrowserDOM(dom string) (stock, status string, locs []string) {
 			return "", "need_login", nil
 		}
 	}
+	if strings.Contains(lower, "cart.php") || strings.Contains(lower, "configure") || strings.Contains(lower, "order") {
+		return "in", "ok", nil
+	}
 	return "", "fail", nil
 }
 
