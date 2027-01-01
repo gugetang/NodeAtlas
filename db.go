@@ -463,6 +463,7 @@ func openDB(dbPath string) error {
 		{"providers", "refund_policy", "TEXT"},
 		{"providers", "enabled", "INTEGER DEFAULT 1"},
 		{"products", "promo_code", "TEXT"},
+		{"products", "traffic_direction", "TEXT"},
 		{"users", "email_verified", "INTEGER DEFAULT 0"},
 		// Login-method bindings: tg_bound marks an explicit TG *login*
 		// binding (tg_chat_id alone is not one — notifications resolve and

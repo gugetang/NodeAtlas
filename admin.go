@@ -980,7 +980,7 @@ func handleAdminProviderDelete(w http.ResponseWriter, r *http.Request) {
 var productFields = []string{"provider_id", "name", "slug", "cpu", "ram_mb", "storage_gb", "traffic_gb",
 	"traffic_unlimited", "ipv4", "ipv6", "locations", "price_month", "price_year", "currency",
 	"original_price", "original_currency", "original_period", "stock", "virtualization",
-	"cpu_model", "arch", "disk_type", "port_speed", "test_ip", "buy_url", "source_url", "tags", "featured", "hot_score", "delisted", "promo_code"}
+	"cpu_model", "arch", "disk_type", "traffic_direction", "port_speed", "test_ip", "buy_url", "source_url", "tags", "featured", "hot_score", "delisted", "promo_code"}
 
 // normalizedProduct holds one product's columns as driver values.
 type normalizedProduct map[string]any
@@ -1069,7 +1069,7 @@ func normalizeProductInput(b map[string]json.RawMessage, cur *productJSON) norma
 			} else {
 				out[f] = v
 			}
-		case "name", "virtualization", "cpu_model", "arch", "disk_type",
+		case "name", "virtualization", "cpu_model", "arch", "disk_type", "traffic_direction",
 			"port_speed", "currency", "original_currency", "original_period",
 			"promo_code", "test_ip":
 			// Plain-text fields; some frontend views (compare page)
@@ -1161,6 +1161,8 @@ func curField(cur *productJSON, f string) any {
 		return nullStrPtr(cur.Arch)
 	case "disk_type":
 		return nullStrPtr(cur.DiskType)
+	case "traffic_direction":
+		return nullStrPtr(cur.TrafficDirection)
 	case "port_speed":
 		return nullStrPtr(cur.PortSpeed)
 	case "test_ip":

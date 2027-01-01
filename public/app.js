@@ -4898,161 +4898,146 @@ async function renderAdminProviders(body) {
 }
 
 async function renderAdminProviderProducts(body, providerId) {
-  const [provs, d, lib] = await Promise.all([api('/api/admin/providers'), api('/api/admin/products'), api('/api/admin/tags')]);
-  const library = lib.tags || [];
+  const [provs, d] = await Promise.all([api('/api/admin/providers'), api('/api/admin/products')]);
   const pr = (provs.items || []).find(p => p.id === providerId);
   if (!pr) {
-    body.innerHTML = `<div class="error">${esc(t('notFound'))}</div><p><a class="btn" href="/admin?tab=providers">\u2190 ${esc(t('backToList'))}</a></p>`;
+    body.innerHTML = `<div class="error">${esc(t('notFound'))}</div><p><a class="btn" href="/admin?tab=providers">← ${esc(t('backToList'))}</a></p>`;
     return;
   }
   const items = (d.items || []).filter(p => p.provider_id === providerId);
-  const inStock = items.filter(p => p.stock === 'in').length;
+  const specText = (p) => {
+    const parts = [];
+    if (p.cpu) parts.push(p.cpu + '核');
+    if (p.ram_mb) parts.push((p.ram_mb >= 1024 ? (p.ram_mb / 1024) + 'G' : p.ram_mb + 'M'));
+    if (p.storage_gb) parts.push(p.storage_gb + 'G' + (p.disk_type ? ' ' + p.disk_type : ''));
+    parts.push(p.traffic_unlimited ? '不限流量' : (p.traffic_gb ? (p.traffic_gb >= 1024 ? (p.traffic_gb / 1024) + 'T' : p.traffic_gb + 'G') + '流量' : '流量—'));
+    const ip = [p.ipv4 ? 'IPv4' : '', p.ipv6 ? 'IPv6' : ''].filter(Boolean).join('/');
+    if (ip) parts.push(ip);
+    return parts.join(' · ');
+  };
+  const priceText = (p) => p.price_year ? `$${p.price_year}/年` : (p.price_month ? `$${p.price_month}/月` : '—');
+  const stockHtml = (p) => p.stock === 'in' ? '<span class="badge in">有货</span>'
+    : p.stock === 'out' ? '<span class="badge out">无货</span>' : '<span class="muted">未知</span>';
+  const logoHtml = pr.logo_url
+    ? `<img class="provider-logo" src="${esc(pr.logo_url)}" alt="" onerror="this.outerHTML='<span class=\\'provider-logo-fallback\\'>${esc((pr.name || '?')[0])}</span>'">`
+    : `<span class="provider-logo-fallback">${esc((pr.name || '?')[0])}</span>`;
   body.innerHTML = `<div class="panel">
-    <p class="admin-crumb"><a href="/admin?tab=providers">${esc(t('adminProviders'))}</a> / <b>${esc(pr.name)}</b> \u00b7 ${esc(t('products'))}</p>
-    <h3>${esc(pr.name)} \u2014 ${esc(t('providerProducts'))} (${items.length})</h3>
-    <p class="muted">${esc(pr.website || '')} \u00b7 ${esc(t('inStock'))}: ${inStock}</p>
-    <div class="table-scroll"><table class="admin"><thead><tr>
-      <th>${esc(t('products'))}</th><th>${esc(t('cpu'))}</th><th>${esc(t('ram'))}</th>
-      <th>${esc(t('storage'))}</th><th>${esc(t('traffic'))}</th><th>${esc(t('price'))}</th><th>${esc(t('stock'))}</th><th>推荐</th><th>${esc(t('tags'))}</th><th>${esc(t('actions'))}</th>
-    </tr></thead><tbody>
-    ${items.length ? items.map(p => `<tr data-id="${p.id}">
-      <td><input value="${esc(p.name)}" data-f="name" style="width:150px" disabled></td>
-      <td><input type="number" value="${p.cpu ?? ''}" data-f="cpu" disabled style="width:55px"></td>
-      <td><input type="number" value="${p.ram_mb ?? ''}" data-f="ram_mb" disabled style="width:65px"></td>
-      <td><input type="number" step="0.1" value="${p.storage_gb ?? ''}" data-f="storage_gb" disabled style="width:65px"></td>
-      <td><input type="number" step="0.1" value="${p.traffic_gb ?? ''}" data-f="traffic_gb" disabled style="width:65px"></td>
-      <td><input type="number" step="0.01" value="${p.price_month ?? ''}" data-f="price_month" disabled style="width:70px"></td>
-      <td><select data-f="stock" disabled>
-        <option value="in" ${p.stock === 'in' ? 'selected' : ''}>${esc(t('inStock'))}</option>
-        <option value="out" ${p.stock === 'out' ? 'selected' : ''}>${esc(t('outOfStock'))}</option>
-        <option value="unknown" ${p.stock === 'unknown' || p.stock === 'need_login' || p.stock === 'need_verify' ? 'selected' : ''}>${esc((p.stock === 'need_login' || p.stock === 'need_verify') ? t(p.stock === 'need_verify' ? 'needVerifyStock' : 'needLoginStock') : t('unknownStock'))}</option>
-      </select></td>
-      <td><label class="switch"><input type="checkbox" data-f="featured" disabled ${p.featured ? 'checked' : ''} style="width:auto"><span class="track"></span></label></td>
-      <td style="white-space:nowrap"><button class="btn small" data-tags="${p.id}">${esc(t('tags'))} (${(p.tags || []).length})</button></td>
-      <td style="white-space:nowrap">
-        <button class="btn small" data-edit-prod="${p.id}">编辑</button>
-        <button class="btn small primary" data-save="${p.id}" hidden>${esc(t('save'))}</button>
-        <button class="btn small danger" data-del="${p.id}">${esc(t('delete'))}</button>
-      </td></tr>
-      <tr data-links="${p.id}"><td colspan="10">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <label class="muted">购买链接</label>
-          <input value="${esc(p.buy_url || '')}" data-f="buy_url" placeholder="https://…（可加 aff 参数）" disabled style="flex:2;min-width:260px">
-          <label class="muted">来源链接</label>
-          <input value="${esc(p.source_url || '')}" data-f="source_url" placeholder="https://…" disabled style="flex:2;min-width:260px">
-        </div>
-      </td></tr>
-      <tr class="tag-picker" data-picker="${p.id}" hidden><td colspan="10">
-        ${tagPickerHtml(library, p.tags, p.locations)}
-        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn small primary" data-tags-save="${p.id}">${esc(t('save'))}</button></div>
-      </td></tr>`).join('') : `<tr><td colspan="9">${esc(t('noResults'))}</td></tr>`}
-    </tbody></table></div>
-    <h3 style="margin-top:20px">${esc(t('addProduct'))}</h3>
-    <form id="addProductForm" style="display:flex;gap:8px;flex-wrap:wrap">
-      <input name="name" required placeholder="${esc(t('products'))} *" style="flex:2">
-      <input name="cpu" type="number" placeholder="CPU" style="width:70px">
-      <input name="ram_gb" type="number" step="0.5" placeholder="内存GB" style="width:90px">
-      <input name="price_month" type="number" step="0.01" placeholder="月付$" style="width:90px">
-      <input name="price_year" type="number" step="0.01" placeholder="年付$" style="width:90px">
-      <input name="storage_gb" type="number" placeholder="硬盘GB" style="width:90px">
-      <input name="traffic_tb" type="number" step="0.5" placeholder="流量TB" style="width:90px">
-      <input name="ipv4" type="number" placeholder="IPv4数" style="width:80px">
-      <input name="ipv6" type="number" placeholder="IPv6数" style="width:80px">
-      <input name="port_speed" placeholder="端口 如1Gbps" style="width:110px">
-      <select name="virtualization" style="width:110px"><option value="">容器类型</option><option>KVM</option><option>LXC</option><option>OpenVZ</option><option>VMware</option><option>Hyper-V</option></select>
-      <input name="cpu_model" placeholder="CPU型号" style="width:130px">
-      <select name="arch" style="width:100px"><option value="">架构</option><option>x86_64</option><option>ARM64</option></select>
-      <input name="disk_type" placeholder="硬盘类型 SSD/NVMe/HDD" style="width:150px">
-      <input name="location" placeholder="机房 如 Los Angeles" style="width:160px">
-      <input name="promo_code" placeholder="优惠码" style="width:120px">
-      <input name="buy_url" placeholder="购买链接（可加 aff）" style="flex:2">
-      <input name="source_url" placeholder="来源链接" style="flex:2">
-      <button class="btn primary" type="submit">${esc(t('add'))}</button>
-    </form>
-    <div id="prodMsg"></div>
-    <p style="margin-top:14px"><button class="btn" id="stockCheckBtn">${esc(t('stockCheckNow'))}</button> <span id="stockCheckMsg"></span></p>
-    <p style="margin-top:14px"><a class="btn" href="/admin?tab=providers">\u2190 ${esc(t('backToList'))}</a></p>
-  </div>`;
-  body.querySelectorAll('[data-edit-prod]').forEach(b => {
-    b.onclick = () => {
-      const tr = body.querySelector(`tr[data-id="${b.dataset.editProd}"]`);
-      tr.querySelectorAll('[data-f]').forEach(el => { el.disabled = false; });
-      b.hidden = true;
-      tr.querySelector('[data-save]').hidden = false;
+    <div class="session-head">${logoHtml}<strong style="font-size:18px">${esc(pr.name)} 商品列表</strong>
+      <button class="btn small" id="backProviders" style="margin-left:auto">返回商家</button></div>
+    ${items.map(p => `<div class="session-row" data-product="${p.id}">
+      <div class="session-head" style="flex-wrap:wrap">
+        <label class="switch"><input type="checkbox" data-prod-enabled ${p.delisted ? '' : 'checked'}><span class="track"></span></label>
+        <div style="min-width:180px"><strong>${esc(p.name)}</strong><div class="muted">${esc(specText(p))}</div></div>
+        <span style="color:var(--accent,#117ce9)">${esc(priceText(p))}</span>
+        ${stockHtml(p)}
+        <span style="margin-left:auto"></span>
+        <button class="btn small" data-prod-edit="${p.id}">编辑</button>
+        <button class="btn small danger" data-prod-del="${p.id}">删除</button>
+      </div>
+    </div>`).join('') || '<p class="muted">暂无商品。</p>'}
+    <p class="muted" id="prodMsg"></p>
+  </div>
+  <div id="prodModal"></div>`;
+  document.getElementById('backProviders').onclick = () => navigate('/admin?tab=providers');
+  const msg = (text, isErr) => { const el = document.getElementById('prodMsg'); if (el) { el.textContent = text; el.style.color = isErr ? 'var(--danger, #d33)' : ''; } };
+  body.querySelectorAll('[data-prod-enabled]').forEach(sw => {
+    sw.onchange = async () => {
+      const id = sw.closest('[data-product]').dataset.product;
+      try { await api('/api/admin/products/' + id, { method: 'PUT', body: JSON.stringify({ delisted: !sw.checked }) }); }
+      catch (e) { msg(e.code || e.message, true); sw.checked = !sw.checked; }
     };
   });
-  body.querySelectorAll('[data-save]').forEach(b => {
-    b.onclick = async () => {
-      const tr = body.querySelector(`tr[data-id="${b.dataset.save}"]`);
-      const linkRow = body.querySelector(`tr[data-links="${b.dataset.save}"]`);
-      const get = (f) => tr.querySelector(`[data-f="${f}"]`).value;
-      const getLink = (f) => linkRow ? linkRow.querySelector(`[data-f="${f}"]`).value.trim() : '';
-      try {
-        await api('/api/admin/products/' + b.dataset.save, { method: 'PUT', body: JSON.stringify({
-          name: get('name'), provider_id: providerId,
-          cpu: get('cpu') ? Number(get('cpu')) : null, ram_mb: get('ram_mb') ? Number(get('ram_mb')) : null,
-          storage_gb: get('storage_gb') ? Number(get('storage_gb')) : null,
-          traffic_gb: get('traffic_gb') ? Number(get('traffic_gb')) : null,
-          price_month: get('price_month') ? Number(get('price_month')) : null, stock: get('stock'), featured: tr.querySelector('[data-f="featured"]').checked,
-          buy_url: getLink('buy_url') || null, source_url: getLink('source_url') || null,
-        }) });
-      } catch (e) {
-        document.getElementById('prodMsg').innerHTML = `<div class="error">${esc(e.code === 'invalid_url' ? '链接格式不对，需 http(s):// 开头' : (e.code || e.message))}</div>`;
-        return;
-      }
-      document.getElementById('prodMsg').innerHTML = `<div class="success">${esc(t('saved'))}</div>`;
-    };
-  });
-  body.querySelectorAll('[data-del]').forEach(b => {
+  body.querySelectorAll('[data-prod-del]').forEach(b => {
     b.onclick = async () => {
       if (!confirm(t('confirmDelete'))) return;
-      await api('/api/admin/products/' + b.dataset.del, { method: 'DELETE' });
+      await api('/api/admin/products/' + b.dataset.prodDel, { method: 'DELETE' });
       route(true);
     };
   });
-  body.querySelectorAll('[data-tags]').forEach(b => {
-    b.onclick = () => {
-      const row = body.querySelector(`tr[data-picker="${b.dataset.tags}"]`);
-      if (row) row.hidden = !row.hidden;
+  const PAY_ICONS = { 'PayPal': 'paypal.com', '支付宝': 'alipay.com', '微信': 'weixin.qq.com', 'Visa': 'visa.com', 'Mastercard': 'mastercard.com', 'USDT': 'tether.to', '银联': 'unionpayintl.com' };
+  const payHtml = (pr.payment_methods || '').split(/\s+/).filter(Boolean).map(m =>
+    `<span class="tag">${PAY_ICONS[m] ? `<img src="https://www.google.com/s2/favicons?domain=${PAY_ICONS[m]}&sz=64" alt="" width="16" height="16" style="vertical-align:-3px" onerror="this.remove()"> ` : ''}${esc(m)}</span>`).join(' ') || '<span class="muted">未设置（商家编辑里填）</span>';
+  const openEdit = (p) => {
+    const modal = document.getElementById('prodModal');
+    const locs = p.locations || [];
+    modal.innerHTML = `<div class="modal-mask"><div class="modal-card">
+      <div class="session-head"><strong style="font-size:18px">编辑商品</strong>
+        <button class="btn small" data-modal-close style="margin-left:auto">✕</button></div>
+      <div><label>商品名</label><input data-f="name" value="${esc(p.name)}"></div>
+      <div><label>购买链接</label><input data-f="buy_url" value="${esc(p.buy_url || '')}"></div>
+      <div class="row">
+        <div><label>CPU（核）</label><input data-f="cpu" type="number" value="${p.cpu ?? ''}"></div>
+        <div><label>内存（GB）</label><input data-f="ram_gb" type="number" step="0.5" value="${p.ram_mb ? p.ram_mb / 1024 : ''}"></div>
+        <div><label>硬盘（GB）</label><input data-f="storage_gb" type="number" step="0.1" value="${p.storage_gb ?? ''}"></div>
+        <div><label>流量（TB）</label><input data-f="traffic_tb" type="number" step="0.1" value="${p.traffic_gb ? p.traffic_gb / 1024 : ''}"></div>
+      </div>
+      <div class="row">
+        <div><label>月付价</label><input data-f="price_month" type="number" step="0.01" value="${p.price_month ?? ''}"></div>
+        <div><label>年付价</label><input data-f="price_year" type="number" step="0.01" value="${p.price_year ?? ''}"></div>
+        <div><label>货币</label><input data-f="currency" value="${esc(p.currency || 'USD')}"></div>
+        <div><label>库存</label><select data-f="stock">
+          <option value="in" ${p.stock === 'in' ? 'selected' : ''}>有货</option>
+          <option value="out" ${p.stock === 'out' ? 'selected' : ''}>无货</option>
+          <option value="unknown" ${p.stock !== 'in' && p.stock !== 'out' ? 'selected' : ''}>未知</option>
+        </select></div>
+      </div>
+      <div class="row">
+        <div><label>硬盘类型</label><input data-f="disk_type" value="${esc(p.disk_type || '')}" placeholder="NVMe / SSD / HDD"></div>
+        <label class="switch"><input type="checkbox" data-f="traffic_unlimited" ${p.traffic_unlimited ? 'checked' : ''}><span class="track"></span><span>不限流量</span></label>
+        <div><label>流量方向</label><select data-f="traffic_direction">
+          <option value="" ${!p.traffic_direction ? 'selected' : ''}>未设置</option>
+          <option value="双向" ${p.traffic_direction === '双向' ? 'selected' : ''}>双向</option>
+          <option value="出站" ${p.traffic_direction === '出站' ? 'selected' : ''}>出站</option>
+          <option value="入站" ${p.traffic_direction === '入站' ? 'selected' : ''}>入站</option>
+        </select></div>
+      </div>
+      <div><label>网络</label><div>
+        <label style="margin-right:10px"><input type="checkbox" data-f="ipv4" ${p.ipv4 ? 'checked' : ''}>IPv4</label>
+        <label><input type="checkbox" data-f="ipv6" ${p.ipv6 ? 'checked' : ''}>IPv6</label>
+      </div></div>
+      <div><label>数据中心位置（${locs.length}）</label><div>${locs.length ? formatLocGrouped(locs.slice(0, 12), true).map(x => `<span class="tag tag-loc">${esc(x)}</span>`).join(' ') + (locs.length > 12 ? ` <span class="muted">等 ${locs.length} 个</span>` : '') : '<span class="muted">暂无</span>'}</div></div>
+      <div><label>付款方式（商家）</label><div>${payHtml}</div></div>
+      <div><label>标签</label><input data-f="tags" value="${esc((p.tags || []).join(' '))}" placeholder="空格分隔，如 CN2 9929"></div>
+      <div class="form-actions">
+        <button class="btn small danger" data-modal-del>删除商品</button>
+        <span style="margin-left:auto"></span>
+        <button class="btn small" data-modal-close>取消</button>
+        <button class="btn small primary" data-modal-save>保存</button>
+      </div>
+      <p class="muted" id="modalMsg"></p>
+    </div></div>`;
+    const close = () => { modal.innerHTML = ''; };
+    modal.querySelectorAll('[data-modal-close]').forEach(b => b.onclick = close);
+    modal.querySelector('.modal-mask').onclick = (e) => { if (e.target.classList.contains('modal-mask')) close(); };
+    modal.querySelector('[data-modal-del]').onclick = async () => {
+      if (!confirm(t('confirmDelete'))) return;
+      await api('/api/admin/products/' + p.id, { method: 'DELETE' });
+      close(); route(true);
     };
-  });
-  body.querySelectorAll('tr[data-picker]').forEach(row => bindLocationPicker(row, library));
-  body.querySelectorAll('[data-tags-save]').forEach(b => {
-    b.onclick = async () => {
-      const row = body.querySelector(`tr[data-picker="${b.dataset.tagsSave}"]`);
-      const tags = Array.from(row.querySelectorAll('[data-tag]:checked')).map(el => el.dataset.tag);
-      const locations = Array.from(row.querySelectorAll('[data-location]:checked')).map(el => el.dataset.location);
-      await api('/api/admin/products/' + b.dataset.tagsSave, { method: 'PUT', body: JSON.stringify({ tags, locations }) });
-      const btn = body.querySelector(`[data-tags="${b.dataset.tagsSave}"]`);
-      if (btn) btn.textContent = `${t('tags')} (${tags.length})`;
-      if (row) row.hidden = true;
-      document.getElementById('prodMsg').innerHTML = `<div class="success">${esc(t('saved'))}</div>`;
+    modal.querySelector('[data-modal-save]').onclick = async () => {
+      const get = (f) => { const el = modal.querySelector(`[data-f="${f}"]`); return el.type === 'checkbox' ? el.checked : el.value; };
+      const num = (f) => get(f) === '' ? null : Number(get(f));
+      try {
+        await api('/api/admin/products/' + p.id, { method: 'PUT', body: JSON.stringify({
+          name: get('name'), buy_url: get('buy_url'),
+          cpu: num('cpu'), ram_mb: get('ram_gb') === '' ? null : Math.round(Number(get('ram_gb')) * 1024),
+          storage_gb: num('storage_gb'), traffic_gb: get('traffic_tb') === '' ? null : Number(get('traffic_tb')) * 1024,
+          price_month: num('price_month'), price_year: num('price_year'), currency: get('currency'),
+          stock: get('stock'), disk_type: get('disk_type'),
+          traffic_unlimited: get('traffic_unlimited'), traffic_direction: get('traffic_direction'),
+          ipv4: get('ipv4') ? 1 : 0, ipv6: get('ipv6') ? 1 : 0,
+          tags: get('tags').split(/\s+/).filter(Boolean),
+        }) });
+        close(); route(true);
+      } catch (e) {
+        const el = document.getElementById('modalMsg');
+        if (el) { el.textContent = e.code || e.message; el.style.color = 'var(--danger, #d33)'; }
+      }
     };
+  };
+  body.querySelectorAll('[data-prod-edit]').forEach(b => {
+    b.onclick = () => openEdit(items.find(p => String(p.id) === b.dataset.prodEdit));
   });
-  document.getElementById('addProductForm').onsubmit = async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    await api('/api/admin/products', { method: 'POST', body: JSON.stringify({
-      provider_id: providerId, name: fd.get('name'),
-      cpu: fd.get('cpu') ? Number(fd.get('cpu')) : null, ram_mb: fd.get('ram_gb') ? Math.round(Number(fd.get('ram_gb'))*1024) : null,
-      price_month: fd.get('price_month') ? Number(fd.get('price_month')) : null,
-      storage_gb: fd.get('storage_gb') ? Number(fd.get('storage_gb')) : null,
-      traffic_gb: fd.get('traffic_tb') ? Math.round(Number(fd.get('traffic_tb'))*1000) : null,
-      price_year: fd.get('price_year') ? Number(fd.get('price_year')) : null,
-      ipv4: fd.get('ipv4') ? Number(fd.get('ipv4')) : 1, ipv6: fd.get('ipv6') ? Number(fd.get('ipv6')) : 0,
-      port_speed: fd.get('port_speed') || null, virtualization: fd.get('virtualization') || null,
-      cpu_model: fd.get('cpu_model') || null, arch: fd.get('arch') || null, disk_type: fd.get('disk_type') || null,
-      locations: fd.get('location') ? [fd.get('location')] : [], promo_code: fd.get('promo_code') || null,
-      buy_url: fd.get('buy_url') || null, source_url: fd.get('source_url') || null, stock: 'in',
-    }) });
-    route(true);
-  };
-  document.getElementById('stockCheckBtn').onclick = async () => {
-    const r = await api('/api/admin/stock-check', { method: 'POST' });
-    document.getElementById('stockCheckMsg').textContent =
-      `${esc(t('stock'))}: ${r.checked} \u00b7 ${esc(t('saved'))}: ${r.changed} \u00b7 \uD83D\uDD14 ${r.notified}`;
-    route(true);
-  };
 }
 
 async function renderAdminSettings(body, initialSub) {

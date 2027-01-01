@@ -126,22 +126,23 @@ type productJSON struct {
 	Delisted         bool     `json:"delisted"`
 	// Source is "live" or "archive"; SnapshotDate is the archive
 	// capture date ("2006-01-02") for archive rows, empty otherwise.
-	Source         *string  `json:"source,omitempty"`
-	SnapshotDate   *string  `json:"snapshot_date,omitempty"`
-	Virtualization *string  `json:"virtualization"`
-	CPUModel       *string  `json:"cpu_model"`
-	Arch           *string  `json:"arch"`
-	DiskType       *string  `json:"disk_type"`
-	PortSpeed      *string  `json:"port_speed"`
-	TestIP         *string  `json:"test_ip"`
-	BuyURL         *string  `json:"buy_url"`
-	SourceURL      *string  `json:"source_url"`
-	Tags           []string `json:"tags"`
-	Featured       bool     `json:"featured"`
-	HotScore       *int64   `json:"hot_score"`
-	Views          int64    `json:"views"`
-	CreatedAt      string   `json:"created_at"`
-	UpdatedAt      string   `json:"updated_at"`
+	Source           *string  `json:"source,omitempty"`
+	SnapshotDate     *string  `json:"snapshot_date,omitempty"`
+	Virtualization   *string  `json:"virtualization"`
+	CPUModel         *string  `json:"cpu_model"`
+	Arch             *string  `json:"arch"`
+	DiskType         *string  `json:"disk_type"`
+	TrafficDirection *string  `json:"traffic_direction"`
+	PortSpeed        *string  `json:"port_speed"`
+	TestIP           *string  `json:"test_ip"`
+	BuyURL           *string  `json:"buy_url"`
+	SourceURL        *string  `json:"source_url"`
+	Tags             []string `json:"tags"`
+	Featured         bool     `json:"featured"`
+	HotScore         *int64   `json:"hot_score"`
+	Views            int64    `json:"views"`
+	CreatedAt        string   `json:"created_at"`
+	UpdatedAt        string   `json:"updated_at"`
 
 	// joined provider fields (only when the query selected them)
 	ProviderName     *string `json:"provider_name,omitempty"`
@@ -189,7 +190,7 @@ const productCols = `p.id, p.provider_id, p.name, p.slug, p.cpu, p.ram_mb, p.sto
 			OR lower(COALESCE(p.buy_url,'')) LIKE '%://%.' || lower(bs.host) || '/%'
 			OR lower(COALESCE(p.source_url,'')) LIKE '%://' || lower(bs.host) || '/%'
 			OR lower(COALESCE(p.source_url,'')) LIKE '%://%.' || lower(bs.host) || '/%')
-		LIMIT 1) ELSE p.stock END, p.virtualization, p.cpu_model, p.arch, p.disk_type, p.port_speed, p.test_ip,
+		LIMIT 1) ELSE p.stock END, p.virtualization, p.cpu_model, p.arch, p.disk_type, p.traffic_direction, p.port_speed, p.test_ip,
 	p.buy_url, p.source_url, p.tags, p.featured, p.hot_score, p.views, p.created_at, p.updated_at,
 	p.delisted, p.source, p.snapshot_date, p.promo_code, ((SELECT COUNT(*) FROM subscriptions s WHERE s.product_id = p.id) + (SELECT COUNT(*) FROM guest_subscriptions g WHERE g.product_id = p.id)), (SELECT payment_methods FROM providers WHERE id = p.provider_id)`
 
@@ -203,7 +204,7 @@ func scanProductRow(row *sql.Rows) (*productJSON, error) {
 	err := row.Scan(&p.ID, &p.ProviderID, &p.Name, &p.Slug, &p.CPU, &p.RAMMB,
 		&p.StorageGB, &p.TrafficGB, &tu, &p.IPv4, &p.IPv6, &locs,
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
-		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType,
+		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType, &p.TrafficDirection,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
 		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate, &p.PromoCode, &p.SubCount, &p.ProviderPayment)
 	if err != nil {
@@ -227,7 +228,7 @@ func scanProductRowJoined(row *sql.Rows, extra int) (*productJSON, error) {
 	vals := []any{&p.ID, &p.ProviderID, &p.Name, &p.Slug, &p.CPU, &p.RAMMB,
 		&p.StorageGB, &p.TrafficGB, &tu, &p.IPv4, &p.IPv6, &locs,
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
-		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType,
+		&p.OriginalPeriod, &p.Stock, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType, &p.TrafficDirection,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
 		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate, &p.PromoCode, &p.SubCount, &p.ProviderPayment}
 	switch extra {
