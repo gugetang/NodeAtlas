@@ -968,3 +968,5 @@ body { background: var(--bg); }
 .product-detail .specs b{text-align:left}
 .detail-row .muted{flex:0 0 25%}
 .pay-chip:first-child{margin-left:0}
+
+.btn.sub.active{background:linear-gradient(180deg,#84bffd,#4a9efb 55%,#3293fb);border-color:#3293fb;color:#fff}
