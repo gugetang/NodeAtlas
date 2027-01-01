@@ -5340,17 +5340,16 @@ async function renderAdminSettings(body, initialSub) {
     } else if (sub === 'notify') {
       sb.innerHTML = `<div class="panel"><form id="notifyForm">
         <h3>${esc(t('notifySettings'))}</h3>
-        <label>${esc(t('tgToken'))}</label>
+        <h4>Telegram</h4>
+        <label>Bot Token</label>
         <input name="tg_bot_token" type="password" value="${secretVal('tg_bot_token')}" placeholder="123456:ABC...">
-        <p class="muted">${esc(t('tgHint'))}</p>
-        <h3 style="margin-top:18px">${esc(t('smtp'))}</h3>
+        <h4>邮件 SMTP</h4>
         <div class="row"><div><label>${esc(t('smtpHost'))}</label><input name="smtp_host" value="${val('smtp_host')}"></div>
         <div><label>${esc(t('smtpPort'))}</label><input name="smtp_port" type="number" value="${val('smtp_port') || 587}"></div></div>
         <div class="row"><div><label>${esc(t('smtpUser'))}</label><input name="smtp_user" value="${val('smtp_user')}"></div>
         <div><label>${esc(t('smtpPass'))}</label><input name="smtp_pass" type="password" value="${secretVal('smtp_pass')}"></div></div>
         <div class="row"><div><label>${esc(t('smtpFrom'))}</label><input name="smtp_from" value="${val('smtp_from')}"></div>
         <div><label>${esc(t('smtpSecure'))}</label><select name="smtp_secure"><option value="false" ${String(s.smtp_secure) !== 'true' ? 'selected' : ''}>false</option><option value="true" ${String(s.smtp_secure) === 'true' ? 'selected' : ''}>true</option></select></div></div>
-        <p class="muted">${esc(t('smtpHint'))}</p>
         <div class="form-actions"><span id="notifyMsg"></span><button class="btn primary" type="submit">${esc(t('save'))}</button></div>
       </form></div>`;
       document.getElementById('notifyForm').onsubmit = async (e) => {
@@ -5366,13 +5365,12 @@ async function renderAdminSettings(body, initialSub) {
       // 不回显（******** 表示已设置）。
       const letEnvSet = !!s.let_ingest_token_env_set;
       sb.insertAdjacentHTML('beforeend', `<div class="panel" style="margin-top:16px">
-        <h3>优惠推送 Webhook</h3>
-        <p class="muted">Token 由发送方提供（如 LowEndTalk_Bot 后台「Token设置」添加），在这里填发送方域名和 Token，本站保持长连接，发送方提取到优惠后立即实时推送到「实时优惠」，发送方不用填本站地址，本站也不定时拉取。任何站带 Token 也可 POST /api/ingest/webhook 推送。</p>
+        <h3>优惠推送</h3>
         ${letEnvSet ? '<p class="muted">当前 Token 由服务器环境变量 LET_INGEST_TOKEN 锁定，优先级高于这里；在此保存/删除 Token 不会改变生效 Token，需改环境变量并重启容器。</p>' : ''}
-        <label>发送方域名（如 LET）</label>
-        <input id="letDomainInput" type="url" autocomplete="off" value="${val('let_domain')}" placeholder="https://let.kadi.eu.org">
-        <label>Token</label>
-        <input id="letTokenInput" type="password" autocomplete="off" value="${secretVal('let_ingest_token')}" placeholder="未设置（不接收）">
+        <div class="row">
+          <div><label>发送方域名</label><input id="letDomainInput" type="url" autocomplete="off" value="${val('let_domain')}" placeholder="https://let.kadi.eu.org"></div>
+          <div><label>Token</label><input id="letTokenInput" type="password" autocomplete="off" value="${secretVal('let_ingest_token')}" placeholder="未设置（不接收）"></div>
+        </div>
         ${s.let_pull_status ? `<p class="muted">实时推送状态：${esc(String(s.let_pull_status))}</p>` : ''}
         <div class="form-actions">
           <span id="letTokenMsg"></span>
