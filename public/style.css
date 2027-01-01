@@ -1000,3 +1000,8 @@ nav.main:hover a,nav.main:focus-within a{display:block}
 .event-buy{position:static;white-space:nowrap}
 .event-time{display:none}
 }
+
+@media(max-width:760px){
+nav.main a{display:none!important}
+nav.main:hover a,nav.main:focus-within a{display:block!important}
+}
