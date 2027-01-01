@@ -1304,7 +1304,7 @@ async function route(rerender) {
     else if (page === 'login') { await renderAuthPage(view, 'login'); }
     else if (page === 'register') { await renderAuthPage(view, 'register'); }
     else if (page === 'account') { await renderAccount(view, query); }
-    else if (page === 'admin') { await renderAdmin(view, query.get('tab') || 'dashboard', query); }
+    else if (page === 'admin') { await renderAdmin(view, query.get('tab') || 'scrape', query); }
     else { view.innerHTML = `<h2>${esc(t('notFound'))}</h2><p><a href="/">${esc(t('backHome'))}</a></p>`; }
   } catch (e) {
     console.error(e);
@@ -3345,7 +3345,7 @@ async function renderBindings(box) {
 
 // ---------------- admin ----------------
 function adminTabs(view, tab) {
-  const tabs = [['dashboard', '仪表盘'], ['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['tags', 'tagLibrary'], ['navigation', 'navSettings'], ['rules', 'scrapeRules'], ['library', '适配器库'], ['users', 'userManagement'], ['messages', 'adminMessages'], ['exits', '出口管理'], ['settings', 'adminSettings']];
+  const tabs = [['scrape', 'adminScrape'], ['providers', 'adminProviders'], ['tags', 'tagLibrary'], ['navigation', 'navSettings'], ['rules', 'scrapeRules'], ['library', '适配器库'], ['users', 'userManagement'], ['messages', 'adminMessages'], ['exits', '出口管理'], ['settings', 'adminSettings']];
   const visibleTabs = tabs.filter(([k]) => k !== 'rules' || (state.config && state.config.showRulesMenu));
   return `<nav class="admin-sidebar">${visibleTabs.map(([k, label]) =>
     `<button data-tab="${k}" class="${tab === k ? 'active' : ''}">${esc(t(label))}${k === 'messages' && state.adminUnreadMessages > 0 ? `<span class="admin-unread-badge">${state.adminUnreadMessages > 99 ? '99+' : state.adminUnreadMessages}</span>` : ''}</button>`).join('')}</nav>`;
@@ -3376,7 +3376,7 @@ async function renderAdmin(view, tab, query) {
   });
   const body = document.getElementById('adminBody');
   try {
-    if (tab === 'dashboard') await renderAdminDashboard(body);
+    if (tab === 'dashboard') { navigate('/admin?tab=scrape'); return; }
     else if (tab === 'subscriptions') { navigate('/admin?tab=users'); return; }
     else if (tab === 'messages') await renderAdminMessages(body);
     else if (tab === 'exits') await renderAdminExits(body);
@@ -3454,43 +3454,6 @@ function scrapeResultHtml(d, showApply) {
 }
 
 
-async function renderAdminDashboard(body) {
-  const [stats, events, msgUnread] = await Promise.all([
-    api('/api/stats').catch(() => ({})),
-    api('/api/stock-events').catch(() => null),
-    api('/api/admin/messages/unread').catch(() => null),
-  ]);
-  if (msgUnread) state.adminUnreadMessages = Number(msgUnread.unread || 0);
-  const evList = events ? (events.items || events.events || []) : null;
-  let todayEvents = '—';
-  if (evList) {
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    todayEvents = evList.filter(e => {
-      const d = new Date(String(e.created_at || '').replace(' ', 'T') + (/Z$/.test(e.created_at || '') ? '' : 'Z'));
-      return !isNaN(d) && d >= today;
-    }).length;
-  }
-  body.innerHTML = `<div class="stats stats-5">
-      ${statCardHtml(stats.providers, '商家')}
-      ${statCardHtml(stats.totalProducts, '产品')}
-      ${statCardHtml(stats.inStock, '现货')}
-      ${statCardHtml(stats.subscriptions, '订阅')}
-      ${statCardHtml(todayEvents, '今日事件')}
-    </div>
-    <div class="panel"><h3>快捷入口</h3>
-      <div class="quick-entries">
-        <a class="btn primary" href="/admin?tab=scrape">${esc(t('adminScrape'))}</a>
-        <a class="btn" href="/admin?tab=providers">${esc(t('adminProviders'))}</a>
-        <a class="btn" href="/admin?tab=users">${esc(t('userManagement'))}</a>
-        <a class="btn" href="/admin?tab=messages">${esc(t('adminMessages'))}${state.adminUnreadMessages > 0 ? ` (${state.adminUnreadMessages})` : ''}</a>
-        <a class="btn" href="/admin?tab=settings">${esc(t('adminSettings'))}</a>
-        <a class="btn" href="/">查看前台</a>
-      </div>
-    </div>
-    ${state.adminUnreadMessages > 0 ? `<div class="notice admin-message-reminder"><span>${esc(t('unreadMessages'))}: <b>${state.adminUnreadMessages}</b></span><a class="btn small primary" href="/admin?tab=messages">${esc(t('adminMessages'))}</a></div>` : ''}
-    ${evList ? stockEventsHtml(evList, { limit: 20, more: false }) : `<div class="panel"><h3>实时优惠</h3><p class="muted">事件接口暂不可用（/api/stock-events），后端上线后这里会显示最近动态。</p></div>`}`;
-}
-
 async function renderAdminExits(body) {
   const d = await api('/api/admin/exits');
   const items = d.items || [];
@@ -3503,13 +3466,12 @@ async function renderAdminExits(body) {
       <h3>出口管理</h3>
       <p class="muted">抓取与库存探针的出口。商家站被 Cloudflare 拦截（如 DMIT 的 cart.php?a=add&amp;pid= 链接）时自动换下一条出口重试。支持 http://、https://、socks5://（可带账号密码，密码保存后只显示 ****）。</p>
       <div id="exitRows" style="margin-top:16px">${items.map(e => `<div class="exit-row" data-exit="${e.id}">
+          <label class="switch"><input data-f="enabled" type="checkbox" ${e.enabled ? 'checked' : ''}><span class="track"></span></label>
           <input data-f="name" value="${esc(e.name || '')}" placeholder="备注（如 香港）" aria-label="备注">
           <input data-f="url" value="${esc(e.url || '')}" placeholder="socks5://host:1080" aria-label="出口地址">
           <span class="exit-status">${statusHtml(e)}${e.last_checked_at ? `<br><span class="muted">${esc(String(e.last_checked_at).replace('T', ' '))}</span>` : ''}</span>
           <button class="btn small" data-exit-check="${e.id}">检测</button>
-          <button class="btn small primary" data-exit-save="${e.id}">${esc(t('save'))}</button>
           <button class="btn small danger" data-exit-del="${e.id}">${esc(t('delete'))}</button>
-          <label class="switch" style="margin-left:auto"><input data-f="enabled" type="checkbox" ${e.enabled ? 'checked' : ''}><span class="track"></span></label>
         </div>`).join('') || '<p class="muted">暂无出口，添加后被 Cloudflare 拦截的商家（如 DMIT）会自动换出口抓取。</p>'}</div>
       <div class="exit-row exit-add">
         <input id="newExitName" placeholder="备注（如 香港）" aria-label="备注">
@@ -3547,12 +3509,12 @@ async function renderAdminExits(body) {
       } catch (e) { msg(e.code || e.message, true); }
     };
   });
-  body.querySelectorAll('[data-exit-save]').forEach(btn => {
-    btn.onclick = async () => {
-      const row = btn.closest('[data-exit]');
+  body.querySelectorAll('[data-exit] [data-f="name"], [data-exit] [data-f="url"]').forEach(inp => {
+    inp.onchange = async () => {
+      const row = inp.closest('[data-exit]');
       const get = (f) => row.querySelector(`[data-f="${f}"]`);
       try {
-        await api('/api/admin/exits/' + btn.dataset.exitSave, { method: 'PUT', body: JSON.stringify({
+        await api('/api/admin/exits/' + row.dataset.exit, { method: 'PUT', body: JSON.stringify({
           name: get('name').value.trim(), url: get('url').value.trim(), enabled: !!get('enabled').checked,
         }) });
         msg('已保存');
