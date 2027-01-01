@@ -1239,7 +1239,9 @@ function footerContactHtml() {
 function renderFooter() {
   const el = document.getElementById('footerInner');
   if (!el) return;
-  el.innerHTML = `<div class="footer-col">
+  const announcement = state.config && state.config.systemAnnouncement
+    ? `<div class="footer-col" style="flex-basis:100%"><h3>系统公告</h3><p class="muted" style="white-space:pre-line">${esc(state.config.systemAnnouncement)}</p></div>` : '';
+  el.innerHTML = announcement + `<div class="footer-col">
       <h3>${esc(t('about'))}</h3>
       <ul>
         <li><a href="/about">${esc(t('siteIntroLabel'))}</a></li>
@@ -1251,7 +1253,7 @@ function renderFooter() {
     ${footerContactHtml()}
     ${promoLinksHtml()}`;
   const bottom = document.getElementById('footerBottom');
-  if (bottom) bottom.innerHTML = '© 2026 NodeAtlas 保留所有权';
+  if (bottom) bottom.textContent = (state.config && state.config.footerCopyright) || '© 2026 NodeAtlas 保留所有权';
 }
 
 // ---------------- router ----------------
@@ -2207,7 +2209,13 @@ async function renderInfoPage(view, page) {
   if (page === 'cooperation' || page === 'contact') {
     extra += `<p style="margin-top:16px"><a class="btn primary" href="/messages">${esc(t('leaveMessage'))}</a></p>`;
   }
-  const bodyText = page === 'about' && state.config && state.config.siteIntro ? state.config.siteIntro : page === 'changelog' && state.config && state.config.changelog ? state.config.changelog : t(bodies[page]);
+  const cfg = state.config || {};
+  const bodyText = page === 'about' && cfg.siteIntro ? cfg.siteIntro
+    : page === 'changelog' && cfg.changelog ? cfg.changelog
+    : page === 'privacy' && cfg.privacyPolicy ? cfg.privacyPolicy
+    : page === 'copyright' && cfg.copyrightNotice ? cfg.copyrightNotice
+    : page === 'cooperation' && cfg.coopNote ? cfg.coopNote
+    : t(bodies[page]);
   view.innerHTML = `<h1>${esc(t(titles[page]))}</h1><div class="detail"><p style="white-space:pre-line">${esc(bodyText)}</p>${extra}</div>`;
 }
 
@@ -5198,7 +5206,7 @@ async function renderAdminSettings(body, initialSub) {
         <label>站点名称大小（px）</label>
         <input name="site_name_size" type="number" min="10" max="80" value="${esc(val('site_name_size') || 28)}">
         <label>站点介绍（显示在关于页）</label>
-        <textarea name="site_intro" rows="3" style="width:100%">${esc(val('site_intro') || '')}</textarea>
+        <textarea name="site_intro" rows="3" style="width:100%">${esc(val('site_intro') || "NodeAtlas 是 VPS 优惠与补货监控站：持续收录各家商家的套餐、价格与实时库存，热门特价自动发现，缺货套餐可订阅补货通知，不用注册，填邮箱或 Telegram 即可。支持按商家、机房位置、CPU、内存、硬盘、流量、价格与线路标签筛选对比，价格只显示商家实际计费周期，不折算、不误导。库存与价格由程序定时探测商家页面并及时更新，下单前请以商家官网为准。希望帮你用更少的时间，找到更合适的服务器。")}</textarea>
         <label>Logo 大小（px）</label>
         <input name="site_logo_size" type="number" min="10" max="80" value="${esc(val('site_logo_size') || 38)}">
         <label>${esc(t('timezone'))}</label>
@@ -5214,11 +5222,18 @@ async function renderAdminSettings(body, initialSub) {
         <p class="muted">快线只探 WHMCS 商家，慢线不再重复探它们。间隔太小容易触发商家限流，最低 15 秒，默认 30 秒。</p>
         <div style="margin-top:14px"><label class="switch"><input type="checkbox" name="show_rules_menu" style="width:auto" ${String(s.show_rules_menu) === 'true' ? 'checked' : ''}><span class="track"></span><span>显示规则库菜单</span></label></div>
         <p class="muted">默认隐藏；开启后规则库出现在原位置（导航设置与抓取记录之间）。规则本身始终生效。</p>
-        <h3 style="margin-top:18px">${esc(t('footerContact'))}</h3>
+        <h3 style="margin-top:18px">页脚设置</h3>
+        <h4>关于</h4>
+        <label>版权声明（页脚底部）</label><input name="footer_copyright" value="${esc(val('footer_copyright') || '© 2026 NodeAtlas 保留所有权')}">
+        <label>隐私政策（内容，/privacy 显示）</label><textarea name="privacy_policy" rows="5" style="width:100%">${esc(val('privacy_policy') || "本站仅收集提供服务所必需的信息：订阅补货通知所需的邮箱或 Telegram 用户名、账号注册与登录信息，以及留言时你主动填写的联系方式。访问统计仅用于了解站点运行情况和改进功能，不出售、不出租个人数据，也不向第三方提供你的联系方式。密码以不可逆方式存储，验证码有次数与频率限制。订阅可随时取消，取消后相关联系方式即删除；账号注销后，个人数据将按合理期限清理。如对隐私有疑问，可通过页脚邮箱或 Telegram 联系站长。")}</textarea>
+        <label>版权声明页（内容，/copyright 显示）</label><textarea name="copyright_notice" rows="4" style="width:100%">${esc(val('copyright_notice') || "本站收录的商家名称、商标、Logo、产品名称与价格信息，版权归各商家及权利人所有，本站仅作整理、索引与选购参考。站点自有文字、排版与程序代码归 NodeAtlas 所有，未经许可不得整站复制或冒用。价格、库存、优惠码与活动规则以商家官网为准，本站不保证其长期有效，也不参与交易与售后。如认为本站内容侵犯你的权益，请通过页脚邮箱或 Telegram 联系站长，核实后会及时处理或删除。")}</textarea>
+        <label>系统公告</label><textarea name="system_announcement" rows="3" style="width:100%">${esc(val('system_announcement') || '')}</textarea>
+        <label>${esc(t('changelog'))}</label><textarea name="changelog" rows="5" style="width:100%" placeholder="2026-12-30 更新内容…">${esc(val('changelog') || '')}</textarea>
+        <h4>合作 / 反馈</h4>
         <label>${esc(t('footerEmail'))}</label><input name="footer_email" type="email" value="${val('footer_email')}">
         <label>${esc(t('footerTelegram'))}</label><input name="footer_telegram" value="${val('footer_telegram')}" placeholder="@username">
         <label>联系 GitHub</label><input name="footer_github" value="${val('footer_github')}" placeholder="gugetang/NodeAtlas">
-        <label>${esc(t('changelog'))}</label><textarea name="changelog" rows="5" style="width:100%" placeholder="2026-12-30 更新内容…">${esc(val('changelog') || '')}</textarea>
+        <label>合作说明</label><textarea name="coop_note" rows="3" style="width:100%">${esc(val('coop_note') || '')}</textarea>
         <div class="form-actions"><span id="siteMsg"></span><button class="btn primary" type="submit">${esc(t('save'))}</button></div>
       </form></div>`;
       const tzSel = document.getElementById('tzSelect');
@@ -5240,6 +5255,11 @@ async function renderAdminSettings(body, initialSub) {
           footer_telegram: fd.get('footer_telegram'),
           footer_github: String(fd.get('footer_github') || '').trim(),
           changelog: String(fd.get('changelog') || '').trim(),
+          footer_copyright: String(fd.get('footer_copyright') || '').trim(),
+          privacy_policy: String(fd.get('privacy_policy') || '').trim(),
+          copyright_notice: String(fd.get('copyright_notice') || '').trim(),
+          system_announcement: String(fd.get('system_announcement') || '').trim(),
+          coop_note: String(fd.get('coop_note') || '').trim(),
           show_rules_menu: fd.get('show_rules_menu') === 'on' ? 'true' : 'false',
         }, document.getElementById('siteMsg'));
         state.config = null; await loadConfig();

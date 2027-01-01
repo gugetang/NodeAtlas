@@ -223,6 +223,11 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		"footerTelegram":         settingOrEmpty("footer_telegram"),
 		"footerGithub":           settingOrEmpty("footer_github"),
 		"changelog":              settingOrEmpty("changelog"),
+		"footerCopyright":        settingOrEmpty("footer_copyright"),
+		"privacyPolicy":          settingOrEmpty("privacy_policy"),
+		"copyrightNotice":        settingOrEmpty("copyright_notice"),
+		"systemAnnouncement":     settingOrEmpty("system_announcement"),
+		"coopNote":               settingOrEmpty("coop_note"),
 	})
 }
 
