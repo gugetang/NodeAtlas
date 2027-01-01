@@ -524,16 +524,22 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 		// passing the challenge by hand, a headless re-challenge does
 		// not flip the session back to need_verify.
 		if status == "need_verify" || status == "need_login" {
-			if t, err := time.Parse("2006-01-02 15:04:05", s.ManualVerifiedAt); err == nil && time.Since(t) < 30*time.Minute {
+			if t, err := time.Parse("2006-01-02 15:04:05", s.ManualVerifiedAt); err == nil && time.Since(t) < 24*time.Hour {
 				status, errMsg = "ok", ""
 			}
 		}
 		s.LastStatus, s.LastError = status, errMsg
 		s.LastProbedAt = time.Now().UTC().Format("2006-01-02 15:04:05")
 		if db != nil && s.ID > 0 {
-			_, _ = db.Exec(`UPDATE browser_sessions SET last_status=?, last_error=?,
-				last_probed_at=?, updated_at=datetime('now') WHERE id=?`,
-				status, errMsg, s.LastProbedAt, s.ID)
+			if status == "ok" && s.ManualVerifiedAt != "" {
+				_, _ = db.Exec(`UPDATE browser_sessions SET last_status=?, last_error=?,
+					last_probed_at=?, manual_verified_at=datetime('now'), updated_at=datetime('now') WHERE id=?`,
+					status, errMsg, s.LastProbedAt, s.ID)
+			} else {
+				_, _ = db.Exec(`UPDATE browser_sessions SET last_status=?, last_error=?,
+					last_probed_at=?, updated_at=datetime('now') WHERE id=?`,
+					status, errMsg, s.LastProbedAt, s.ID)
+			}
 		}
 		if status == "need_verify" || status == "need_login" {
 			notifyBrowserNeedLogin(s)
@@ -541,7 +547,7 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 	}
 	finish := func(dom, status, errMsg string) (string, string) {
 		if status == "need_verify" || status == "need_login" {
-			if t, err := time.Parse("2006-01-02 15:04:05", s.ManualVerifiedAt); err == nil && time.Since(t) < 30*time.Minute {
+			if t, err := time.Parse("2006-01-02 15:04:05", s.ManualVerifiedAt); err == nil && time.Since(t) < 24*time.Hour {
 				status, errMsg = "ok", ""
 			}
 		}
