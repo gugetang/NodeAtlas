@@ -942,6 +942,7 @@ body { background: var(--bg); }
 .pay-chip{display:inline-flex;align-items:center;gap:4px;margin-left:10px}
 .pay-chip img{width:18px;height:18px;border-radius:4px}
 
-.event-scroll{max-height:420px;overflow-y:auto;scrollbar-width:thin}
+.event-scroll{max-height:calc(6 * 57px);overflow-y:auto;scrollbar-width:thin}
+.event-scroll .event-item{min-height:57px;box-sizing:border-box;flex-wrap:nowrap}
 .event-scroll::-webkit-scrollbar{width:6px}
 .event-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}

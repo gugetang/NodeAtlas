@@ -1533,13 +1533,6 @@ function stockEventsHtml(events, opts = {}) {
     <div class="panel event-panel event-scroll">${items}</div>`;
 }
 // All stock events page (/events): newest 100, same timeline.
-setInterval(() => {
-  document.querySelectorAll('.event-scroll').forEach(el => {
-    if (el.matches(':hover') || el.scrollHeight <= el.clientHeight) return;
-    el.scrollTop += 1;
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) el.scrollTop = 0;
-  });
-}, 50);
 async function renderEventsPage(view) {
   const d = await api('/api/stock-events?limit=100').catch(() => ({ items: [] }));
   view.innerHTML = stockEventsHtml(d.items || [], { limit: 100, more: false });
