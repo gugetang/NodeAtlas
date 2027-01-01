@@ -976,3 +976,14 @@ body { background: var(--bg); }
 .product-detail .specs .spec-ic{flex:none}
 .product-detail .specs b{text-align:right}
 .detail-row .muted{flex:0 0 140px}
+
+@media(max-width:760px){
+.header-controls{display:none}
+.header-inner::after{content:'☰';margin-left:auto;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:#e6ecfd;border:1px solid #b9cdf5;border-radius:12px;color:#0b3875;font-size:20px}
+.nav-bar-inner{flex-direction:column;align-items:stretch}
+nav.main{flex-direction:column}
+nav.main a{display:none}
+nav.main a.active{display:block}
+nav.main::before{content:'菜单 ▾';display:block;padding:10px 14px;background:#e6ecfd;border:1px solid #b9cdf5;border-radius:12px;color:#0b3875;font-weight:700}
+nav.main:hover a,nav.main:focus-within a{display:block}
+}
