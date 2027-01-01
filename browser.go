@@ -536,7 +536,32 @@ func browserSessionRecentlyBlocked(s *browserSession) bool {
 	return err == nil && time.Since(t) < 60*time.Second
 }
 
-// renderBrowserDOM renders target in HEADED Chromium under Xvfb —
+// renderBrowserDOM tries headless --dump-dom first, headed CDP as
+// fallback. Measured live on DMIT (2027-01-01): with a valid
+// cf_clearance in the profile, headless dump-dom rendered the full
+// homepage, while the headed CDP probe (remote-debugging, tab via
+// /json/new, Runtime.evaluate polling, no window manager) was
+// re-challenged on the same URL/profile/exit/UA — the automation
+// surface, not the clearance, was the difference. Headless is also
+// faster, which the 30s fast lane needs. A challenged headless
+// render still falls through to the headed browser, and a page
+// that challenges both returns need_verify for manual passing.
+func renderBrowserDOM(s *browserSession, bin, profile, target string) (string, error) {
+	dom, err := renderHeadlessDOM(s, bin, profile, target)
+	if err == nil && len(dom) > 500 && !cloudflareChallengeRe.MatchString(dom) {
+		return dom, nil
+	}
+	headed, herr := renderHeadedCDP(s, bin, profile, target)
+	if herr != nil && len(headed) < 200 {
+		if len(dom) >= 200 {
+			return dom, nil
+		}
+		return headed, herr
+	}
+	return headed, nil
+}
+
+// renderHeadedCDP renders target in HEADED Chromium under Xvfb —
 // the exact same browser the admin used in the verification window
 // (same profile, UA, exit, fingerprint flags). Headless Chromium
 // was re-challenged by Cloudflare despite a valid cf_clearance
@@ -546,7 +571,7 @@ func browserSessionRecentlyBlocked(s *browserSession) bool {
 // wait for normal page load, never solve it — a still-challenged
 // page returns as need_verify for the admin to pass by hand.
 // Falls back to headless --dump-dom when Xvfb is unavailable.
-func renderBrowserDOM(s *browserSession, bin, profile, target string) (string, error) {
+func renderHeadedCDP(s *browserSession, bin, profile, target string) (string, error) {
 	xvfb, err := exec.LookPath("Xvfb")
 	if err != nil {
 		return renderHeadlessDOM(s, bin, profile, target)
@@ -710,7 +735,7 @@ func renderHeadlessDOM(s *browserSession, bin, profile, target string) (string, 
 	clearStaleSingleton(profile)
 	args := append(chromiumArgs(bin, profile, s.ExitID, false),
 		"--headless=new", "--disable-gpu",
-		"--timeout=45000",
+		"--timeout=45000", "--virtual-time-budget=20000",
 		"--dump-dom", target)
 	ctx, cancel := context.WithTimeout(context.Background(), 70*time.Second)
 	defer cancel()
@@ -1007,12 +1032,43 @@ type loginProc struct {
 	restarts  int
 }
 
-func browserLoginSignature(s *browserSession) string {
-	loginURL := s.LoginURL
-	if loginURL == "" {
-		loginURL = "https://" + s.Host + "/"
+// sessionVerificationURL is the page the admin must pass human
+// verification on: a product buy/cart URL on the session domain
+// when one exists, else the configured probe/login URL. Passing
+// on the marketing homepage is not enough — DMIT's homepage
+// cleared while every WHMCS path (cart.php, clientarea.php)
+// still challenged, so a homepage verification left the stock
+// probe stuck in grace. Generic for every merchant.
+func sessionVerificationURL(s *browserSession) string {
+	if db != nil {
+		rows, err := db.Query(`SELECT COALESCE(buy_url,''), COALESCE(source_url,'')
+			FROM products WHERE COALESCE(delisted,0)=0 ORDER BY id`)
+		if err == nil {
+			defer rows.Close()
+			for rows.Next() {
+				var buy, src string
+				if rows.Scan(&buy, &src) != nil {
+					continue
+				}
+				for _, u := range []string{buy, src} {
+					if u != "" && browserHostMatches(hostOf(u), s.Host) {
+						return u
+					}
+				}
+			}
+		}
 	}
-	return proxyArg(s.ExitID) + "\n" + loginURL
+	if s.ProbeURL != "" {
+		return s.ProbeURL
+	}
+	if s.LoginURL != "" {
+		return s.LoginURL
+	}
+	return "https://" + s.Host + "/"
+}
+
+func browserLoginSignature(s *browserSession) string {
+	return proxyArg(s.ExitID) + "\n" + sessionVerificationURL(s)
 }
 
 var (
@@ -1080,10 +1136,7 @@ func launchChromium(p *loginProc) error {
 		return fmt.Errorf("chromium not installed in image")
 	}
 	clearStaleSingleton(p.profile)
-	loginURL := p.session.LoginURL
-	if loginURL == "" {
-		loginURL = "https://" + p.session.Host + "/"
-	}
+	loginURL := sessionVerificationURL(p.session)
 	mode := fetchResolveRequired
 	if p.session.ExitID > 0 {
 		mode = fetchProxied
@@ -1158,6 +1211,13 @@ func watchChromium(p *loginProc, c *exec.Cmd) {
 func startBrowserLogin(s *browserSession) error {
 	if err := resolveBrowserSessionExit(s); err != nil {
 		return err
+	}
+	if v := sessionVerificationURL(s); v != "" && (v != s.LoginURL || v != s.ProbeURL) {
+		s.LoginURL, s.ProbeURL = v, v
+		if db != nil && s.ID > 0 {
+			_, _ = db.Exec(`UPDATE browser_sessions SET login_url=?, probe_url=?,
+				updated_at=datetime('now') WHERE id=?`, v, v, s.ID)
+		}
 	}
 	signature := browserLoginSignature(s)
 	loginMu.Lock()
@@ -1292,9 +1352,19 @@ func startBrowserLogin(s *browserSession) error {
 func stopBrowserLogin(id int64) {
 	loginMu.Lock()
 	p := loginProcs[id]
-	delete(loginProcs, id)
 	loginMu.Unlock()
+	// Keep the map entry while stopping: probes check
+	// browserLoginRunning and must not grab the profile (and
+	// delete its singleton lock) while the window Chromium is
+	// still flushing cf_clearance to disk. Removing the entry
+	// first raced the immediate re-probe against the dying
+	// window and recorded a bogus fail.
 	stopLoginProc(p)
+	loginMu.Lock()
+	if loginProcs[id] == p {
+		delete(loginProcs, id)
+	}
+	loginMu.Unlock()
 }
 
 // stopBrowserLoginsForExit closes login windows using an exit that
@@ -1303,15 +1373,14 @@ func stopBrowserLogin(id int64) {
 func stopBrowserLoginsForExit(exitID int64) {
 	loginMu.Lock()
 	var procs []*loginProc
-	for id, p := range loginProcs {
+	for _, p := range loginProcs {
 		if p.exitID == exitID {
 			procs = append(procs, p)
-			delete(loginProcs, id)
 		}
 	}
 	loginMu.Unlock()
 	for _, p := range procs {
-		stopLoginProc(p)
+		stopBrowserLogin(p.session.ID)
 	}
 }
 
@@ -1322,17 +1391,32 @@ func stopLoginProc(p *loginProc) {
 	p.mu.Lock()
 	p.stopped = true
 	cmds := append([]*exec.Cmd(nil), p.cmds...)
+	chromium := p.chromium
 	p.mu.Unlock()
-	// Reverse order: websockify, x11vnc, chromium, fluxbox, Xvfb.
-	// SIGTERM lets Chromium flush cookies to the persistent
-	// profile. The watchdog reaps Chromium via Wait; waiting here
-	// again is harmless (returns an error).
+	// Chromium FIRST, alone, and wait for it to actually exit:
+	// SIGTERM to the whole stack at once (Xvfb/fluxbox included)
+	// plus SIGKILL after 2s could kill Chromium before it flushed
+	// the cf_clearance cookie the admin just earned to the
+	// profile. Only after Chromium is gone do the rest stop.
+	if chromium != nil && chromium.Process != nil {
+		_ = syscall.Kill(-chromium.Process.Pid, syscall.SIGTERM)
+		deadline := time.Now().Add(8 * time.Second)
+		for time.Now().Before(deadline) {
+			if chromium.ProcessState != nil {
+				break
+			}
+			if err := syscall.Kill(chromium.Process.Pid, 0); err != nil {
+				break
+			}
+			time.Sleep(200 * time.Millisecond)
+		}
+	}
 	for i := len(cmds) - 1; i >= 0; i-- {
-		if cmds[i].Process != nil {
+		if cmds[i].Process != nil && cmds[i] != chromium {
 			_ = syscall.Kill(-cmds[i].Process.Pid, syscall.SIGTERM)
 		}
 	}
-	time.Sleep(2 * time.Second)
+	time.Sleep(1 * time.Second)
 	for _, c := range cmds {
 		if c.Process != nil {
 			_ = syscall.Kill(-c.Process.Pid, syscall.SIGKILL)

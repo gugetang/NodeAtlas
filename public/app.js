@@ -3616,26 +3616,35 @@ async function renderAdminSessions(exits) {
   };
   const status = (r) => {
     const b = r.browser;
-    if (b && b.last_status === 'ok') return `<span class="badge in">正常</span>`;
-    if (b && b.last_status === 'grace') return `<span class="badge out">宽限中·探针仍被拦</span>`;
-    if (b && (b.last_status === 'need_verify' || b.last_status === 'need_login')) return `<span class="badge out">需验证</span>`;
-    if (b && b.last_status) return `<span class="badge out">失败</span>`;
-    if (r.cookie && r.cookie.last_status === 'ok') return `<span class="badge in">正常</span>`;
-    if (r.cookie && r.cookie.last_status) return `<span class="badge out">失败</span>`;
+    // Browser session is the verdict when it exists. The merged
+    // cookie row (often auto-created, empty, challenge) must not
+    // paint 失败 over a browser session that just finished manual
+    // verification and is re-probing (last_status='').
+    if (b) {
+      if (b.last_status === 'ok') return `<span class="badge in">正常</span>`;
+      if (b.last_status === 'grace') return `<span class="badge out">宽限中·探针仍被拦</span>`;
+      if (b.last_status === 'need_verify' || b.last_status === 'need_login') return `<span class="badge out">需验证</span>`;
+      if (b.last_status) return `<span class="badge out">失败</span>`;
+      if (b.manual_verified_at) return `<span class="badge unknown">重探中</span>`;
+      return '<span class="muted">未探针</span>';
+    }
+    if (r.cookie && r.cookie.has_cookie && r.cookie.last_status === 'ok') return `<span class="badge in">正常</span>`;
+    if (r.cookie && r.cookie.has_cookie && r.cookie.last_status) return `<span class="badge out">失败</span>`;
     return '<span class="muted">未探针</span>';
   };
   panel.innerHTML = `<h3>商家会话</h3>
-    <p class="muted">被 Cloudflare 拦截的商家统一管理：点「编辑」展开，验证窗口手动过一次人机验证，Cookie 自动续期，探针自动通过，不需要商家账号密码。</p>
+    <p class="muted">被 Cloudflare 拦截的商家统一管理：点「编辑」展开，验证窗口会打开该商家的产品/购物车链接，手动过一次人机验证后点「结束验证」，探针自动通过，不需要商家账号密码。</p>
     ${rows.map(r => {
       const b = r.browser || {}, c = r.cookie || {};
       const url = b.probe_url || b.login_url || c.refresh_url || '';
       const exitId = b.exit_id || c.exit_id || 0;
       return `<div class="session-row" data-session="${esc(r.host)}" data-browser="${b.id || ''}" data-cookie="${c.id || ''}">
       <div class="session-head">
-        <strong>${esc(r.host)}</strong>
-        <span class="muted">${esc(duration(r))}</span> ${status(r)}
-        <span class="muted">${esc(exitName(exitId))}${b.login_running ? ' · 验证窗口开着' : ''}${b.last_error ? ' · ' + esc(b.last_error) : ''}</span>
+        <strong class="session-host">${esc(r.host)}</strong>
+        <span class="muted session-duration">${esc(duration(r))}</span> ${status(r)}
         <button class="btn small" data-session-edit style="margin-left:auto">编辑</button>
+        <span class="muted session-meta">${esc(exitName(exitId))}${b.login_running ? ' · 验证窗口开着' : ''}</span>
+        ${b.last_error ? `<span class="muted session-error">${esc(b.last_error)}</span>` : ''}
       </div>
       <div class="session-body" hidden>
         <div class="row"><div style="flex:1"><label>验证/探针网址</label><input data-f="url" value="${esc(url)}" placeholder="https://www.example.com/cart.php?a=add&pid=1"></div></div>

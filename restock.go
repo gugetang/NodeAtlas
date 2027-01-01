@@ -46,7 +46,13 @@ func whmcsPID(buyURL string) string {
 	return q.Get("pid")
 }
 
-var cloudflareChallengeRe = regexp.MustCompile(`(?i)just a moment|attention required|cf-challenge|challenge-platform`)
+// A real Cloudflare interstitial, not the precursor script every
+// passed page carries (/cdn-cgi/challenge-platform/scripts/precursor/
+// main.js): matching bare "challenge-platform" marked DMIT's passed
+// homepage (cf_clearance valid, full page rendered) as need_verify
+// forever. The interstitial itself loads .../challenge-platform/h/
+// orchestrate/chl_page/ and sets _cf_chl_opt.
+var cloudflareChallengeRe = regexp.MustCompile(`(?i)just a moment|attention required|challenge-platform/h/|_cf_chl_opt|cf-challenge-running|正在进行安全验证|正在验证您是否是真人|verify you are human`)
 
 // whmcsStrongOutRe is unambiguous sold-out wording on a product/cart
 // page. Bare "unavailable"/"notify me" are excluded: config pages use

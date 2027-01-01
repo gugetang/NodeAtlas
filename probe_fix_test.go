@@ -204,3 +204,47 @@ func TestProbeBackoffWithinFastLane(t *testing.T) {
 		}
 	}
 }
+
+// Passed pages carry the Cloudflare precursor script; only the
+// interstitial itself is a challenge. DMIT homepage with valid
+// cf_clearance was marked need_verify forever by the bare
+// "challenge-platform" match.
+func TestCloudflareChallengePrecursorNotChallenge(t *testing.T) {
+	passed := `<html><head><title>DMIT</title><script src="https://www.dmit.io/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=x"></script></head><body>Powerful Cloud Instance</body></html>`
+	if cloudflareChallengeRe.MatchString(passed) {
+		t.Fatal("precursor script on passed page matched as challenge")
+	}
+	if cloudflareBodyRe.MatchString(passed) {
+		t.Fatal("precursor script matched as blocked body")
+	}
+	interstitial := `<html><head><title>请稍候…</title><script src="/cdn-cgi/challenge-platform/h/g/orchestrate/chl_page/v1?ray=x"></script></head><body>正在进行安全验证</body></html>`
+	if !cloudflareChallengeRe.MatchString(interstitial) {
+		t.Fatal("real interstitial not matched as challenge")
+	}
+}
+
+// Verification window must open a product/cart URL on the domain,
+// not the marketing homepage that clears while WHMCS paths still
+// challenge.
+func TestSessionVerificationURLPrefersProduct(t *testing.T) {
+	openTestDB(t)
+	if _, err := db.Exec(`INSERT INTO providers(name, slug) VALUES ('DMIT','dmit')`); err != nil {
+		t.Fatal(err)
+	}
+	var pid int64
+	if err := db.QueryRow(`SELECT id FROM providers WHERE slug='dmit'`).Scan(&pid); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO products(provider_id, name, slug, buy_url)
+		VALUES (?, 'Plan', 'plan', 'https://www.dmit.io/cart.php?a=add&pid=186')`, pid); err != nil {
+		t.Fatal(err)
+	}
+	s := &browserSession{Host: "dmit.io", LoginURL: "https://www.dmit.io/", ProbeURL: "https://www.dmit.io/"}
+	if got := sessionVerificationURL(s); got != "https://www.dmit.io/cart.php?a=add&pid=186" {
+		t.Fatalf("verification URL = %q, want product cart URL", got)
+	}
+	other := &browserSession{Host: "example.com", ProbeURL: "https://example.com/cart"}
+	if got := sessionVerificationURL(other); got != "https://example.com/cart" {
+		t.Fatalf("no-product verification URL = %q, want probe URL", got)
+	}
+}

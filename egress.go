@@ -579,7 +579,7 @@ func egressBypassHost(rawURL string) bool {
 	return h == "web.archive.org" || h == "archive.org"
 }
 
-var cloudflareBodyRe = regexp.MustCompile(`(?i)just a moment|attention required|cf-challenge|challenge-platform|cloudflare.*(blocked|challenge|ray id)`)
+var cloudflareBodyRe = regexp.MustCompile(`(?i)just a moment|attention required|challenge-platform/h/|_cf_chl_opt|cf-challenge-running|正在进行安全验证|正在验证您是否是真人|verify you are human`)
 
 // isBlockedResponse decides whether a fetch result looks like an
 // egress-IP block (Cloudflare & friends) worth rotating exits for, as
