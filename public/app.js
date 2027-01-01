@@ -4827,7 +4827,7 @@ async function renderAdminProviders(body) {
         <div style="flex:1"><label>联系邮箱</label><input data-f="contact_email" value="${esc(pr.contact_email || '')}"></div>
       </div>
       <div><label>退款政策</label><input data-f="refund_policy" value="${esc(pr.refund_policy || '')}"></div>
-      <div><label>数据中心位置</label><div>${locs.length ? formatLocGrouped(locs, true).map(x => `<span class="tag tag-loc">${esc(x)}</span>`).join(' ') : '<span class="muted">暂无（随产品自动识别）</span>'}</div></div>
+      <div><label>数据中心位置（${locs.length}）</label><div id="provLocs">${locs.length ? formatLocGrouped(locs.slice(0, 12), true).map(x => `<span class="tag tag-loc">${esc(x)}</span>`).join(' ') + (locs.length > 12 ? ` <button class="btn small" data-locs-more>展开全部 ${locs.length} 个</button>` : '') : '<span class="muted">暂无（随产品自动识别）</span>'}</div></div>
       <div><label>付款方式</label><div>${pay.map(m => `<label style="margin-right:10px"><input type="checkbox" data-pay="${m}" ${(pr.payment_methods || '').includes(m) ? 'checked' : ''}>${m}</label>`).join('')}</div></div>
       <div class="row">
         <label class="switch"><input type="checkbox" data-f="premium" ${pr.premium ? 'checked' : ''}><span class="track"></span><span>推荐商家</span></label>
@@ -4848,6 +4848,10 @@ async function renderAdminProviders(body) {
       <p class="muted" id="modalMsg"></p>
     </div></div>`;
     const close = () => { modal.innerHTML = ''; };
+    const moreBtn = modal.querySelector('[data-locs-more]');
+    if (moreBtn) moreBtn.onclick = () => {
+      document.getElementById('provLocs').innerHTML = formatLocGrouped(locs, true).map(x => `<span class="tag tag-loc">${esc(x)}</span>`).join(' ');
+    };
     modal.querySelectorAll('[data-modal-close]').forEach(b => b.onclick = close);
     modal.querySelector('.modal-mask').onclick = (e) => { if (e.target.classList.contains('modal-mask')) close(); };
     modal.querySelector('[data-modal-scrape]').onclick = () => { navigate('/admin?tab=providers&provider=' + pr.id + '&scrapeConfig=1'); };
