@@ -568,7 +568,7 @@ func renderBrowserDOM(s *browserSession, bin, profile, target string) (string, e
 	clearStaleSingleton(profile)
 	args := append(chromiumArgs(bin, profile, s.ExitID, true),
 		"--remote-debugging-address=127.0.0.1",
-		"--remote-allow-origins=http://127.0.0.1",
+		"--remote-allow-origins=*",
 		fmt.Sprintf("--remote-debugging-port=%d", port),
 		"about:blank")
 	cmd := exec.Command(bin, args...)
