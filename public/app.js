@@ -1430,10 +1430,12 @@ function specRowsHtml(p, all) {
     ['traffic', 'traffic', t('trafficLbl'), p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)],
     ['ip', 'ip', t('ipv4Lbl'), p.ipv4 != null ? String(p.ipv4) : '—'],
     ['ip', 'ip', t('ipv6Lbl'), p.ipv6 != null ? String(p.ipv6) : '—'],
-    ['port_speed', 'gauge', t('portLbl'), p.port_speed ? esc(p.port_speed) : '—'],
-    ['virtualization', 'virt', t('containerTypeLbl'), p.virtualization ? esc(p.virtualization) : '—'],
     ['cpu_model', 'tag', t('cpuModelLbl'), p.cpu_model ? esc(p.cpu_model) : '—'],
     ['arch', 'cpu', t('archLbl'), p.arch ? esc(p.arch) : '—'],
+    ['disk_type', 'storage', t('diskLbl'), p.disk_type ? esc(p.disk_type) : '—'],
+    ['virtualization', 'virt', t('containerTypeLbl'), p.virtualization ? esc(p.virtualization) : '—'],
+    ['traffic_direction', 'traffic', '流量方向', p.traffic_direction ? esc(p.traffic_direction) : '—'],
+    ['port_speed', 'gauge', t('portLbl'), p.port_speed ? esc(p.port_speed) : '—'],
   ];
   const visible = all ? rows : rows.slice(0, 6); // card: 6 items, no port/container; popover: all
   return visible.map(([, ic, k, v]) => `<div><span class="spec-ic">${ICONS[ic] || ''}${k}</span><b>${v}</b></div>`).join('');
@@ -1539,6 +1541,33 @@ function statCardHtml(value, label) {
   return `<div class="stat"><span class="stat-body"><b>${value ?? 0}</b><span>${esc(label)}</span></span></div>`;
 }
 
+function payIconsHtml(p) {
+  const icons = { 'PayPal': 'paypal.com', '支付宝': 'alipay.com', '微信': 'weixin.qq.com', 'Visa': 'visa.com', 'Mastercard': 'mastercard.com', 'USDT': 'tether.to', '银联': 'unionpayintl.com' };
+  return (p.provider_payment || '').split(/\s+/).filter(Boolean).map(m =>
+    `<span class="pay-chip">${icons[m] ? `<img src="https://www.google.com/s2/favicons?domain=${icons[m]}&sz=64" alt="">` : ''}${esc(m)}</span>`).join('') || '—';
+}
+function productDetailHtml(p) {
+  const row = (k, v) => `<div class="detail-row"><span class="muted">${esc(k)}</span><b>${v}</b></div>`;
+  return `<div class="product-detail">
+    <div class="card-row1">
+      <span class="provider-tag">${providerLogoHtml(p)}<span class="provider-name">${esc(p.provider_name)}</span></span>
+      <span class="card-row1-right">${p.featured ? `<span class="tag tag-featured">推荐</span>` : ''}${stockBadge(p)}</span>
+    </div>
+    <h3 class="detail-title">${esc(p.name)}</h3>
+    <div class="specs">${specRowsHtml(p, true)}</div>
+    ${row(t('locations'), esc(locAll(p.locations)))}
+    ${row('标签', customTagsHtml(p) || '—')}
+    ${row('优惠码', p.promo_code ? esc(p.promo_code) : '—')}
+    ${row(t('testIp'), esc(p.test_ip || '—'))}
+    ${row('浏览统计', String(p.views || 0) + ' 次')}
+    ${row(t('updatedAt'), esc(fmtProjectTime(p.updated_at)))}
+    ${row('付款方式', payIconsHtml(p))}
+    <div class="card-footer">
+      <div class="price card-price">${priceHtml(p)}</div>
+      <div class="card-actions">${buyButtonHtml(p, true)}${subscribeButtonHtml(p, true)}</div>
+    </div>
+  </div>`;
+}
 function cardHtml(p, opts = {}) {
   const inCompare = state.compare.has(p.id);
   return `<article class="card" tabindex="0">
@@ -1556,19 +1585,7 @@ function cardHtml(p, opts = {}) {
       <div class="card-actions">${buyButtonHtml(p, true)}${subscribeButtonHtml(p, true)}${tgButtonHtml(p, true)}</div>
     </div>
     ${opts.compare ? `<label class="compare-check"><input type="checkbox" data-compare="${p.id}" ${inCompare ? 'checked' : ''}> ${esc(t('compareAdd'))}</label>` : ''}
-    <div class="popover" aria-hidden="true">
-      <div class="pop-provider" data-provider-id="${p.provider_id}">
-        <div class="pop-provider-head">${p.provider_slug ? `<a href="/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>` : esc(p.provider_name || '')}${p.provider_premium ? ` 推荐` : ''}</div>
-        <div class="pop-provider-body"></div>
-      </div>
-      <h4>${esc(t('details'))} — ${esc(p.name)}</h4>
-      <div class="specs">${specRowsHtml(p, true)}</div>
-      <div class="locs locs-all">${esc(t('locations'))}: ${esc(locAll(p.locations))}</div>
-      ${customTagsHtml(p)}
-      <div class="locs">${esc(t('priceLbl'))}: ${priceText(p)} · ${esc(t('stock'))}: ${stockBadge(p)}</div>
-      <div class="locs">${esc(t('testIp'))}: ${esc(p.test_ip || '—')}</div>
-      <div class="locs">${esc(t('updatedAt'))}: ${esc(fmtProjectTime(p.updated_at))}</div>
-    </div>
+    <div class="popover" aria-hidden="true">${productDetailHtml(p)}</div>
   </article>`;
 }
 function tableHtml(items) {
@@ -2532,42 +2549,7 @@ async function renderProductDetail(view, id) {
   const cell = (label, value) => `<div class="spec-cell"><div class="muted spec-cell-label">${esc(label)}</div><b>${value}</b></div>`;
   const locChip = (c, i, arr) => `<span class="tag tag-loc">${esc(formatLocGrouped(arr, true)[i])}</span>`;
   view.innerHTML = `<p><a href="/products">← ${esc(t('products'))}</a></p>
-  <div class="detail">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <span>${p.featured ? `<span class="tag tag-featured">推荐</span>` : ''}</span>
-      <span class="card-row1-right">${p.featured ? `<span class="tag tag-featured">推荐</span>` : ''}${stockBadge(p)}</span>
-    </div>
-    <h1 class="detail-name">${esc(p.name)}</h1>
-    <a class="tag tag-provider" href="/provider/${esc(p.provider_slug)}">${esc(p.provider_name)}</a>
-    <h3 style="margin:20px 0 4px">${esc(t('priceLbl'))}</h3>
-    <div class="price">${priceHtml(p)}${p.original_price != null ? `<span class="orig">${esc(t('original'))}: ${p.original_price} ${esc(p.original_currency || '')}/${esc(p.original_period || '')}</span>` : ''}</div>
-    <h3 style="margin:20px 0 10px">${esc(t('details'))}</h3>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">
-      ${cell(t('cpuLbl'), p.cpu ? p.cpu + ' vCPU' : '—')}
-      ${cell(t('ramLbl'), fmtRam(p.ram_mb))}
-      ${cell(t('storageLbl'), fmtGB(p.storage_gb) + (p.disk_type ? ' ' + esc(p.disk_type) : ''))}
-      ${cell(t('portLbl'), p.port_speed ? esc(p.port_speed) : '—')}
-      ${cell(t('trafficLbl'), p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb))}
-      ${cell(t('ipv4Lbl'), p.ipv4 != null ? String(p.ipv4) : '—')}
-      ${cell(t('ipv6Lbl'), p.ipv6 != null ? String(p.ipv6) : '—')}
-      ${cell(t('containerTypeLbl'), p.virtualization ? esc(p.virtualization) : '—')}
-      ${cell(t('cpuModelLbl'), p.cpu_model ? esc(p.cpu_model) : '—')}
-      ${cell(t('archLbl'), p.arch ? esc(p.arch) : '—')}
-      ${cell(t('diskLbl'), p.disk_type ? esc(p.disk_type) : '—')}
-      ${cell(t('testIp'), esc(p.test_ip || '—'))}
-      ${cell('订阅统计', String(p.sub_count || 0))}
-      ${cell('浏览统计', String(p.views || 0))}
-    </div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px">
-      <span class="muted">${esc(t('locations'))}</span>
-      ${(p.locations || []).length ? (p.locations || []).map(locChip).join('') : '—'}
-    </div>
-    ${customTagsHtml(p)}
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:18px;border-top:1px solid var(--border);padding-top:14px">
-      <span class="muted">${esc(t('updatedAt'))} ${esc(fmtProjectTime(p.updated_at))}</span>
-      <div class="card-actions">${buyButtonHtml(p)}${subscribeButtonHtml(p)}${tgButtonHtml(p)}</div>
-    </div>
-    ${p.provider_payment ? `<p class="muted" style="margin-top:12px">支持支付：${esc(p.provider_payment)}</p>` : ''}
+  <div class="detail">${productDetailHtml(p)}
     ${p.provider_description ? `<p class="muted" style="margin-top:12px">${esc(p.provider_description)}</p>` : ''}
   </div>
   <div class="detail" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center">

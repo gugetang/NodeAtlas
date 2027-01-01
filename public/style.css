@@ -934,3 +934,10 @@ body { background: var(--bg); }
 .dc-real-map{height:520px;border-radius:14px;overflow:hidden;z-index:0;font-family:inherit}
 @media(max-width:640px){.dc-real-map{height:380px}}
 .dc-marker{background:#117ce9;color:#fff;border:2px solid #fff;border-radius:999px;padding:2px 10px;font-size:13px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap}
+
+.product-detail .detail-title{font-size:22px;margin:10px 0 14px;color:var(--text-strong,var(--text))}
+.popover .product-detail .detail-title{font-size:16px}
+.detail-row{display:flex;justify-content:space-between;gap:16px;padding:6px 0;border-bottom:1px dashed var(--border);font-size:14px}
+.detail-row b{text-align:right}
+.pay-chip{display:inline-flex;align-items:center;gap:4px;margin-left:10px}
+.pay-chip img{width:18px;height:18px;border-radius:4px}
