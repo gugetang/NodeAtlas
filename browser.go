@@ -474,6 +474,11 @@ func clearBrowserDOMCache(sessionID int64) {
 }
 
 func browserSessionRecentlyBlocked(s *browserSession) bool {
+	if s.ManualVerifiedAt != "" {
+		if t, err := time.Parse("2006-01-02 15:04:05", s.ManualVerifiedAt); err == nil && time.Since(t) < 24*time.Hour {
+			return false
+		}
+	}
 	if s.LastStatus != "need_verify" && s.LastStatus != "need_login" {
 		return false
 	}
