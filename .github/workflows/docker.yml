@@ -1,6 +1,6 @@
 # 构建镜像并推送到 GHCR（GitHub Container Registry）。
-# 规则：latest 永远等于已发布版本，部署只拉 latest。
-# - push 到 main：只推提交 SHA 标签，不动 latest；
+# 规则：latest 永远等于 main 最新提交，部署只拉 latest。
+# - push 到 main：推 latest + 提交 SHA 标签；
 # - 打 v* 发布标签：推 latest + 版本标签（如 v1.0.0）+ SHA；
 # - 手动触发：补建某个发布版本（默认 main），推版本标签；
 #   勾上 push_latest 时同时把 latest 指到该版本，仅用于把 latest
@@ -51,6 +51,11 @@ jobs:
         id: tags
         run: |
           tags="ghcr.io/gugetang/nodeatlas:${{ steps.version.outputs.sha }}"
+          # push 到 main：推 latest，latest 永远等于 main 最新提交。
+          if [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
+            tags="$tags
+          ghcr.io/gugetang/nodeatlas:latest"
+          fi
           # 发布标签触发时（如 v1.0.0）：推 latest + 版本标签，
           # latest 永远等于已发布版本。
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
