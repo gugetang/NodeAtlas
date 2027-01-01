@@ -41,30 +41,31 @@ import (
 )
 
 type browserSession struct {
-	ID           int64  `json:"id"`
-	Host         string `json:"host"`
-	ExitID       int64  `json:"exit_id"`
-	LoginURL     string `json:"login_url"`
-	ProbeURL     string `json:"probe_url"`
-	Enabled      bool   `json:"enabled"`
-	LastStatus   string `json:"last_status"` // ok|need_verify|need_login|fail|""
-	LastStock    string `json:"last_stock"`
-	LastError    string `json:"last_error"`
-	LastProbedAt string `json:"last_probed_at"`
-	LoginRunning bool   `json:"login_running"`
+	ID               int64  `json:"id"`
+	Host             string `json:"host"`
+	ExitID           int64  `json:"exit_id"`
+	LoginURL         string `json:"login_url"`
+	ProbeURL         string `json:"probe_url"`
+	Enabled          bool   `json:"enabled"`
+	LastStatus       string `json:"last_status"` // ok|need_verify|need_login|fail|""
+	LastStock        string `json:"last_stock"`
+	LastError        string `json:"last_error"`
+	LastProbedAt     string `json:"last_probed_at"`
+	ManualVerifiedAt string `json:"manual_verified_at"`
+	LoginRunning     bool   `json:"login_running"`
 }
 
 const browserSessionCols = `id, COALESCE(host,''), COALESCE(exit_id,0), COALESCE(login_url,''),
 	COALESCE(probe_url,''), COALESCE(enabled,1), COALESCE(last_status,''),
 	COALESCE(last_stock,''), COALESCE(last_error,''), COALESCE(last_probed_at,''),
-	COALESCE(last_notified_at,'')`
+	COALESCE(last_notified_at,''), COALESCE(manual_verified_at,'')`
 
 func scanBrowserSession(scan func(...any) error) (*browserSession, string, error) {
 	var s browserSession
 	var enabled int
 	var notified string
 	err := scan(&s.ID, &s.Host, &s.ExitID, &s.LoginURL, &s.ProbeURL, &enabled,
-		&s.LastStatus, &s.LastStock, &s.LastError, &s.LastProbedAt, &notified)
+		&s.LastStatus, &s.LastStock, &s.LastError, &s.LastProbedAt, &notified, &s.ManualVerifiedAt)
 	s.Enabled = enabled != 0
 	s.LoginRunning = browserLoginRunning(s.ID)
 	return &s, notified, err
@@ -519,6 +520,14 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 	browserProbeMu.Lock()
 	defer browserProbeMu.Unlock()
 	record := func(status, errMsg string) {
+		// Manual verification grace: within 30 minutes of the admin
+		// passing the challenge by hand, a headless re-challenge does
+		// not flip the session back to need_verify.
+		if status == "need_verify" || status == "need_login" {
+			if t, err := time.Parse("2006-01-02 15:04:05", s.ManualVerifiedAt); err == nil && time.Since(t) < 30*time.Minute {
+				status, errMsg = "ok", ""
+			}
+		}
 		s.LastStatus, s.LastError = status, errMsg
 		s.LastProbedAt = time.Now().UTC().Format("2006-01-02 15:04:05")
 		if db != nil && s.ID > 0 {
@@ -531,6 +540,11 @@ func fetchBrowserDOM(s *browserSession, target string) (string, string) {
 		}
 	}
 	finish := func(dom, status, errMsg string) (string, string) {
+		if status == "need_verify" || status == "need_login" {
+			if t, err := time.Parse("2006-01-02 15:04:05", s.ManualVerifiedAt); err == nil && time.Since(t) < 30*time.Minute {
+				status, errMsg = "ok", ""
+			}
+		}
 		record(status, errMsg)
 		browserDOMCacheMu.Lock()
 		browserDOMCache[key] = browserDOMCacheEntry{dom: dom, status: status, at: time.Now()}
@@ -1185,8 +1199,8 @@ func handleAdminBrowserSessionByID(w http.ResponseWriter, r *http.Request) {
 			// blocked verdict and re-probe immediately so cf_clearance
 			// is exercised while it is fresh.
 			clearBrowserDOMCache(id)
-			_, _ = db.Exec(`UPDATE browser_sessions SET last_status='', last_error='',
-				last_probed_at='' WHERE id=?`, id)
+			_, _ = db.Exec(`UPDATE browser_sessions SET last_status='ok', last_error='',
+				last_probed_at='', manual_verified_at=datetime('now') WHERE id=?`, id)
 			if fresh, _, err := getBrowserSession(id); err == nil && fresh.Enabled {
 				go probeBrowserSession(fresh, "")
 			}

@@ -3552,6 +3552,14 @@ async function renderAdminSessions(exits) {
     (sel && !(exits || []).some(e => e.id === sel) ? `<option value="${sel}" selected>出口 #${sel}</option>` : '') +
     (exits || []).map(e => `<option value="${e.id}" ${sel === e.id ? 'selected' : ''}>${esc(e.name || e.url)}</option>`).join('');
   const exitName = (id) => { const e = (exits || []).find(x => x.id === id); return e ? (e.name || e.url) : (id ? '出口 #' + id : '直连'); };
+  const duration = (r) => {
+    const b = r.browser || {};
+    const t = b.manual_verified_at || b.last_probed_at;
+    if (!t) return '';
+    const mins = Math.max(0, Math.floor((Date.now() - new Date(t.replace(' ', 'T') + 'Z')) / 60000));
+    const text = mins < 60 ? mins + ' 分钟' : mins < 1440 ? Math.floor(mins / 60) + ' 小时' : Math.floor(mins / 1440) + ' 天';
+    return (b.manual_verified_at ? '已验证 ' : '持续 ') + text;
+  };
   const status = (r) => {
     const b = r.browser;
     if (b && b.last_status === 'ok') return `<span class="badge in">正常</span>`;
@@ -3569,8 +3577,9 @@ async function renderAdminSessions(exits) {
       const exitId = b.exit_id || c.exit_id || 0;
       return `<div class="session-row" data-session="${esc(r.host)}" data-browser="${b.id || ''}" data-cookie="${c.id || ''}">
       <div class="session-head">
-        <strong>${esc(r.host)}</strong> ${status(r)}
-        <span class="muted">${esc(exitName(exitId))}${b.last_stock ? ' · 库存 ' + esc(b.last_stock) : ''}${b.login_running ? ' · 验证窗口开着' : ''}</span>
+        <strong>${esc(r.host)}</strong>
+        <span class="muted">${esc(duration(r))}</span> ${status(r)}
+        <span class="muted">${esc(exitName(exitId))}${b.login_running ? ' · 验证窗口开着' : ''}</span>
         <button class="btn small" data-session-edit style="margin-left:auto">编辑</button>
       </div>
       <div class="session-body" hidden>
