@@ -3786,9 +3786,15 @@ function ruleFormHtml(r) {
 
 async function renderAdminScrapeLibrary(body) {
   const d = await api('/api/admin/scrape-library');
-  const row = (a) => `<div class="card" style="padding:12px"><b>${esc(a.name)}</b> <span class="muted">${esc(a.host || a.kind)}</span><p class="muted" style="margin:6px 0 0">${esc(a.desc)}</p></div>`;
-  body.innerHTML = `<h2>商家适配器</h2><div class="grid">${(d.adapters||[]).map(row).join('')}</div>
-    <h2 style="margin-top:20px">城市 / Logo 库</h2><p class="muted">已知城市 ${d.cities} 个（洲/国家/州自动识别）；Logo：${esc(d.logoRule||'')}</p>`;
+  const card = (name, sub, desc) => `<div class="card" style="padding:16px"><strong style="font-size:18px">${esc(name)}</strong>
+    <div style="margin:8px 0"><span class="tag">${esc(sub)}</span></div>
+    <p class="muted" style="margin:0">${esc(desc)}</p></div>`;
+  const cards = [
+    ...(d.templates || []).map(a => card(a.name, '通用模板', a.desc)),
+    ...(d.adapters || []).map(a => card(a.name, a.host || a.kind, a.desc)),
+    card('城市 / Logo 库', d.cities + ' 个城市', '洲/国家/州自动识别；Logo：' + (d.logoRule || '')),
+  ];
+  body.innerHTML = `<h2>商家适配器</h2><div class="grid">${cards.join('')}</div>`;
 }
 async function renderAdminScrapeRules(body) {
   const d = await api('/api/admin/scrape-rules');
