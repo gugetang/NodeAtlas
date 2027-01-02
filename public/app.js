@@ -3121,8 +3121,6 @@ async function renderAccount(view, query) {
   <div class="form" id="acct-profile" style="margin:0 0 20px;max-width:640px">
     <div id="acctMsg"></div>
     <form id="acctForm">
-      <label>${esc(t('username'))}</label><input name="name" value="${esc(state.user.name || '')}" readonly disabled>
-      <p class="muted">${esc(t('usernameReadonly'))}</p>
       <label>${esc(t('email'))}</label><input name="current_email" type="email" value="${esc(state.user.email)}" readonly disabled>
       <label>${esc(t('newEmail'))}</label><input name="email" type="email" placeholder="${esc(state.user.email)}">
       <div class="bind-code-row">
@@ -3131,8 +3129,6 @@ async function renderAccount(view, query) {
       </div>
       <div id="emailCodeMsg"></div>
       ${state.user.is_admin ? `<p class="muted">${esc(t('adminNoCode'))}</p>` : ''}
-      <label>${esc(t('telegram'))} ${esc(t('optional'))}</label><input name="telegram_username" value="${esc(state.user.telegram_username || '')}" placeholder="@username">
-      <p class="muted">${esc(t('contactHint'))}</p>
       <button class="btn primary" type="submit">${esc(t('saveAccount'))}</button>
     </form>
   </div>
@@ -3196,9 +3192,9 @@ async function renderAccount(view, query) {
     e.preventDefault();
     const fd = new FormData(e.target);
     const msgEl = document.getElementById('acctMsg');
-    // The username is read-only and never sent. A new email is only
+    // A new email is only
     // sent together with the code emailed to that new address.
-    const body = { telegram_username: fd.get('telegram_username') };
+    const body = {};
     const newEmail = String(fd.get('email') || '').trim();
     let emailChanged = false;
     if (newEmail && newEmail.toLowerCase() !== state.user.email.toLowerCase()) {
