@@ -1498,7 +1498,7 @@ function relTime(v) {
 const EVENT_META = {
   restock: ['补货', 'ev-restock'], soldout: ['售罄', 'ev-soldout'],
   location: ['机房变动', 'ev-location'], qty: ['库存变化', 'ev-qty'], new: ['上新', 'ev-new'],
-  let_offer: ['新优惠', 'ev-let'],
+  let_offer: ['LET优惠', 'ev-let'],
 };
 function eventChangeText(e) {
   if (e.event_type === 'location' && e.detail) {
@@ -1528,14 +1528,14 @@ function stockEventsHtml(events, opts = {}) {
     const change = eventChangeText(e);
     const buy = e.buy_url && /^https?:\/\//i.test(e.buy_url)
       ? `<a class="event-buy" href="${esc(e.buy_url)}" target="_blank" rel="noopener">购买 →</a>` : '';
-    const srcLabel = e.source || (e.event_type === 'let_offer' ? 'LowEndTalk' : '补货监控');
-    const src = e.source_url && /^https?:\/\//i.test(e.source_url)
-      ? `<a class="event-source" href="${esc(e.source_url)}" target="_blank" rel="noopener">来源：${esc(srcLabel)} 原帖 →</a>`
-      : `<span class="event-source">来源：${esc(srcLabel)}</span>`;
+    const logo = e.provider_logo
+      ? `<img class="event-logo" src="${esc(e.provider_logo)}" alt="" onerror="this.outerHTML='<span class=\\'event-logo event-logo-fallback\\'>${esc((e.provider_name || '?')[0])}</span>'">`
+      : `<span class="event-logo event-logo-fallback">${esc((e.provider_name || '?')[0])}</span>`;
     return `<li class="event-item ${cls}">
       <span class="event-dot" aria-hidden="true"></span>
       <span class="event-tag ${cls}">${esc(label)}</span>
-      <span class="event-main"><b>${esc(e.provider_name || '')}</b> ${name}${change ? `<span class="event-change">${change}</span>` : ''} ${src}</span>
+      ${logo}
+      <span class="event-main"><b>${esc(e.provider_name || '')}</b> ${name}${change ? `<span class="event-change">${change}</span>` : ''}</span>
       ${buy}
       <time class="event-time" title="${esc(fmtProjectTime(e.created_at))}">${esc(relTime(e.created_at))}</time>
     </li>`;

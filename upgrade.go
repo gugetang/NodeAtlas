@@ -195,6 +195,7 @@ type stockEventJSON struct {
 	CreatedAt      string   `json:"created_at"`
 	ProviderName   string   `json:"provider_name"`
 	ProviderSlug   *string  `json:"provider_slug,omitempty"`
+	ProviderLogo   *string  `json:"provider_logo,omitempty"`
 	ProductName    string   `json:"product_name"`
 	PriceMonth     *float64 `json:"price_month"`
 	PriceYear      *float64 `json:"price_year"`
@@ -225,13 +226,14 @@ func listStockEvents(limit int) []stockEventJSON {
 	}
 	rows, err := db.Query(`SELECT e.id, e.product_id, e.provider_id, e.event_type,
 		e.prev_stock, e.new_stock, e.prev_qty, e.new_qty, e.locations, e.detail, e.created_at,
-		pr.name, pr.slug, p.name, p.price_month, p.price_year, p.currency,
+		pr.name, pr.slug, pr.logo_url, p.name, p.price_month, p.price_year, p.currency,
 		p.original_price, p.original_period, p.buy_url, p.stock, p.source_url,
 		COALESCE(li.source, '')
 		FROM stock_events e
 		JOIN products p ON p.id = e.product_id
 		JOIN providers pr ON pr.id = e.provider_id
 		LEFT JOIN let_ingests li ON li.event_id = e.id
+		WHERE COALESCE(pr.enabled, 1) = 1
 		ORDER BY e.created_at DESC, e.id DESC LIMIT ?`, limit)
 	if err != nil {
 		return out
@@ -242,7 +244,7 @@ func listStockEvents(limit int) []stockEventJSON {
 		var locs, ingestSource string
 		if err := rows.Scan(&ev.ID, &ev.ProductID, &ev.ProviderID, &ev.EventType,
 			&ev.PrevStock, &ev.NewStock, &ev.PrevQty, &ev.NewQty, &locs, &ev.Detail,
-			&ev.CreatedAt, &ev.ProviderName, &ev.ProviderSlug, &ev.ProductName,
+			&ev.CreatedAt, &ev.ProviderName, &ev.ProviderSlug, &ev.ProviderLogo, &ev.ProductName,
 			&ev.PriceMonth, &ev.PriceYear, &ev.Currency,
 			&ev.OriginalPrice, &ev.OriginalPeriod, &ev.BuyURL, &ev.Stock, &ev.SourceURL, &ingestSource); err != nil {
 			continue

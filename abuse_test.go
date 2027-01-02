@@ -328,7 +328,7 @@ func TestPublicQueryBounds(t *testing.T) {
 	q3.Set("minPrice", "NaN")
 	q3.Set("maxPrice", "+Inf")
 	req3 := httptest.NewRequest(http.MethodGet, "/api/products?"+q3.Encode(), nil)
-	if where3, params3 := buildProductQuery(req3); len(params3) != 0 || where3 != "" {
+	if where3, params3 := buildProductQuery(req3); len(params3) != 0 || where3 != "WHERE COALESCE(pr.enabled, 1) = 1" {
 		t.Fatalf("NaN/Inf filters produced where=%q params=%v", where3, params3)
 	}
 }

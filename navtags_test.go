@@ -13,6 +13,7 @@ func openTestDB(t *testing.T) {
 	if err := openDB(path); err != nil {
 		t.Fatalf("openDB: %v", err)
 	}
+	letProbeAsync = false
 	t.Cleanup(func() { db.Close() })
 }
 

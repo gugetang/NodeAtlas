@@ -515,17 +515,10 @@ func openDB(dbPath string) error {
 	if err := dedupeBrowserSessions(); err != nil {
 		return fmt.Errorf("browser sessions: %w", err)
 	}
-	// LET offer-feed products are live deals, not monitored plans:
-	// they always show in stock and the probe lanes skip them.
-	// Correct rows the probe flipped to out/unknown before that
-	// rule existed (only LET-sourced, non-delisted products;
-	// monitored plans are untouched).
-	if _, err := db.Exec(`UPDATE products SET stock = 'in'
-		WHERE COALESCE(delisted, 0) = 0 AND stock != 'in'
-		AND (id IN (SELECT product_id FROM let_ingests)
-			OR COALESCE(tags, '') LIKE '%"LET"%')`); err != nil {
-		return fmt.Errorf("let offer stock correction: %w", err)
-	}
+	// LET offer-feed products are probed like monitored plans
+	// (buy link only, strict verdict — see probeLETOfferStock), so
+	// no startup stock correction: a genuinely sold-out LET offer
+	// must stay out across restarts.
 	// Seed the scrape rule library (idempotent: inserts only missing names).
 	if err := seedScrapeRules(); err != nil {
 		return fmt.Errorf("seed scrape rules: %w", err)

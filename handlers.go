@@ -254,9 +254,9 @@ func countQuery(q string, args ...any) int64 {
 
 func handleStats(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
-		"inStock":       countQuery(`SELECT COUNT(*) FROM products WHERE stock = 'in' AND COALESCE(delisted, 0) = 0`),
-		"providers":     countQuery(`SELECT COUNT(*) FROM providers`),
-		"totalProducts": countQuery(`SELECT COUNT(*) FROM products`),
+		"inStock":       countQuery(`SELECT COUNT(*) FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE p.stock = 'in' AND COALESCE(p.delisted, 0) = 0 AND COALESCE(pr.enabled, 1) = 1`),
+		"providers":     countQuery(`SELECT COUNT(*) FROM providers WHERE COALESCE(enabled, 1) = 1`),
+		"totalProducts": countQuery(`SELECT COUNT(*) FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE COALESCE(pr.enabled, 1) = 1`),
 		"subscriptions": countQuery(`SELECT COUNT(*) FROM subscriptions`) + countQuery(`SELECT COUNT(*) FROM rule_subscriptions`),
 	})
 }
@@ -297,7 +297,7 @@ func homeMapLocations() []map[string]any {
 		SUM(CASE WHEN p.stock = 'in' AND COALESCE(p.delisted, 0) = 0 THEN 1 ELSE 0 END)
 		FROM products p JOIN providers pr ON pr.id = p.provider_id,
 		json_each(p.locations) je
-		WHERE je.value != ''
+		WHERE je.value != '' AND COALESCE(pr.enabled, 1) = 1
 		GROUP BY je.value, pr.name ORDER BY je.value, pr.name`)
 	if err != nil {
 		return []map[string]any{}
@@ -326,15 +326,15 @@ func homeMapLocations() []map[string]any {
 
 func handleHome(w http.ResponseWriter, r *http.Request) {
 	stats := map[string]any{
-		"inStock":       countQuery(`SELECT COUNT(*) FROM products WHERE stock = 'in' AND COALESCE(delisted, 0) = 0`),
-		"providers":     countQuery(`SELECT COUNT(*) FROM providers`),
-		"totalProducts": countQuery(`SELECT COUNT(*) FROM products`),
+		"inStock":       countQuery(`SELECT COUNT(*) FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE p.stock = 'in' AND COALESCE(p.delisted, 0) = 0 AND COALESCE(pr.enabled, 1) = 1`),
+		"providers":     countQuery(`SELECT COUNT(*) FROM providers WHERE COALESCE(enabled, 1) = 1`),
+		"totalProducts": countQuery(`SELECT COUNT(*) FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE COALESCE(pr.enabled, 1) = 1`),
 		"subscriptions": countQuery(`SELECT COUNT(*) FROM subscriptions`) + countQuery(`SELECT COUNT(*) FROM rule_subscriptions`),
 	}
 	sel := `SELECT ` + productCols + `, pr.name AS provider_name, pr.slug AS provider_slug,
 		pr.logo_url AS provider_logo, pr.premium AS provider_premium, pr.telegram AS provider_telegram
 		FROM products p JOIN providers pr ON pr.id = p.provider_id
-		WHERE pr.is_default = 0`
+		WHERE pr.is_default = 0 AND COALESCE(pr.enabled, 1) = 1`
 	subs := subscribedIDs(authUser(r))
 	query := func(order string) []*productJSON {
 		rows, err := db.Query(sel + " " + order)
@@ -833,7 +833,9 @@ func buildProductQuery(r *http.Request) (string, []any) {
 	// Equality-filter values are length-bounded; anything longer can
 	// never match a stored value anyway.
 	get := func(k string) string { return truncateRunes(q.Get(k), maxFilterValueRunes) }
-	where := []string{}
+	// Disabled provider = all its products hidden storefront-wide
+	// (delisted flag untouched, re-enabling restores them as-is).
+	where := []string{"COALESCE(pr.enabled, 1) = 1"}
 	params := []any{}
 	monthly := `COALESCE(p.price_month, p.price_year / 12.0)`
 	if s := truncateRunes(strings.TrimSpace(q.Get("q")), maxSearchQueryRunes); s != "" {
@@ -1067,11 +1069,11 @@ func distinctStrs(query string, args ...any) []string {
 }
 
 func handleFilters(w http.ResponseWriter, r *http.Request) {
-	locations := distinctStrs(`SELECT DISTINCT value AS v FROM products, json_each(products.locations) ORDER BY v`)
-	tags := distinctStrs(`SELECT DISTINCT value AS v FROM products, json_each(products.tags) ORDER BY v`)
+	locations := distinctStrs(`SELECT DISTINCT value AS v FROM products p JOIN providers pr ON pr.id = p.provider_id, json_each(p.locations) WHERE COALESCE(pr.enabled, 1) = 1 ORDER BY v`)
+	tags := distinctStrs(`SELECT DISTINCT value AS v FROM products p JOIN providers pr ON pr.id = p.provider_id, json_each(p.tags) WHERE COALESCE(pr.enabled, 1) = 1 ORDER BY v`)
 	var mn, mx sql.NullFloat64
-	_ = db.QueryRow(`SELECT MIN(COALESCE(price_month, price_year / 12.0)) mn,
-		MAX(COALESCE(price_month, price_year / 12.0)) mx FROM products`).Scan(&mn, &mx)
+	_ = db.QueryRow(`SELECT MIN(COALESCE(p.price_month, p.price_year / 12.0)) mn,
+		MAX(COALESCE(p.price_month, p.price_year / 12.0)) mx FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE COALESCE(pr.enabled, 1) = 1`).Scan(&mn, &mx)
 	priceMin, priceMax := 0.0, 0.0
 	if mn.Valid {
 		priceMin = math.Floor(mn.Float64*100) / 100
@@ -1081,7 +1083,7 @@ func handleFilters(w http.ResponseWriter, r *http.Request) {
 	}
 	ramOpts := []int64{}
 	{
-		rows, err := db.Query(`SELECT DISTINCT ram_mb AS v FROM products WHERE ram_mb IS NOT NULL ORDER BY v`)
+		rows, err := db.Query(`SELECT DISTINCT p.ram_mb AS v FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE p.ram_mb IS NOT NULL AND COALESCE(pr.enabled, 1) = 1 ORDER BY v`)
 		if err == nil {
 			for rows.Next() {
 				var v int64
@@ -1094,7 +1096,7 @@ func handleFilters(w http.ResponseWriter, r *http.Request) {
 	}
 	cpuOpts := []int64{}
 	{
-		rows, err := db.Query(`SELECT DISTINCT cpu AS v FROM products WHERE cpu IS NOT NULL ORDER BY v`)
+		rows, err := db.Query(`SELECT DISTINCT p.cpu AS v FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE p.cpu IS NOT NULL AND COALESCE(pr.enabled, 1) = 1 ORDER BY v`)
 		if err == nil {
 			for rows.Next() {
 				var v int64
@@ -1108,10 +1110,10 @@ func handleFilters(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"locations":       locations,
 		"tags":            tags,
-		"virtualizations": distinctStrs(`SELECT DISTINCT virtualization AS v FROM products WHERE virtualization IS NOT NULL ORDER BY v`),
-		"cpuModels":       distinctStrs(`SELECT DISTINCT cpu_model AS v FROM products WHERE cpu_model IS NOT NULL ORDER BY v`),
-		"diskTypes":       distinctStrs(`SELECT DISTINCT disk_type AS v FROM products WHERE disk_type IS NOT NULL ORDER BY v`),
-		"portSpeeds":      distinctStrs(`SELECT DISTINCT port_speed AS v FROM products WHERE port_speed IS NOT NULL ORDER BY v`),
+		"virtualizations": distinctStrs(`SELECT DISTINCT p.virtualization AS v FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE p.virtualization IS NOT NULL AND COALESCE(pr.enabled, 1) = 1 ORDER BY v`),
+		"cpuModels":       distinctStrs(`SELECT DISTINCT p.cpu_model AS v FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE p.cpu_model IS NOT NULL AND COALESCE(pr.enabled, 1) = 1 ORDER BY v`),
+		"diskTypes":       distinctStrs(`SELECT DISTINCT p.disk_type AS v FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE p.disk_type IS NOT NULL AND COALESCE(pr.enabled, 1) = 1 ORDER BY v`),
+		"portSpeeds":      distinctStrs(`SELECT DISTINCT p.port_speed AS v FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE p.port_speed IS NOT NULL AND COALESCE(pr.enabled, 1) = 1 ORDER BY v`),
 		"ramOptions":      ramOpts,
 		"cpuOptions":      cpuOpts,
 		"priceRange":      map[string]any{"min": priceMin, "max": priceMax},
@@ -1127,7 +1129,7 @@ func handleSearchSuggest(w http.ResponseWriter, r *http.Request) {
 	t := likePattern(q)
 	out := []map[string]any{}
 	{
-		rows, err := db.Query(`SELECT id, name FROM products WHERE name LIKE ? ESCAPE '\' ORDER BY hot_score DESC LIMIT 6`, t)
+		rows, err := db.Query(`SELECT p.id, p.name FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE p.name LIKE ? ESCAPE '\' AND COALESCE(pr.enabled, 1) = 1 ORDER BY p.hot_score DESC LIMIT 6`, t)
 		if err == nil {
 			for rows.Next() {
 				var id int64
@@ -1140,7 +1142,7 @@ func handleSearchSuggest(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	{
-		rows, err := db.Query(`SELECT slug, name FROM providers WHERE name LIKE ? ESCAPE '\' LIMIT 3`, t)
+		rows, err := db.Query(`SELECT slug, name FROM providers WHERE name LIKE ? ESCAPE '\' AND COALESCE(enabled, 1) = 1 LIMIT 3`, t)
 		if err == nil {
 			for rows.Next() {
 				var slug, name string
@@ -1160,7 +1162,7 @@ func handleSearchSuggest(w http.ResponseWriter, r *http.Request) {
 		if len(out) >= maxSuggestions {
 			break
 		}
-		rows, err := db.Query(`SELECT DISTINCT value AS v FROM products, json_each(products.locations) WHERE value LIKE ? ESCAPE '\' LIMIT 3`, likePattern(term))
+		rows, err := db.Query(`SELECT DISTINCT value AS v FROM products p JOIN providers pr ON pr.id = p.provider_id, json_each(p.locations) WHERE value LIKE ? ESCAPE '\' AND COALESCE(pr.enabled, 1) = 1 LIMIT 3`, likePattern(term))
 		if err != nil {
 			continue
 		}
@@ -1174,7 +1176,7 @@ func handleSearchSuggest(w http.ResponseWriter, r *http.Request) {
 		rows.Close()
 	}
 	{
-		rows, err := db.Query(`SELECT DISTINCT value AS v FROM products, json_each(products.tags) WHERE value LIKE ? ESCAPE '\' LIMIT 3`, t)
+		rows, err := db.Query(`SELECT DISTINCT value AS v FROM products p JOIN providers pr ON pr.id = p.provider_id, json_each(p.tags) WHERE value LIKE ? ESCAPE '\' AND COALESCE(pr.enabled, 1) = 1 LIMIT 3`, t)
 		if err == nil {
 			for rows.Next() {
 				var v string
@@ -1211,7 +1213,7 @@ func handleProductDetail(w http.ResponseWriter, r *http.Request) {
 	rows, err := db.Query(`SELECT `+productCols+`, pr.name AS provider_name, pr.slug AS provider_slug,
 		pr.logo_url AS provider_logo, pr.premium AS provider_premium, pr.telegram AS provider_telegram,
 		pr.website AS provider_website, pr.description AS provider_description
-		FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE p.id = ?`, id)
+		FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE p.id = ? AND COALESCE(pr.enabled, 1) = 1`, id)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
@@ -1255,7 +1257,7 @@ func handleProductClick(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var buyURL, sourceURL *string
-	err = db.QueryRow(`SELECT buy_url, source_url FROM products WHERE id = ?`, id).Scan(&buyURL, &sourceURL)
+	err = db.QueryRow(`SELECT p.buy_url, p.source_url FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE p.id = ? AND COALESCE(pr.enabled, 1) = 1`, id).Scan(&buyURL, &sourceURL)
 	if err != nil {
 		writeErr(w, http.StatusNotFound, "not_found")
 		return
@@ -1332,7 +1334,7 @@ func handleProviderDetail(w http.ResponseWriter, r *http.Request) {
 	err := row.Scan(&p.ID, &p.Name, &p.Slug, &p.Website, &p.LogoURL, &p.Description,
 		&p.Company, &p.Founded, &p.Rating, &p.Premium, &p.Verified, &p.CreatedAt,
 		&p.Telegram, &p.Region, &p.IsDefault, &p.Enabled)
-	if err != nil {
+	if err != nil || p.Enabled == 0 {
 		writeErr(w, http.StatusNotFound, "not_found")
 		return
 	}
@@ -1990,7 +1992,7 @@ func handleSubscriptionsList(w http.ResponseWriter, r *http.Request) {
 		FROM subscriptions s
 		JOIN products p ON p.id = s.product_id
 		JOIN providers pr ON pr.id = p.provider_id
-		WHERE s.user_id = ? ORDER BY s.created_at DESC`, u.ID)
+		WHERE s.user_id = ? AND COALESCE(pr.enabled, 1) = 1 ORDER BY s.created_at DESC`, u.ID)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return

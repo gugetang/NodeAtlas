@@ -160,6 +160,153 @@ func classifyStockPage(html string, confRedirect bool) (stock, status string, lo
 	return "", "fail", nil
 }
 
+// classifyLETOfferPage is the strict verdict for LET offer-feed
+// products. They join the probe lanes like monitored plans, but
+// their buy link is often a shared store/order page (every plan of
+// the merchant on one page) or an aff redirect landing on a generic
+// page, so whole-page weak signals must never flip a live offer to
+// out — that was the Servitro/Linveo false-缺货. Same order as
+// classifyStockPage, stricter evidence:
+//  1. Cloudflare challenge -> need_verify (keep current stock)
+//  2. Definitive sold-out wording -> out, but on a shared page only
+//     when there is no buyable evidence anywhere (another plan being
+//     sold out next to buyable plans is ambiguous, not this plan out)
+//  3. Real buyable evidence -> in
+//  4. Sold-out/notify control with no buyable evidence -> out
+//  5. Weak out words alone ("unavailable" in a footer/per-location)
+//     -> unknown, keep current stock, never guess
+//  6. Password wall -> need_login (keep); anything else unknown.
+func classifyLETOfferPage(html string, confRedirect, productSpecific bool) (stock, status string, locs []string) {
+	if cloudflareChallengeRe.MatchString(html) {
+		return "", "need_verify", nil
+	}
+	visible := visiblePageText(html)
+	doc, _ := goquery.NewDocumentFromReader(strings.NewReader(html))
+	buyable := confRedirect || whmcsPageIn(html) || inWordsRe.MatchString(visible)
+	if !buyable && doc != nil && blockBuyable(doc.Selection) {
+		buyable = true
+	}
+	strongOut := whmcsPageOut(html)
+	if strongOut && (productSpecific || !buyable) {
+		return "out", "ok", nil
+	}
+	if buyable && !strongOut {
+		if doc != nil {
+			locs = extractWHMCSConfigLocations(doc)
+		}
+		return "in", "ok", locs
+	}
+	if !buyable && (soldOutControlRe.MatchString(visible) ||
+		(doc != nil && blockSoldOut(doc.Selection))) {
+		return "out", "ok", nil
+	}
+	lower := strings.ToLower(html)
+	if browserDOMNeedsLogin(html, "") || strings.Contains(lower, "clientarea.php?login") {
+		return "", "need_login", nil
+	}
+	return "", "fail", nil
+}
+
+// probeLETOfferStock probes a LET product's buy link only — never
+// its source_url (the LET post carries no stock state). No buy link
+// means no probe: the offer keeps its pushed in-stock state. Aff /
+// redirect links are followed to the merchant page; a landing page
+// with no definitive signal stays unknown (keep current stock).
+// WHMCS pid links are product-specific and use the cart flow with
+// the strict verdict; everything else is a shared/generic page.
+func probeLETOfferStock(name, buyURL string) (string, []string) {
+	if strings.TrimSpace(buyURL) == "" {
+		return "", nil
+	}
+	if whmcsPID(buyURL) != "" {
+		if s := browserSessionForHost(buyURL); s != nil && browserSessionRecentlyBlocked(s) {
+			if s.LastStatus == "grace" {
+				return "need_verify", nil
+			}
+			return s.LastStatus, nil
+		}
+		attempts := egressAttempts(true)
+		if ca := cookieAttempt(buyURL); ca != nil {
+			attempts = append([]egressAttempt{*ca}, attempts...)
+		}
+		blocked := false
+		for _, at := range attempts {
+			html, finalURL, err := fetchHTMLWithClient(at.client, buyURL, 15*time.Second)
+			if err != nil {
+				blocked = true
+				continue
+			}
+			stock, status, locs := classifyLETOfferPage(html, strings.Contains(finalURL, "a=confproduct"), true)
+			switch status {
+			case "ok":
+				return stock, locs
+			case "need_login":
+				return "need_login", nil
+			case "need_verify":
+				blocked = true
+				continue
+			}
+			// Unknown on the add page: second hop to confproduct
+			// with the cart session cookie, same strict verdict.
+			u, err := url.Parse(buyURL)
+			if err != nil {
+				return "", nil
+			}
+			confURL := *u
+			confQ := url.Values{}
+			confQ.Set("a", "confproduct")
+			confQ.Set("i", "0")
+			confURL.RawQuery = confQ.Encode()
+			html, _, err = fetchHTMLWithClient(at.client, confURL.String(), 15*time.Second)
+			if err != nil {
+				blocked = true
+				continue
+			}
+			stock, status, locs = classifyLETOfferPage(html, false, true)
+			switch status {
+			case "ok":
+				return stock, locs
+			case "need_login":
+				return "need_login", nil
+			case "need_verify":
+				blocked = true
+				continue
+			}
+			return "", nil
+		}
+		if blocked {
+			// Intercepted: domain browser session (auto-created),
+			// same as monitored WHMCS products. Its page is this
+			// product's cart page, so its verdict stands.
+			if stock, locs, status := probeViaBrowserSessionStatus(buyURL); stock != "" {
+				return stock, locs
+			} else if status == "need_verify" || status == "need_login" || status == "grace" {
+				if status == "grace" {
+					status = "need_verify"
+				}
+				return status, nil
+			}
+		}
+		return "", nil
+	}
+	html, _, err := fetchHTML(buyURL, 15*time.Second)
+	if err != nil {
+		if s := browserSessionForHost(buyURL); s != nil &&
+			(s.LastStatus == "need_verify" || s.LastStatus == "need_login" || s.LastStatus == "grace") {
+			if s.LastStatus == "grace" {
+				return "need_verify", nil
+			}
+			return s.LastStatus, nil
+		}
+		return "", nil
+	}
+	stock, status, locs := classifyLETOfferPage(html, false, false)
+	if status == "need_verify" || status == "need_login" {
+		return status, nil
+	}
+	return stock, locs
+}
+
 // probeWHMCSStock probes one WHMCS add-to-cart link, rotating exits
 // when an attempt is blocked (Cloudflare / network): the whole cart
 // flow (add + confproduct, one cookie jar) stays on a single exit.

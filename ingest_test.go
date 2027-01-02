@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -246,11 +247,9 @@ func TestStreamLETOffers(t *testing.T) {
 	}
 }
 
-// LET offers are live deal listings, not monitored plans: they show
-// in stock even without a buy link, and the stock probe must never
-// flip them to out (probing the aff/cart link or the LET post
-// manufactured false 缺货 on live offers, e.g. Servitro).
-func TestLETOfferAlwaysInStockAndUnprobed(t *testing.T) {
+// LET offers start in stock even without a buy link; without a buy
+// link they are not probed (the LET post is never probed).
+func TestLETOfferNoBuyLinkStaysInUnprobed(t *testing.T) {
 	openTestDB(t)
 	t.Setenv("LET_INGEST_TOKEN", "test-token")
 	// No buy_url at all.
@@ -271,8 +270,7 @@ func TestLETOfferAlwaysInStockAndUnprobed(t *testing.T) {
 	if !isLETOfferProduct(p) {
 		t.Fatalf("LET offer not tagged LET: %v", p.Tags)
 	}
-	// Probe choke point: LET products are skipped entirely, stock
-	// and check time untouched.
+	// No buy link: probe is a no-op, stock stays in.
 	before := ""
 	_ = db.QueryRow(`SELECT updated_at FROM products WHERE id=?`, id).Scan(&before)
 	if c, n := applyStockProbe(p); c != 0 || n != 0 {
@@ -288,9 +286,9 @@ func TestLETOfferAlwaysInStockAndUnprobed(t *testing.T) {
 	}
 }
 
-// Startup correction flips probe-damaged LET rows back to in and
-// leaves monitored plans alone.
-func TestLETOfferStockCorrectionOnOpen(t *testing.T) {
+// No startup correction: a LET offer the probe judged out stays
+// out across restarts (it is re-probed, not blanket-reset).
+func TestLETOfferOutSurvivesReopen(t *testing.T) {
 	openTestDB(t)
 	t.Setenv("LET_INGEST_TOKEN", "test-token")
 	rec := letPost(t, "test-token", letSample)
@@ -311,10 +309,149 @@ func TestLETOfferStockCorrectionOnOpen(t *testing.T) {
 	var letStock, monStock string
 	_ = db.QueryRow(`SELECT stock FROM products WHERE id=?`, letID).Scan(&letStock)
 	_ = db.QueryRow(`SELECT stock FROM products WHERE id=?`, monID).Scan(&monStock)
-	if letStock != "in" {
-		t.Fatalf("LET stock after reopen = %q, want in", letStock)
+	if letStock != "out" {
+		t.Fatalf("LET stock after reopen = %q, want out (probe re-judges)", letStock)
 	}
 	if monStock != "out" {
 		t.Fatalf("monitored stock after reopen = %q, want out (untouched)", monStock)
+	}
+}
+
+// Strict LET verdict: only definitive sold-out evidence flips out;
+// weak words / shared-page ambiguity / blocked keep current stock.
+func TestClassifyLETOfferPageStrict(t *testing.T) {
+	cases := []struct {
+		name           string
+		html           string
+		conf, specific bool
+		wantStock      string
+		wantStatus     string
+	}{
+		{"shared page sold-out sibling + buyable plans stays unknown",
+			`<html><body><div>Plan A Out of Stock</div><div>Plan B <a href="/cart.php?a=add&pid=2">Order Now</a></div></body></html>`,
+			false, false, "", "fail"},
+		{"shared page definitive out, nothing buyable",
+			`<html><body><h1>Special</h1><p>Out of Stock</p></body></html>`,
+			false, false, "out", "ok"},
+		{"weak unavailable only keeps stock",
+			`<html><body><p>Some locations unavailable</p><footer>unavailable</footer></body></html>`,
+			false, false, "", "fail"},
+		{"aff landing generic page no signal keeps stock",
+			`<html><body><h1>Welcome</h1><p>Cloud servers worldwide</p></body></html>`,
+			false, false, "", "fail"},
+		{"buyable evidence is in",
+			`<html><body><a href="/checkout">Order Now</a></body></html>`,
+			false, false, "in", "ok"},
+		{"notify-me control, nothing buyable, is out",
+			`<html><body><button>Notify Me</button></body></html>`,
+			false, false, "out", "ok"},
+		{"challenge is need_verify",
+			`<html><body>Just a moment... _cf_chl_opt</body></html>`,
+			false, false, "", "need_verify"},
+		{"WHMCS product page definitive out wins over config form",
+			`<html><body><p>Out of Stock</p><form action="cart.php?a=confproduct"><select name="configoption[1]"></select></form><p>Configure Product</p></body></html>`,
+			false, true, "out", "ok"},
+		{"WHMCS confproduct redirect is in",
+			`<html><body><p>Configure Product</p></body></html>`,
+			true, true, "in", "ok"},
+		{"WHMCS weak unavailable only keeps stock",
+			`<html><body><p>Location unavailable</p></body></html>`,
+			false, true, "", "fail"},
+	}
+	for _, c := range cases {
+		stock, status, _ := classifyLETOfferPage(c.html, c.conf, c.specific)
+		if stock != c.wantStock || status != c.wantStatus {
+			t.Errorf("%s: got %q/%q want %q/%q", c.name, stock, status, c.wantStock, c.wantStatus)
+		}
+	}
+	// No buy link: never probed.
+	if stock, _ := probeLETOfferStock("Deal", ""); stock != "" {
+		t.Errorf("probeLETOfferStock no buy link = %q, want unknown", stock)
+	}
+}
+
+// Disabled provider: products hidden storefront-wide + probe skipped,
+// delisted flag untouched; re-enabling restores (delisted stays hidden
+// from in-stock counts as before).
+func TestDisabledProviderHidesProductsAndStopsProbe(t *testing.T) {
+	openTestDB(t)
+	t.Setenv("LET_INGEST_TOKEN", "test-token")
+	rec := letPost(t, "test-token", letSample)
+	out := upgradeJSON(t, rec.Body.Bytes())
+	providerID := int64(out["provider_id"].(float64))
+	productID := int64(out["product_id"].(float64))
+	// A delisted sibling under the same provider.
+	if _, err := db.Exec(`INSERT INTO products(provider_id, name, slug, stock, delisted, tags)
+		VALUES (?, 'Delisted Plan', 'delisted-plan', 'in', 1, '[]')`, providerID); err != nil {
+		t.Fatal(err)
+	}
+	productTotal := func() float64 {
+		req := httptest.NewRequest(http.MethodGet, "/api/products?limit=100", nil)
+		r := httptest.NewRecorder()
+		handleProducts(r, req)
+		return upgradeJSON(t, r.Body.Bytes())["total"].(float64)
+	}
+	if got := productTotal(); got != 2 {
+		t.Fatalf("enabled total = %v, want 2", got)
+	}
+	if _, err := db.Exec(`UPDATE providers SET enabled = 0 WHERE id = ?`, providerID); err != nil {
+		t.Fatal(err)
+	}
+	if got := productTotal(); got != 0 {
+		t.Fatalf("disabled total = %v, want 0", got)
+	}
+	// Stats exclude disabled provider products.
+	req := httptest.NewRequest(http.MethodGet, "/api/stats", nil)
+	r := httptest.NewRecorder()
+	handleStats(r, req)
+	stats := upgradeJSON(t, r.Body.Bytes())
+	if stats["totalProducts"].(float64) != 0 || stats["inStock"].(float64) != 0 {
+		t.Fatalf("disabled stats = %v, want 0/0", stats)
+	}
+	// Detail 404, events hidden, probe no-op (stock/check untouched).
+	req = httptest.NewRequest(http.MethodGet, "/api/products/"+strconv.FormatInt(productID, 10), nil)
+	r = httptest.NewRecorder()
+	handleProductDetail(r, req)
+	if r.Code != http.StatusNotFound {
+		t.Fatalf("disabled detail = %d, want 404", r.Code)
+	}
+	if evs := listStockEvents(20); len(evs) != 0 {
+		t.Fatalf("disabled events = %d, want 0", len(evs))
+	}
+	p, _ := getProductRowByID(productID)
+	before := ""
+	_ = db.QueryRow(`SELECT updated_at FROM products WHERE id=?`, productID).Scan(&before)
+	if c, n := applyStockProbe(p); c != 0 || n != 0 {
+		t.Fatalf("probe disabled provider = %d,%d want 0,0", c, n)
+	}
+	after := ""
+	_ = db.QueryRow(`SELECT updated_at FROM products WHERE id=?`, productID).Scan(&after)
+	if after != before {
+		t.Fatal("probe touched check time of disabled provider product")
+	}
+	// LET push while disabled: stored, provider stays disabled, hidden.
+	body := `{"source_id":"let-while-disabled","merchant":"RackNerd","product_name":"New Deal","price":"$9","price_period":"year","source_url":"https://lowendtalk.com/discussion/1/x"}`
+	if rec := letPost(t, "test-token", body); rec.Code != http.StatusOK {
+		t.Fatalf("ingest while disabled = %d", rec.Code)
+	}
+	var enabled int
+	_ = db.QueryRow(`SELECT enabled FROM providers WHERE id=?`, providerID).Scan(&enabled)
+	if enabled != 0 {
+		t.Fatal("ingest re-enabled disabled provider")
+	}
+	if got := productTotal(); got != 0 {
+		t.Fatalf("disabled total after ingest = %v, want 0", got)
+	}
+	// Re-enable: everything restored, delisted sibling still delisted.
+	if _, err := db.Exec(`UPDATE providers SET enabled = 1 WHERE id = ?`, providerID); err != nil {
+		t.Fatal(err)
+	}
+	if got := productTotal(); got != 3 {
+		t.Fatalf("re-enabled total = %v, want 3", got)
+	}
+	var delisted int
+	_ = db.QueryRow(`SELECT delisted FROM products WHERE slug='delisted-plan'`).Scan(&delisted)
+	if delisted != 1 {
+		t.Fatal("delisted flag changed by provider toggle")
 	}
 }

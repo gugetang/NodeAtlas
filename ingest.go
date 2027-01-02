@@ -393,6 +393,9 @@ func letLocations(raw string) []string {
 
 // ---- upsert ----
 
+// letProbeAsync gates the immediate post-ingest probe (tests off).
+var letProbeAsync = true
+
 func ingestLETOffer(o *letOffer, rawBody []byte) (map[string]any, error) {
 	tx, err := db.Begin()
 	if err != nil {
@@ -461,11 +464,9 @@ func ingestLETOffer(o *letOffer, rawBody []byte) (map[string]any, error) {
 			}
 			detail += "优惠码 " + o.Coupon.String()
 		}
-		// A pushed offer is a live deal, not a monitored plan: it
-		// always shows in stock (even without a buy link) and the
-		// stock probe lanes never re-judge it (applyStockProbe
-		// skips LET-tagged products). Probing an aff/cart link or
-		// the LET post itself flipped live offers to 缺货.
+		// A pushed offer starts in stock (even without a buy
+		// link); the probe lanes then re-judge it from its buy
+		// link with the strict LET verdict (probeLETOfferStock).
 		stock := "in"
 		locs := letLocations(o.Location.String())
 		var res sql.Result
@@ -495,6 +496,18 @@ func ingestLETOffer(o *letOffer, rawBody []byte) (map[string]any, error) {
 
 	if err := tx.Commit(); err != nil {
 		return nil, err
+	}
+	// Fresh push/reply update reset stock to in; queue an immediate
+	// buy-link probe to confirm (strict verdict, keeps in when
+	// undetermined). Async: ingest must not wait on merchant pages.
+	if buyURL != "" && letProbeAsync {
+		go func(id int64) {
+			defer func() { _ = recover() }()
+			clearProbeBackoff(id)
+			if p, err := getProductRowByID(id); err == nil && p != nil {
+				applyStockProbe(p)
+			}
+		}(productID)
 	}
 	return map[string]any{
 		"ok": true, "duplicate": duplicate,
@@ -631,8 +644,9 @@ func createLETProduct(tx *sql.Tx, providerID int64, name, sourceID, published st
 }
 
 // updateLETProduct writes every field the payload actually carries;
-// absent fields keep their stored values. Stock is always "in"
-// (a pushed offer is a live deal); fresh=true (new source_id) also
+// absent fields keep their stored values. Stock resets to "in" on
+// every push (new post or author-reply update = live offer; the
+// probe re-checks right after); fresh=true (new source_id) also
 // clears the delisted flag — a new LET post means the offer is
 // live again.
 func updateLETProduct(tx *sql.Tx, productID int64, o *letOffer, name, buyURL, sourceURL string, fresh bool) error {
@@ -716,8 +730,9 @@ func updateLETProduct(tx *sql.Tx, productID int64, o *letOffer, name, buyURL, so
 		add("virtualization", o.Virtualization.String())
 	}
 	// Every push (new post or author-reply update) means the offer
-	// is live: stock is always "in", buy link or not. The probe
-	// lanes skip LET products, so nothing flips it back to out.
+	// is live: reset stock to "in", buy link or not. The probe
+	// lanes re-judge from the buy link afterwards (strict verdict:
+	// only definitive sold-out evidence flips it back to out).
 	add("stock", "in")
 	if fresh {
 		sets = append(sets, "delisted = 0")
@@ -742,9 +757,9 @@ func updateLETProduct(tx *sql.Tx, productID int64, o *letOffer, name, buyURL, so
 }
 
 // isLETOfferProduct reports whether a product came from the LET
-// offer feed (tagged LET at ingest). Such products are deal
-// listings, not stock-monitored plans: they always display in
-// stock and must never enter the stock probe lanes.
+// offer feed (tagged LET at ingest). Such products enter the probe
+// lanes like monitored plans, but only their buy link is probed
+// (never the LET post) and with the strict LET verdict.
 func isLETOfferProduct(p *productJSON) bool {
 	for _, t := range p.Tags {
 		if strings.EqualFold(strings.TrimSpace(t), "LET") {

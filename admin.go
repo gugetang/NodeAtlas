@@ -1944,14 +1944,15 @@ var probeCursor = 0
 // on out->in or on a new location appearing while in stock.
 // Returns (changed, notified) as 0/1 counts.
 func applyStockProbe(p *productJSON) (int, int) {
-	// LET offer-feed products are live deal listings, not monitored
-	// plans: never probe them. Their buy link may be an aff/cart
-	// page and their source_url is the LET post — probing either
-	// manufactured false 缺货 verdicts on live offers. This single
-	// choke point covers the fast lane, slow lane, manual check
-	// and session re-probe.
-	if isLETOfferProduct(p) {
-		return 0, 0
+	// Disabled provider: products hidden storefront-wide and never
+	// probed (fast/slow/manual/session re-probe all pass here), so
+	// no stock flips or restock notifications while closed. Stock
+	// keeps its pre-close value; re-enabling resumes probing.
+	if db != nil {
+		var enabled int
+		if err := db.QueryRow(`SELECT COALESCE(enabled, 1) FROM providers WHERE id = ?`, p.ProviderID).Scan(&enabled); err == nil && enabled == 0 {
+			return 0, 0
+		}
 	}
 	src := ""
 	if p.SourceURL != nil {
@@ -1961,6 +1962,16 @@ func applyStockProbe(p *productJSON) (int, int) {
 	if p.BuyURL != nil {
 		buy = *p.BuyURL
 	}
+	// LET offer-feed products join the probe lanes (Lang: 加入扫描，
+	// 修复误判), but only their buy link is probed — never the LET
+	// post in source_url — and with the strict verdict: definitive
+	// sold-out evidence flips out, anything undetermined (blocked,
+	// need_verify/login, weak words, shared-page ambiguity) keeps
+	// the current stock. No buy link: not probed, stays as pushed.
+	isLET := isLETOfferProduct(p)
+	if isLET && buy == "" {
+		return 0, 0
+	}
 	if !probeDue(p.ID) {
 		return 0, 0
 	}
@@ -1968,7 +1979,13 @@ func applyStockProbe(p *productJSON) (int, int) {
 	// Stamp the attempt time immediately: a slow verdict (browser
 	// queue, blocked exits) must not leave the check time stale.
 	_, _ = db.Exec(`UPDATE products SET updated_at = datetime('now') WHERE id = ?`, p.ID)
-	next, locs := probeStockEx(p.Name, src, buy)
+	var next string
+	var locs []string
+	if isLET {
+		next, locs = probeLETOfferStock(p.Name, buy)
+	} else {
+		next, locs = probeStockEx(p.Name, src, buy)
+	}
 	if next == "need_verify" || next == "need_login" {
 		// Undetermined until the admin passes verification (or logs
 		// in, for account-walled pages) in the browser session: keep
