@@ -1014,9 +1014,10 @@ nav.main:hover a,nav.main:focus-within a{display:block}
 }
 
 @media(max-width:760px){
-.event-item{display:grid;grid-template-columns:auto 1fr auto;align-items:start;column-gap:8px}
-.event-main{flex:none;min-width:0;word-break:break-word}
-.event-buy{position:static;white-space:nowrap}
+.event-item{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"tag . buy" "main main main";align-items:start;column-gap:8px;row-gap:6px}
+.event-tag{grid-area:tag}
+.event-main{grid-area:main;flex:none;min-width:0;word-break:break-word}
+.event-buy{grid-area:buy;position:static;white-space:nowrap}
 .event-time{display:none}
 }
 
