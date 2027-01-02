@@ -77,6 +77,9 @@ type letOffer struct {
 	BuyURL         flexStr `json:"buy_url"`
 	SourceURL      flexStr `json:"source_url"`
 	Virtualization flexStr `json:"virtualization"`
+	// IP counts: pointer so unknown (absent) never overwrites, explicit 0 clears.
+	IPv4 *int64 `json:"ipv4"`
+	IPv6 *int64 `json:"ipv6"`
 	RawText        flexStr `json:"raw_text"`
 	PublishedAt    flexStr `json:"published_at"`
 }
@@ -728,6 +731,12 @@ func updateLETProduct(tx *sql.Tx, productID int64, o *letOffer, name, buyURL, so
 	}
 	if o.Virtualization.String() != "" {
 		add("virtualization", o.Virtualization.String())
+	}
+	if o.IPv4 != nil {
+		add("ipv4", *o.IPv4)
+	}
+	if o.IPv6 != nil {
+		add("ipv6", *o.IPv6)
 	}
 	// Every push (new post or author-reply update) means the offer
 	// is live: reset stock to "in", buy link or not. The probe

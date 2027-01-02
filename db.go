@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
@@ -519,6 +520,21 @@ func openDB(dbPath string) error {
 	// (buy link only, strict verdict — see probeLETOfferStock), so
 	// no startup stock correction: a genuinely sold-out LET offer
 	// must stay out across restarts.
+	// Backfill LET product IP counts from their config text (payloads
+	// before ipv4/ipv6 fields existed): name mentions IPv6 or /64.
+	if res, err := db.Exec(`UPDATE products SET ipv6 = 1
+		WHERE COALESCE(ipv6, 0) = 0
+		AND (name LIKE '%IPv6%' OR name LIKE '%/64%')
+		AND (id IN (SELECT product_id FROM let_ingests) OR COALESCE(tags, '') LIKE '%"LET"%')`); err == nil {
+		if n, _ := res.RowsAffected(); n > 0 {
+			log.Printf("LET ipv6 backfill: %d products", n)
+		}
+	}
+	if _, err := db.Exec(`UPDATE products SET ipv4 = 1
+		WHERE COALESCE(ipv4, 0) = 0 AND name LIKE '%IPv4%'
+		AND (id IN (SELECT product_id FROM let_ingests) OR COALESCE(tags, '') LIKE '%"LET"%')`); err != nil {
+		return err
+	}
 	// Seed the scrape rule library (idempotent: inserts only missing names).
 	if err := seedScrapeRules(); err != nil {
 		return fmt.Errorf("seed scrape rules: %w", err)

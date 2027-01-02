@@ -455,3 +455,35 @@ func TestDisabledProviderHidesProductsAndStopsProbe(t *testing.T) {
 		t.Fatal("delisted flag changed by provider toggle")
 	}
 }
+
+func TestIngestLETIPCounts(t *testing.T) {
+	openTestDB(t)
+	t.Setenv("LET_INGEST_TOKEN", "test-token")
+	body := strings.Replace(letSample, `"source_id":"let-12345"`, `"source_id":"let-ip-1","ipv4":1,"ipv6":1`, 1)
+	rec := letPost(t, "test-token", body)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("ingest = %d %s", rec.Code, rec.Body.String())
+	}
+	pid := int64(upgradeJSON(t, rec.Body.Bytes())["product_id"].(float64))
+	p, _ := getProductRowByID(pid)
+	if p.IPv4 == nil || *p.IPv4 != 1 || p.IPv6 == nil || *p.IPv6 != 1 {
+		t.Fatalf("ip counts v4=%v v6=%v", p.IPv4, p.IPv6)
+	}
+	// Absent fields must not overwrite; explicit 0 clears.
+	rec = letPost(t, "test-token", strings.Replace(letSample, `"source_id":"let-12345"`, `"source_id":"let-ip-1"`, 1))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("re-ingest = %d", rec.Code)
+	}
+	p, _ = getProductRowByID(pid)
+	if p.IPv6 == nil || *p.IPv6 != 1 {
+		t.Fatalf("absent ipv6 overwrote: %v", p.IPv6)
+	}
+	rec = letPost(t, "test-token", strings.Replace(letSample, `"source_id":"let-12345"`, `"source_id":"let-ip-1","ipv6":0`, 1))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("zero ingest = %d", rec.Code)
+	}
+	p, _ = getProductRowByID(pid)
+	if p.IPv6 == nil || *p.IPv6 != 0 {
+		t.Fatalf("explicit 0 not applied: %v", p.IPv6)
+	}
+}

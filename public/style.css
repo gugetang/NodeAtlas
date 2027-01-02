@@ -694,9 +694,9 @@ body { background: var(--bg); }
   .event-item { align-items: flex-start; }
   .event-dot { top: 18px; transform: none; }
   .event-tag { margin-top: 1px; }
-  .event-main { flex: 1 1 0; min-width: 0; }
-  .event-buy { margin-left: auto; }
-  .event-time { flex-basis: 100%; text-align: right; margin-left: 0; }
+  .event-main { flex: 0 0 100%; min-width: 0; order: 3; }
+  .event-buy { margin-left: auto; order: 2; }
+  .event-time { order: 4; flex-basis: 100%; text-align: right; margin-left: 0; }
 }
 
 /* card locs wrap + featured badge top-right */
