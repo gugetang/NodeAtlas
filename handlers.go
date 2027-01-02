@@ -417,6 +417,7 @@ var locCityInfo = []struct {
 	{"Taipei", "台湾", "Taiwan", "", ""},
 	{"Mumbai", "印度", "India", "", ""},
 	{"London", "英国", "United Kingdom", "英格兰", "England"},
+	{"Maidenhead", "英国", "United Kingdom", "英格兰", "England"},
 	{"Worcestershire", "英国", "United Kingdom", "英格兰", "England"},
 	{"Frankfurt", "德国", "Germany", "", ""},
 	{"Dusseldorf", "德国", "Germany", "", ""},
@@ -707,6 +708,49 @@ func canonicalizeLocation(input string) string {
 			return "Salt Lake"
 		case "washingtondc", "dc":
 			return "Washington"
+		}
+	}
+	// "Lithuania Vilnius" / "UK Maidenhead" / "Vilnius Lithuania":
+	// strip a leading/trailing country or state name and retry the city.
+	{
+		words := strings.Fields(strings.Join(parts, " "))
+		strip := map[string]bool{"uk": true, "usa": true, "us": true, "uae": true}
+		for _, c := range locCityInfo {
+			for _, name := range []string{c.countryEn, c.countryZh, c.stateEn, c.stateZh} {
+				if name != "" {
+					strip[strings.ToLower(name)] = true
+				}
+			}
+		}
+		for len(words) > 1 {
+			changed := false
+			for n := len(words) - 1; n >= 1; n-- {
+				if strip[strings.ToLower(strings.Join(words[:n], " "))] {
+					words = words[n:]
+					changed = true
+					break
+				}
+				if strip[strings.ToLower(strings.Join(words[len(words)-n:], " "))] {
+					words = words[:len(words)-n]
+					changed = true
+					break
+				}
+			}
+			if !changed {
+				break
+			}
+			cand := strings.Join(words, " ")
+			for _, pair := range locAliases {
+				if cand == pair[0] {
+					cand = pair[1]
+					break
+				}
+			}
+			for _, c := range locCityInfo {
+				if strings.EqualFold(c.city, cand) {
+					return c.city
+				}
+			}
 		}
 	}
 	// Unknown city with a recognized country/state suffix: keep the

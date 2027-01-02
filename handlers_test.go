@@ -131,7 +131,10 @@ func TestCanonicalizeLocationAuto(t *testing.T) {
 	cases := map[string]string{
 		"Phoenix": "Phoenix", "phoenix, AZ": "Phoenix", "PHX": "Phoenix",
 		"Denver, CO, USA": "Denver", "NYC": "New York", "Tokyo (Japan)": "Tokyo",
-		"Unknownville": "Unknownville",
+		"Unknownville":      "Unknownville",
+		"Lithuania Vilnius": "Vilnius", "Poland Warsaw": "Warsaw",
+		"UK Maidenhead": "Maidenhead", "US Philadelphia": "Philadelphia",
+		"Vilnius, Lithuania": "Vilnius", "Maidenhead": "Maidenhead",
 	}
 	for in, want := range cases {
 		if got := canonicalizeLocation(in); got != want {

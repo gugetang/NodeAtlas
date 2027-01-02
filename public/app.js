@@ -519,6 +519,7 @@ const LOC_CITY = {
   'Mumbai': ['🇮🇳', '印度', 'India', '孟买', '', ''],
   // United Kingdom
   'London': ['🇬🇧', '英国', 'United Kingdom', '伦敦', '英格兰', 'England'],
+  'Maidenhead': ['🇬🇧', '英国', 'United Kingdom', '梅登黑德', '英格兰', 'England'],
   'Worcestershire': ['🇬🇧', '英国', 'United Kingdom', '伍斯特郡', '英格兰', 'England'],
   // Germany
   'Frankfurt': ['🇩🇪', '德国', 'Germany', '法兰克福', '', ''],
@@ -1962,7 +1963,7 @@ const LOC_COORDS = {
   'Atlanta':[33.75,-84.39],'Buffalo':[42.89,-78.88],'Phoenix':[33.45,-112.07],'Hong Kong':[22.32,114.17],
   'Tokyo':[35.68,139.69],'Osaka':[34.69,135.5],'Singapore':[1.35,103.82],
   'Sydney':[-33.87,151.21],'Melbourne':[-37.81,144.96],'Seoul':[37.57,126.98],
-  'Taipei':[25.03,121.57],'Mumbai':[19.08,72.88],'London':[51.51,-0.13],
+  'Taipei':[25.03,121.57],'Mumbai':[19.08,72.88],'London':[51.51,-0.13],'Maidenhead':[51.52,-0.72],
   'Worcestershire':[52.19,-2.22],'Frankfurt':[50.11,8.68],'Dusseldorf':[51.23,6.77],
   'Falkenstein':[50.48,12.37],'Amsterdam':[52.37,4.9],'Paris':[48.86,2.35],
   'Roubaix':[50.69,3.17],'Sofia':[42.7,23.32],'Moscow':[55.76,37.62],
