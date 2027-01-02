@@ -1060,7 +1060,7 @@ function renderAuthLinks() {
         <span class="account-name">${esc(state.user.name || state.user.email)}</span><span class="caret">▾</span>
       </button>
       <div class="account-dropdown" id="accountDropdown" role="menu">
-        <a href="/account" role="menuitem">${esc(t('myAccount'))}</a>
+        <a href="/settings" role="menuitem">个人设置</a>
         <a href="/account?section=notifications" role="menuitem">${esc(t('myAlerts'))}</a>
         <a href="/account?section=subscriptions" role="menuitem">${esc(t('subscriptionManage'))}</a>
         <a href="/account?section=bindings" role="menuitem">${esc(t('bindMethods'))}</a>
@@ -1318,7 +1318,7 @@ async function route(rerender) {
     else if (page === 'compare') { await renderComparePage(view); }
     else if (page === 'login') { await renderAuthPage(view, 'login'); }
     else if (page === 'register') { await renderAuthPage(view, 'register'); }
-    else if (page === 'account') { await renderAccount(view, query); }
+    else if (page === 'account' || page === 'settings') { await renderAccount(view, query); }
     else if (page === 'admin') { await renderAdmin(view, query.get('tab') || 'scrape', query); }
     else { view.innerHTML = `<h2>${esc(t('notFound'))}</h2><p><a href="/">${esc(t('backHome'))}</a></p>`; }
   } catch (e) {
