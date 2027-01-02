@@ -1431,13 +1431,21 @@ function buyButtonHtml(p, small) {
   if (p.stock === 'need_login' || p.stock === 'need_verify') return `<button class="${cls}" data-buy="${p.id}">${esc(t('buy'))}</button>`;
   return `<button class="${cls} buy" data-buy="${p.id}">${esc(t('buy'))}</button>`;
 }
+function bellSvg(active) {
+  const fill = 'none';
+  return `<svg width="18" height="18" viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`;
+}
+function setSubBtn(btn, active) {
+  btn.classList.toggle('active', !!active);
+  btn.innerHTML = bellSvg(!!active);
+  btn.title = active ? '已订阅，点击取消' : '订阅补货';
+  btn.setAttribute('aria-label', btn.title);
+}
 function subscribeButtonHtml(p, small) {
-  const cls = small ? 'btn small sub' : 'btn sub';
-  // Short label in all states: the card buttons must fit three abreast.
-  // Logged-out users still land on the login page when they click
-  // (bindProductButtons), i.e. the same flow as the old long label.
-  const label = state.user && p.subscribed ? t('subscribed') : t('subscribe');
-  return `<button class="${cls} ${p.subscribed ? 'active' : ''}" data-sub="${p.id}">${esc(label)}</button>`;
+  const cls = small ? 'btn small sub bell' : 'btn sub bell';
+  const active = !!(state.user && p.subscribed);
+  const title = active ? '已订阅，点击取消' : '订阅补货';
+  return `<button class="${cls} ${active ? 'active' : ''}" data-sub="${p.id}" title="${title}" aria-label="${title}">${bellSvg(active)}</button>`;
 }
 function specRowsHtml(p, all) {
   // Fixed card order (admin toggles visibility only, never order):
@@ -1682,7 +1690,7 @@ function openGuestSubscribe(id, btn) {
       await api('/api/guest-subscriptions', { method: 'POST', body: JSON.stringify({ product_id: id, email, telegram }) });
       localStorage.setItem('guest_contact', JSON.stringify({ email, telegram }));
       overlay.remove();
-      if (btn) { btn.classList.add('active'); btn.textContent = t('subscribed'); }
+      if (btn) setSubBtn(btn, true);
       alert('订阅成功，补货时通知你');
     } catch (err) { alert(err.code || err.message); }
   };
@@ -1706,10 +1714,10 @@ function bindProductButtons(root) {
       try {
         if (b.classList.contains('active')) {
           await api('/api/subscriptions/' + id, { method: 'DELETE' });
-          b.classList.remove('active'); b.textContent = t('subscribe');
+          setSubBtn(b, false);
         } else {
           await api('/api/subscriptions', { method: 'POST', body: JSON.stringify({ product_id: id }) });
-          b.classList.add('active'); b.textContent = t('subscribed');
+          setSubBtn(b, true);
         }
       } catch (err) {
         if (err.code === 'needs_contact') { alert(t('needsContact')); navigate('/account'); }

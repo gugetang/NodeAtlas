@@ -1041,3 +1041,6 @@ html:not([lang='zh']) nav.main::before{content:'Menu ▾'}
 
 .review-badge{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--accent);color:#fff;font-weight:600;font-size:var(--fs-small);text-decoration:none;vertical-align:middle}
 .review-badge:hover{text-decoration:none;opacity:.9}
+
+.btn.sub.bell{display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;line-height:0;background:transparent;color:var(--muted,#8a94a6);border-color:var(--border,#d5dce8)}
+.btn.sub.bell.active{background:transparent;color:var(--accent);border-color:var(--accent)}
