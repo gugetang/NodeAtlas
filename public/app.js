@@ -2597,7 +2597,7 @@ async function renderProductDetail(view, id) {
   const locChip = (c, i, arr) => `<span class="tag tag-loc">${esc(formatLocGrouped(arr, true)[i])}</span>`;
   view.innerHTML = `<p><a href="/products">← ${esc(t('products'))}</a></p>
   <div class="detail">${productDetailHtml(p)}
-    ${(p.provider_description || p.review_url || p.provider_review_url) ? `<p class="muted" style="margin-top:12px">${esc(p.provider_description || '')}${(p.review_url || p.provider_review_url) ? ` <a href="${esc(p.review_url || p.provider_review_url)}" target="_blank" rel="noopener">测评</a>` : ''}</p>` : ''}
+    ${(p.provider_description || p.review_url || p.provider_review_url) ? `<p class="muted" style="margin-top:12px">${esc(p.provider_description || '')}${(p.review_url || p.provider_review_url) ? ` <a href="${esc(p.review_url || p.provider_review_url)}" target="_blank" rel="noopener" class="review-badge">测评</a>` : ''}</p>` : ''}
   </div>
   <div class="detail" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center">
     <b>${esc(t('providers'))}</b>
@@ -2700,7 +2700,7 @@ async function renderProviderDetail(view, slug) {
       ${pr.website ? `<a class="btn" style="margin-inline-start:auto" href="${esc(pr.website)}" target="_blank" rel="noopener">${esc(t('website'))} ↗</a>` : ''}
     </div>
     <div class="provider-info">
-      ${row(t('providerIntro'), (pr.description || pr.review_url) ? esc(pr.description || '') + (pr.review_url ? ` <a href="${esc(pr.review_url)}" target="_blank" rel="noopener">测评</a>` : '') : '')}
+      ${row(t('providerIntro'), (pr.description || pr.review_url) ? esc(pr.description || '') + (pr.review_url ? ` <a href="${esc(pr.review_url)}" target="_blank" rel="noopener" class="review-badge">测评</a>` : '') : '')}
       ${row(t('dcLocations'), locText ? esc(locText) : '')}
       ${row(t('paymentMethods'), payHtml ? `<div class="provider-pay">${payHtml}</div>` : '')}
       ${row(t('contactInfo'), contactParts.join(' · '))}
