@@ -3109,7 +3109,7 @@ function notifyChannelHtml() {
   const emailOn = hasEmail && cur !== 'telegram';
   const tgOn = tgBound && cur !== 'email';
   const sw = (id, label, on, disabled, hint) => `<label class="switch" ${disabled ? 'style="opacity:.45"' : ''}>
-    <input type="checkbox" id="${id}" ${on ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span class="track"></span><span>${label}${hint ? ` <span class="muted">${hint}</span>` : ''}</span></label>`;
+    <span>${label}${hint ? ` <span class="muted">${hint}</span>` : ''}</span><input type="checkbox" id="${id}" ${on ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span class="track"></span></label>`;
   return `<div class="form" style="margin:0 0 20px;max-width:640px"><h3 style="margin-top:0">推送渠道</h3>
     <div style="display:flex;gap:28px;flex-wrap:wrap">
       ${sw('notifyEmailSwitch', '邮箱推送', emailOn, !hasEmail, hasEmail ? '' : '未绑定邮箱')}
