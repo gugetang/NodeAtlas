@@ -1234,7 +1234,7 @@ function footerContactHtml() {
   const c = state.config || {};
   const email = String(c.footerEmail || '').trim();
   const tg = String(c.footerTelegram || '').trim();
-  const gh = String(c.footerGithub || '').trim() || 'gugetang/NodeAtlas';
+  const gh = String(c.footerGithub || '').trim();
   const items = [`<li><a class="footer-contact-link" href="/messages"><span class="footer-ic footer-ic-msg">${ICONS.message}</span>${esc(t('leaveMessage'))}</a></li>`];
   if (email) items.push(`<li><a class="footer-contact-link" href="mailto:${esc(email)}"><span class="footer-ic footer-ic-mail">${ICONS.mail}</span>Email</a></li>`);
   if (tg) items.push(`<li><a class="footer-contact-link" href="${esc(tgUrl(tg))}" target="_blank" rel="noopener"><span class="footer-ic footer-ic-tg">${ICONS.tg}</span>Telegram</a></li>`);
@@ -5410,7 +5410,7 @@ async function renderAdminSettings(body, initialSub) {
           <div><label>Telegram</label><input name="footer_telegram" value="${val('footer_telegram')}" placeholder="@username"></div>
         </div>
         <div class="row">
-          <div><label>GitHub</label><input name="footer_github" value="${val('footer_github')}" placeholder="gugetang/NodeAtlas"></div>
+          <div><label>GitHub</label><input name="footer_github" value="${val('footer_github')}" placeholder="留空不显示"></div>
           <div><label>合作说明</label><textarea name="coop_note" rows="3" style="width:100%">${esc(val('coop_note') || '')}</textarea></div>
         </div>
         <div class="form-actions"><span id="siteMsg"></span><button class="btn primary" type="submit">${esc(t('save'))}</button></div>
