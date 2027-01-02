@@ -298,6 +298,14 @@ func probeLETOfferStock(name, buyURL string) (string, []string) {
 			}
 			return s.LastStatus, nil
 		}
+		// Intercepted outright (403/429/503 on every exit): that
+		// is a blocked probe, not an unknown page — surface
+		// need_verify so the admin reminder can fire. Stock
+		// itself stays untouched either way.
+		if msg := err.Error(); strings.Contains(msg, "HTTP 403") ||
+			strings.Contains(msg, "HTTP 429") || strings.Contains(msg, "HTTP 503") {
+			return "need_verify", nil
+		}
 		return "", nil
 	}
 	stock, status, locs := classifyLETOfferPage(html, false, false)

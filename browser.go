@@ -961,6 +961,12 @@ func notifyBrowserNeedLogin(s *browserSession) {
 	if db == nil {
 		return
 	}
+	// LET-new merchant: the dedicated reminder (merchant/product
+	// context, same 24h throttle) fires from applyStockProbe;
+	// stay silent here so the admin gets one message, not two.
+	if letNewProviderPendingForHost(s.Host) {
+		return
+	}
 	_, notified, err := getBrowserSession(s.ID)
 	if err == nil && notified != "" {
 		if t, perr := time.Parse("2006-01-02 15:04:05", notified); perr == nil &&

@@ -463,6 +463,14 @@ func openDB(dbPath string) error {
 		{"providers", "contact_email", "TEXT"},
 		{"providers", "refund_policy", "TEXT"},
 		{"providers", "enabled", "INTEGER DEFAULT 1"},
+		// LET-new provider mark: set when the LET feed creates the
+		// provider (or its first product), cleared on the first
+		// successful probe verdict. While set, a blocked probe
+		// sends the dedicated new-merchant reminder (throttled by
+		// let_block_notified_at, 24h) instead of the generic
+		// browser-session one.
+		{"providers", "let_new_at", "TEXT"},
+		{"providers", "let_block_notified_at", "TEXT"},
 		{"products", "promo_code", "TEXT"},
 		{"products", "traffic_direction", "TEXT"},
 		{"browser_sessions", "manual_verified_at", "TEXT"},

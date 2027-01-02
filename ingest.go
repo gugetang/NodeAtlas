@@ -435,6 +435,13 @@ func ingestLETOffer(o *letOffer, rawBody []byte) (map[string]any, error) {
 		}
 	}
 
+	// Products the provider already had before this push: a LET
+	// push that creates the provider, or lands its first product,
+	// marks it LET-new so a blocked first probe reminds the admin
+	// with merchant/product context (see let_block_notify.go).
+	var existingProducts int
+	_ = tx.QueryRow(`SELECT COUNT(*) FROM products WHERE provider_id = ?`, providerID).Scan(&existingProducts)
+
 	productID := dupProductID
 	productCreated := false
 	if productID == 0 {
@@ -453,6 +460,10 @@ func ingestLETOffer(o *letOffer, rawBody []byte) (map[string]any, error) {
 
 	if err := updateLETProduct(tx, productID, o, name, buyURL, sourceURL, !duplicate); err != nil {
 		return nil, err
+	}
+	if providerCreated || (productCreated && existingProducts == 0) {
+		_, _ = tx.Exec(`UPDATE providers SET let_new_at = datetime('now')
+			WHERE id = ? AND COALESCE(let_new_at, '') = ''`, providerID)
 	}
 
 	eventID := dupEventID
