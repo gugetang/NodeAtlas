@@ -455,7 +455,7 @@ body{background:linear-gradient(135deg,var(--bg),color-mix(in srgb,var(--accent)
 .specs div{padding:6px 0}
 
 /* ============================================================
-   NodeAtlas design system (2026-12-30)
+   NodeScan design system (2026-12-30)
    One token set for front + admin: color / spacing / radius /
    shadow / type scale. Components below reference tokens only;
    this layer overrides earlier ad-hoc per-page values so every

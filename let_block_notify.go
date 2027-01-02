@@ -130,7 +130,7 @@ func maybeNotifyProviderBlocked(p *productJSON, buyURL, status string, isLET boo
 		what = "手动登录一次（该页面要求账号）"
 		statusLabel = "需登录（探针被拦截）"
 	}
-	text := fmt.Sprintf("⚠️ NodeAtlas 商家探针被拦截：%s %s，产品「%s」，购买域名 %s，状态 %s。\n请到后台 → 出口管理 → 商家浏览器会话 → 验证窗口，%s，完成后点「结束验证」，探针会自动恢复。\n购买链接：%s",
+	text := fmt.Sprintf("⚠️ NodeScan 商家探针被拦截：%s %s，产品「%s」，购买域名 %s，状态 %s。\n请到后台 → 出口管理 → 商家浏览器会话 → 验证窗口，%s，完成后点「结束验证」，探针会自动恢复。\n购买链接：%s",
 		source, providerName, p.Name, host, statusLabel, what, buyURL)
 	// Stamp both throttles before sending so a slow/failed send
 	// cannot double-fire from the next probe lane.
@@ -139,7 +139,7 @@ func maybeNotifyProviderBlocked(p *productJSON, buyURL, status string, isLET boo
 		_, _ = db.Exec(`UPDATE browser_sessions SET last_notified_at = datetime('now') WHERE id = ?`, s.ID)
 	}
 	log.Printf("[block-notify] provider=%s host=%s status=%s", providerName, host, status)
-	letBlockNotifySend("NodeAtlas 商家探针被拦截: "+providerName, text)
+	letBlockNotifySend("NodeScan 商家探针被拦截: "+providerName, text)
 	return true
 }
 

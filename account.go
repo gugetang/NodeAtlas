@@ -266,7 +266,7 @@ func sendAccountChangeCode(u *userRow, kind, targetEmail, ip, sessionToken strin
 		rollback()
 		return err
 	}
-	siteName := getSetting("site_name", "NodeAtlas")
+	siteName := getSetting("site_name", "NodeScan")
 	subject := fmt.Sprintf("[%s] %s", siteName, "账号修改验证码")
 	what := "修改邮箱"
 	if kind == accountChangePassword {
@@ -353,7 +353,7 @@ func notifyEmailChanged(oldEmail, newEmail string) {
 	if oldEmail == "" || smtpConfig() == nil {
 		return
 	}
-	siteName := getSetting("site_name", "NodeAtlas")
+	siteName := getSetting("site_name", "NodeScan")
 	subject := fmt.Sprintf("[%s] 账号邮箱已修改", siteName)
 	text := fmt.Sprintf("您的账号邮箱已修改为：%s\n\n如果这不是您的操作，您的账号可能已被他人接管，请立即联系管理员并通过找回密码重置。", newEmail)
 	_ = sendAccountMailFunc(oldEmail, subject, text)

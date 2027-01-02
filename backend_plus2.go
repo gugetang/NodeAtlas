@@ -152,7 +152,7 @@ func autoBackup() {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return
 	}
-	name := filepath.Join(dir, "nodeatlas-"+projectNow().Format("20060102")+".db")
+	name := filepath.Join(dir, "nodescan-"+projectNow().Format("20060102")+".db")
 	if _, err := os.Stat(name); err == nil {
 		return
 	}

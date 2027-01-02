@@ -287,7 +287,7 @@ func sendEmail(to, subject, text string) error {
 		"Subject: " + subject + "\r\n" +
 		"Content-Type: text/plain; charset=utf-8\r\n\r\n" + text
 	if strings.HasPrefix(subject, "Back in stock:") {
-		siteName := getSetting("site_name", "NodeAtlas")
+		siteName := getSetting("site_name", "NodeScan")
 		lines := strings.Split(text, "\n")
 		title := ""
 		if len(lines) > 0 {
@@ -295,20 +295,20 @@ func sendEmail(to, subject, text string) error {
 		}
 		body := strings.ReplaceAll(strings.Join(lines[1:], "<br>"), "订购链接：", "👉 订购链接：")
 		html := fmt.Sprintf(restockEmailHTML, title, body, siteName)
-		boundary := "nodeatlas-boundary"
+		boundary := "nodescan-boundary"
 		msg = "From: " + cfg.From + "\r\nTo: " + to + "\r\nSubject: " + subject + "\r\n" +
 			"MIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"" + boundary + "\"\r\n\r\n" +
 			"--" + boundary + "\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n" + text + "\r\n" +
 			"--" + boundary + "\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" + html + "\r\n--" + boundary + "--\r\n"
 	} else if m := codeRe.FindStringSubmatch(text); m != nil {
-		siteName := getSetting("site_name", "NodeAtlas")
+		siteName := getSetting("site_name", "NodeScan")
 		minutes := "5"
 		if strings.Contains(text, "15 分钟") {
 			minutes = "15"
 		}
 		spaced := strings.Join(strings.Split(m[1], ""), " ")
 		html := fmt.Sprintf(codeEmailHTML, subject, spaced, minutes, siteName, siteName)
-		boundary := "nodeatlas-boundary"
+		boundary := "nodescan-boundary"
 		msg = "From: " + cfg.From + "\r\nTo: " + to + "\r\nSubject: " + subject + "\r\n" +
 			"MIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"" + boundary + "\"\r\n\r\n" +
 			"--" + boundary + "\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n" + text + "\r\n" +

@@ -530,6 +530,8 @@ func openDB(dbPath string) error {
 		return fmt.Errorf("tg_proof_codes active-code index: %w", err)
 	}
 	resetAuthRateLimits()
+	// NodeScan rename (2027-01-02): rewrite stored brand/domain strings.
+	_, _ = db.Exec(`UPDATE settings SET value = REPLACE(REPLACE(value, 'NodeAtlas', 'NodeScan'), 'na.alicloud.ru', 'ns.alicloud.ru') WHERE value LIKE '%NodeAtlas%' OR value LIKE '%na.alicloud.ru%'`)
 	// One-time: users registered before email verification existed are trusted.
 	// (Guarded by a settings flag so new unverified accounts are not
 	// auto-verified by a later restart.)

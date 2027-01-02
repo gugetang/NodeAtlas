@@ -1,4 +1,4 @@
-module nodeatlas
+module nodescan
 
 go 1.26.0
 

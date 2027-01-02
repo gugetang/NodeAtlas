@@ -522,7 +522,7 @@ func handleAdminBackup(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "db_error")
 		return
 	}
-	name := "nodeatlas-backup-" + time.Now().Format("20060102-150405") + ".db"
+	name := "nodescan-backup-" + time.Now().Format("20060102-150405") + ".db"
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)

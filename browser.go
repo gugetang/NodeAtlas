@@ -984,7 +984,7 @@ func notifyBrowserNeedLogin(s *browserSession) {
 	if s.LastStatus == "need_login" {
 		what = "手动登录一次（该页面要求账号）"
 	}
-	text := fmt.Sprintf("⚠️ NodeAtlas 商家浏览器会话待处理：%s 需要站长%s\n后台 → 出口管理 → 商家浏览器会话 → 验证窗口，完成后点「结束验证」，探针会自动恢复。\n验证页：%s", s.Host, what, s.LoginURL)
+	text := fmt.Sprintf("⚠️ NodeScan 商家浏览器会话待处理：%s 需要站长%s\n后台 → 出口管理 → 商家浏览器会话 → 验证窗口，完成后点「结束验证」，探针会自动恢复。\n验证页：%s", s.Host, what, s.LoginURL)
 	rows, err := db.Query(`SELECT email, telegram_username, tg_chat_id FROM users WHERE is_admin=1`)
 	if err != nil {
 		return
@@ -1016,7 +1016,7 @@ func notifyBrowserNeedLogin(s *browserSession) {
 			}
 		}
 		if a.email != "" && smtpConfig() != nil {
-			_ = sendEmail(a.email, "NodeAtlas browser session needs verification: "+s.Host, text)
+			_ = sendEmail(a.email, "NodeScan browser session needs verification: "+s.Host, text)
 		}
 	}
 }

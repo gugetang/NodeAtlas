@@ -1,15 +1,15 @@
 services:
-  NodeAtlas:
+  NodeScan:
     image: ghcr.io/gugetang/nodeatlas:latest
-    container_name: NodeAtlas
+    container_name: NodeScan
     restart: unless-stopped
     init: true
     ports:
       - "9999:9999"
     environment:
       TZ: Asia/Shanghai
-      DB_PATH: /app/data/nodeatlas.db
+      DB_PATH: /app/data/nodescan.db
     volumes:
-      - /opt/docker/nodeatlas:/app/data
+      - /opt/docker/nodescan:/app/data
     env_file:
       - .env

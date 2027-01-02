@@ -18,7 +18,7 @@ import (
 // tgSendFunc is the sendMessage seam; tests stub it.
 var tgSendFunc = sendTelegram
 
-const tgHelpText = "NodeAtlas 机器人命令：\n" +
+const tgHelpText = "NodeScan 机器人命令：\n" +
 	"/start - 欢迎与绑定状态\n" +
 	"/deals - 最新优惠\n" +
 	"/hot - 热门商品\n" +
@@ -164,11 +164,11 @@ func handleTgBotMessage(chatID, username, text string, date int64) {
 	switch cmd {
 	case "/start":
 		if u != nil && u.bound {
-			reply("👋 欢迎来到 NodeAtlas，你的账号已绑定，补货提醒会发到这里。\n\n" + tgHelpText)
+			reply("👋 欢迎来到 NodeScan，你的账号已绑定，补货提醒会发到这里。\n\n" + tgHelpText)
 		} else if u != nil {
-			reply("👋 欢迎来到 NodeAtlas，你的 Telegram 已关联本站账号。\n\n" + tgHelpText)
+			reply("👋 欢迎来到 NodeScan，你的 Telegram 已关联本站账号。\n\n" + tgHelpText)
 		} else {
-			reply("👋 欢迎来到 NodeAtlas！\n你还没有绑定本站账号：到网站「账户管理」生成绑定码，把绑定码发给我即可绑定，之后补货提醒会发到这里。\n\n" + tgHelpText)
+			reply("👋 欢迎来到 NodeScan！\n你还没有绑定本站账号：到网站「账户管理」生成绑定码，把绑定码发给我即可绑定，之后补货提醒会发到这里。\n\n" + tgHelpText)
 		}
 	case "/help":
 		reply(tgHelpText)

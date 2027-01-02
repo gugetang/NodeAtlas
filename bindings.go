@@ -409,7 +409,7 @@ func sendBindCode(u *userRow, provider, action, ip string) error {
 		rollback()
 		return err
 	}
-	siteName := getSetting("site_name", "NodeAtlas")
+	siteName := getSetting("site_name", "NodeScan")
 	verb := "绑定"
 	if action == "unbind" {
 		verb = "解绑"
