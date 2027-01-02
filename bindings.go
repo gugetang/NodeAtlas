@@ -1055,6 +1055,9 @@ var botNameCache struct {
 }
 
 func cachedBotUsername() string {
+	if v, ok := getSettingString("tg_bot_username"); ok && strings.TrimSpace(v) != "" {
+		return strings.TrimPrefix(strings.TrimSpace(v), "@")
+	}
 	botNameCache.Lock()
 	defer botNameCache.Unlock()
 	if time.Since(botNameCache.at) < time.Hour {
