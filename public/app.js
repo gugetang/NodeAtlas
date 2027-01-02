@@ -1402,12 +1402,11 @@ function stockBadge(p) {
     ? ` <span class="badge archive">${esc(t('archiveSnapshot').replace('{d}', p.snapshot_date))}</span>` : '';
   // probe_status (需验证/需登录/宽限) shows alongside known stock,
   // never replacing the in/out verdict.
-  const probe = (p.probe_status && p.stock !== p.probe_status)
-    ? ` <span class="badge need-login">${esc(t(p.probe_status === 'need_login' ? 'needLoginStock' : 'needVerifyStock'))}</span>` : '';
+  const probe = ''; // 需验证/需登录 only in admin/reminders, not front cards
   if (p.delisted) return `<span class="badge delisted">${esc(t('delisted'))}</span>${arch}`;
   if (p.stock === 'in') return `<span class="badge in"><span class="stock-dot" aria-hidden="true"></span>${esc(t('inStock'))}</span>${probe}${arch}`;
   if (p.stock === 'out') return `<span class="badge out">${esc(t('outOfStock'))}</span>${probe}${arch}`;
-  if (p.stock === 'need_login' || p.stock === 'need_verify') return `<span class="badge need-login">${esc(t(p.stock === 'need_verify' ? 'needVerifyStock' : 'needLoginStock'))}</span>${arch}`;
+  if (p.stock === 'need_login' || p.stock === 'need_verify') return `<span class="badge unknown">${esc(t('unknownStock'))}</span>${arch}`;
   return `<span class="badge unknown">${esc(t('unknownStock'))}</span>${arch}`;
 }
 function providerLogoHtml(p, size) {
@@ -1424,7 +1423,7 @@ function buyButtonHtml(p, small) {
   // and label, but still clickable — data-buy goes through the same
   // /click flow as in-stock (aff link priority, new window).
   if (p.stock === 'out') return `<button class="${cls} out" data-buy="${p.id}">${esc(t('buyOutOfStock'))}</button>`;
-  if (p.stock === 'need_login' || p.stock === 'need_verify') return `<button class="${cls} out" data-buy="${p.id}">${esc(t(p.stock === 'need_verify' ? 'needVerifyStock' : 'needLoginStock'))}</button>`;
+  if (p.stock === 'need_login' || p.stock === 'need_verify') return `<button class="${cls}" data-buy="${p.id}">${esc(t('buy'))}</button>`;
   return `<button class="${cls} buy" data-buy="${p.id}">${esc(t('buy'))}</button>`;
 }
 function subscribeButtonHtml(p, small) {
