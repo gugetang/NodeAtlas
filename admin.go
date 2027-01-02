@@ -1005,7 +1005,7 @@ func handleAdminProviderDelete(w http.ResponseWriter, r *http.Request) {
 var productFields = []string{"provider_id", "name", "slug", "cpu", "ram_mb", "storage_gb", "traffic_gb",
 	"traffic_unlimited", "ipv4", "ipv6", "locations", "price_month", "price_year", "currency",
 	"original_price", "original_currency", "original_period", "stock", "virtualization",
-	"cpu_model", "arch", "disk_type", "traffic_direction", "port_speed", "test_ip", "buy_url", "source_url", "tags", "featured", "hot_score", "delisted", "promo_code", "review_url"}
+	"cpu_model", "arch", "disk_type", "traffic_direction", "port_speed", "test_ip", "buy_url", "source_url", "tags", "featured", "hot_score", "delisted", "promo_code", "review_url", "review_name", "review_url2", "review_name2"}
 
 // normalizedProduct holds one product's columns as driver values.
 type normalizedProduct map[string]any
@@ -1120,7 +1120,7 @@ func normalizeProductInput(b map[string]json.RawMessage, cur *productJSON) norma
 // validProductLinks: buy/source links are admin-editable (aff params);
 // when present they must be real http(s) URLs.
 func validProductLinks(norm normalizedProduct) bool {
-	for _, f := range []string{"buy_url", "source_url", "review_url"} {
+	for _, f := range []string{"buy_url", "source_url", "review_url", "review_url2"} {
 		if v, ok := norm[f].(string); ok && v != "" {
 			if _, ok := safeHTTPURL(v); !ok {
 				return false
@@ -1208,6 +1208,12 @@ func curField(cur *productJSON, f string) any {
 		return nullStrPtr(cur.PromoCode)
 	case "review_url":
 		return nullStrPtr(cur.ReviewURL)
+	case "review_name":
+		return nullStrPtr(cur.ReviewName)
+	case "review_url2":
+		return nullStrPtr(cur.ReviewURL2)
+	case "review_name2":
+		return nullStrPtr(cur.ReviewName2)
 	}
 	return nil
 }

@@ -167,6 +167,9 @@ type productJSON struct {
 	SubCount          int64   `json:"sub_count"`
 	PromoCode         *string `json:"promo_code,omitempty"`
 	ReviewURL         *string `json:"review_url,omitempty"`
+	ReviewName        *string `json:"review_name,omitempty"`
+	ReviewURL2        *string `json:"review_url2,omitempty"`
+	ReviewName2       *string `json:"review_name2,omitempty"`
 	ProviderReviewURL *string `json:"provider_review_url,omitempty"`
 	ProviderPayment   *string `json:"provider_payment,omitempty"`
 }
@@ -211,7 +214,7 @@ const productCols = `p.id, p.provider_id, p.name, p.slug, p.cpu, p.ram_mb, p.sto
 			OR lower(COALESCE(p.source_url,'')) LIKE '%://%.' || lower(bs.host) || '/%')
 		LIMIT 1), p.virtualization, p.cpu_model, p.arch, p.disk_type, p.traffic_direction, p.port_speed, p.test_ip,
 	p.buy_url, p.source_url, p.tags, p.featured, p.hot_score, p.views, p.created_at, p.updated_at,
-	p.delisted, p.source, p.snapshot_date, p.promo_code, ((SELECT COUNT(*) FROM subscriptions s WHERE s.product_id = p.id) + (SELECT COUNT(*) FROM guest_subscriptions g WHERE g.product_id = p.id)), (SELECT payment_methods FROM providers WHERE id = p.provider_id), p.review_url, (SELECT review_url FROM providers WHERE id = p.provider_id)`
+	p.delisted, p.source, p.snapshot_date, p.promo_code, ((SELECT COUNT(*) FROM subscriptions s WHERE s.product_id = p.id) + (SELECT COUNT(*) FROM guest_subscriptions g WHERE g.product_id = p.id)), (SELECT payment_methods FROM providers WHERE id = p.provider_id), p.review_url, (SELECT review_url FROM providers WHERE id = p.provider_id), p.review_name, p.review_url2, p.review_name2`
 
 func scanProductRow(row *sql.Rows) (*productJSON, error) {
 	p := &productJSON{}
@@ -225,7 +228,7 @@ func scanProductRow(row *sql.Rows) (*productJSON, error) {
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
 		&p.OriginalPeriod, &p.Stock, &p.ProbeStatus, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType, &p.TrafficDirection,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
-		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate, &p.PromoCode, &p.SubCount, &p.ProviderPayment, &p.ReviewURL, &p.ProviderReviewURL)
+		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate, &p.PromoCode, &p.SubCount, &p.ProviderPayment, &p.ReviewURL, &p.ProviderReviewURL, &p.ReviewName, &p.ReviewURL2, &p.ReviewName2)
 	if err != nil {
 		return nil, err
 	}
@@ -249,7 +252,7 @@ func scanProductRowJoined(row *sql.Rows, extra int) (*productJSON, error) {
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
 		&p.OriginalPeriod, &p.Stock, &p.ProbeStatus, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType, &p.TrafficDirection,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
-		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate, &p.PromoCode, &p.SubCount, &p.ProviderPayment, &p.ReviewURL, &p.ProviderReviewURL}
+		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate, &p.PromoCode, &p.SubCount, &p.ProviderPayment, &p.ReviewURL, &p.ProviderReviewURL, &p.ReviewName, &p.ReviewURL2, &p.ReviewName2}
 	switch extra {
 	case 1: // provider_name only (admin products list)
 		vals = append(vals, &p.ProviderName)
