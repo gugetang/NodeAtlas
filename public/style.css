@@ -1065,7 +1065,7 @@ html:not([lang='zh']) nav.main::before{content:'Menu ▾'}
 .radar-logo .p2{animation-delay:1.2s}
 @keyframes nsPulse{0%{transform:scale(.45);opacity:.9}100%{transform:scale(2.15);opacity:0}}
 .site-name-scan{position:relative;display:inline-block;overflow:hidden;color:var(--text)}
-.ns-grad{background:linear-gradient(135deg,#22d3ee,#2563eb);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ns-grad{display:inline-block;background:linear-gradient(135deg,#22d3ee,#2563eb);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 .site-name-scan::after{content:"";position:absolute;top:0;bottom:0;width:34%;left:-40%;background:linear-gradient(100deg,transparent,rgba(34,211,238,.45),transparent);animation:nsScan 2.8s ease-in-out infinite;pointer-events:none}
 @keyframes nsScan{0%,55%{left:-40%}85%,100%{left:110%}}
 @media (prefers-reduced-motion:reduce){.radar-logo .pulse,.site-name-scan::after{animation:none}}
