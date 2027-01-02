@@ -991,13 +991,14 @@ window.addEventListener('resize', syncHeaderHeight);
 function applySiteBrand() {
   const c = state.config || {};
   const name = c.siteName || 'NodeScan';
-  const logo = c.siteLogo || '';
+  const logo = (c.siteLogo || '').trim();
   const img = document.getElementById('siteLogoImg');
   const svgLogo = document.getElementById('siteLogoSvg');
-  if (img) {
-    if (logo && logo !== '/logo.png' && logo !== '/logo.svg') { img.src = logo; img.style.display = ''; if (svgLogo) svgLogo.style.display = 'none'; }
-    else { img.style.display = 'none'; if (svgLogo) svgLogo.style.display = ''; }
-  }
+  // No custom link (empty or legacy default paths) -> default radar logo.
+  // Custom link -> that image only. Never both.
+  const custom = logo && logo !== '/logo.png' && logo !== '/logo.svg';
+  if (img) { if (custom) { img.src = logo; img.style.display = 'inline-block'; } else img.style.display = 'none'; }
+  if (svgLogo) svgLogo.style.display = custom ? 'none' : 'inline-flex';
   const nameEl = document.getElementById('siteNameText');
   if (nameEl) { if (name === 'NodeScan') nameEl.innerHTML = '<span class="ns-grad">N</span>ode<span class="ns-grad">S</span>can'; else nameEl.textContent = name; if (c.siteNameSize) nameEl.style.fontSize = c.siteNameSize + 'px'; }
   if (img && c.siteLogoSize) img.style.height = c.siteLogoSize + 'px';
@@ -5367,7 +5368,7 @@ async function renderAdminSettings(body, initialSub) {
         <h4>站点信息</h4>
         <div class="row">
           <div><label>站点名称</label><input name="site_name" value="${esc(val('site_name') || 'NodeScan')}"></div>
-          <div><label>站点 Logo</label><input name="site_logo" value="${esc(val('site_logo') || '/logo.png')}" placeholder="/logo.png"></div>
+          <div><label>站点 Logo</label><input name="site_logo" value="${esc(['','/logo.png','/logo.svg'].includes((val('site_logo')||'').trim()) ? '' : val('site_logo'))}" placeholder="留空使用默认雷达 Logo"></div>
         </div>
         <div class="row">
           <div><label>名称大小（px）</label><input name="site_name_size" type="number" min="10" max="80" value="${esc(val('site_name_size') || 28)}"></div>
