@@ -8,6 +8,7 @@ package main
 
 import (
 	"encoding/json"
+	"regexp"
 	"io"
 	"net/http"
 	"net/url"
@@ -18,6 +19,24 @@ import (
 
 var labelLangs = []string{"en", "ja", "ko", "ru", "fa", "zh"}
 var labelMu sync.Mutex
+
+
+// Abbreviations / proper nouns (LET, CN2, CMIN2, GIA, 9929) are never
+// translated — machine translation turned LET into a Chinese verb.
+var abbrevRe = regexp.MustCompile(`^[A-Z0-9][A-Z0-9 ._-]*$`)
+
+func isAbbreviation(text string) bool {
+	t := strings.TrimSpace(text)
+	if t == "" || !abbrevRe.MatchString(t) {
+		return false
+	}
+	for _, r := range t {
+		if r >= 'A' && r <= 'Z' {
+			return true
+		}
+	}
+	return false
+}
 
 func getLabelTranslations() map[string]map[string]string {
 	out := map[string]map[string]string{}
@@ -74,6 +93,13 @@ func ensureLabelTranslations(texts []string) {
 			cache[text] = map[string]string{}
 		}
 		for _, lang := range labelLangs {
+			if isAbbreviation(text) {
+				if cache[text][lang] != text {
+					cache[text][lang] = text
+					changed = true
+				}
+				continue
+			}
 			if cache[text][lang] != "" {
 				continue
 			}
@@ -93,6 +119,25 @@ func queueLabelTranslations(texts []string) {
 }
 
 func backfillLabelTranslations() {
+	// Correct already-cached abbreviation mistranslations (LET etc.).
+	labelMu.Lock()
+	cache := getLabelTranslations()
+	changed := false
+	for text, langs := range cache {
+		if !isAbbreviation(text) {
+			continue
+		}
+		for lang, v := range langs {
+			if v != text {
+				langs[lang] = text
+				changed = true
+			}
+		}
+	}
+	if changed {
+		setSetting("label_translations", cache)
+	}
+	labelMu.Unlock()
 	var texts []string
 	for _, t := range getNavTags() {
 		if t.Label != nil {

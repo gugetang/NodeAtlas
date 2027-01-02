@@ -421,6 +421,7 @@ async function loadNavTags() {
 }
 const NAV_LABEL_KEYS = { '优惠商品':'navDeals', '热门商品':'navHot', '性能商品':'navPerformance', '独立服务':'navDedicated', '数据中心':'datacenters', '实时优惠':'realtimeDeals' };
 function trLabel(text) {
+  if (/^[A-Z0-9][A-Z0-9 ._-]*$/.test(String(text || '').trim()) && /[A-Z]/.test(text)) return text;
   const tr = state.labelI18n && state.labelI18n[text];
   return (tr && tr[LANG]) || text;
 }
