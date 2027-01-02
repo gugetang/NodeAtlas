@@ -953,7 +953,7 @@ function locAll(locs) {
 // hover (desktop) / tap (mobile) reveals every location in a tooltip.
 function locLineHtml(p) {
   const all = locAll(p.locations);
-  return `<div class="locs locs-wrap" tabindex="0" role="button" aria-label="${esc(t('locations'))}: ${esc(all)}" data-loc-tip="${esc(t('locations'))}: ${esc(all)}"><span class="locs-one"><span class="spec-ic">${ICONS.pin}${esc(t('locations'))}</span>: ${esc(locSummary(p.locations))}</span></div>`;
+  return `<div class="locs locs-wrap" tabindex="0" role="button" aria-label="${esc(t('locations'))} ${esc(all)}" data-loc-tip="${esc(t('locations'))} ${esc(all)}"><span class="locs-one"><span class="spec-ic">${ICONS.pin}${esc(t('locations'))}</span> ${esc(locSummary(p.locations))}</span></div>`;
 }
 
 // ---------------- api ----------------
@@ -1543,7 +1543,7 @@ function stockEventsHtml(events, opts = {}) {
     if (e.title) line2.push(esc(e.title));
     else if (e.event_type !== 'let_offer') { const c = eventChangeText(e); if (c) line2.push(c); }
     if (e.promo_code) line2.push(promoBadgeHtml(e.promo_code));
-    if (e.source) line2.push(`<span class="event-source">来源：${esc(e.source)}</span>`);
+    if (e.source) line2.push(`<span class="event-source">来源 ${esc(e.source)}</span>`);
     const buy = e.buy_url && /^https?:\/\//i.test(e.buy_url)
       ? `<a class="event-buy" href="${esc(e.buy_url)}" target="_blank" rel="noopener">购买 →</a>` : '';
     return `<li class="event-item ${cls}">
@@ -1643,7 +1643,7 @@ function tableHtml(items) {
     <td>${fmtRam(p.ram_mb)}</td>
     <td>${fmtGB(p.storage_gb)}</td>
     <td>${p.traffic_unlimited ? t('unlimited') : fmtGB(p.traffic_gb)}</td>
-    <td><span class="locs-wrap locs-td" tabindex="0" data-loc-tip="${esc(t('locations'))}: ${esc(locAll(p.locations))}"><span class="locs-one">${esc(locSummary(p.locations))}</span></span></td>
+    <td><span class="locs-wrap locs-td" tabindex="0" data-loc-tip="${esc(t('locations'))} ${esc(locAll(p.locations))}"><span class="locs-one">${esc(locSummary(p.locations))}</span></span></td>
     <td><b>${priceText(p)}</b></td>
     <td>${stockBadge(p)}</td>
     <td style="white-space:nowrap">${buyButtonHtml(p, true)} ${subscribeButtonHtml(p, true)} ${tgButtonHtml(p, true)}</td>
@@ -1759,7 +1759,7 @@ function providerInfoBodyHtml(pr) {
   if (pr.description) h += `<p class="muted pop-provider-desc">${esc(pr.description)}</p>`;
   h += `<div class="pop-provider-meta">`;
   if (pr.website) h += `<a href="${esc(pr.website)}" target="_blank" rel="noopener">${esc(t('website'))} ↗</a>`;
-  if (pr.in_stock_count != null) h += `<span>${esc(t('inStock'))}: ${pr.in_stock_count}</span>`;
+  if (pr.in_stock_count != null) h += `<span>${esc(t('inStock'))} ${pr.in_stock_count}</span>`;
   const tg = tgUrl(pr.telegram);
   if (tg) h += `<a class="btn small tg" href="${esc(tg)}" target="_blank" rel="noopener"><span class="spec-ic">${ICONS.tg}</span>Telegram</a>`;
   h += `</div>`;
@@ -1940,7 +1940,7 @@ function renderCompareTray() {
   if (!el) return;
   if (!state.compare.size) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="compare-tray">
-    <span>${esc(t('compare'))}: ${state.compare.size}/4</span>
+    <span>${esc(t('compare'))} ${state.compare.size}/4</span>
     <button class="btn small primary" id="goCompare">${esc(t('compareTitle'))}</button>
     <button class="btn small" id="clearCompare">${esc(t('clearCompare'))}</button>
   </div>`;
@@ -2317,7 +2317,7 @@ async function renderInfoPage(view, page) {
       const c = await api('/api/footer-contact');
       const hasEmail = !!c.email, hasTg = !!c.telegram;
       if (hasEmail || hasTg) {
-        extra = `<div class="panel" style="margin-top:16px">${hasEmail ? `<p><b>${esc(t('footerEmail'))}:</b> <a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>` : ''}${hasTg ? `<p><b>Telegram:</b> <a href="${esc(tgUrl(c.telegram))}" target="_blank" rel="noopener">${esc(c.telegram)}</a></p>` : ''}</div>`;
+        extra = `<div class="panel" style="margin-top:16px">${hasEmail ? `<p><b>${esc(t('footerEmail'))}</b> <a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>` : ''}${hasTg ? `<p><b>Telegram</b> <a href="${esc(tgUrl(c.telegram))}" target="_blank" rel="noopener">${esc(c.telegram)}</a></p>` : ''}</div>`;
       } else {
         extra = `<div class="notice" style="margin-top:16px">${esc(t('contactNotPublic'))}</div>`;
       }
@@ -3501,10 +3501,10 @@ function kindLabel(kind) {
 function scrapeResultHtml(d, showApply) {
   const live = (d.products || []).filter(p => p.source !== 'archive');
   const hist = (d.products || []).filter(p => p.source === 'archive');
-  let h = `<h3>${esc(t('scrapePreview'))}: ${esc(d.provider.name)} — ${d.products.length} ${esc(t('productsFound'))}</h3>
+  let h = `<h3>${esc(t('scrapePreview'))} ${esc(d.provider.name)} — ${d.products.length} ${esc(t('productsFound'))}</h3>
   ${d.single ? `<p class="muted">${esc(t('scrapeSingleBadge'))}</p>` : ''}
   <p class="muted">${esc(d.provider.description || '')} · ${esc(d.provider.website || '')}</p>
-  <p>${esc(t('liveCount'))}: ${live.length} · ${esc(t('historyCount'))}: ${hist.length}${d.archive_status ? ' · ' + esc(t('archiveStatus')) + ': ' + esc(d.archive_status) : ''}</p>`;
+  <p>${esc(t('liveCount'))} ${live.length} · ${esc(t('historyCount'))} ${hist.length}${d.archive_status ? ' · ' + esc(t('archiveStatus')) + ' ' + esc(d.archive_status) : ''}</p>`;
   if ((d.rule_results || []).length) {
     h += `<h4>${esc(t('ruleResults'))}</h4>
     <div class="table-scroll"><table class="admin"><thead><tr><th>${esc(t('ruleName'))}</th><th>${esc(t('ruleKind'))}</th><th>${esc(t('ruleFound'))}</th><th>${esc(t('ruleApplied'))}</th><th>${esc(t('ruleSkipped'))}</th></tr></thead><tbody>
@@ -3687,7 +3687,7 @@ async function renderAdminSessions(exits) {
         <div class="row">
           <div><label>出口</label><select data-f="exit_id">${exitOpts(exitId)}</select></div>
           <div><label>续期间隔（小时）</label><input data-f="interval_hours" type="number" min="1" value="${c.interval_hours || 24}"></div>
-          <div style="flex:1"><label>Cookie</label><input data-f="cookie" placeholder="${c.has_cookie ? '已存：' + esc(c.cookie_names) + '（留空不改）' : '粘贴 Cookie（可空）'}"></div>
+          <div style="flex:1"><label>Cookie</label><input data-f="cookie" placeholder="${c.has_cookie ? '已存 ' + esc(c.cookie_names) + '（留空不改）' : '粘贴 Cookie（可空）'}"></div>
         </div>
         <div class="form-actions">
           ${b.id ? `<button class="btn small" data-session-login>验证窗口</button>
@@ -3847,7 +3847,7 @@ async function renderAdminScrape(body) {
       if (applyBtn) applyBtn.onclick = async () => {
         try {
           const r = await api('/api/admin/scrape/apply', { method: 'POST', body: JSON.stringify(window.__scrapePreview) });
-          document.getElementById('applyMsg').innerHTML = `<span class="success">${esc(t('applied'))}: ${r.inserted} · ${esc(t('skippedDup'))}: ${r.skipped}</span>`;
+          document.getElementById('applyMsg').innerHTML = `<span class="success">${esc(t('applied'))} ${r.inserted} · ${esc(t('skippedDup'))} ${r.skipped}</span>`;
         } catch (err) {
           document.getElementById('applyMsg').innerHTML = `<span class="error">${esc(err.code || err.message)}</span>`;
         }
@@ -3975,7 +3975,7 @@ async function renderAdminScrapeRules(body) {
   body.querySelectorAll('[data-edit]').forEach(b => {
     b.onclick = () => {
       const r = rules.find(x => x.id === Number(b.dataset.edit));
-      editor.innerHTML = `<h4>${esc(t('ruleEdit'))}: ${esc(r.name)}</h4>` + ruleFormHtml(r);
+      editor.innerHTML = `<h4>${esc(t('ruleEdit'))} ${esc(r.name)}</h4>` + ruleFormHtml(r);
       bindForm();
       editor.scrollIntoView();
     };
@@ -5472,7 +5472,7 @@ async function renderAdminSettings(body, initialSub) {
           <div><label>发送方域名</label><input id="letDomainInput" type="url" autocomplete="off" value="${val('let_domain')}" placeholder="https://let.kadi.eu.org"></div>
           <div><label>Token</label><input id="letTokenInput" type="password" autocomplete="off" value="${secretVal('let_ingest_token')}" placeholder="未设置（不接收）"></div>
         </div>
-        ${s.let_pull_status ? `<p class="muted">实时推送状态：${esc(String(s.let_pull_status))}</p>` : ''}
+        ${s.let_pull_status ? `<p class="muted">实时推送状态 ${esc(String(s.let_pull_status))}</p>` : ''}
         <div class="form-actions">
           <span id="letTokenMsg"></span>
           <button class="btn danger" type="button" id="letTokenDelBtn">${esc(t('delete'))}</button>
@@ -5611,7 +5611,7 @@ async function renderAdminUsers(body) {
     body.innerHTML = `<div class="panel">
       <button class="btn" id="backBtn">← ${esc(t('backToList'))}</button>
       <h3 style="margin-top:12px">${esc(user.email || '')}</h3>
-      <p class="muted">${esc(t('name'))}: ${esc(user.name || '—')} · Telegram: ${esc(user.telegram_username || '—')} · ${esc(t('isAdmin'))}: ${user.is_admin ? esc(t('yes')) : esc(t('no'))} · ${esc(t('registeredAt'))}: ${esc((user.created_at || '').replace('T', ' ').slice(0, 19))}</p>
+      <p class="muted">${esc(t('name'))} ${esc(user.name || '—')} · Telegram ${esc(user.telegram_username || '—')} · ${esc(t('isAdmin'))} ${user.is_admin ? esc(t('yes')) : esc(t('no'))} · ${esc(t('registeredAt'))} ${esc((user.created_at || '').replace('T', ' ').slice(0, 19))}</p>
       <h3 style="margin-top:18px">${esc(t('subscriptions'))}</h3>
       ${subs.length ? `<table class="admin"><thead><tr><th>${esc(t('products'))}</th><th>${esc(t('providers'))}</th><th>${esc(t('price'))}</th><th>${esc(t('stock'))}</th><th>${esc(t('createdAt'))}</th></tr></thead>
       <tbody>${subs.map(s => `<tr><td>${esc(s.product_name)}</td><td>${esc(s.provider_name)}</td><td>${s.price_month == null ? '—' : s.price_month}</td><td>${esc(s.stock || '—')}</td>
