@@ -310,49 +310,71 @@ var providerTemplates = []providerTemplate{
 		Name: "搬瓦工 BandwagonHost", Slug: "bandwagonhost",
 		Website: "https://bandwagonhost.com", WHMCSBase: "https://bandwagonhost.com",
 		ScrapeURL:   "https://bandwagonhost.com/vps-hosting.php",
-		Description: "CN2 GIA / CN2 GT 优化线路，洛杉矶等机房；WHMCS 订购链接 cart.php?a=add&pid=N 可用快车道探针。",
+		Description: "CN2 GIA / CN2 GT 优化线路，洛杉矶等机房。",
 	},
 	{
 		Name: "DMIT", Slug: "dmit",
 		Website: "https://www.dmit.io", WHMCSBase: "https://www.dmit.io",
 		ScrapeURL:   "https://www.dmit.io/",
-		Description: "CN2 GIA / 9929 / CMIN2 高端优化线路（洛杉矶、香港、东京等）；站点有 Cloudflare，抓取可能需存档快照，WHMCS pid 链接可探针。",
+		Description: "CN2 GIA / 9929 / CMIN2 高端优化线路（洛杉矶、香港、东京等）。",
 	},
 	{
 		Name: "GreenCloud", Slug: "greencloud",
 		Website: "https://greencloudvps.com", WHMCSBase: "https://greencloudvps.com/billing",
 		ScrapeURL:   "https://greencloudvps.com/",
-		Description: "亚太/欧美多机房，Ryzen/EPYC 套餐与特价活动多；WHMCS 在 /billing 下，cart.php?a=add&pid=N 可探针。",
+		Description: "亚太/欧美多机房，Ryzen/EPYC 套餐与特价活动多。",
 	},
 	{
 		Name: "RackNerd", Slug: "racknerd",
 		Website: "https://www.racknerd.com", WHMCSBase: "https://my.racknerd.com",
 		ScrapeURL:   "https://www.racknerd.com/specials/",
-		Description: "低价特价机主力，年付小鸡多；specials 页自动发现新 pid，快车道 30s 探针盯补货与机房。",
+		Description: "低价特价机主力，年付小鸡多，多机房可选。",
 	},
 	{
 		Name: "BuyVM", Slug: "buyvm",
 		Website: "https://buyvm.net", WHMCSBase: "https://my.frantech.ca",
 		ScrapeURL:   "https://buyvm.net/kvm-dedicated-server-slices/",
-		Description: "KVM Slice 系列，拉斯维加斯/卢森堡/纽约等，常年缺货需盯补货；WHMCS 在 my.frantech.ca。",
+		Description: "KVM Slice 系列，拉斯维加斯/卢森堡/纽约等机房。",
 	},
 	{
 		Name: "Rabisu", Slug: "rabisu",
 		Website: "https://rabisu.com", WHMCSBase: "https://rabisu.com",
 		ScrapeURL:   "https://rabisu.com/",
-		Description: "土耳其商家，低价大流量/大硬盘套餐；WHMCS 订购链接 cart.php?a=add&pid=N 可探针。",
+		Description: "土耳其商家，低价大流量/大硬盘套餐。",
 	},
 	{
 		Name: "RakSmart", Slug: "raksmart",
 		Website: "https://www.raksmart.com", WHMCSBase: "https://billing.raksmart.com",
 		ScrapeURL:   "https://www.raksmart.com/",
-		Description: "香港/美国等机房，中文站；订购走 billing.raksmart.com/ec/price?pid=N（非标准 WHMCS），已有专用探针。",
+		Description: "香港/美国等机房，中文站。",
 	},
 }
 
 func init() {
 	for i := range providerTemplates {
 		providerTemplates[i].Note = providerTemplates[i].Description
+	}
+}
+
+// Old template descriptions carried internal notes (probe/scrape
+// details) that leaked into the public provider intro. Replace
+// exact matches only, so hand-edited descriptions stay untouched.
+var legacyProviderDescriptions = map[string]string{
+	"CN2 GIA / CN2 GT 优化线路，洛杉矶等机房；WHMCS 订购链接 cart.php?a=add&pid=N 可用快车道探针。":               "CN2 GIA / CN2 GT 优化线路，洛杉矶等机房。",
+	"CN2 GIA / 9929 / CMIN2 高端优化线路（洛杉矶、香港、东京等）；站点有 Cloudflare，抓取可能需存档快照，WHMCS pid 链接可探针。": "CN2 GIA / 9929 / CMIN2 高端优化线路（洛杉矶、香港、东京等）。",
+	"亚太/欧美多机房，Ryzen/EPYC 套餐与特价活动多；WHMCS 在 /billing 下，cart.php?a=add&pid=N 可探针。":           "亚太/欧美多机房，Ryzen/EPYC 套餐与特价活动多。",
+	"低价特价机主力，年付小鸡多；specials 页自动发现新 pid，快车道 30s 探针盯补货与机房。":                                 "低价特价机主力，年付小鸡多，多机房可选。",
+	"KVM Slice 系列，拉斯维加斯/卢森堡/纽约等，常年缺货需盯补货；WHMCS 在 my.frantech.ca。":                         "KVM Slice 系列，拉斯维加斯/卢森堡/纽约等机房。",
+	"土耳其商家，低价大流量/大硬盘套餐；WHMCS 订购链接 cart.php?a=add&pid=N 可探针。":                              "土耳其商家，低价大流量/大硬盘套餐。",
+	"香港/美国等机房，中文站；订购走 billing.raksmart.com/ec/price?pid=N（非标准 WHMCS），已有专用探针。":             "香港/美国等机房，中文站。",
+}
+
+func cleanupLegacyProviderDescriptions() {
+	if db == nil {
+		return
+	}
+	for old, clean := range legacyProviderDescriptions {
+		db.Exec(`UPDATE providers SET description = ? WHERE description = ?`, clean, old)
 	}
 }
 

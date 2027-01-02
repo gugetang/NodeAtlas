@@ -444,6 +444,7 @@ func openDB(dbPath string) error {
 	if _, err := db.Exec(schemaSQL); err != nil {
 		return fmt.Errorf("schema: %w", err)
 	}
+	cleanupLegacyProviderDescriptions()
 	// Scrape-job history was removed; drop its table from old DBs.
 	_, _ = db.Exec(`DROP TABLE IF EXISTS scrape_jobs`)
 	if err := migrateStockEventsLetOffer(); err != nil {
