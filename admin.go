@@ -705,7 +705,18 @@ func handleAdminNavTagsPut(w http.ResponseWriter, r *http.Request) {
 	old := getNavTags()
 	clean := cleanNavTags(body.Items)
 	setSetting("nav_tags", clean)
-	{ var texts []string; for _, t := range clean { if t.Label != nil { texts = append(texts, *t.Label) }; if t.Title != nil { texts = append(texts, *t.Title) } }; queueLabelTranslations(texts) }
+	{
+		var texts []string
+		for _, t := range clean {
+			if t.Label != nil {
+				texts = append(texts, *t.Label)
+			}
+			if t.Title != nil {
+				texts = append(texts, *t.Title)
+			}
+		}
+		queueLabelTranslations(texts)
+	}
 	// An explicit admin save captures the admin's intent (including any
 	// placeholder they deleted), so later restarts must not re-add them.
 	setSetting("nav_default_tags_seeded", "1")
@@ -847,7 +858,7 @@ func handleAdminProviderUpdate(w http.ResponseWriter, r *http.Request) {
 	err := db.QueryRow(`SELECT `+providerCols+` FROM providers WHERE id = ?`, id).Scan(
 		&cur.ID, &cur.Name, &cur.Slug, &cur.Website, &cur.LogoURL, &cur.Description,
 		&cur.Company, &cur.Founded, &cur.Rating, &cur.Premium, &cur.Verified, &cur.CreatedAt,
-		&cur.Telegram, &cur.Region, &cur.IsDefault, &cur.Enabled)
+		&cur.Telegram, &cur.Region, &cur.IsDefault, &cur.Enabled, &cur.ReviewURL)
 	if err != nil {
 		writeErr(w, http.StatusNotFound, "not_found")
 		return
@@ -953,6 +964,9 @@ func handleAdminProviderUpdate(w http.ResponseWriter, r *http.Request) {
 	if bodyHas(b, "refund_policy") {
 		_, _ = db.Exec(`UPDATE providers SET refund_policy=? WHERE id=?`, nullStr(cleanTextField(bodyStr(b, "refund_policy"))), id)
 	}
+	if bodyHas(b, "review_url") {
+		_, _ = db.Exec(`UPDATE providers SET review_url=? WHERE id=?`, nullStr(cleanTextField(bodyStr(b, "review_url"))), id)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
@@ -981,7 +995,7 @@ func handleAdminProviderDelete(w http.ResponseWriter, r *http.Request) {
 var productFields = []string{"provider_id", "name", "slug", "cpu", "ram_mb", "storage_gb", "traffic_gb",
 	"traffic_unlimited", "ipv4", "ipv6", "locations", "price_month", "price_year", "currency",
 	"original_price", "original_currency", "original_period", "stock", "virtualization",
-	"cpu_model", "arch", "disk_type", "traffic_direction", "port_speed", "test_ip", "buy_url", "source_url", "tags", "featured", "hot_score", "delisted", "promo_code"}
+	"cpu_model", "arch", "disk_type", "traffic_direction", "port_speed", "test_ip", "buy_url", "source_url", "tags", "featured", "hot_score", "delisted", "promo_code", "review_url"}
 
 // normalizedProduct holds one product's columns as driver values.
 type normalizedProduct map[string]any
@@ -1096,7 +1110,7 @@ func normalizeProductInput(b map[string]json.RawMessage, cur *productJSON) norma
 // validProductLinks: buy/source links are admin-editable (aff params);
 // when present they must be real http(s) URLs.
 func validProductLinks(norm normalizedProduct) bool {
-	for _, f := range []string{"buy_url", "source_url"} {
+	for _, f := range []string{"buy_url", "source_url", "review_url"} {
 		if v, ok := norm[f].(string); ok && v != "" {
 			if _, ok := safeHTTPURL(v); !ok {
 				return false
@@ -1182,6 +1196,8 @@ func curField(cur *productJSON, f string) any {
 		return cur.Delisted
 	case "promo_code":
 		return nullStrPtr(cur.PromoCode)
+	case "review_url":
+		return nullStrPtr(cur.ReviewURL)
 	}
 	return nil
 }

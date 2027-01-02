@@ -2597,7 +2597,7 @@ async function renderProductDetail(view, id) {
   const locChip = (c, i, arr) => `<span class="tag tag-loc">${esc(formatLocGrouped(arr, true)[i])}</span>`;
   view.innerHTML = `<p><a href="/products">← ${esc(t('products'))}</a></p>
   <div class="detail">${productDetailHtml(p)}
-    ${p.provider_description ? `<p class="muted" style="margin-top:12px">${esc(p.provider_description)}</p>` : ''}
+    ${(p.provider_description || p.review_url || p.provider_review_url) ? `<p class="muted" style="margin-top:12px">${esc(p.provider_description || '')}${(p.review_url || p.provider_review_url) ? ` <a href="${esc(p.review_url || p.provider_review_url)}" target="_blank" rel="noopener">测评</a>` : ''}</p>` : ''}
   </div>
   <div class="detail" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center">
     <b>${esc(t('providers'))}</b>
@@ -2700,7 +2700,7 @@ async function renderProviderDetail(view, slug) {
       ${pr.website ? `<a class="btn" style="margin-inline-start:auto" href="${esc(pr.website)}" target="_blank" rel="noopener">${esc(t('website'))} ↗</a>` : ''}
     </div>
     <div class="provider-info">
-      ${row(t('providerIntro'), pr.description ? esc(pr.description) : '')}
+      ${row(t('providerIntro'), (pr.description || pr.review_url) ? esc(pr.description || '') + (pr.review_url ? ` <a href="${esc(pr.review_url)}" target="_blank" rel="noopener">测评</a>` : '') : '')}
       ${row(t('dcLocations'), locText ? esc(locText) : '')}
       ${row(t('paymentMethods'), payHtml ? `<div class="provider-pay">${payHtml}</div>` : '')}
       ${row(t('contactInfo'), contactParts.join(' · '))}
@@ -4907,6 +4907,7 @@ async function renderAdminProviders(body) {
         <div style="flex:1"><label>网址</label><input data-f="website" value="${esc(pr.website || '')}"></div>
       </div>
       <div><label>商家介绍</label><input data-f="description" value="${esc(pr.description || '')}" placeholder="自动识别，可改"></div>
+      <div><label>测评链接</label><input data-f="review_url" value="${esc(pr.review_url || '')}" placeholder="https://…（显示在商家介绍后）"></div>
       <div class="row">
         <div style="flex:1"><label>公司</label><input data-f="company" value="${esc(pr.company || '')}"></div>
         <div><label>成立年份</label><input data-f="founded" type="number" value="${pr.founded || ''}"></div>
@@ -4959,7 +4960,7 @@ async function renderAdminProviders(body) {
           premium: get('premium'), is_default: get('is_default'),
           telegram: get('telegram') || null, region: get('region') || null,
           payment_methods: [...modal.querySelectorAll('[data-pay]:checked')].map(el => el.dataset.pay).join(' '),
-          description: get('description'), contact_email: get('contact_email'), refund_policy: get('refund_policy'),
+          description: get('description'), review_url: get('review_url'), contact_email: get('contact_email'), refund_policy: get('refund_policy'),
         }) });
         close(); route(true);
       } catch (e) {
@@ -5055,6 +5056,7 @@ async function renderAdminProviderProducts(body, providerId) {
         <button class="btn small" data-modal-close style="margin-left:auto">✕</button></div>
       <div><label>商品名</label><input data-f="name" value="${esc(p.name)}"></div>
       <div><label>购买链接</label><input data-f="buy_url" value="${esc(p.buy_url || '')}"></div>
+      <div><label>测评链接</label><input data-f="review_url" value="${esc(p.review_url || '')}" placeholder="https://…（填了优先于商家测评）"></div>
       <div class="row">
         <div><label>CPU（核）</label><input data-f="cpu" type="number" value="${p.cpu ?? ''}"></div>
         <div><label>内存（GB）</label><input data-f="ram_gb" type="number" step="0.5" value="${p.ram_mb ? p.ram_mb / 1024 : ''}"></div>
@@ -5109,7 +5111,7 @@ async function renderAdminProviderProducts(body, providerId) {
       const num = (f) => get(f) === '' ? null : Number(get(f));
       try {
         await api('/api/admin/products/' + p.id, { method: 'PUT', body: JSON.stringify({
-          name: get('name'), buy_url: get('buy_url'),
+          name: get('name'), buy_url: get('buy_url'), review_url: get('review_url'),
           cpu: num('cpu'), ram_mb: get('ram_gb') === '' ? null : Math.round(Number(get('ram_gb')) * 1024),
           storage_gb: num('storage_gb'), traffic_gb: get('traffic_tb') === '' ? null : Number(get('traffic_tb')) * 1024,
           price_month: num('price_month'), price_year: num('price_year'), currency: get('currency'),

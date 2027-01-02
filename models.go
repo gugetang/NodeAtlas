@@ -148,18 +148,20 @@ type productJSON struct {
 	UpdatedAt        string   `json:"updated_at"`
 
 	// joined provider fields (only when the query selected them)
-	ProviderName     *string `json:"provider_name,omitempty"`
-	ProviderSlug     *string `json:"provider_slug,omitempty"`
-	ProviderLogo     *string `json:"provider_logo,omitempty"`
-	ProviderPremium  *int64  `json:"provider_premium,omitempty"`
-	ProviderTelegram *string `json:"provider_telegram,omitempty"`
-	ProviderWebsite  *string `json:"provider_website,omitempty"`
-	ProviderDesc     *string `json:"provider_description,omitempty"`
-	SubscribedAt     *string `json:"subscribed_at,omitempty"`
-	Subscribed       *bool   `json:"subscribed,omitempty"`
-	SubCount         int64   `json:"sub_count"`
-	PromoCode        *string `json:"promo_code,omitempty"`
-	ProviderPayment  *string `json:"provider_payment,omitempty"`
+	ProviderName      *string `json:"provider_name,omitempty"`
+	ProviderSlug      *string `json:"provider_slug,omitempty"`
+	ProviderLogo      *string `json:"provider_logo,omitempty"`
+	ProviderPremium   *int64  `json:"provider_premium,omitempty"`
+	ProviderTelegram  *string `json:"provider_telegram,omitempty"`
+	ProviderWebsite   *string `json:"provider_website,omitempty"`
+	ProviderDesc      *string `json:"provider_description,omitempty"`
+	SubscribedAt      *string `json:"subscribed_at,omitempty"`
+	Subscribed        *bool   `json:"subscribed,omitempty"`
+	SubCount          int64   `json:"sub_count"`
+	PromoCode         *string `json:"promo_code,omitempty"`
+	ReviewURL         *string `json:"review_url,omitempty"`
+	ProviderReviewURL *string `json:"provider_review_url,omitempty"`
+	ProviderPayment   *string `json:"provider_payment,omitempty"`
 }
 
 // stockVal returns the stock value ("" when NULL). Node's publicProduct
@@ -202,7 +204,7 @@ const productCols = `p.id, p.provider_id, p.name, p.slug, p.cpu, p.ram_mb, p.sto
 			OR lower(COALESCE(p.source_url,'')) LIKE '%://%.' || lower(bs.host) || '/%')
 		LIMIT 1), p.virtualization, p.cpu_model, p.arch, p.disk_type, p.traffic_direction, p.port_speed, p.test_ip,
 	p.buy_url, p.source_url, p.tags, p.featured, p.hot_score, p.views, p.created_at, p.updated_at,
-	p.delisted, p.source, p.snapshot_date, p.promo_code, ((SELECT COUNT(*) FROM subscriptions s WHERE s.product_id = p.id) + (SELECT COUNT(*) FROM guest_subscriptions g WHERE g.product_id = p.id)), (SELECT payment_methods FROM providers WHERE id = p.provider_id)`
+	p.delisted, p.source, p.snapshot_date, p.promo_code, ((SELECT COUNT(*) FROM subscriptions s WHERE s.product_id = p.id) + (SELECT COUNT(*) FROM guest_subscriptions g WHERE g.product_id = p.id)), (SELECT payment_methods FROM providers WHERE id = p.provider_id), p.review_url, (SELECT review_url FROM providers WHERE id = p.provider_id)`
 
 func scanProductRow(row *sql.Rows) (*productJSON, error) {
 	p := &productJSON{}
@@ -216,7 +218,7 @@ func scanProductRow(row *sql.Rows) (*productJSON, error) {
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
 		&p.OriginalPeriod, &p.Stock, &p.ProbeStatus, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType, &p.TrafficDirection,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
-		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate, &p.PromoCode, &p.SubCount, &p.ProviderPayment)
+		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate, &p.PromoCode, &p.SubCount, &p.ProviderPayment, &p.ReviewURL, &p.ProviderReviewURL)
 	if err != nil {
 		return nil, err
 	}
@@ -240,7 +242,7 @@ func scanProductRowJoined(row *sql.Rows, extra int) (*productJSON, error) {
 		&p.PriceMonth, &p.PriceYear, &p.Currency, &p.OriginalPrice, &p.OriginalCurrency,
 		&p.OriginalPeriod, &p.Stock, &p.ProbeStatus, &p.Virtualization, &p.CPUModel, &p.Arch, &p.DiskType, &p.TrafficDirection,
 		&p.PortSpeed, &p.TestIP, &p.BuyURL, &p.SourceURL, &tags, &feat,
-		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate, &p.PromoCode, &p.SubCount, &p.ProviderPayment}
+		&p.HotScore, &p.Views, &p.CreatedAt, &p.UpdatedAt, &del, &p.Source, &p.SnapshotDate, &p.PromoCode, &p.SubCount, &p.ProviderPayment, &p.ReviewURL, &p.ProviderReviewURL}
 	switch extra {
 	case 1: // provider_name only (admin products list)
 		vals = append(vals, &p.ProviderName)
@@ -307,18 +309,19 @@ type providerRow struct {
 	Region      *string
 	IsDefault   int64
 	Enabled     int64
+	ReviewURL   *string
 }
 
 // providerCols is the explicit column list for provider reads (same reason
 // as userCols: never SELECT * — a migrated table's physical column order
 // can differ from the CREATE TABLE order).
-const providerCols = `id, name, slug, website, logo_url, description, company, founded, rating, premium, verified, created_at, telegram, region, is_default, enabled`
+const providerCols = `id, name, slug, website, logo_url, description, company, founded, rating, premium, verified, created_at, telegram, region, is_default, enabled, review_url`
 
 func scanProviderRow(row *sql.Rows) (*providerRow, error) {
 	p := &providerRow{}
 	err := row.Scan(&p.ID, &p.Name, &p.Slug, &p.Website, &p.LogoURL, &p.Description,
 		&p.Company, &p.Founded, &p.Rating, &p.Premium, &p.Verified, &p.CreatedAt,
-		&p.Telegram, &p.Region, &p.IsDefault, &p.Enabled)
+		&p.Telegram, &p.Region, &p.IsDefault, &p.Enabled, &p.ReviewURL)
 	if err != nil {
 		return nil, err
 	}
@@ -344,6 +347,7 @@ func providerPublicJSON(p *providerRow, counts map[string]any) map[string]any {
 		"region":      nilOrStr(p.Region),
 		"is_default":  p.IsDefault != 0,
 		"enabled":     p.Enabled != 0,
+		"review_url":  nilOrStr(p.ReviewURL),
 	}
 	for k, v := range counts {
 		m[k] = v
@@ -370,6 +374,7 @@ func providerRawJSON(p *providerRow) map[string]any {
 		"region":      p.Region,
 		"is_default":  p.IsDefault,
 		"enabled":     p.Enabled,
+		"review_url":  p.ReviewURL,
 	}
 }
 

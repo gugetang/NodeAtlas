@@ -483,6 +483,8 @@ func openDB(dbPath string) error {
 		// next successful verdict so a re-block reminds again.
 		{"providers", "block_notified_at", "TEXT"},
 		{"products", "promo_code", "TEXT"},
+		{"providers", "review_url", "TEXT"},
+		{"products", "review_url", "TEXT"},
 		{"products", "traffic_direction", "TEXT"},
 		{"browser_sessions", "manual_verified_at", "TEXT"},
 		{"users", "email_verified", "INTEGER DEFAULT 0"},

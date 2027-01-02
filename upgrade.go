@@ -405,7 +405,7 @@ func getProviderBySlug(slug string) (*providerRow, error) {
 	err := db.QueryRow(`SELECT `+providerCols+` FROM providers WHERE slug = ?`, slug).Scan(
 		&p.ID, &p.Name, &p.Slug, &p.Website, &p.LogoURL, &p.Description,
 		&p.Company, &p.Founded, &p.Rating, &p.Premium, &p.Verified, &p.CreatedAt,
-		&p.Telegram, &p.Region, &p.IsDefault, &p.Enabled)
+		&p.Telegram, &p.Region, &p.IsDefault, &p.Enabled, &p.ReviewURL)
 	if err != nil {
 		return nil, err
 	}
@@ -417,7 +417,7 @@ func getProviderByID(id int64) (*providerRow, error) {
 	err := db.QueryRow(`SELECT `+providerCols+` FROM providers WHERE id = ?`, id).Scan(
 		&p.ID, &p.Name, &p.Slug, &p.Website, &p.LogoURL, &p.Description,
 		&p.Company, &p.Founded, &p.Rating, &p.Premium, &p.Verified, &p.CreatedAt,
-		&p.Telegram, &p.Region, &p.IsDefault, &p.Enabled)
+		&p.Telegram, &p.Region, &p.IsDefault, &p.Enabled, &p.ReviewURL)
 	if err != nil {
 		return nil, err
 	}
