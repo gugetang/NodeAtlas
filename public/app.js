@@ -1479,7 +1479,7 @@ function fmtProjectTime(v) {
 }
 function customTagsHtml(p) {
   const lib = (state.config && state.config.tagLibrary) || [];
-  const system = new Set(lib.filter(e => e && e.type === 'nav').map(e => e.name));
+  const system = new Set([...lib.filter(e => e && e.type === 'nav').map(e => e.name), ...((state.navTags || []).filter(x => x.kind === 'topic').map(x => x.label).filter(Boolean))]);
   const custom = (p.tags || []).filter(tg => !system.has(tg));
   if (!custom.length) return '';
   return `<div class="tags" style="margin-top:4px">${custom.map(tg => `<span class="tag">${esc(trLabel(tg))}</span>`).join('')}</div>`;
