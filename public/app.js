@@ -5172,8 +5172,8 @@ async function renderAdminProviderProducts(body, providerId) {
       </div></div>
       <div><label>数据中心位置（${locs.length}）</label><div>${locs.length ? formatLocGrouped(locs.slice(0, 12), true).map(x => `<span class="tag tag-loc">${esc(x)}</span>`).join(' ') + (locs.length > 12 ? ` <span class="muted">等 ${locs.length} 个</span>` : '') : '<span class="muted">暂无</span>'}</div></div>
       <div><label>付款方式（商家）</label><div>${payHtml}</div></div>
-      <div><label>分类</label><div>${navTopics.map(topic => `<label style="margin-right:12px"><input type="checkbox" data-cat="${esc(catName(topic))}" ${(p.tags || []).includes(catName(topic)) ? 'checked' : ''}>${esc(tagLabel(topic))}</label>`).join('') || '<span class="muted">暂无导航标签</span>'}</div></div>
-      <div><label>标签</label><div>${tagOptions.map(name => `<label style="margin-right:12px"><input type="checkbox" data-tag="${esc(name)}" ${customTags.includes(name) ? 'checked' : ''}>${esc(trLabel(name))}</label>`).join('') || '<span class="muted">暂无自定义标签，去标签库添加</span>'}</div></div>
+      <div><label>分类</label><div class="pick-chips">${navTopics.map(topic => `<button type="button" class="pick-chip${(p.tags || []).includes(catName(topic)) ? ' selected' : ''}" data-cat="${esc(catName(topic))}" aria-pressed="${(p.tags || []).includes(catName(topic))}">${esc(tagLabel(topic))}</button>`).join('') || '<span class="muted">暂无导航标签</span>'}</div></div>
+      <div><label>标签</label><div class="pick-chips">${tagOptions.map(name => `<button type="button" class="pick-chip${customTags.includes(name) ? ' selected' : ''}" data-tag="${esc(name)}" aria-pressed="${customTags.includes(name)}">${esc(trLabel(name))}</button>`).join('') || '<span class="muted">暂无自定义标签，去标签库添加</span>'}</div></div>
       <div><label>测评链接</label><input data-f="review_url" value="${esc(p.review_url || '')}" placeholder="https://…（填了优先于商家测评）"></div>
       <div class="form-actions">
         <button class="btn small danger" data-modal-del>删除商品</button>
@@ -5183,6 +5183,7 @@ async function renderAdminProviderProducts(body, providerId) {
       </div>
       <p class="muted" id="modalMsg"></p>
     </div></div>`;
+    modal.querySelectorAll('.pick-chip').forEach(chip => chip.onclick = () => { chip.classList.toggle('selected'); chip.setAttribute('aria-pressed', chip.classList.contains('selected')); });
     const close = () => { modal.innerHTML = ''; };
     modal.querySelectorAll('[data-modal-close]').forEach(b => b.onclick = close);
     modal.querySelector('.modal-mask').onclick = (e) => { if (e.target.classList.contains('modal-mask')) close(); };
@@ -5203,7 +5204,7 @@ async function renderAdminProviderProducts(body, providerId) {
           stock: get('stock'), disk_type: get('disk_type'),
           traffic_unlimited: get('traffic_unlimited'), traffic_direction: get('traffic_direction'),
           ipv4: get('ipv4') ? 1 : 0, ipv6: get('ipv6') ? 1 : 0,
-          tags: [...new Set([...[...modal.querySelectorAll('[data-tag]:checked')].map(el => el.dataset.tag), ...[...modal.querySelectorAll('[data-cat]:checked')].map(el => el.dataset.cat)])],
+          tags: [...new Set([...[...modal.querySelectorAll('[data-tag].selected')].map(el => el.dataset.tag), ...[...modal.querySelectorAll('[data-cat].selected')].map(el => el.dataset.cat)])],
         }) });
         close(); route(true);
       } catch (e) {

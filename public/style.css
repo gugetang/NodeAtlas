@@ -1051,3 +1051,8 @@ html:not([lang='zh']) nav.main::before{content:'Menu ▾'}
 
 .na-toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);background:var(--accent);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;z-index:2000;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .na-toast.show{opacity:1;transform:translate(-50%,0)}
+/* Category/tag multi-select chips in product edit. */
+.pick-chips{display:flex;flex-wrap:wrap;gap:8px}
+.pick-chip{padding:6px 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-weight:600;font-size:13.5px;cursor:pointer;max-width:100%;overflow-wrap:anywhere}
+.pick-chip:hover{border-color:var(--accent);color:var(--accent)}
+.pick-chip.selected{background:var(--accent);border-color:var(--accent);color:#fff}
