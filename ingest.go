@@ -461,10 +461,12 @@ func ingestLETOffer(o *letOffer, rawBody []byte) (map[string]any, error) {
 			}
 			detail += "优惠码 " + o.Coupon.String()
 		}
-		stock := "unknown"
-		if buyURL != "" {
-			stock = "in"
-		}
+		// A pushed offer is a live deal, not a monitored plan: it
+		// always shows in stock (even without a buy link) and the
+		// stock probe lanes never re-judge it (applyStockProbe
+		// skips LET-tagged products). Probing an aff/cart link or
+		// the LET post itself flipped live offers to 缺货.
+		stock := "in"
 		locs := letLocations(o.Location.String())
 		var res sql.Result
 		if published != "" {
@@ -614,11 +616,11 @@ func createLETProduct(tx *sql.Tx, providerID int64, name, sourceID, published st
 	if published != "" {
 		res, err = tx.Exec(`INSERT INTO products(provider_id, name, slug, locations, currency,
 			stock, delisted, tags, created_at, updated_at)
-			VALUES (?, ?, ?, '[]', 'USD', 'unknown', 0, '["LET"]', ?, ?)`,
+			VALUES (?, ?, ?, '[]', 'USD', 'in', 0, '["LET"]', ?, ?)`,
 			providerID, name, slug, published, published)
 	} else {
 		res, err = tx.Exec(`INSERT INTO products(provider_id, name, slug, locations, currency,
-			stock, delisted, tags) VALUES (?, ?, ?, '[]', 'USD', 'unknown', 0, '["LET"]')`,
+			stock, delisted, tags) VALUES (?, ?, ?, '[]', 'USD', 'in', 0, '["LET"]')`,
 			providerID, name, slug)
 	}
 	if err != nil {
@@ -629,9 +631,10 @@ func createLETProduct(tx *sql.Tx, providerID int64, name, sourceID, published st
 }
 
 // updateLETProduct writes every field the payload actually carries;
-// absent fields keep their stored values. fresh=true (new source_id)
-// also marks the plan in stock when it has a buy link and clears the
-// delisted flag — a new LET post means the offer is live again.
+// absent fields keep their stored values. Stock is always "in"
+// (a pushed offer is a live deal); fresh=true (new source_id) also
+// clears the delisted flag — a new LET post means the offer is
+// live again.
 func updateLETProduct(tx *sql.Tx, productID int64, o *letOffer, name, buyURL, sourceURL string, fresh bool) error {
 	sets := []string{"updated_at = datetime('now')"}
 	args := []any{}
@@ -712,11 +715,12 @@ func updateLETProduct(tx *sql.Tx, productID int64, o *letOffer, name, buyURL, so
 	if o.Virtualization.String() != "" {
 		add("virtualization", o.Virtualization.String())
 	}
+	// Every push (new post or author-reply update) means the offer
+	// is live: stock is always "in", buy link or not. The probe
+	// lanes skip LET products, so nothing flips it back to out.
+	add("stock", "in")
 	if fresh {
 		sets = append(sets, "delisted = 0")
-		if buyURL != "" {
-			add("stock", "in")
-		}
 	}
 	// Merge the LET tag without dropping existing tags.
 	var tagsRaw string
@@ -735,6 +739,19 @@ func updateLETProduct(tx *sql.Tx, productID int64, o *letOffer, name, buyURL, so
 	args = append(args, productID)
 	_, err := tx.Exec(`UPDATE products SET `+strings.Join(sets, ", ")+` WHERE id = ?`, args...)
 	return err
+}
+
+// isLETOfferProduct reports whether a product came from the LET
+// offer feed (tagged LET at ingest). Such products are deal
+// listings, not stock-monitored plans: they always display in
+// stock and must never enter the stock probe lanes.
+func isLETOfferProduct(p *productJSON) bool {
+	for _, t := range p.Tags {
+		if strings.EqualFold(strings.TrimSpace(t), "LET") {
+			return true
+		}
+	}
+	return false
 }
 
 // ---- realtime push from the sender (LET) ----

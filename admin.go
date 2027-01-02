@@ -1944,6 +1944,15 @@ var probeCursor = 0
 // on out->in or on a new location appearing while in stock.
 // Returns (changed, notified) as 0/1 counts.
 func applyStockProbe(p *productJSON) (int, int) {
+	// LET offer-feed products are live deal listings, not monitored
+	// plans: never probe them. Their buy link may be an aff/cart
+	// page and their source_url is the LET post — probing either
+	// manufactured false 缺货 verdicts on live offers. This single
+	// choke point covers the fast lane, slow lane, manual check
+	// and session re-probe.
+	if isLETOfferProduct(p) {
+		return 0, 0
+	}
 	src := ""
 	if p.SourceURL != nil {
 		src = *p.SourceURL

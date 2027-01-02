@@ -245,3 +245,76 @@ func TestStreamLETOffers(t *testing.T) {
 		t.Fatalf("reconnect since = %q, want 5", gotSince)
 	}
 }
+
+// LET offers are live deal listings, not monitored plans: they show
+// in stock even without a buy link, and the stock probe must never
+// flip them to out (probing the aff/cart link or the LET post
+// manufactured false 缺货 on live offers, e.g. Servitro).
+func TestLETOfferAlwaysInStockAndUnprobed(t *testing.T) {
+	openTestDB(t)
+	t.Setenv("LET_INGEST_TOKEN", "test-token")
+	// No buy_url at all.
+	body := `{"source_id":"let-nobuy","merchant":"ExampleHost","product_name":"Deal","price":"$9","price_period":"year","source_url":"https://lowendtalk.com/discussion/999/x"}`
+	rec := letPost(t, "test-token", body)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("ingest = %d %s", rec.Code, rec.Body.String())
+	}
+	out := upgradeJSON(t, rec.Body.Bytes())
+	id := int64(out["product_id"].(float64))
+	p, err := getProductRowByID(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Stock == nil || *p.Stock != "in" {
+		t.Fatalf("LET offer without buy link stock=%v, want in", p.Stock)
+	}
+	if !isLETOfferProduct(p) {
+		t.Fatalf("LET offer not tagged LET: %v", p.Tags)
+	}
+	// Probe choke point: LET products are skipped entirely, stock
+	// and check time untouched.
+	before := ""
+	_ = db.QueryRow(`SELECT updated_at FROM products WHERE id=?`, id).Scan(&before)
+	if c, n := applyStockProbe(p); c != 0 || n != 0 {
+		t.Fatalf("applyStockProbe(LET) = %d,%d want 0,0", c, n)
+	}
+	p2, _ := getProductRowByID(id)
+	if p2.Stock == nil || *p2.Stock != "in" {
+		t.Fatalf("stock after probe = %v, want in", p2.Stock)
+	}
+	// A monitored (non-LET) product is not classified as LET.
+	if isLETOfferProduct(&productJSON{Tags: []string{"CN2"}}) {
+		t.Fatal("non-LET product classified as LET")
+	}
+}
+
+// Startup correction flips probe-damaged LET rows back to in and
+// leaves monitored plans alone.
+func TestLETOfferStockCorrectionOnOpen(t *testing.T) {
+	openTestDB(t)
+	t.Setenv("LET_INGEST_TOKEN", "test-token")
+	rec := letPost(t, "test-token", letSample)
+	out := upgradeJSON(t, rec.Body.Bytes())
+	letID := int64(out["product_id"].(float64))
+	// Simulate the old probe flipping it out, plus a monitored
+	// plan that is genuinely out.
+	_, _ = db.Exec(`UPDATE products SET stock='out' WHERE id=?`, letID)
+	res, err := db.Exec(`INSERT INTO products(provider_id, name, slug, stock, tags)
+		VALUES (?, 'Monitored', 'monitored', 'out', '[]')`, int64(out["provider_id"].(float64)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	monID, _ := res.LastInsertId()
+	if err := openDB(dbFilePath); err != nil {
+		t.Fatal(err)
+	}
+	var letStock, monStock string
+	_ = db.QueryRow(`SELECT stock FROM products WHERE id=?`, letID).Scan(&letStock)
+	_ = db.QueryRow(`SELECT stock FROM products WHERE id=?`, monID).Scan(&monStock)
+	if letStock != "in" {
+		t.Fatalf("LET stock after reopen = %q, want in", letStock)
+	}
+	if monStock != "out" {
+		t.Fatalf("monitored stock after reopen = %q, want out (untouched)", monStock)
+	}
+}
