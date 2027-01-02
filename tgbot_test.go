@@ -61,30 +61,6 @@ func TestTgBotCommands(t *testing.T) {
 	}
 }
 
-func TestTgBotProofCodeSeen(t *testing.T) {
-	openTestDB(t)
-	var sent []string
-	orig := tgSendFunc
-	tgSendFunc = func(chatID, text string) error { sent = append(sent, text); return nil }
-	defer func() { tgSendFunc = orig }()
-	code, _, err := issueTgProofCode(nil, "login", false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	handleTgBotMessage("333", "carol", code, time.Now().Unix()+1)
-	if len(sent) != 1 || !strings.Contains(sent[0], "登录码已收到") {
-		t.Fatalf("proof reply: %q", sent)
-	}
-	chatID, username := findTgProofMessage(code, time.Now().Unix()-10)
-	if chatID != "333" || username != "carol" {
-		t.Fatalf("findTgProofMessage = %q %q", chatID, username)
-	}
-	handleTgBotMessage("333", "carol", "ZZZZZZZZZZZZ", time.Now().Unix()+1)
-	if !strings.Contains(sent[1], "无效或已过期") {
-		t.Fatalf("bad code reply: %q", sent[1])
-	}
-}
-
 func TestNotifyChannelChoice(t *testing.T) {
 	openTestDB(t)
 	userID, _ := createBindTestUser(t, "chan@example.com")

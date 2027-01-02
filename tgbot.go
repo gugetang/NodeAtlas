@@ -2,9 +2,7 @@ package main
 
 // Telegram bot command handling. A single long-polling loop owns
 // getUpdates (webhook is deleted on startup / token change so the two
-// never conflict); binding proof codes seen by the poller are persisted
-// onto tg_proof_codes so the website confirm flow still finds them
-// after the update offset has advanced.
+// never conflict).
 
 import (
 	"context"
@@ -25,7 +23,7 @@ const tgHelpText = "NodeScan 机器人命令：\n" +
 	"/subs - 我的订阅\n" +
 	"/help - 命令列表\n" +
 	"/unbind - 解绑本站账号\n" +
-	"绑定：网站账户管理里生成绑定码后，直接把绑定码发给我。"
+	"绑定：网站「账户管理」点「绑定 TG」拉起授权即可，绑定后提醒发到这里。"
 
 func tgBotLoop() {
 	lastToken := ""
@@ -138,24 +136,6 @@ func handleTgBotMessage(chatID, username, text string, date int64) {
 			log.Printf("[tgbot] send failed: %v", err)
 		}
 	}
-	// Binding / login proof code (bare code or "/start <code>").
-	code := text
-	if fields := strings.Fields(text); len(fields) == 2 &&
-		(fields[0] == "/start" || strings.HasPrefix(fields[0], "/start@")) {
-		code = fields[1]
-	}
-	if isTgProofCodeText(code) {
-		if purpose, ok := recordTgProofSeen(code, chatID, username, date); ok {
-			if purpose == "login" {
-				reply("✅ 登录码已收到，请回网站点确认完成登录。")
-			} else {
-				reply("✅ 绑定码已收到，请回网站点确认完成绑定。绑定后补货提醒会发到这里。")
-			}
-		} else {
-			reply("❌ 绑定码无效或已过期，请回网站重新生成后再发给我。")
-		}
-		return
-	}
 	cmd := strings.ToLower(strings.Fields(text + " ")[0])
 	if i := strings.Index(cmd, "@"); i > 0 {
 		cmd = cmd[:i]
@@ -168,13 +148,13 @@ func handleTgBotMessage(chatID, username, text string, date int64) {
 		} else if u != nil {
 			reply("👋 欢迎来到 NodeScan，你的 Telegram 已关联本站账号。\n\n" + tgHelpText)
 		} else {
-			reply("👋 欢迎来到 NodeScan！\n你还没有绑定本站账号：到网站「账户管理」生成绑定码，把绑定码发给我即可绑定，之后补货提醒会发到这里。\n\n" + tgHelpText)
+			reply("👋 欢迎来到 NodeScan！\n你还没有绑定本站账号：到网站「账户管理」点「绑定 TG」拉起授权即可绑定，之后补货提醒会发到这里。\n\n" + tgHelpText)
 		}
 	case "/help":
 		reply(tgHelpText)
 	case "/subs":
 		if u == nil {
-			reply("你还没有绑定本站账号，先到网站「账户管理」生成绑定码发给我。")
+			reply("你还没有绑定本站账号，先到网站「账户管理」点「绑定 TG」拉起授权绑定。")
 			return
 		}
 		lines := tgProductLines(`SELECT `+tgProductCols+` FROM subscriptions s
@@ -226,37 +206,8 @@ func handleTgBotMessage(chatID, username, text string, date int64) {
 		}
 		_, _ = db.Exec(`INSERT OR REPLACE INTO unbound_logins(provider, provider_id, user_id) VALUES ('telegram', ?, ?)`, chatID, u.id)
 		recordBindEvent(u.id, "telegram", "unbind", "ok", "bot /unbind")
-		reply("✅ 已解绑本站账号，不再接收补货提醒。重新绑定到网站「账户管理」生成绑定码发给我。")
+		reply("✅ 已解绑本站账号，不再接收补货提醒。重新绑定到网站「账户管理」点「绑定 TG」拉起授权。")
 	default:
 		reply("没看懂这条消息。\n\n" + tgHelpText)
 	}
-}
-
-func isTgProofCodeText(s string) bool {
-	if len(s) != tgProofCodeLen {
-		return false
-	}
-	for _, r := range s {
-		if !strings.ContainsRune(tgProofCodeAlphabet, r) {
-			return false
-		}
-	}
-	return true
-}
-
-// recordTgProofSeen persists who sent an active proof code so the
-// website confirm can complete after the poller consumed the update.
-func recordTgProofSeen(code, chatID, username string, date int64) (string, bool) {
-	var purpose string
-	var issuedAt int64
-	err := db.QueryRow(`SELECT purpose, COALESCE(issued_at,0) FROM tg_proof_codes
-		WHERE code = ? AND used = 0 AND expires_at > datetime('now')`, code).Scan(&purpose, &issuedAt)
-	if err != nil || date <= issuedAt {
-		return "", false
-	}
-	if _, err := db.Exec(`UPDATE tg_proof_codes SET seen_chat_id = ?, seen_username = ?, seen_at = ?
-		WHERE code = ? AND used = 0`, chatID, strings.TrimPrefix(username, "@"), date, code); err != nil {
-		return "", false
-	}
-	return purpose, true
 }

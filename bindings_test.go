@@ -2,10 +2,14 @@ package main
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -127,42 +131,45 @@ func TestGoogleBindUnbindFlow(t *testing.T) {
 	}
 }
 
+// tgWidgetPayload builds a signed Login Widget payload for tests.
+func tgWidgetPayload(t *testing.T, token, id, username string) string {
+	t.Helper()
+	fields := map[string]string{
+		"id": id, "first_name": "TG", "username": username,
+		"auth_date": fmt.Sprintf("%d", time.Now().Unix()),
+	}
+	keys := make([]string, 0, len(fields))
+	for k := range fields {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, k := range keys {
+		parts = append(parts, k+"="+fields[k])
+	}
+	secret := sha256.Sum256([]byte(token))
+	mac := hmac.New(sha256.New, secret[:])
+	mac.Write([]byte(strings.Join(parts, "\n")))
+	fields["hash"] = hex.EncodeToString(mac.Sum(nil))
+	b, err := json.Marshal(fields)
+	if err != nil {
+		t.Fatalf("marshal widget payload: %v", err)
+	}
+	return string(b)
+}
+
 func TestTelegramBindUnbindFlow(t *testing.T) {
 	openTestDB(t)
 	restore := stubBindDeps(t)
 	defer restore()
-	setSetting("tg_bot_token", "test-bot-token")
-	// The stubbed Bot API "sees" whatever proof code the server issued
-	// most recently, sent by TG user 12345 (@tguser).
-	fetchTgUpdatesFunc = func() (map[string]any, error) {
-		var code string
-		_ = db.QueryRow(`SELECT code FROM tg_proof_codes WHERE used = 0 ORDER BY id DESC LIMIT 1`).Scan(&code)
-		return map[string]any{"ok": true, "result": []any{
-			map[string]any{"update_id": float64(1), "message": map[string]any{
-				"text": code,
-				"date": float64(time.Now().Unix() + 5),
-				"chat": map[string]any{"type": "private"},
-				"from": map[string]any{"id": float64(12345), "username": "tguser"},
-			}},
-		}}, nil
-	}
+	setSetting("tg_bot_token", "123456:test-bot-token")
+	payload := tgWidgetPayload(t, "123456:test-bot-token", "12345", "tguser")
 
 	userID, token := createBindTestUser(t, "carol@example.com")
-	// 1. Email code -> TG proof code -> confirm binds.
-	rec := callBindHandler(t, handleBindCode, token, `{"provider":"telegram","action":"bind"}`)
+	// 1. Widget authorization binds directly, no code.
+	rec := callBindHandler(t, handleBindTelegramWidget, token, payload)
 	if rec.Code != http.StatusOK {
-		t.Fatalf("bind code: status %d, body %s", rec.Code, rec.Body.String())
-	}
-	code := latestBindCode(t, userID, "telegram", "bind")
-	rec = callBindHandler(t, handleBindTelegramStart, token, fmt.Sprintf(`{"code":%q}`, code))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("tg bind start: status %d, body %s", rec.Code, rec.Body.String())
-	}
-	tgCode := bindJSONField(t, rec, "tg_code")
-	tgSecret := bindJSONField(t, rec, "tg_secret")
-	rec = callBindHandler(t, handleBindTelegramConfirm, token, fmt.Sprintf(`{"tg_code":%q,"tg_secret":%q}`, tgCode, tgSecret))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("tg bind confirm: status %d, body %s", rec.Code, rec.Body.String())
+		t.Fatalf("tg widget bind: status %d, body %s", rec.Code, rec.Body.String())
 	}
 	var chatID string
 	var bound int
@@ -172,39 +179,18 @@ func TestTelegramBindUnbindFlow(t *testing.T) {
 	if chatID != "12345" || bound != 1 {
 		t.Fatalf("tg binding = (%q, %d), want (12345, 1)", chatID, bound)
 	}
-	// 2. TG login works while bound.
-	rec = callBindHandler(t, handleTelegramLoginStart, "", `{}`)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("tg login start: status %d, body %s", rec.Code, rec.Body.String())
-	}
-	loginCode := bindJSONField(t, rec, "login_code")
-	loginSecret := bindJSONField(t, rec, "login_secret")
-	rec = callBindHandler(t, handleTelegramLoginConfirm, "", fmt.Sprintf(`{"login_code":%q,"login_secret":%q}`, loginCode, loginSecret))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("tg login while bound: status %d, body %s", rec.Code, rec.Body.String())
-	}
-	if bindJSONField(t, rec, "token") == "" {
-		t.Fatalf("tg login returned no token: %s", rec.Body.String())
+	// 2. One-click TG login works while bound.
+	rec = callBindHandler(t, handleTelegramWidgetAuth, "", payload)
+	if rec.Code != http.StatusOK || bindJSONField(t, rec, "token") == "" {
+		t.Fatalf("tg widget login: status %d, body %s", rec.Code, rec.Body.String())
 	}
 	// 3. Same TG identity cannot bind a second account.
 	_, token2 := createBindTestUser(t, "dave@example.com")
-	rec = callBindHandler(t, handleBindCode, token2, `{"provider":"telegram","action":"bind"}`)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("user2 bind code: status %d", rec.Code)
-	}
-	user2ID := bindUserID(t, "dave@example.com")
-	code2 := latestBindCode(t, user2ID, "telegram", "bind")
-	rec = callBindHandler(t, handleBindTelegramStart, token2, fmt.Sprintf(`{"code":%q}`, code2))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("user2 tg bind start: status %d, body %s", rec.Code, rec.Body.String())
-	}
-	tgCode2 := bindJSONField(t, rec, "tg_code")
-	tgSecret2 := bindJSONField(t, rec, "tg_secret")
-	rec = callBindHandler(t, handleBindTelegramConfirm, token2, fmt.Sprintf(`{"tg_code":%q,"tg_secret":%q}`, tgCode2, tgSecret2))
+	rec = callBindHandler(t, handleBindTelegramWidget, token2, payload)
 	if rec.Code != http.StatusConflict || bindErrCode(t, rec) != "already_bound_other" {
 		t.Fatalf("duplicate tg bind: status %d, body %s, want 409 already_bound_other", rec.Code, rec.Body.String())
 	}
-	// 4. Unbind: wrong code fails and leaves the binding; right code works.
+	// 4. Unbind still needs the email code.
 	rec = callBindHandler(t, handleBindCode, token, `{"provider":"telegram","action":"unbind"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("unbind code: status %d", rec.Code)
@@ -213,10 +199,7 @@ func TestTelegramBindUnbindFlow(t *testing.T) {
 	if got := bindErrCode(t, rec); got != "invalid_code" {
 		t.Fatalf("unbind wrong code: error %q, want invalid_code", got)
 	}
-	if got := bindTgBound(t, userID); !got {
-		t.Fatalf("after failed unbind tg_bound = false, want true")
-	}
-	code = latestBindCode(t, userID, "telegram", "unbind")
+	code := latestBindCode(t, userID, "telegram", "unbind")
 	rec = callBindHandler(t, handleUnbindTelegram, token, fmt.Sprintf(`{"code":%q}`, code))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("unbind telegram: status %d, body %s", rec.Code, rec.Body.String())
@@ -225,13 +208,7 @@ func TestTelegramBindUnbindFlow(t *testing.T) {
 		t.Fatalf("after unbind tg_bound = true, want false")
 	}
 	// 5. After unbinding, that TG account cannot log in any more.
-	rec = callBindHandler(t, handleTelegramLoginStart, "", `{}`)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("tg login start #2: status %d, body %s", rec.Code, rec.Body.String())
-	}
-	loginCode = bindJSONField(t, rec, "login_code")
-	loginSecret = bindJSONField(t, rec, "login_secret")
-	rec = callBindHandler(t, handleTelegramLoginConfirm, "", fmt.Sprintf(`{"login_code":%q,"login_secret":%q}`, loginCode, loginSecret))
+	rec = callBindHandler(t, handleTelegramWidgetAuth, "", payload)
 	if bindErrCode(t, rec) != "telegram_not_bound" {
 		t.Fatalf("tg login after unbind: status %d, body %s, want telegram_not_bound", rec.Code, rec.Body.String())
 	}

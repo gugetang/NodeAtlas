@@ -2189,7 +2189,7 @@ func handleSubscriptionCreate(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "not_found")
 		return
 	}
-	hasTG := u.TelegramUsername != nil && *u.TelegramUsername != ""
+	hasTG := (u.TelegramUsername != nil && *u.TelegramUsername != "") || (u.TgChatID != nil && *u.TgChatID != "")
 	if !hasTG && u.Email == "" {
 		writeErr(w, http.StatusBadRequest, "needs_contact")
 		return

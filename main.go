@@ -275,8 +275,6 @@ func registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/auth/forgot/reset", method("POST", handleForgotReset))
 	mux.HandleFunc("/api/auth/google", method("POST", handleGoogleAuth))
 	mux.HandleFunc("/api/auth/telegram/widget", method("POST", handleTelegramWidgetAuth))
-	mux.HandleFunc("/api/auth/telegram/start", method("POST", handleTelegramLoginStart))
-	mux.HandleFunc("/api/auth/telegram/confirm", method("POST", handleTelegramLoginConfirm))
 	mux.HandleFunc("/api/auth/logout", method("POST", handleLogout))
 	mux.HandleFunc("/api/auth/me", method("GET", handleMe))
 
@@ -288,8 +286,7 @@ func registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/account/bind/code", method("POST", handleBindCode))
 	mux.HandleFunc("/api/account/bind/google", method("POST", handleBindGoogle))
 	mux.HandleFunc("/api/account/unbind/google", method("POST", handleUnbindGoogle))
-	mux.HandleFunc("/api/account/bind/telegram/start", method("POST", handleBindTelegramStart))
-	mux.HandleFunc("/api/account/bind/telegram/confirm", method("POST", handleBindTelegramConfirm))
+	mux.HandleFunc("/api/account/bind/telegram/widget", method("POST", handleBindTelegramWidget))
 	mux.HandleFunc("/api/account/unbind/telegram", method("POST", handleUnbindTelegram))
 	mux.HandleFunc("/api/subscriptions", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
