@@ -1,23 +1,23 @@
 package main
 
-// LET-new merchant blocked-probe reminder (Lang 2027-01-02):
-// when the LET feed auto-creates a merchant (or its first product)
-// and the probe of its buy link is intercepted (Cloudflare
-// challenge / need_verify / need_login), remind the admin by
+// Blocked-probe admin reminder for every merchant (Lang
+// 2027-01-02: 「letbot推送新添加的商家探针被拦截，邮件/TG提醒
+// 站长」, then widened: 「所有商家探针被拦截都消息提醒」).
+// When any product's probe is intercepted (Cloudflare challenge /
+// need_verify / need_login / 403·429·503), remind the admin by
 // email + Telegram with merchant/product context so they can pass
 // the human verification once in the browser-session window — no
-// merchant account needed.
+// merchant account needed. The wording names the source:
+// LET新商家 (just auto-created by the LET feed) vs 已有商家.
 //
 // Throttle is shared with the generic browser-session reminder:
-// one reminder per merchant/domain per 24h total. While a
-// provider is LET-new-pending, the generic session reminder is
-// suppressed for its host (notifyBrowserNeedLogin checks
-// letNewProviderPendingForHost) and this dedicated one fires
-// instead, stamping both throttles. The LET-new mark clears on
-// the first successful probe verdict, so later blocks of an
-// established merchant go through the generic reminder again —
-// and a merchant verified once then blocked again is reminded
-// through that path.
+// one reminder per merchant/domain per 24h total. The generic
+// session reminder stays silent for hosts that map to an enabled
+// provider (this dedicated one fires from applyStockProbe and
+// stamps both throttles); domains with no provider mapping keep
+// the generic reminder. A successful probe verdict clears the
+// throttle (and the LET-new mark), so a merchant verified once
+// and blocked again is reminded again without waiting 24h.
 
 import (
 	"fmt"
@@ -80,18 +80,20 @@ func notifiedWithin24h(stamp string) bool {
 	return err == nil && time.Since(t) < 24*time.Hour
 }
 
-// maybeNotifyLETNewProviderBlocked fires the dedicated reminder
-// when a LET product's probe was intercepted and its provider is
-// still LET-new. Returns true when a reminder was sent.
-func maybeNotifyLETNewProviderBlocked(p *productJSON, buyURL, status string) bool {
+// maybeNotifyProviderBlocked fires the dedicated reminder when a
+// product's probe was intercepted. Every merchant qualifies;
+// isLET + the LET-new mark only pick the source wording. Returns
+// true when a reminder was sent.
+func maybeNotifyProviderBlocked(p *productJSON, buyURL, status string, isLET bool) bool {
 	if db == nil || p == nil || (status != "need_verify" && status != "need_login") {
 		return false
 	}
 	var providerName, letNewAt, notifiedAt string
-	err := db.QueryRow(`SELECT name, COALESCE(let_new_at, ''), COALESCE(let_block_notified_at, '')
+	err := db.QueryRow(`SELECT name, COALESCE(let_new_at, ''),
+		COALESCE(NULLIF(block_notified_at, ''), let_block_notified_at, '')
 		FROM providers WHERE id = ?`, p.ProviderID).Scan(&providerName, &letNewAt, &notifiedAt)
-	if err != nil || letNewAt == "" {
-		return false // established merchant: generic session reminder owns it
+	if err != nil {
+		return false
 	}
 	if notifiedWithin24h(notifiedAt) {
 		return false
@@ -101,9 +103,15 @@ func maybeNotifyLETNewProviderBlocked(p *productJSON, buyURL, status string) boo
 	// send a second one; stamp ours so the next window aligns.
 	if s := browserSessionForHost(buyURL); s != nil {
 		if _, sessNotified, err := getBrowserSession(s.ID); err == nil && notifiedWithin24h(sessNotified) {
-			_, _ = db.Exec(`UPDATE providers SET let_block_notified_at = ? WHERE id = ?`, sessNotified, p.ProviderID)
+			_, _ = db.Exec(`UPDATE providers SET block_notified_at = ? WHERE id = ?`, sessNotified, p.ProviderID)
 			return false
 		}
+	}
+	source := "已有商家"
+	if letNewAt != "" {
+		source = "LET新商家"
+	} else if isLET {
+		source = "LET商家"
 	}
 	host := hostOf(buyURL)
 	what := "手动过一次人机验证（不需要商家账号密码）"
@@ -112,50 +120,49 @@ func maybeNotifyLETNewProviderBlocked(p *productJSON, buyURL, status string) boo
 		what = "手动登录一次（该页面要求账号）"
 		statusLabel = "需登录（探针被拦截）"
 	}
-	text := fmt.Sprintf("⚠️ NodeAtlas 新商家探针被拦截：LET 推送新添加商家 %s，产品「%s」，购买域名 %s，状态 %s。\n请到后台 → 出口管理 → 商家浏览器会话 → 验证窗口，%s，完成后点「结束验证」，探针会自动恢复。\n购买链接：%s",
-		providerName, p.Name, host, statusLabel, what, buyURL)
+	text := fmt.Sprintf("⚠️ NodeAtlas 商家探针被拦截：%s %s，产品「%s」，购买域名 %s，状态 %s。\n请到后台 → 出口管理 → 商家浏览器会话 → 验证窗口，%s，完成后点「结束验证」，探针会自动恢复。\n购买链接：%s",
+		source, providerName, p.Name, host, statusLabel, what, buyURL)
 	// Stamp both throttles before sending so a slow/failed send
 	// cannot double-fire from the next probe lane.
-	_, _ = db.Exec(`UPDATE providers SET let_block_notified_at = datetime('now') WHERE id = ?`, p.ProviderID)
+	_, _ = db.Exec(`UPDATE providers SET block_notified_at = datetime('now') WHERE id = ?`, p.ProviderID)
 	if s := browserSessionForHost(buyURL); s != nil {
 		_, _ = db.Exec(`UPDATE browser_sessions SET last_notified_at = datetime('now') WHERE id = ?`, s.ID)
 	}
-	letBlockNotifySend("NodeAtlas 新商家探针被拦截: "+providerName, text)
+	letBlockNotifySend("NodeAtlas 商家探针被拦截: "+providerName, text)
 	return true
 }
 
-// clearLETNewMark ends the LET-new state after the first
-// successful probe verdict: the merchant is established, later
-// blocks use the generic session reminder.
-func clearLETNewMark(providerID int64) {
+// clearProviderBlockMark ends the blocked state after a
+// successful probe verdict: LET-new mark and reminder throttle
+// both clear, so a later re-block reminds again immediately.
+func clearProviderBlockMark(providerID int64) {
 	if db == nil {
 		return
 	}
-	_, _ = db.Exec(`UPDATE providers SET let_new_at = NULL, let_block_notified_at = NULL
-		WHERE id = ? AND COALESCE(let_new_at, '') != ''`, providerID)
+	_, _ = db.Exec(`UPDATE providers SET let_new_at = NULL,
+		let_block_notified_at = NULL, block_notified_at = NULL
+		WHERE id = ?`, providerID)
 }
 
-// letNewProviderPendingForHost reports whether host belongs to a
-// LET-new provider whose dedicated reminder has not fired in the
-// last 24h. The generic browser-session reminder stays silent
-// for such hosts; the dedicated one carries merchant context.
-func letNewProviderPendingForHost(host string) bool {
+// providerOwnsHost reports whether host maps to a buy link of an
+// enabled provider. The generic browser-session reminder stays
+// silent for such hosts — the dedicated per-merchant reminder
+// (applyStockProbe, same 24h throttle) owns them, so the admin
+// gets one message with merchant context, not two.
+func providerOwnsHost(host string) bool {
 	if db == nil || host == "" {
 		return false
 	}
-	rows, err := db.Query(`SELECT p.buy_url, COALESCE(pr.let_block_notified_at, '')
-		FROM products p JOIN providers pr ON pr.id = p.provider_id
-		WHERE COALESCE(pr.let_new_at, '') != '' AND COALESCE(p.buy_url, '') != ''`)
+	rows, err := db.Query(`SELECT p.buy_url FROM products p
+		JOIN providers pr ON pr.id = p.provider_id
+		WHERE COALESCE(pr.enabled, 1) = 1 AND COALESCE(p.buy_url, '') != ''`)
 	if err != nil {
 		return false
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var buyURL, notifiedAt string
-		if err := rows.Scan(&buyURL, &notifiedAt); err != nil {
-			continue
-		}
-		if notifiedWithin24h(notifiedAt) {
+		var buyURL string
+		if err := rows.Scan(&buyURL); err != nil {
 			continue
 		}
 		if h := hostOf(buyURL); h != "" && (h == host ||

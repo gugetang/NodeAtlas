@@ -1987,13 +1987,10 @@ func applyStockProbe(p *productJSON) (int, int) {
 		next, locs = probeStockEx(p.Name, src, buy)
 	}
 	if next == "need_verify" || next == "need_login" {
-		// LET-new merchant intercepted on its first probes: remind
-		// the admin (email+TG, 24h shared throttle) with merchant
-		// context. Established merchants keep the generic
-		// browser-session reminder.
-		if isLET {
-			maybeNotifyLETNewProviderBlocked(p, buy, next)
-		}
+		// Any merchant intercepted: remind the admin (email+TG,
+		// 24h shared throttle) with merchant context; wording
+		// distinguishes LET新商家 from 已有商家.
+		maybeNotifyProviderBlocked(p, buy, next, isLET)
 		// Undetermined until the admin passes verification (or logs
 		// in, for account-walled pages) in the browser session: keep
 		// any known in/out verdict, record a failed probe for
@@ -2010,11 +2007,9 @@ func applyStockProbe(p *productJSON) (int, int) {
 	if next == "" {
 		return 0, 0
 	}
-	if isLET {
-		// First successful verdict: merchant established, the
-		// LET-new reminder state ends.
-		clearLETNewMark(p.ProviderID)
-	}
+	// Successful verdict: blocked state ends (LET-new mark +
+	// reminder throttle clear), so a re-block reminds again.
+	clearProviderBlockMark(p.ProviderID)
 	prev := p.stockVal()
 	prevLocs := append([]string{}, p.Locations...)
 	changed := 0

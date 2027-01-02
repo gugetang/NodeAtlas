@@ -471,6 +471,11 @@ func openDB(dbPath string) error {
 		// browser-session one.
 		{"providers", "let_new_at", "TEXT"},
 		{"providers", "let_block_notified_at", "TEXT"},
+		// Blocked-probe reminder throttle for every merchant
+		// (Lang 2027-01-02: 所有商家探针被拦截都消息提醒):
+		// one reminder per provider per 24h, cleared on the
+		// next successful verdict so a re-block reminds again.
+		{"providers", "block_notified_at", "TEXT"},
 		{"products", "promo_code", "TEXT"},
 		{"products", "traffic_direction", "TEXT"},
 		{"browser_sessions", "manual_verified_at", "TEXT"},

@@ -36,7 +36,7 @@ func TestLETNewProviderBlockedNotify(t *testing.T) {
 	}
 
 	// Blocked probe -> exactly one reminder with context.
-	if !maybeNotifyLETNewProviderBlocked(p, "https://billing.newhost.example/cart.php?a=add&pid=7", "need_verify") {
+	if !maybeNotifyProviderBlocked(p, "https://billing.newhost.example/cart.php?a=add&pid=7", "need_verify", true) {
 		t.Fatal("first blocked probe did not notify")
 	}
 	if len(sent) != 1 || !strings.Contains(sent[0], "NewHost") ||
@@ -47,25 +47,29 @@ func TestLETNewProviderBlockedNotify(t *testing.T) {
 	}
 	// Same merchant blocked again (another product / re-push):
 	// throttled, no second message.
-	if maybeNotifyLETNewProviderBlocked(p, "https://billing.newhost.example/cart.php?a=add&pid=8", "need_verify") {
+	if maybeNotifyProviderBlocked(p, "https://billing.newhost.example/cart.php?a=add&pid=8", "need_verify", true) {
 		t.Fatal("second blocked probe re-notified within 24h")
 	}
 	if len(sent) != 1 {
 		t.Fatalf("sent = %d, want 1", len(sent))
 	}
 	// Not blocked -> no reminder.
-	if maybeNotifyLETNewProviderBlocked(p, "https://billing.newhost.example/", "") {
+	if maybeNotifyProviderBlocked(p, "https://billing.newhost.example/", "", true) {
 		t.Fatal("unblocked status notified")
 	}
 
-	// Successful verdict clears the mark; later blocks are the
-	// generic session reminder's job, not this one.
-	clearLETNewMark(providerID)
-	if maybeNotifyLETNewProviderBlocked(p, "https://billing.newhost.example/cart.php?a=add&pid=7", "need_verify") {
-		t.Fatal("established merchant took LET-new reminder path")
+	if !strings.Contains(sent[0], "LET新商家") {
+		t.Fatalf("first reminder should name LET新商家: %v", sent)
 	}
-	if len(sent) != 1 {
-		t.Fatalf("sent = %d, want still 1", len(sent))
+	// Successful verdict clears mark + throttle; a later re-block
+	// reminds again immediately, now worded as an existing
+	// merchant (all merchants remind, Lang 2027-01-02).
+	clearProviderBlockMark(providerID)
+	if !maybeNotifyProviderBlocked(p, "https://billing.newhost.example/cart.php?a=add&pid=7", "need_verify", true) {
+		t.Fatal("re-block after successful verdict did not remind")
+	}
+	if len(sent) != 2 || !strings.Contains(sent[1], "LET商家") {
+		t.Fatalf("sent = %v, want second LET商家 reminder", sent)
 	}
 }
 
@@ -82,7 +86,7 @@ func TestLETExistingProviderNotMarkedNew(t *testing.T) {
 	out := upgradeJSON(t, rec.Body.Bytes())
 	providerID := int64(out["provider_id"].(float64))
 	// Simulate established: first probe succeeded earlier.
-	clearLETNewMark(providerID)
+	clearProviderBlockMark(providerID)
 
 	second := `{"source_id":"let-old-2","title":"OldHost Deal 2","merchant":"OldHost","product_name":"2GB KVM","price":"$15","price_period":"year","buy_url":"https://oldhost.example/order/2","source_url":"https://lowendtalk.com/discussion/3/x"}`
 	rec = letPost(t, "test-token", second)
@@ -96,7 +100,42 @@ func TestLETExistingProviderNotMarkedNew(t *testing.T) {
 	if letNewAt != "" {
 		t.Fatalf("existing merchant re-marked LET-new: %q", letNewAt)
 	}
-	if letNewProviderPendingForHost("oldhost.example") {
-		t.Fatal("established merchant host reported LET-new pending")
+	if !providerOwnsHost("oldhost.example") {
+		t.Fatal("existing merchant host not owned by provider")
+	}
+}
+
+// A normal monitored (non-LET) merchant blocked probe also
+// reminds, worded 已有商家, throttled the same way.
+func TestExistingMerchantBlockedNotify(t *testing.T) {
+	openTestDB(t)
+	var sent []string
+	old := letBlockNotifySend
+	letBlockNotifySend = func(subject, text string) { sent = append(sent, text) }
+	t.Cleanup(func() { letBlockNotifySend = old })
+	res, err := db.Exec(`INSERT INTO providers(name, slug) VALUES ('MonitoredHost', 'monitoredhost')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	providerID, _ := res.LastInsertId()
+	res, err = db.Exec(`INSERT INTO products(provider_id, name, slug, stock, buy_url)
+		VALUES (?, '4GB Plan', '4gb-plan', 'in', 'https://monitored.example/cart.php?a=add&pid=3')`, providerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	productID, _ := res.LastInsertId()
+	p, err := getProductRowByID(productID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !maybeNotifyProviderBlocked(p, "https://monitored.example/cart.php?a=add&pid=3", "need_login", false) {
+		t.Fatal("existing merchant blocked probe did not notify")
+	}
+	if len(sent) != 1 || !strings.Contains(sent[0], "已有商家 MonitoredHost") ||
+		!strings.Contains(sent[0], "需登录") {
+		t.Fatalf("reminder = %v", sent)
+	}
+	if maybeNotifyProviderBlocked(p, "https://monitored.example/cart.php?a=add&pid=3", "need_login", false) {
+		t.Fatal("second blocked probe re-notified within 24h")
 	}
 }

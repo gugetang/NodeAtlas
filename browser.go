@@ -961,10 +961,12 @@ func notifyBrowserNeedLogin(s *browserSession) {
 	if db == nil {
 		return
 	}
-	// LET-new merchant: the dedicated reminder (merchant/product
-	// context, same 24h throttle) fires from applyStockProbe;
-	// stay silent here so the admin gets one message, not two.
-	if letNewProviderPendingForHost(s.Host) {
+	// Host maps to an enabled merchant: the dedicated
+	// per-merchant reminder (merchant/product context, same 24h
+	// throttle) fires from applyStockProbe; stay silent here so
+	// the admin gets one message, not two. Unmapped domains
+	// (scrape-only) keep this generic reminder.
+	if providerOwnsHost(s.Host) {
 		return
 	}
 	_, notified, err := getBrowserSession(s.ID)
