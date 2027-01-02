@@ -3106,8 +3106,8 @@ function notifyChannelHtml() {
   const tgBound = !!(state.user.tg_bound || state.user.telegram_username);
   // Available channels default ON; the saved choice only turns one off
   // when both are available.
-  const emailOn = hasEmail && cur !== 'telegram';
-  const tgOn = tgBound && cur !== 'email';
+  const emailOn = hasEmail && (cur === 'both' || cur === 'email');
+  const tgOn = tgBound && (cur === 'both' || cur === 'telegram');
   const sw = (id, label, on, disabled, hint) => `<label class="switch" ${disabled ? 'style="opacity:.45"' : ''}>
     <span>${label}${hint ? ` <span class="muted">${hint}</span>` : ''}</span><input type="checkbox" id="${id}" ${on ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span class="track"></span></label>`;
   return `<div class="form" style="margin:0 0 20px;max-width:640px"><h3 style="margin-top:0">推送渠道</h3>
@@ -3115,7 +3115,6 @@ function notifyChannelHtml() {
       ${sw('notifyEmailSwitch', '邮箱推送', emailOn, !hasEmail, hasEmail ? '' : '未绑定邮箱')}
       ${sw('notifyTgSwitch', 'TG 推送', tgOn, !tgBound, tgBound ? '' : '未绑定 TG')}
     </div>
-    <p class="muted">默认开启已绑定的渠道，可单开可双开，至少开一个。</p>
     <span id="notifyChannelMsg"></span></div>`;
 }
 function bindNotifyChannel(view) {
@@ -3123,12 +3122,7 @@ function bindNotifyChannel(view) {
   const tgEl = view.querySelector('#notifyTgSwitch');
   if (!emailEl || !tgEl) return;
   const onChange = async (changed) => {
-    if (!emailEl.checked && !tgEl.checked) {
-      changed.checked = true;
-      document.getElementById('notifyChannelMsg').innerHTML = '<span class="error">至少开一个推送渠道</span>';
-      return;
-    }
-    const choice = emailEl.checked && tgEl.checked ? 'both' : emailEl.checked ? 'email' : 'telegram';
+    const choice = emailEl.checked && tgEl.checked ? 'both' : emailEl.checked ? 'email' : tgEl.checked ? 'telegram' : 'none';
     try {
       const d = await api('/api/account', { method: 'PUT', body: JSON.stringify({ notify_channel: choice }) });
       state.user = d.user;

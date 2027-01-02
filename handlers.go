@@ -2131,7 +2131,7 @@ func handleAccountUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	if bodyHas(b, "notify_channel") {
 		choice := strings.TrimSpace(bodyStr(b, "notify_channel"))
-		if choice != "email" && choice != "telegram" && choice != "both" {
+		if choice != "email" && choice != "telegram" && choice != "both" && choice != "none" {
 			writeErr(w, http.StatusBadRequest, "invalid_notify_channel")
 			return
 		}
