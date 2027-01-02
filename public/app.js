@@ -2376,6 +2376,22 @@ function renderMessagePage(view) {
   };
 }
 
+
+// Single icon button toggling card/list view (global).
+function viewToggleHtml() {
+  const isList = state.view === 'list';
+  const label = isList ? t('cardView') : t('listView');
+  const icon = isList
+    ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>';
+  return `<button type="button" class="view-toggle-btn" data-view-toggle title="${esc(label)}" aria-label="${esc(label)}">${icon}</button>`;
+}
+function bindViewToggle(view) {
+  view.querySelectorAll('[data-view-toggle]').forEach(b => {
+    b.onclick = () => { state.view = state.view === 'list' ? 'card' : 'list'; localStorage.setItem('sim_view', state.view); route(true); };
+  });
+}
+
 // ---------------- products list ----------------
 const DEFAULT_FILTERS = () => ({
   q: '', locations: [], tags: [], minPrice: '', maxPrice: '',
@@ -2467,12 +2483,20 @@ async function renderProducts(view, query) {
   const tag = f.topic ? (await loadNavTags()).find(x => x.id === f.topic && x.kind === 'topic') : null;
   const pageTitle = tag ? (tag.titleKey ? t(tag.titleKey) : (tag.title || tagLabel(tag))) : t('products');
   const pageDesc = tag ? (tag.descKey ? t(tag.descKey) : (tag.desc || '')) : '';
-  view.innerHTML = `<h1>${esc(pageTitle)}</h1>${pageDesc ? `<p class="muted">${esc(pageDesc)}</p>` : ''}
-  <div class="list-toolbar">
-    <input type="search" id="listSearch" placeholder="${esc(t('searchPh'))}" value="${esc(f.q)}">
+  view.innerHTML = `<div class="title-row"><h1>${esc(pageTitle)}</h1>
+    <span class="muted title-result"><b>${data.total}</b> ${esc(t('results'))}</span>
+    <label class="title-sort">${esc(t('sortBy'))} <select id="sortSel">
+      <option value="price_asc" ${f.sort === 'price_asc' ? 'selected' : ''}>${esc(t('priceAsc'))}</option>
+      <option value="price_desc" ${f.sort === 'price_desc' ? 'selected' : ''}>${esc(t('priceDesc'))}</option>
+      <option value="hot" ${f.sort === 'hot' ? 'selected' : ''}>${esc(t('hot'))}</option>
+      <option value="newest" ${f.sort === 'newest' ? 'selected' : ''}>${esc(t('newest'))}</option>
+      <option value="region" ${f.sort === 'region' ? 'selected' : ''}>${esc(t('region'))}</option>
+    </select></label>
     <label class="check-inline"><input type="checkbox" id="quickInStock" ${f.inStockOnly ? 'checked' : ''}> 只看有货</label>
     <button class="btn primary" id="toggleFilters" type="button">${esc(t('filters'))}</button>
-  </div>
+    <input type="search" id="listSearch" class="title-search" placeholder="${esc(t('searchPh'))}" value="${esc(f.q)}">
+    ${viewToggleHtml()}
+  </div>${pageDesc ? `<p class="muted">${esc(pageDesc)}</p>` : ''}
   <div class="layout" style="flex-direction:column">
     <aside class="filters filters-wide" id="filterPanel" hidden>
       <button class="btn small" id="clearFilters">${esc(t('clearAll'))}</button>
@@ -2502,20 +2526,6 @@ async function renderProducts(view, query) {
       <div class="filter-group"><label><input type="checkbox" id="fIpv6" ${f.ipv6 ? 'checked' : ''}> ${esc(t('ipv6Lbl'))}</label></div>
     </aside>
     <section class="results">
-      <div class="toolbar">
-        <span class="muted"><b>${data.total}</b> ${esc(t('results'))}</span>
-        <label>${esc(t('sortBy'))} <select id="sortSel">
-          <option value="price_asc" ${f.sort === 'price_asc' ? 'selected' : ''}>${esc(t('priceAsc'))}</option>
-          <option value="price_desc" ${f.sort === 'price_desc' ? 'selected' : ''}>${esc(t('priceDesc'))}</option>
-          <option value="hot" ${f.sort === 'hot' ? 'selected' : ''}>${esc(t('hot'))}</option>
-          <option value="newest" ${f.sort === 'newest' ? 'selected' : ''}>${esc(t('newest'))}</option>
-          <option value="region" ${f.sort === 'region' ? 'selected' : ''}>${esc(t('region'))}</option>
-        </select></label>
-        <span class="view-toggle">
-          <button id="viewCard" class="${state.view === 'card' ? 'active' : ''}">${esc(t('cardView'))}</button>
-          <button id="viewList" class="${state.view === 'list' ? 'active' : ''}">${esc(t('listView'))}</button>
-        </span>
-      </div>
       <div id="resultsArea">${data.items.length
         ? (state.view === 'list' ? tableHtml(data.items) : `<div class="grid">${data.items.map(cardHtml).join('')}</div>`)
         : `<div class="notice">${esc(t('noResults'))}<br>${esc(t('noResultsHint'))}</div>`}</div>
@@ -2570,8 +2580,7 @@ async function renderProducts(view, query) {
     };
   });
   document.getElementById('sortSel').onchange = (e) => { f.sort = e.target.value; apply(); };
-  document.getElementById('viewCard').onclick = () => { state.view = 'card'; localStorage.setItem('sim_view', 'card'); route(true); };
-  document.getElementById('viewList').onclick = () => { state.view = 'list'; localStorage.setItem('sim_view', 'list'); route(true); };
+  bindViewToggle(view);
   const prev = document.getElementById('prevPage');
   if (prev) prev.onclick = () => { f.page = Math.max(1, f.page - 1); navigate(listHash()); };
   const next = document.getElementById('nextPage');
@@ -2652,9 +2661,11 @@ async function renderProviders(view) {
   const cardHtml2 = (pr) => `<a class="provider-rect-card" data-name="${esc((pr.name || '').toLowerCase())}" href="/provider/${esc(pr.slug)}">
       ${logoHtml(pr)}<b>${esc(pr.name)}</b>
     </a>`;
-  view.innerHTML = `<h1>${esc(t('providers'))}</h1>
+  view.innerHTML = `<div class="title-row"><h1>${esc(t('providers'))}</h1>
+    <span class="muted title-result"><b>${items.length}</b> ${esc(t('results'))}</span>
+    <input class="providers-search title-search" type="search" placeholder="搜索商家…" data-provider-search>
+  </div>
   <div class="providers-tools">
-    <input class="providers-search" type="search" placeholder="搜索商家…" data-provider-search>
     <div class="providers-index">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(ch =>
       `<button type="button" data-letter="${ch}" class="${groups.has(ch) ? 'has' : ''}" ${groups.has(ch) ? '' : 'disabled'}>${ch}</button>`).join('')}${groups.has('#') ? '<button type="button" data-letter="#" class="has">#</button>' : ''}</div>
   </div>
@@ -2723,9 +2734,13 @@ async function renderProviderDetail(view, slug) {
       ${row('退款政策', pr.refund_policy ? esc(pr.refund_policy) : '')}
     </div>
   </div>
-  <div class="section"><h2>${esc(t('providerProducts'))}</h2></div>
-  <div class="grid">${products.map(cardHtml).join('')}</div>`;
+  <div class="section title-row"><h2>${esc(t('providerProducts'))}</h2>
+    <span class="muted title-result"><b>${products.length}</b> ${esc(t('results'))}</span>
+    ${viewToggleHtml()}
+  </div>
+  ${state.view === 'list' ? tableHtml(products) : `<div class="grid">${products.map(cardHtml).join('')}</div>`}`;
   bindProductButtons(view);
+  bindViewToggle(view);
 }
 
 // ---------------- compare ----------------
