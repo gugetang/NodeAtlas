@@ -5056,7 +5056,6 @@ async function renderAdminProviderProducts(body, providerId) {
         <button class="btn small" data-modal-close style="margin-left:auto">✕</button></div>
       <div><label>商品名</label><input data-f="name" value="${esc(p.name)}"></div>
       <div><label>购买链接</label><input data-f="buy_url" value="${esc(p.buy_url || '')}"></div>
-      <div><label>测评链接</label><input data-f="review_url" value="${esc(p.review_url || '')}" placeholder="https://…（填了优先于商家测评）"></div>
       <div class="row">
         <div><label>CPU（核）</label><input data-f="cpu" type="number" value="${p.cpu ?? ''}"></div>
         <div><label>内存（GB）</label><input data-f="ram_gb" type="number" step="0.5" value="${p.ram_mb ? p.ram_mb / 1024 : ''}"></div>
@@ -5090,6 +5089,7 @@ async function renderAdminProviderProducts(body, providerId) {
       <div><label>数据中心位置（${locs.length}）</label><div>${locs.length ? formatLocGrouped(locs.slice(0, 12), true).map(x => `<span class="tag tag-loc">${esc(x)}</span>`).join(' ') + (locs.length > 12 ? ` <span class="muted">等 ${locs.length} 个</span>` : '') : '<span class="muted">暂无</span>'}</div></div>
       <div><label>付款方式（商家）</label><div>${payHtml}</div></div>
       <div><label>标签</label><input data-f="tags" value="${esc((p.tags || []).join(' '))}" placeholder="空格分隔，如 CN2 9929"></div>
+      <div><label>测评链接</label><input data-f="review_url" value="${esc(p.review_url || '')}" placeholder="https://…（填了优先于商家测评）"></div>
       <div class="form-actions">
         <button class="btn small danger" data-modal-del>删除商品</button>
         <span style="margin-left:auto"></span>
