@@ -5456,8 +5456,6 @@ async function renderAdminSettings(body, initialSub) {
         <h4>Telegram</h4>
         <label>Bot Token</label>
         <input name="tg_bot_token" type="password" value="${secretVal('tg_bot_token')}" placeholder="123456:ABC...">
-        <label>Bot 用户名（不带 @，留空自动 getMe）</label>
-        <input name="tg_bot_username" value="${val('tg_bot_username')}" placeholder="YourBot">
         <p class="muted">Telegram 一键登录需在 BotFather 对该 bot 执行 /setdomain 并填本站域名（na.alicloud.ru），否则登录按钮不显示/授权失败。用户点机器人开始对话后 chat_id 自动绑定，补货提醒发绑定 chat_id。</p>
         <h4>邮件 SMTP</h4>
         <div class="row"><div><label>${esc(t('smtpHost'))}</label><input name="smtp_host" value="${val('smtp_host')}"></div>

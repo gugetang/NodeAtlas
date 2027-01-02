@@ -187,15 +187,22 @@ func handleAdminSettingsPut(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b := decodeBody(r)
+	tgTokenSaved := false
 	for k, raw := range b {
 		var v any
 		if err := json.Unmarshal(raw, &v); err != nil {
 			continue
 		}
+		if k == "tg_bot_username" {
+			continue // auto-fetched via getMe, never entered manually
+		}
 		if secretKeys[k] {
 			if s, ok := v.(string); ok && s == "********" {
 				continue // keep existing secret
 			}
+		}
+		if k == "tg_bot_token" {
+			tgTokenSaved = true
 		}
 		if k == "let_domain" {
 			// LET bot base URL the admin filled in next to the ingest
@@ -292,6 +299,9 @@ func handleAdminSettingsPut(w http.ResponseWriter, r *http.Request) {
 		} else {
 			setSetting(k, v)
 		}
+	}
+	if tgTokenSaved {
+		refreshBotUsernameCache()
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "stock_check_interval_seconds": stockCheckIntervalSeconds(), "fast_stock_interval_seconds": fastStockIntervalSeconds()})
 }

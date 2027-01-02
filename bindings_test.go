@@ -358,3 +358,23 @@ func bindTgBound(t *testing.T, userID int64) bool {
 	}
 	return n != 0
 }
+
+func TestBotUsernameAutoGetMe(t *testing.T) {
+	openTestDB(t)
+	restore := stubBindDeps(t)
+	defer restore()
+	setSetting("tg_bot_token", "test-bot-token")
+	setSetting("tg_bot_username", "manualwrong")
+	botNameCache.Lock()
+	botNameCache.name, botNameCache.at = "", time.Time{}
+	botNameCache.Unlock()
+	if got := refreshBotUsernameCache(); got != "testbot" {
+		t.Fatalf("refreshBotUsernameCache = %q, want testbot", got)
+	}
+	if v, _ := getSettingString("tg_bot_username"); v != "testbot" {
+		t.Fatalf("cached setting = %q, want testbot", v)
+	}
+	if got := cachedBotUsername(); got != "testbot" {
+		t.Fatalf("cachedBotUsername = %q, want testbot", got)
+	}
+}

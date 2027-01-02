@@ -1054,17 +1054,29 @@ var botNameCache struct {
 	at   time.Time
 }
 
-func cachedBotUsername() string {
-	if v, ok := getSettingString("tg_bot_username"); ok && strings.TrimSpace(v) != "" {
-		return strings.TrimPrefix(strings.TrimSpace(v), "@")
-	}
+// refreshBotUsernameCache re-runs getMe (called when the Bot Token is
+// saved) and caches the username in memory and in settings, so the
+// Telegram login widget never needs a manually entered bot username.
+func refreshBotUsernameCache() string {
+	name := strings.TrimPrefix(strings.TrimSpace(botUsername()), "@")
 	botNameCache.Lock()
-	defer botNameCache.Unlock()
-	if time.Since(botNameCache.at) < time.Hour {
-		return botNameCache.name
-	}
-	name := botUsername()
 	botNameCache.name = name
 	botNameCache.at = time.Now()
+	botNameCache.Unlock()
+	setSetting("tg_bot_username", name)
 	return name
+}
+
+func cachedBotUsername() string {
+	botNameCache.Lock()
+	name, at := botNameCache.name, botNameCache.at
+	botNameCache.Unlock()
+	fresh := time.Hour
+	if name == "" {
+		fresh = time.Minute // retry getMe soon after a failure
+	}
+	if !at.IsZero() && time.Since(at) < fresh {
+		return name
+	}
+	return refreshBotUsernameCache()
 }
