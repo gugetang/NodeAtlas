@@ -1061,7 +1061,7 @@ function renderAuthLinks() {
       </button>
       <div class="account-dropdown" id="accountDropdown" role="menu">
         <a href="/settings" role="menuitem">${esc(t('myAccount'))}</a>
-        <a href="/account?section=subscriptions" role="menuitem">${esc(t('subscriptionManage'))}</a>
+        <a href="/account" role="menuitem">${esc(t('subscriptionManage'))}</a>
         ${state.user.is_admin ? `<a href="/admin" role="menuitem" style="color:var(--accent)">${esc(t('adminMenu'))}</a>` : ''}
         <div class="menu-sep"></div>
         <button type="button" id="logoutBtn" role="menuitem">${esc(t('logout'))}</button>
@@ -1314,7 +1314,7 @@ async function route(rerender) {
     else if (page === 'compare') { await renderComparePage(view); }
     else if (page === 'login') { await renderAuthPage(view, 'login'); }
     else if (page === 'register') { await renderAuthPage(view, 'register'); }
-    else if (page === 'account' || page === 'settings') { await renderAccount(view, query); }
+    else if (page === 'account' || page === 'settings') { await renderAccount(view, query, page === 'settings' ? 'account' : 'subscriptions'); }
     else if (page === 'admin') { await renderAdmin(view, query.get('tab') || 'scrape', query); }
     else { view.innerHTML = `<h2>${esc(t('notFound'))}</h2><p><a href="/">${esc(t('backHome'))}</a></p>`; }
   } catch (e) {
@@ -3099,12 +3099,13 @@ async function renderAuthPage(view, mode) {
 }
 
 // ---------------- account ----------------
-async function renderAccount(view, query) {
+async function renderAccount(view, query, mode) {
   if (!state.user) {
     view.innerHTML = `<div class="notice">${esc(t('loginRequired'))}</div><p><a class="btn primary" href="/login">${esc(t('goLogin'))}</a></p>`;
     return;
   }
-  const [subs, notes, rules] = await Promise.all([
+  const isAccount = mode !== 'subscriptions';
+  const [subs, notes, rules] = isAccount ? [{ items: [] }, { items: [] }, { items: [] }] : await Promise.all([
     api('/api/subscriptions').catch(() => ({ items: [] })),
     api('/api/notifications').catch(() => ({ items: [] })),
     api('/api/rule-subscriptions').catch(() => ({ items: [] })),
@@ -3117,8 +3118,8 @@ async function renderAccount(view, query) {
     r.min_cpu != null ? ('CPU≥' + r.min_cpu) : null,
     r.keyword ? ('“' + r.keyword + '”') : null,
   ].filter(Boolean).join(' · ') || t('ruleAny');
-  view.innerHTML = `<h1>${esc(t('myAccount'))}</h1>
-  <div class="form" id="acct-profile" style="margin:0 0 20px;max-width:640px">
+  view.innerHTML = `<h1>${esc(t(isAccount ? 'myAccount' : 'subscriptionManage'))}</h1>` +
+  (isAccount ? `<div class="form" id="acct-profile" style="margin:0 0 20px;max-width:640px">
     <div id="acctMsg"></div>
     <form id="acctForm">
       <label>${esc(t('email'))}</label><input name="current_email" type="email" value="${esc(state.user.email)}" readonly disabled>
@@ -3131,8 +3132,8 @@ async function renderAccount(view, query) {
       ${state.user.is_admin ? `<p class="muted">${esc(t('adminNoCode'))}</p>` : ''}
       <button class="btn primary" type="submit">${esc(t('saveAccount'))}</button>
     </form>
-  </div>
-  <h2 id="acct-subscriptions">${esc(t('mySubscriptions'))}</h2>
+  </div>` : '') +
+  (!isAccount ? `<h2 id="acct-subscriptions">${esc(t('mySubscriptions'))}</h2>
   ${subs.items.length ? `<div class="grid">${subs.items.map(cardHtml).join('')}</div>` : `<p class="muted">${esc(t('noSubscriptions'))}</p>`}
   <h2 id="acct-rules" style="margin-top:28px">${esc(t('ruleSubscriptions'))}</h2>
   <p class="muted">${esc(t('ruleHint'))}</p>
@@ -3153,7 +3154,8 @@ async function renderAccount(view, query) {
   <h2 id="acct-notifications" style="margin-top:28px">${esc(t('notifications'))}</h2>
   ${notes.items.length ? `<table class="list"><thead><tr><th>${esc(t('status'))}</th><th>${esc(t('products'))}</th><th>${esc(t('createdAt'))}</th></tr></thead>
   <tbody>${notes.items.map(n => `<tr><td>${esc(t(n.status) || n.status)}</td><td>${esc(n.product_name)}</td><td>${esc((n.created_at || '').replace('T', ' ').slice(0, 19))}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">—</p>`}
-  <h2 id="acct-password" style="margin-top:28px">${esc(t('changePassword'))}</h2>
+` : '') +
+  (isAccount ? `<h2 id="acct-password" style="margin-top:28px">${esc(t('changePassword'))}</h2>
   <div class="form" style="margin:0 0 20px;max-width:640px">
     <form id="passwordForm">
       <label>${esc(t('currentPassword'))}</label>
@@ -3174,10 +3176,31 @@ async function renderAccount(view, query) {
     </form>
   </div>
   <h2 id="acct-bindings" style="margin-top:28px">${esc(t('bindMethods'))}</h2>
-  <div id="bindBox"><p class="muted">${esc(t('loading'))}</p></div>`;
+  <div id="bindBox"><p class="muted">${esc(t('loading'))}</p></div>` : '');
   bindProductButtons(view);
+  view.querySelectorAll('[data-del-rule]').forEach(btn => {
+    btn.onclick = async () => {
+      try { await api('/api/rule-subscriptions/' + btn.dataset.delRule, { method: 'DELETE' }); route(); } catch (e) {}
+    };
+  });
+  const ruleFormEl = document.getElementById('ruleForm');
+  if (ruleFormEl) ruleFormEl.onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const body = { name: fd.get('name'), location: fd.get('location'), keyword: fd.get('keyword') };
+    for (const k of ['max_price_year', 'max_price_month', 'min_ram_mb', 'min_cpu']) {
+      const v = String(fd.get(k) || '').trim();
+      if (v !== '') body[k] = Number(v);
+    }
+    try {
+      await api('/api/rule-subscriptions', { method: 'POST', body: JSON.stringify(body) });
+      route();
+    } catch (err) {
+      document.getElementById('ruleMsg').innerHTML = `<span class="error">${esc(errorText(err.code || err.message))}</span>`;
+    }
+  };
   // Send the email-change code to the new address (5 min, one use).
-  document.getElementById('sendEmailCodeBtn').onclick = async () => {
+  if (document.getElementById('sendEmailCodeBtn')) document.getElementById('sendEmailCodeBtn').onclick = async () => {
     const msg = document.getElementById('emailCodeMsg');
     const newEmail = String(document.querySelector('#acctForm input[name="email"]').value || '').trim();
     if (!newEmail) { msg.innerHTML = `<div class="error">${esc(t('invalidEmail'))}</div>`; return; }
@@ -3188,7 +3211,7 @@ async function renderAccount(view, query) {
       msg.innerHTML = `<div class="error">${esc(errorText(err.code || err.message))}</div>`;
     }
   };
-  document.getElementById('acctForm').onsubmit = async (e) => {
+  if (document.getElementById('acctForm')) document.getElementById('acctForm').onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
     const msgEl = document.getElementById('acctMsg');
@@ -3219,7 +3242,7 @@ async function renderAccount(view, query) {
   // current password — for regular users; admins skip the code step
   // (the server decides by is_admin), but still enter the current
   // password.
-  document.getElementById('sendPwCodeBtn').onclick = async () => {
+  if (document.getElementById('sendPwCodeBtn')) document.getElementById('sendPwCodeBtn').onclick = async () => {
     const msg = document.getElementById('pwCodeMsg');
     try {
       await api('/api/account/password/code', { method: 'POST', body: JSON.stringify({}) });
@@ -3228,7 +3251,7 @@ async function renderAccount(view, query) {
       msg.innerHTML = `<div class="error">${esc(errorText(err.code || err.message))}</div>`;
     }
   };
-  document.getElementById('passwordForm').onsubmit = async (e) => {
+  if (document.getElementById('passwordForm')) document.getElementById('passwordForm').onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
     const msg = document.getElementById('pwMsg');
@@ -3257,7 +3280,7 @@ async function renderAccount(view, query) {
     const target = document.getElementById(ids[section] || '');
     if (target) setTimeout(() => target.scrollIntoView({ block: 'start' }), 0);
   }
-  renderBindings(document.getElementById('bindBox'));
+  if (document.getElementById('bindBox')) renderBindings(document.getElementById('bindBox'));
 }
 
 // ---------------- account: link login methods ----------------

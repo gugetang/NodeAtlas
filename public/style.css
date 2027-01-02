@@ -93,7 +93,8 @@ nav.main a:hover, nav.main a.active { background: var(--chip); text-decoration: 
    so it works on touch screens too; an outside click or Escape closes
    it. inset-inline-end keeps the menu under the button in RTL too. */
 .account-menu { position: relative; }
-.account-btn { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; }
+.account-btn { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; background: var(--accent); border-color: var(--accent); color: #fff; }
+.account-btn:hover { background: var(--accent); color: #fff; filter: brightness(1.08); }
 .account-btn .account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-btn .caret { font-size: 11px; transition: transform .15s ease; flex: none; }
 .account-menu.open .account-btn .caret { transform: rotate(180deg); }
