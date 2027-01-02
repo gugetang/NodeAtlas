@@ -2611,7 +2611,7 @@ async function renderProductDetail(view, id) {
   const locChip = (c, i, arr) => `<span class="tag tag-loc">${esc(formatLocGrouped(arr, true)[i])}</span>`;
   view.innerHTML = `<p><a href="/products">← ${esc(t('products'))}</a></p>
   <div class="detail">${productDetailHtml(p)}
-    ${(p.provider_description || p.review_url || p.review_url2 || p.provider_review_url) ? `<p class="muted" style="margin-top:12px">${esc(p.provider_description || '')}${p.review_url ? ` <a href="${esc(p.review_url)}" target="_blank" rel="noopener" class="review-badge">${esc(p.review_name || 'NQ')} 测评</a>` : ''}${p.review_url2 ? ` <a href="${esc(p.review_url2)}" target="_blank" rel="noopener" class="review-badge">${esc(p.review_name2 || 'TQ')} 测评</a>` : ''}${(!p.review_url && !p.review_url2 && p.provider_review_url) ? ` <a href="${esc(p.provider_review_url)}" target="_blank" rel="noopener" class="review-badge">测评</a>` : ''}</p>` : ''}
+    ${(p.provider_description || p.review_url || p.review_url2 || p.provider_review_url) ? `<p class="muted" style="margin-top:12px">${esc(p.provider_description || '')}${p.review_url ? ` <a href="${esc(p.review_url)}" target="_blank" rel="noopener" class="review-badge">${esc(p.review_name || 'NQ')}测试</a>` : ''}${p.review_url2 ? ` <a href="${esc(p.review_url2)}" target="_blank" rel="noopener" class="review-badge">${esc(p.review_name2 || 'TQ')}测试</a>` : ''}${(!p.review_url && !p.review_url2 && p.provider_review_url) ? ` <a href="${esc(p.provider_review_url)}" target="_blank" rel="noopener" class="review-badge">测试</a>` : ''}</p>` : ''}
   </div>
   <div class="detail" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center">
     <b>${esc(t('providers'))}</b>
@@ -2714,7 +2714,7 @@ async function renderProviderDetail(view, slug) {
       ${pr.website ? `<a class="btn" style="margin-inline-start:auto" href="${esc(pr.website)}" target="_blank" rel="noopener">${esc(t('website'))} ↗</a>` : ''}
     </div>
     <div class="provider-info">
-      ${row(t('providerIntro'), (pr.description || pr.review_url) ? esc(pr.description || '') + (pr.review_url ? ` <a href="${esc(pr.review_url)}" target="_blank" rel="noopener" class="review-badge">测评</a>` : '') : '')}
+      ${row(t('providerIntro'), (pr.description || pr.review_url) ? esc(pr.description || '') + (pr.review_url ? ` <a href="${esc(pr.review_url)}" target="_blank" rel="noopener" class="review-badge">测试</a>` : '') : '')}
       ${row(t('dcLocations'), locText ? esc(locText) : '')}
       ${row(t('paymentMethods'), payHtml ? `<div class="provider-pay">${payHtml}</div>` : '')}
       ${row(t('contactInfo'), contactParts.join(' · '))}
@@ -4984,7 +4984,7 @@ async function renderAdminProviders(body) {
         <div style="flex:1"><label>网址</label><input data-f="website" value="${esc(pr.website || '')}"></div>
       </div>
       <div><label>商家介绍</label><input data-f="description" value="${esc(pr.description || '')}" placeholder="自动识别，可改"></div>
-      <div><label>测评链接</label><input data-f="review_url" value="${esc(pr.review_url || '')}" placeholder="https://…（显示在商家介绍后）"></div>
+      <div><label>测试链接</label><input data-f="review_url" value="${esc(pr.review_url || '')}" placeholder="https://…（显示在商家介绍后）"></div>
       <div class="row">
         <div style="flex:1"><label>公司</label><input data-f="company" value="${esc(pr.company || '')}"></div>
         <div><label>成立年份</label><input data-f="founded" type="number" value="${pr.founded || ''}"></div>
@@ -5174,9 +5174,9 @@ async function renderAdminProviderProducts(body, providerId) {
       <div><label>付款方式（商家）</label><div>${payHtml}</div></div>
       <div><label>分类</label><div class="pick-chips">${navTopics.map(topic => `<button type="button" class="pick-chip${(p.tags || []).includes(catName(topic)) ? ' selected' : ''}" data-cat="${esc(catName(topic))}" aria-pressed="${(p.tags || []).includes(catName(topic))}">${esc(tagLabel(topic))}</button>`).join('') || '<span class="muted">暂无导航标签</span>'}</div></div>
       <div><label>标签</label><div class="pick-chips">${tagOptions.map(name => `<button type="button" class="pick-chip${customTags.includes(name) ? ' selected' : ''}" data-tag="${esc(name)}" aria-pressed="${customTags.includes(name)}">${esc(trLabel(name))}</button>`).join('') || '<span class="muted">暂无自定义标签，去标签库添加</span>'}</div></div>
-      <div><label>测评链接</label>
-        <div style="display:flex;gap:8px;margin-bottom:8px"><input data-f="review_name" value="${esc(p.review_name || 'NQ')}" style="flex:0 0 90px" aria-label="测评一名称"><input data-f="review_url" value="${esc(p.review_url || '')}" placeholder="https://…测评一链接" style="flex:1;min-width:0"></div>
-        <div style="display:flex;gap:8px"><input data-f="review_name2" value="${esc(p.review_name2 || 'TQ')}" style="flex:0 0 90px" aria-label="测评二名称"><input data-f="review_url2" value="${esc(p.review_url2 || '')}" placeholder="https://…测评二链接" style="flex:1;min-width:0"></div></div>
+      <div><label>测试链接</label>
+        <div style="display:flex;gap:8px;margin-bottom:8px"><input data-f="review_name" value="${esc(p.review_name || 'NQ')}" style="flex:0 0 90px" aria-label="测试一名称"><input data-f="review_url" value="${esc(p.review_url || '')}" placeholder="https://…测试一链接" style="flex:1;min-width:0"></div>
+        <div style="display:flex;gap:8px"><input data-f="review_name2" value="${esc(p.review_name2 || 'TQ')}" style="flex:0 0 90px" aria-label="测试二名称"><input data-f="review_url2" value="${esc(p.review_url2 || '')}" placeholder="https://…测试二链接" style="flex:1;min-width:0"></div></div>
       <div class="form-actions">
         <button class="btn small danger" data-modal-del>删除商品</button>
         <span style="margin-left:auto"></span>
