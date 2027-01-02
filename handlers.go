@@ -2129,6 +2129,14 @@ func handleAccountUpdate(w http.ResponseWriter, r *http.Request) {
 	} else {
 		_, _ = db.Exec(`UPDATE users SET telegram_username = ? WHERE id = ?`, nullStrVal(tg), u.ID)
 	}
+	if bodyHas(b, "notify_channel") {
+		choice := strings.TrimSpace(bodyStr(b, "notify_channel"))
+		if choice != "email" && choice != "telegram" && choice != "both" {
+			writeErr(w, http.StatusBadRequest, "invalid_notify_channel")
+			return
+		}
+		_, _ = db.Exec(`UPDATE users SET notify_channel = ? WHERE id = ?`, choice, u.ID)
+	}
 	user, err := getUserByID(u.ID)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "db_error")

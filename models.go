@@ -90,11 +90,18 @@ func publicUser(u *userRow) map[string]any {
 	if u == nil {
 		return nil
 	}
+	channel := "both"
+	var tgBound int
+	if db != nil {
+		_ = db.QueryRow(`SELECT COALESCE(NULLIF(notify_channel,''),'both'), COALESCE(tg_bound,0) FROM users WHERE id = ?`, u.ID).Scan(&channel, &tgBound)
+	}
 	return map[string]any{
 		"id":                u.ID,
 		"email":             u.Email,
 		"name":              u.Name,
 		"telegram_username": u.TelegramUsername,
+		"notify_channel":    channel,
+		"tg_bound":          tgBound != 0 || (u.TgChatID != nil && *u.TgChatID != ""),
 		"is_admin":          u.IsAdmin != 0,
 	}
 }

@@ -3098,6 +3098,49 @@ async function renderAuthPage(view, mode) {
   };
 }
 
+// Push-channel choice (email / TG / both), shown on both the account
+// and subscription pages; saving goes through PUT /api/account.
+function notifyChannelHtml() {
+  const cur = state.user.notify_channel || 'both';
+  const hasEmail = !!state.user.email;
+  const tgBound = !!(state.user.tg_bound || state.user.telegram_username);
+  // Available channels default ON; the saved choice only turns one off
+  // when both are available.
+  const emailOn = hasEmail && cur !== 'telegram';
+  const tgOn = tgBound && cur !== 'email';
+  const sw = (id, label, on, disabled, hint) => `<label class="switch" ${disabled ? 'style="opacity:.45"' : ''}>
+    <input type="checkbox" id="${id}" ${on ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span class="track"></span><span>${label}${hint ? ` <span class="muted">${hint}</span>` : ''}</span></label>`;
+  return `<div class="form" style="margin:0 0 20px;max-width:640px"><h3 style="margin-top:0">推送渠道</h3>
+    <div style="display:flex;gap:28px;flex-wrap:wrap">
+      ${sw('notifyEmailSwitch', '邮箱推送', emailOn, !hasEmail, hasEmail ? '' : '未绑定邮箱')}
+      ${sw('notifyTgSwitch', 'TG 推送', tgOn, !tgBound, tgBound ? '' : '未绑定 TG')}
+    </div>
+    <p class="muted">默认开启已绑定的渠道，可单开可双开，至少开一个。</p>
+    <span id="notifyChannelMsg"></span></div>`;
+}
+function bindNotifyChannel(view) {
+  const emailEl = view.querySelector('#notifyEmailSwitch');
+  const tgEl = view.querySelector('#notifyTgSwitch');
+  if (!emailEl || !tgEl) return;
+  const onChange = async (changed) => {
+    if (!emailEl.checked && !tgEl.checked) {
+      changed.checked = true;
+      document.getElementById('notifyChannelMsg').innerHTML = '<span class="error">至少开一个推送渠道</span>';
+      return;
+    }
+    const choice = emailEl.checked && tgEl.checked ? 'both' : emailEl.checked ? 'email' : 'telegram';
+    try {
+      const d = await api('/api/account', { method: 'PUT', body: JSON.stringify({ notify_channel: choice }) });
+      state.user = d.user;
+      document.getElementById('notifyChannelMsg').innerHTML = `<span class="success">${esc(t('saved'))}</span>`;
+    } catch (err) {
+      document.getElementById('notifyChannelMsg').innerHTML = `<span class="error">${esc(errorText(err.code || err.message))}</span>`;
+    }
+  };
+  emailEl.onchange = () => onChange(emailEl);
+  tgEl.onchange = () => onChange(tgEl);
+}
+
 // ---------------- account ----------------
 async function renderAccount(view, query, mode) {
   if (!state.user) {
@@ -3132,8 +3175,8 @@ async function renderAccount(view, query, mode) {
       ${state.user.is_admin ? `<p class="muted">${esc(t('adminNoCode'))}</p>` : ''}
       <button class="btn primary" type="submit">${esc(t('saveAccount'))}</button>
     </form>
-  </div>` : '') +
-  (!isAccount ? `<h2 id="acct-subscriptions">${esc(t('mySubscriptions'))}</h2>
+  </div>${notifyChannelHtml()}` : '') +
+  (!isAccount ? `${notifyChannelHtml()}<h2 id="acct-subscriptions">${esc(t('mySubscriptions'))}</h2>
   ${subs.items.length ? `<div class="grid">${subs.items.map(cardHtml).join('')}</div>` : `<p class="muted">${esc(t('noSubscriptions'))}</p>`}
   <h2 id="acct-rules" style="margin-top:28px">${esc(t('ruleSubscriptions'))}</h2>
   <p class="muted">${esc(t('ruleHint'))}</p>
@@ -3178,6 +3221,7 @@ async function renderAccount(view, query, mode) {
   <h2 id="acct-bindings" style="margin-top:28px">${esc(t('bindMethods'))}</h2>
   <div id="bindBox"><p class="muted">${esc(t('loading'))}</p></div>` : '');
   bindProductButtons(view);
+  bindNotifyChannel(view);
   view.querySelectorAll('[data-del-rule]').forEach(btn => {
     btn.onclick = async () => {
       try { await api('/api/rule-subscriptions/' + btn.dataset.delRule, { method: 'DELETE' }); route(); } catch (e) {}

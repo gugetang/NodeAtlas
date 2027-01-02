@@ -291,7 +291,7 @@ func notifyPriceDrop(productID int64, oldMonth, oldYear, newMonth, newYear *floa
 	if prod.BuyURL != nil && *prod.BuyURL != "" {
 		msg += "\n订购链接：" + *prod.BuyURL
 	}
-	urows, err := db.Query(`SELECT u.id, COALESCE(u.tg_chat_id,'') FROM subscriptions s
+	urows, err := db.Query(`SELECT u.id, COALESCE(u.tg_chat_id,''), COALESCE(u.email,'') FROM subscriptions s
 		JOIN users u ON u.id = s.user_id WHERE s.product_id=?`, productID)
 	if err != nil {
 		return
@@ -299,26 +299,38 @@ func notifyPriceDrop(productID int64, oldMonth, oldYear, newMonth, newYear *floa
 	type target struct {
 		id     int64
 		chatID string
+		email  string
 	}
 	var targets []target
 	for urows.Next() {
 		var t target
-		if urows.Scan(&t.id, &t.chatID) == nil {
+		if urows.Scan(&t.id, &t.chatID, &t.email) == nil {
 			targets = append(targets, t)
 		}
 	}
 	urows.Close()
 	for _, t := range targets {
-		status := "pending_link"
-		if t.chatID != "" && tgToken() != "" {
-			if err := sendTelegram(t.chatID, msg); err != nil {
-				status = "failed"
-				enqueueNotifyRetry(t.id, productID, "telegram", msg)
-			} else {
-				status = "sent"
+		if notifyChannelAllows(t.id, "telegram") {
+			status := "pending_link"
+			if t.chatID != "" && tgToken() != "" {
+				if err := sendTelegram(t.chatID, msg); err != nil {
+					status = "failed"
+					enqueueNotifyRetry(t.id, productID, "telegram", msg)
+				} else {
+					status = "sent"
+				}
 			}
+			_, _ = db.Exec(`INSERT INTO notifications(user_id, product_id, channel, status, message)
+				VALUES (?, ?, 'telegram', ?, ?)`, t.id, productID, status, msg)
 		}
-		_, _ = db.Exec(`INSERT INTO notifications(user_id, product_id, channel, status, message)
-			VALUES (?, ?, 'telegram', ?, ?)`, t.id, productID, status, msg)
+		if notifyChannelAllows(t.id, "email") && t.email != "" && smtpConfig() != nil {
+			status := "sent"
+			if err := sendEmail(t.email, "Price drop", msg); err != nil {
+				status = "failed"
+				enqueueNotifyRetry(t.id, productID, "email", msg)
+			}
+			_, _ = db.Exec(`INSERT INTO notifications(user_id, product_id, channel, status, message)
+				VALUES (?, ?, 'email', ?, ?)`, t.id, productID, status, msg)
+		}
 	}
 }

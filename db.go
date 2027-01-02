@@ -493,6 +493,7 @@ func openDB(dbPath string) error {
 		// store it too). Old rows default to 0 = unbound. google_email is
 		// the display identifier for a bound Google account.
 		{"users", "tg_bound", "INTEGER DEFAULT 0"},
+		{"users", "notify_channel", "TEXT DEFAULT 'both'"},
 		{"users", "google_email", "TEXT"},
 		{"let_ingests", "source", "TEXT DEFAULT ''"},
 		// TG proof codes: browser-secret hash + issuance time (unix

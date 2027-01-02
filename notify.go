@@ -392,6 +392,16 @@ func productConfigLines(p *productJSON) string {
 
 // notifySubscriber notifies one subscriber that a product is back in stock.
 // Returns a list of {channel, status} outcomes (also stored in notifications).
+// notifyChannelAllows reports whether the user's push-channel choice
+// (email / telegram / both, default both) includes this channel.
+func notifyChannelAllows(userID int64, channel string) bool {
+	choice := "both"
+	if db != nil {
+		_ = db.QueryRow(`SELECT COALESCE(NULLIF(notify_channel,''),'both') FROM users WHERE id = ?`, userID).Scan(&choice)
+	}
+	return choice == "both" || choice == channel
+}
+
 func notifySubscriber(user *userRow, product *productJSON) []notifyOutcome {
 	return notifySubscriberLoc(user, product, nil)
 }
@@ -457,12 +467,12 @@ func notifySubscriberLocChange(user *userRow, product *productJSON, newLocs, rem
 			VALUES (?, ?, ?, ?, ?)`, user.ID, product.ID, channel, status, message)
 	}
 
-	if user.TelegramUsername != nil && *user.TelegramUsername != "" {
+	if notifyChannelAllows(user.ID, "telegram") && ((user.TelegramUsername != nil && *user.TelegramUsername != "") || (user.TgChatID != nil && *user.TgChatID != "")) {
 		chatID := ""
 		if user.TgChatID != nil {
 			chatID = *user.TgChatID
 		}
-		if chatID == "" {
+		if chatID == "" && user.TelegramUsername != nil {
 			chatID = resolveTgChatID(*user.TelegramUsername)
 			if chatID != "" {
 				_, _ = db.Exec(`UPDATE users SET tg_chat_id = ? WHERE id = ?`, chatID, user.ID)
@@ -473,7 +483,7 @@ func notifySubscriberLocChange(user *userRow, product *productJSON, newLocs, rem
 			record("telegram", "pending_config", "Telegram Bot Token not configured.")
 		} else if chatID == "" {
 			outcomes = append(outcomes, notifyOutcome{"telegram", "pending_link"})
-			record("telegram", "pending_link", fmt.Sprintf("Please message the bot once so it can reach @%s.", strings.TrimPrefix(*user.TelegramUsername, "@")))
+			record("telegram", "pending_link", "Please message the bot once so it can reach you.")
 		} else {
 			if err := sendTelegram(chatID, text); err != nil {
 				outcomes = append(outcomes, notifyOutcome{"telegram", "failed"})
@@ -485,7 +495,7 @@ func notifySubscriberLocChange(user *userRow, product *productJSON, newLocs, rem
 			}
 		}
 	}
-	if user.Email != "" {
+	if notifyChannelAllows(user.ID, "email") && user.Email != "" {
 		if smtpConfig() == nil {
 			outcomes = append(outcomes, notifyOutcome{"email", "pending_config"})
 			record("email", "pending_config", "SMTP not configured.")
@@ -511,19 +521,19 @@ func notifySubscriptionChange(user *userRow, productID int64, subscribed bool) {
 		action = "已取消订阅"
 	}
 	text := fmt.Sprintf("🔔 %s：%s %s", action, provider, name)
-	if user.TelegramUsername != nil && *user.TelegramUsername != "" {
+	if notifyChannelAllows(user.ID, "telegram") && ((user.TelegramUsername != nil && *user.TelegramUsername != "") || (user.TgChatID != nil && *user.TgChatID != "")) {
 		chatID := ""
 		if user.TgChatID != nil {
 			chatID = *user.TgChatID
 		}
-		if chatID == "" {
+		if chatID == "" && user.TelegramUsername != nil {
 			chatID = resolveTgChatID(*user.TelegramUsername)
 		}
 		if chatID != "" && tgToken() != "" {
 			_ = sendTelegram(chatID, text)
 		}
 	}
-	if user.Email != "" && smtpConfig() != nil {
+	if notifyChannelAllows(user.ID, "email") && user.Email != "" && smtpConfig() != nil {
 		_ = sendEmail(user.Email, action+": "+name, text)
 	}
 	_, _ = db.Exec(`INSERT INTO notifications(user_id, product_id, channel, status, message) VALUES (?, ?, 'system', 'sent', ?)`, user.ID, productID, text)

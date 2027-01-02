@@ -84,3 +84,19 @@ func TestTgBotProofCodeSeen(t *testing.T) {
 		t.Fatalf("bad code reply: %q", sent[1])
 	}
 }
+
+func TestNotifyChannelChoice(t *testing.T) {
+	openTestDB(t)
+	userID, _ := createBindTestUser(t, "chan@example.com")
+	if !notifyChannelAllows(userID, "email") || !notifyChannelAllows(userID, "telegram") {
+		t.Fatal("default should allow both")
+	}
+	_, _ = db.Exec(`UPDATE users SET notify_channel='telegram' WHERE id=?`, userID)
+	if notifyChannelAllows(userID, "email") || !notifyChannelAllows(userID, "telegram") {
+		t.Fatal("telegram-only choice not respected")
+	}
+	_, _ = db.Exec(`UPDATE users SET notify_channel='email' WHERE id=?`, userID)
+	if !notifyChannelAllows(userID, "email") || notifyChannelAllows(userID, "telegram") {
+		t.Fatal("email-only choice not respected")
+	}
+}
