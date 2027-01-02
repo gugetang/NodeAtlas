@@ -993,12 +993,13 @@ function applySiteBrand() {
   const name = c.siteName || 'NodeScan';
   const logo = c.siteLogo || '';
   const img = document.getElementById('siteLogoImg');
+  const svgLogo = document.getElementById('siteLogoSvg');
   if (img) {
-    if (logo) { img.src = logo; img.style.display = ''; }
-    else { img.style.display = 'none'; }
+    if (logo && logo !== '/logo.png' && logo !== '/logo.svg') { img.src = logo; img.style.display = ''; if (svgLogo) svgLogo.style.display = 'none'; }
+    else { img.style.display = 'none'; if (svgLogo) svgLogo.style.display = ''; }
   }
   const nameEl = document.getElementById('siteNameText');
-  if (nameEl) { nameEl.textContent = name; if (c.siteNameSize) nameEl.style.fontSize = c.siteNameSize + 'px'; }
+  if (nameEl) { if (name === 'NodeScan') nameEl.innerHTML = '<span class="ns-grad">N</span>ode<span class="ns-grad">S</span>can'; else nameEl.textContent = name; if (c.siteNameSize) nameEl.style.fontSize = c.siteNameSize + 'px'; }
   if (img && c.siteLogoSize) img.style.height = c.siteLogoSize + 'px';
   document.title = name + ' — VPS Deals & Stock Monitor';
   syncHeaderHeight();

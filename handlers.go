@@ -217,7 +217,7 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		"tagLibrary":             getTagLibrary(),
 		"promoLinks":             publicPromoLinks(),
 		"siteName":               envOrSetting("SITE_NAME", "site_name", "NodeScan"),
-		"siteLogo":               envOrSetting("SITE_LOGO", "site_logo", "/logo.png"),
+		"siteLogo":               envOrSetting("SITE_LOGO", "site_logo", "/logo.svg"),
 		"siteNameSize":           settingInt("site_name_size", 28),
 		"siteLogoSize":           settingInt("site_logo_size", 38),
 		"siteIntro":              envOrSetting("SITE_INTRO", "site_intro", ""),
