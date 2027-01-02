@@ -187,46 +187,17 @@ func tgGet(ctx context.Context, token, method string) (map[string]any, error) {
 }
 
 func resolveTgChatID(username string) string {
-	token := tgToken()
-	if token == "" || username == "" {
+	// DB only: the bot poller (tgbot.go) owns getUpdates and persists
+	// username -> chat id onto user rows as messages arrive. A second
+	// getUpdates reader here would conflict (409) and steal updates.
+	if username == "" {
 		return ""
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	data, err := tgGet(ctx, token, "getUpdates?limit=100")
-	if err != nil || data["ok"] != true {
-		return ""
-	}
-	clean := strings.ToLower(strings.TrimPrefix(username, "@"))
-	results, _ := data["result"].([]any)
-	for i := len(results) - 1; i >= 0; i-- {
-		u, _ := results[i].(map[string]any)
-		if u == nil {
-			continue
-		}
-		var from map[string]any
-		if m, ok := u["message"].(map[string]any); ok {
-			from, _ = m["from"].(map[string]any)
-		}
-		if from == nil {
-			if m, ok := u["my_chat_member"].(map[string]any); ok {
-				from, _ = m["from"].(map[string]any)
-			}
-		}
-		if from == nil {
-			continue
-		}
-		un, _ := from["username"].(string)
-		if strings.ToLower(un) == clean {
-			switch id := from["id"].(type) {
-			case float64:
-				return strconv.FormatInt(int64(id), 10)
-			case string:
-				return id
-			}
-		}
-	}
-	return ""
+	var chatID string
+	_ = db.QueryRow(`SELECT COALESCE(tg_chat_id,'') FROM users
+		WHERE lower(telegram_username) = lower(?) AND tg_chat_id IS NOT NULL AND tg_chat_id != ''
+		LIMIT 1`, strings.TrimPrefix(username, "@")).Scan(&chatID)
+	return chatID
 }
 
 func sendTelegram(chatID, text string) error {

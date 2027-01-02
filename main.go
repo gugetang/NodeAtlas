@@ -190,6 +190,7 @@ func main() {
 	go cookieRefreshLoop()
 	go browserSessionRenewLoop()
 	go letStreamLoop()
+	go tgBotLoop()
 	go ensureProviderLogos()
 	go ensurePromoLogos()
 	log.Printf("[stock] WHMCS fast lane every %ds (min 15s), RackNerd specials discovery every 10 cycles", fastStockIntervalSeconds())

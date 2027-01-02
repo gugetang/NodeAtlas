@@ -499,6 +499,9 @@ func openDB(dbPath string) error {
 		// seconds) for the message-date check.
 		{"tg_proof_codes", "secret_hash", "TEXT"},
 		{"tg_proof_codes", "issued_at", "INTEGER DEFAULT 0"},
+		{"tg_proof_codes", "seen_chat_id", "TEXT"},
+		{"tg_proof_codes", "seen_username", "TEXT"},
+		{"tg_proof_codes", "seen_at", "INTEGER DEFAULT 0"},
 		// Registration codes get the same guess counter as the other
 		// email-code tables (5 wrong guesses lock the code).
 		{"email_verifications", "attempts", "INTEGER DEFAULT 0"},

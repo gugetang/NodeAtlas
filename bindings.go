@@ -237,25 +237,32 @@ var tgUpdatesMu sync.Mutex
 // Advancing consumes updates for other getUpdates readers
 // (resolveTgChatID in notify.go), so username -> chat id mappings seen
 // in the batch are persisted onto matching user rows first.
-func fetchTgUpdates() (map[string]any, error) {
+func fetchTgUpdates() (map[string]any, error) { return fetchTgUpdatesTimeout(0) }
+
+func fetchTgUpdatesTimeout(pollSeconds int) (map[string]any, error) {
 	token := tgToken()
 	if token == "" {
 		return nil, errors.New("telegram_not_configured")
 	}
 	tgUpdatesMu.Lock()
-	defer tgUpdatesMu.Unlock()
 	var offset int64
 	if v, ok := getSettingRaw("tg_updates_offset"); ok {
 		offset, _ = strconv.ParseInt(strings.TrimSpace(v), 10, 64)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(pollSeconds+10)*time.Second)
 	defer cancel()
-	data, err := tgGetFunc(ctx, token, fmt.Sprintf("getUpdates?limit=100&timeout=0&offset=%d", offset))
+	data, err := tgGetFunc(ctx, token, fmt.Sprintf("getUpdates?limit=100&timeout=%d&offset=%d", pollSeconds, offset))
 	if err != nil || data["ok"] != true {
+		tgUpdatesMu.Unlock()
 		return data, err
 	}
 	results, _ := data["result"].([]any)
 	maxID := offset - 1
+	type botMsg struct {
+		chatID, username, text string
+		date                   int64
+	}
+	var botMsgs []botMsg
 	for _, item := range results {
 		upd, _ := item.(map[string]any)
 		if upd == nil {
@@ -265,6 +272,12 @@ func fetchTgUpdates() (map[string]any, error) {
 			maxID = int64(id)
 		}
 		if msg, ok := upd["message"].(map[string]any); ok {
+			private := true
+			if chat, ok := msg["chat"].(map[string]any); ok {
+				if typ, _ := chat["type"].(string); typ != "" && typ != "private" {
+					private = false
+				}
+			}
 			if from, ok := msg["from"].(map[string]any); ok {
 				username, _ := from["username"].(string)
 				chatID := tgFromID(from)
@@ -273,11 +286,25 @@ func fetchTgUpdates() (map[string]any, error) {
 						WHERE lower(telegram_username) = lower(?) AND (tg_chat_id IS NULL OR tg_chat_id = '')`,
 						chatID, strings.TrimPrefix(username, "@"))
 				}
+				if private && chatID != "" {
+					text, _ := msg["text"].(string)
+					date, _ := msg["date"].(float64)
+					if strings.TrimSpace(text) != "" {
+						botMsgs = append(botMsgs, botMsg{chatID, username, text, int64(date)})
+					}
+				}
 			}
 		}
 	}
 	if maxID >= offset {
 		setSetting("tg_updates_offset", strconv.FormatInt(maxID+1, 10))
+	}
+	tgUpdatesMu.Unlock()
+	// Reply after releasing the lock: sendMessage must not block
+	// concurrent binding confirms. Offset already advanced, so each
+	// message is handled exactly once.
+	for _, m := range botMsgs {
+		handleTgBotMessage(m.chatID, m.username, m.text, m.date)
 	}
 	return data, nil
 }
@@ -614,6 +641,15 @@ func handleUnbindGoogle(w http.ResponseWriter, r *http.Request) {
 func findTgProofMessage(code string, issuedAt int64) (chatID, username string) {
 	if issuedAt <= 0 {
 		return "", ""
+	}
+	// The bot poller may already have consumed the proof message and
+	// persisted who sent it.
+	var seenChat, seenUser string
+	var seenAt int64
+	if err := db.QueryRow(`SELECT COALESCE(seen_chat_id,''), COALESCE(seen_username,''), COALESCE(seen_at,0)
+		FROM tg_proof_codes WHERE code = ? AND used = 0`, code).Scan(&seenChat, &seenUser, &seenAt); err == nil &&
+		seenChat != "" && seenAt > issuedAt {
+		return seenChat, seenUser
 	}
 	for batch := 0; batch < 10; batch++ {
 		data, err := fetchTgUpdatesFunc()
