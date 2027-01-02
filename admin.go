@@ -2020,6 +2020,13 @@ func applyStockProbe(p *productJSON) (int, int) {
 	// Successful verdict: blocked state ends (LET-new mark +
 	// reminder throttle clear), so a re-block reminds again.
 	clearProviderBlockMark(p.ProviderID)
+	// Probe succeeded: clear any stale blocked mark on the buy
+	// domain's browser session so cards/API stop showing 需验证.
+	if buy != "" {
+		if u, err := url.Parse(buy); err == nil && u.Host != "" {
+			_, _ = db.Exec(`UPDATE browser_sessions SET last_status='ok', last_error='' WHERE lower(host) IN (lower(?), lower(?)) AND last_status IN ('need_verify','need_login','grace')`, u.Host, strings.TrimPrefix(u.Host, "www."))
+		}
+	}
 	prev := p.stockVal()
 	prevLocs := append([]string{}, p.Locations...)
 	changed := 0

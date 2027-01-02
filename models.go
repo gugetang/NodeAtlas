@@ -195,7 +195,7 @@ const productCols = `p.id, p.provider_id, p.name, p.slug, p.cpu, p.ram_mb, p.sto
 			OR lower(COALESCE(p.source_url,'')) LIKE '%://%.' || lower(bs.host) || '/%')
 		LIMIT 1) ELSE p.stock END,
 	(SELECT bs.last_status FROM browser_sessions bs WHERE COALESCE(bs.enabled,1) = 1
-		AND bs.last_status IN ('need_verify','need_login','grace')
+		AND bs.last_status IN ('need_verify','need_login')
 		AND (lower(COALESCE(p.buy_url,'')) LIKE '%://' || lower(bs.host) || '/%'
 			OR lower(COALESCE(p.buy_url,'')) LIKE '%://%.' || lower(bs.host) || '/%'
 			OR lower(COALESCE(p.source_url,'')) LIKE '%://' || lower(bs.host) || '/%'

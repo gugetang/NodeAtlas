@@ -148,29 +148,12 @@ func clearProviderBlockMark(providerID int64) {
 	if db == nil {
 		return
 	}
-	_, _ = db.Exec(`UPDATE providers SET let_new_at = NULL,
-		let_block_notified_at = NULL, block_notified_at = NULL
-		WHERE id = ?`, providerID)
-	// Shared throttle: clear the session stamp too, or a merchant
-	// verified once and blocked again stays silent for 24h.
-	rows, err := db.Query(`SELECT COALESCE(buy_url, '') FROM products
-		WHERE provider_id = ? AND COALESCE(buy_url, '') != ''`, providerID)
-	if err != nil {
-		return
-	}
-	var buys []string
-	for rows.Next() {
-		var buy string
-		if err := rows.Scan(&buy); err == nil {
-			buys = append(buys, buy)
-		}
-	}
-	rows.Close()
-	for _, buy := range buys {
-		if s := browserSessionForHost(buy); s != nil {
-			_, _ = db.Exec(`UPDATE browser_sessions SET last_notified_at = NULL WHERE id = ?`, s.ID)
-		}
-	}
+	// Only the LET-new mark clears. The 24h reminder throttle must
+	// NOT clear on a single successful probe: merchants with
+	// several products alternate success/blocked across lanes, and
+	// clearing here re-armed the reminder every cycle (DMIT
+	// 2027-01-02 repeated reminders). Throttle expires by time.
+	_, _ = db.Exec(`UPDATE providers SET let_new_at = NULL WHERE id = ?`, providerID)
 }
 
 // providerOwnsHost reports whether host maps to a buy link of an
