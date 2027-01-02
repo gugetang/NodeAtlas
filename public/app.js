@@ -1409,10 +1409,11 @@ function buyButtonHtml(p, small) {
   const cls = small ? 'btn small' : 'btn';
   // Delisted or out of stock: greyed out and unclickable.
   if (p.delisted) return `<button class="${cls} out" disabled>${esc(t('delisted'))}</button>`;
-  // Out of stock: greyed out and unclickable (existing behaviour, kept);
-  // the button reads "缺货" (buyOutOfStock) rather than the badge text.
-  if (p.stock === 'out') return `<button class="${cls} out" disabled>${esc(t('buyOutOfStock'))}</button>`;
-  if (p.stock === 'need_login' || p.stock === 'need_verify') return `<button class="${cls} out" disabled>${esc(t(p.stock === 'need_verify' ? 'needVerifyStock' : 'needLoginStock'))}</button>`;
+  // Out of stock / need-login / need-verify: keep the greyed-out look
+  // and label, but still clickable — data-buy goes through the same
+  // /click flow as in-stock (aff link priority, new window).
+  if (p.stock === 'out') return `<button class="${cls} out" data-buy="${p.id}">${esc(t('buyOutOfStock'))}</button>`;
+  if (p.stock === 'need_login' || p.stock === 'need_verify') return `<button class="${cls} out" data-buy="${p.id}">${esc(t(p.stock === 'need_verify' ? 'needVerifyStock' : 'needLoginStock'))}</button>`;
   return `<button class="${cls} buy" data-buy="${p.id}">${esc(t('buy'))}</button>`;
 }
 function subscribeButtonHtml(p, small) {

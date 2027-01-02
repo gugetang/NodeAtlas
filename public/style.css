@@ -534,7 +534,8 @@ main { padding-top: var(--space-5); padding-bottom: 60px; }
 .btn:hover { background: var(--surface-2); }
 .btn.primary, .btn.buy { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.primary:hover, .btn.buy:hover { background: var(--accent-hover); }
-.btn.out { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.out { background: var(--danger); border-color: var(--danger); color: #fff; cursor: pointer; opacity: .55; }
+.btn.out:disabled { cursor: not-allowed; }
 .btn.sub { background: transparent; border-color: var(--accent); color: var(--accent); }
 .btn.sub.active { background: var(--accent); color: #fff; }
 .btn.danger { border-color: var(--danger); color: var(--danger); background: transparent; }
