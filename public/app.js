@@ -2605,14 +2605,14 @@ async function renderProductDetail(view, id) {
     <a href="/provider/${esc(p.provider_slug)}">${esc(p.provider_name)} →</a>
   </div>
   ${relTabs.length ? `<div style="display:flex;gap:22px;border-bottom:1px solid var(--border);margin:20px 0 14px;flex-wrap:wrap">
-    ${relTabs.map(([title], i) => `<button type="button" data-rel-tab="${i}" style="border:0;background:none;cursor:pointer;font-size:16px;padding:8px 2px;${i === 0 ? 'color:#059669;font-weight:700;border-bottom:2px solid #059669' : 'color:#6b7280'}">${esc(title)}</button>`).join('')}
+    ${relTabs.map(([title], i) => `<button type="button" data-rel-tab="${i}" style="border:0;background:none;cursor:pointer;font-size:16px;padding:8px 2px;${i === 0 ? 'color:var(--accent);font-weight:700;border-bottom:2px solid var(--accent)' : 'color:#6b7280'}">${esc(title)}</button>`).join('')}
   </div>
   ${relTabs.map(([, items, compare], i) => `<div class="grid" data-rel-panel="${i}" ${i ? 'hidden' : ''}>${items.map(o => cardHtml(o, { compare })).join('')}</div>`).join('')}` : ''}`;
   bindProductButtons(view);
   view.querySelectorAll('[data-rel-tab]').forEach(btn => {
     btn.onclick = () => {
       view.querySelectorAll('[data-rel-tab]').forEach(b => { b.style.color = '#6b7280'; b.style.fontWeight = ''; b.style.borderBottom = ''; });
-      btn.style.color = '#059669'; btn.style.fontWeight = '700'; btn.style.borderBottom = '2px solid #059669';
+      btn.style.color = 'var(--accent)'; btn.style.fontWeight = '700'; btn.style.borderBottom = '2px solid var(--accent)';
       view.querySelectorAll('[data-rel-panel]').forEach(panel => { panel.hidden = panel.dataset.relPanel !== btn.dataset.relTab; });
     };
   });
