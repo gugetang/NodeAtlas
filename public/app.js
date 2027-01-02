@@ -1517,25 +1517,41 @@ function eventChangeText(e) {
   if (Array.isArray(e.locations) && e.locations.length) bits.push('机房 ' + e.locations.join('、'));
   return bits.join(' · ');
 }
+// Filled promo badge: click copies only the code (all surfaces share this).
+function promoBadgeHtml(code) {
+  return `<button type="button" class="promo-badge" data-copy-promo="${esc(code)}" title="点击复制优惠码">优惠码 ${esc(code)}</button>`;
+}
 function stockEventsHtml(events, opts = {}) {
   const limit = opts.limit || 20;
   const list = (Array.isArray(events) ? events : []).slice(0, limit);
   const items = list.length ? `<ol class="event-timeline">${list.map(e => {
     const [label, cls] = EVENT_META[e.event_type] || [e.event_type || '动态', 'ev-qty'];
-    const name = e.product_id
-      ? `<a href="/product/${esc(String(e.product_id))}">${esc(e.product_name || '')}</a>`
-      : esc(e.product_name || '');
-    const change = eventChangeText(e);
-    const buy = e.buy_url && /^https?:\/\//i.test(e.buy_url)
-      ? `<a class="event-buy" href="${esc(e.buy_url)}" target="_blank" rel="noopener">购买 →</a>` : '';
+    const config = e.config || e.product_name || '';
+    const configHtml = e.product_id
+      ? `<a class="event-config" href="/product/${esc(String(e.product_id))}">${esc(config)}</a>`
+      : `<span class="event-config">${esc(config)}</span>`;
     const logo = e.provider_logo
       ? `<img class="event-logo" src="${esc(e.provider_logo)}" alt="" onerror="this.outerHTML='<span class=\\'event-logo event-logo-fallback\\'>${esc((e.provider_name || '?')[0])}</span>'">`
       : `<span class="event-logo event-logo-fallback">${esc((e.provider_name || '?')[0])}</span>`;
+    const providerHtml = e.provider_slug
+      ? `<a class="event-provider" href="/provider/${esc(e.provider_slug)}">${logo}<b>${esc(e.provider_name || '')}</b></a>`
+      : `<span class="event-provider">${logo}<b>${esc(e.provider_name || '')}</b></span>`;
+    // Line two: extras · title/change · promo badge · source (plain text, no link).
+    const line2 = [];
+    if (e.extras) line2.push(esc(e.extras));
+    if (e.title) line2.push(esc(e.title));
+    else if (e.event_type !== 'let_offer') { const c = eventChangeText(e); if (c) line2.push(c); }
+    if (e.promo_code) line2.push(promoBadgeHtml(e.promo_code));
+    if (e.source) line2.push(`<span class="event-source">来源：${esc(e.source)}</span>`);
+    const buy = e.buy_url && /^https?:\/\//i.test(e.buy_url)
+      ? `<a class="event-buy" href="${esc(e.buy_url)}" target="_blank" rel="noopener">购买 →</a>` : '';
     return `<li class="event-item ${cls}">
       <span class="event-dot" aria-hidden="true"></span>
       <span class="event-tag ${cls}">${esc(label)}</span>
-      ${logo}
-      <span class="event-main"><b>${esc(e.provider_name || '')}</b> ${name}${change ? `<span class="event-change">${change}</span>` : ''}</span>
+      <span class="event-main">
+        <span class="event-line1">${providerHtml} ${configHtml}</span>
+        ${line2.length ? `<span class="event-line2">${line2.join(' · ')}</span>` : ''}
+      </span>
       ${buy}
       <time class="event-time" title="${esc(fmtProjectTime(e.created_at))}">${esc(relTime(e.created_at))}</time>
     </li>`;
@@ -1545,6 +1561,24 @@ function stockEventsHtml(events, opts = {}) {
   return `<div class="section section-head"><h2>实时优惠</h2>${more}</div>
     <div class="panel event-panel event-scroll">${items}</div>`;
 }
+// Promo badge click copies only the code itself, with brief feedback.
+document.addEventListener('click', async (ev) => {
+  const btn = ev.target.closest && ev.target.closest('[data-copy-promo]');
+  if (!btn) return;
+  const code = btn.getAttribute('data-copy-promo') || '';
+  const orig = btn.textContent;
+  let ok = false;
+  try { await navigator.clipboard.writeText(code); ok = true; } catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = code; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+    ta.remove();
+  }
+  btn.textContent = ok ? '已复制' : code;
+  btn.classList.add('copied');
+  setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+});
 // All stock events page (/events): newest 100, same timeline.
 async function renderEventsPage(view) {
   const d = await api('/api/stock-events?limit=100').catch(() => ({ items: [] }));
@@ -1570,7 +1604,7 @@ function productDetailHtml(p) {
     <div class="specs">${specRowsHtml(p, true)}</div>
     ${row('机房', esc(locAll(p.locations)))}
     ${row('标签', customTagsHtml(p) || '—')}
-    ${row('优惠码', p.promo_code ? esc(p.promo_code) : '—')}
+    ${row('优惠码', p.promo_code ? promoBadgeHtml(p.promo_code) : '—')}
     ${row(t('testIp'), esc(p.test_ip || '—'))}
     ${row('浏览统计', String(p.views || 0) + ' 次')}
     ${row(t('updatedAt'), esc(fmtProjectTime(p.updated_at)))}
@@ -1592,7 +1626,7 @@ function cardHtml(p, opts = {}) {
     <h3 class="card-name"><a href="/product/${p.id}" title="${esc(p.name)}">${esc(p.name)}</a></h3>
     <div class="specs">${specRowsHtml(p)}</div>
     ${locLineHtml(p)}
-    <div class="card-tags">${customTagsHtml(p)}${p.promo_code ? `<div class="tags"><span class="tag">优惠码 ${esc(p.promo_code)}</span></div>` : ''}</div>
+    <div class="card-tags">${customTagsHtml(p)}${p.promo_code ? `<div class="tags">${promoBadgeHtml(p.promo_code)}</div>` : ''}</div>
     <div class="card-footer">
       <div class="price card-price">${priceHtml(p)}</div>
       <div class="card-actions">${buyButtonHtml(p, true)}${subscribeButtonHtml(p, true)}${tgButtonHtml(p, true)}</div>

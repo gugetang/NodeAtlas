@@ -321,3 +321,30 @@ func TestUpgradeRoutesRegistered(t *testing.T) {
 		t.Fatalf("GET /api/stock-events: %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+func TestFillEventDisplay(t *testing.T) {
+	ev := stockEventJSON{
+		EventType:   "let_offer",
+		ProductName: "1 vCore EPYC / 1GB RAM / 10GB NVMe / 1 Gbps · 1 TB 流量 / Frankfurt / KVM / IPv4+IPv6 · 7天退款 · 付款:paypal/crypto",
+		Detail:      "Servitro - 2027 年新年快乐！法兰克福 100 美元赠品 + EPYC/Ryzen KVM VPS 每年 12 美元起 · 优惠码 S8KQX51KF6",
+	}
+	fillEventDisplay(&ev, nil)
+	if ev.Config != "1 vCore EPYC / 1GB RAM / 10GB NVMe / 1 Gbps · 1 TB 流量 / Frankfurt / KVM / IPv4+IPv6" {
+		t.Errorf("config: %q", ev.Config)
+	}
+	if ev.Extras != "7天退款 · 付款:paypal/crypto" {
+		t.Errorf("extras: %q", ev.Extras)
+	}
+	if ev.PromoCode != "S8KQX51KF6" {
+		t.Errorf("promo: %q", ev.PromoCode)
+	}
+	if ev.Title != "Servitro - 2027 年新年快乐！法兰克福 100 美元赠品 + EPYC/Ryzen KVM VPS 每年 12 美元起" {
+		t.Errorf("title: %q", ev.Title)
+	}
+	// Non-LET: no title, config stays whole when no extras.
+	ev2 := stockEventJSON{EventType: "restock", ProductName: "LAX.AN4.EB.WEE"}
+	fillEventDisplay(&ev2, nil)
+	if ev2.Config != "LAX.AN4.EB.WEE" || ev2.Extras != "" || ev2.Title != "" {
+		t.Errorf("restock split: %+v", ev2)
+	}
+}

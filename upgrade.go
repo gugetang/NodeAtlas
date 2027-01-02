@@ -210,6 +210,55 @@ type stockEventJSON struct {
 	// the LET thread for let_offer rows.
 	Source    string  `json:"source"`
 	SourceURL *string `json:"source_url,omitempty"`
+	// Display split for the two-line event row: Config links to the
+	// product page, Extras/Title/PromoCode/source go on line two.
+	Config    string `json:"config,omitempty"`
+	Extras    string `json:"extras,omitempty"`
+	Title     string `json:"title,omitempty"`
+	PromoCode string `json:"promo_code,omitempty"`
+}
+
+// eventExtraRe marks product-name segments that are extras (refund,
+// payment, panel...) rather than plan config.
+var eventExtraRe = regexp.MustCompile(`退款|付款[:：]|免安装费|面板$|^(NAT|BGP)$|DDoS|快照|备份|黑色星期五|网络星期一|限时抢购|圣诞|新年促销|年末促销|周年庆|夏季促销|冬季促销|双11|万圣节|情人节|续费同价|活动`)
+
+// splitEventName splits a LET product name ("1 vCore / 1GB RAM / ... /
+// IPv4+IPv6 · 7天退款 · 付款:paypal/crypto") into config and extras.
+func splitEventName(name string) (config, extras string) {
+	parts := strings.Split(name, " · ")
+	var cfg, ext []string
+	for _, p := range parts {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			continue
+		}
+		if len(ext) > 0 || (len(cfg) > 0 && eventExtraRe.MatchString(p)) {
+			ext = append(ext, p)
+		} else {
+			cfg = append(cfg, p)
+		}
+	}
+	return strings.Join(cfg, " · "), strings.Join(ext, " · ")
+}
+
+var eventPromoRe = regexp.MustCompile(`\s*·\s*优惠码\s*([A-Za-z0-9][A-Za-z0-9\-_]*)\s*$`)
+
+// fillEventDisplay derives config/extras/title/promo from existing fields.
+func fillEventDisplay(ev *stockEventJSON, promoCode *string) {
+	ev.Config, ev.Extras = splitEventName(ev.ProductName)
+	if promoCode != nil {
+		ev.PromoCode = strings.TrimSpace(*promoCode)
+	}
+	if ev.EventType == "let_offer" {
+		title := strings.TrimSpace(ev.Detail)
+		if m := eventPromoRe.FindStringSubmatch(title); m != nil {
+			if ev.PromoCode == "" {
+				ev.PromoCode = m[1]
+			}
+			title = strings.TrimSpace(eventPromoRe.ReplaceAllString(title, ""))
+		}
+		ev.Title = title
+	}
 }
 
 // listStockEvents returns the newest events first (limit capped 100).
@@ -228,7 +277,7 @@ func listStockEvents(limit int) []stockEventJSON {
 		e.prev_stock, e.new_stock, e.prev_qty, e.new_qty, e.locations, e.detail, e.created_at,
 		pr.name, pr.slug, pr.logo_url, p.name, p.price_month, p.price_year, p.currency,
 		p.original_price, p.original_period, p.buy_url, p.stock, p.source_url,
-		COALESCE(li.source, '')
+		p.promo_code, COALESCE(li.source, '')
 		FROM stock_events e
 		JOIN products p ON p.id = e.product_id
 		JOIN providers pr ON pr.id = e.provider_id
@@ -242,11 +291,12 @@ func listStockEvents(limit int) []stockEventJSON {
 	for rows.Next() {
 		var ev stockEventJSON
 		var locs, ingestSource string
+		var promoCode *string
 		if err := rows.Scan(&ev.ID, &ev.ProductID, &ev.ProviderID, &ev.EventType,
 			&ev.PrevStock, &ev.NewStock, &ev.PrevQty, &ev.NewQty, &locs, &ev.Detail,
 			&ev.CreatedAt, &ev.ProviderName, &ev.ProviderSlug, &ev.ProviderLogo, &ev.ProductName,
 			&ev.PriceMonth, &ev.PriceYear, &ev.Currency,
-			&ev.OriginalPrice, &ev.OriginalPeriod, &ev.BuyURL, &ev.Stock, &ev.SourceURL, &ingestSource); err != nil {
+			&ev.OriginalPrice, &ev.OriginalPeriod, &ev.BuyURL, &ev.Stock, &ev.SourceURL, &promoCode, &ingestSource); err != nil {
 			continue
 		}
 		ev.Locations = jsonStrSlice(locs)
@@ -259,6 +309,7 @@ func listStockEvents(limit int) []stockEventJSON {
 			ev.Source = "补货监控"
 			ev.SourceURL = nil
 		}
+		fillEventDisplay(&ev, promoCode)
 		if ev.PriceMonth != nil {
 			ev.Price = ev.PriceMonth
 		} else if ev.PriceYear != nil {

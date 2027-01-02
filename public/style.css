@@ -606,10 +606,20 @@ nav.main a.active, .admin-sidebar button.active, .admin-tabs button.active {
 /* 20px square provider logo before the merchant name (option 1) */
 .event-logo { width: 20px; height: 20px; border-radius: 5px; object-fit: contain; background: #f3f4f6; border: 1px solid var(--border); flex: none; }
 .event-logo-fallback { background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 11px; }
-.event-main { flex: 1 1 220px; min-width: 0; }
+.event-main { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.event-line1 { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.event-provider { display: inline-flex; align-items: center; gap: 6px; flex: none; white-space: nowrap; color: inherit; }
+.event-provider:hover { color: var(--accent); text-decoration: none; }
+.event-config { color: inherit; }
+.event-config:hover { color: var(--accent); }
+.event-line2 { color: var(--muted); font-size: var(--fs-small); line-height: 1.6; }
+.promo-badge { background: var(--accent); color: #fff; font-weight: 700; padding: 1px 8px; border-radius: 6px; white-space: nowrap; border: 0; cursor: pointer; font-size: .92em; font-family: inherit; }
+.promo-badge:hover { opacity: .88; }
+.promo-badge.copied { background: var(--success); }
 .event-change { color: var(--muted); margin-left: var(--space-2); font-size: var(--fs-small); }
-.event-buy { flex: none; font-weight: 700; font-size: var(--fs-small); }
-.event-source { color: var(--muted); font-size: var(--fs-small); white-space: nowrap; }
+.event-buy { flex: none; font-weight: 700; font-size: var(--fs-small); background: var(--accent); color: #fff; padding: 5px 14px; border-radius: 8px; white-space: nowrap; }
+.event-buy:hover { text-decoration: none; opacity: .88; }
+.event-source { white-space: nowrap; }
 .event-time { flex: none; color: var(--muted); font-size: var(--fs-small); white-space: nowrap; }
 .event-empty { margin: var(--space-3) 0; }
 
