@@ -2499,7 +2499,6 @@ async function renderProducts(view, query) {
     </select></label>
     <label class="check-inline"><input type="checkbox" id="quickInStock" ${f.inStockOnly ? 'checked' : ''}> ${esc(t('inStockOnly'))}</label>
     <button class="btn primary" id="toggleFilters" type="button">${esc(t('filters'))}</button>
-    <input type="search" id="listSearch" class="title-search" placeholder="${esc(t('searchPh'))}" value="${esc(f.q)}">
     ${viewToggleHtml()}
   </div>${pageDesc ? `<p class="muted">${esc(pageDesc)}</p>` : ''}
   <div class="layout" style="flex-direction:column">
@@ -2573,8 +2572,6 @@ async function renderProducts(view, query) {
   if (ipv6) ipv6.onchange = () => { f.ipv6 = ipv6.checked; apply(); };
   document.getElementById('quickInStock').onchange = (e) => { f.inStockOnly = e.target.checked; apply(); };
   document.getElementById('toggleFilters').onclick = () => { const p = document.getElementById('filterPanel'); p.hidden = !p.hidden; };
-  const listSearch = document.getElementById('listSearch');
-  listSearch.onchange = () => { f.q = listSearch.value.trim(); apply(); };
   document.getElementById('clearFilters').onclick = () => { f.quick = ''; navigate(f.topic ? '/topic/' + encodeURIComponent(f.topic) : '/products'); };
   view.querySelectorAll('.quick-chip').forEach(chip => {
     chip.onclick = (e) => {
@@ -2668,7 +2665,6 @@ async function renderProviders(view) {
     </a>`;
   view.innerHTML = `<div class="title-row"><h1>${esc(t('providers'))}</h1>
     <span class="muted title-result"><b>${items.length}</b> ${esc(t('results'))}</span>
-    <input class="providers-search title-search" type="search" placeholder="${esc(t('searchProviders'))}" data-provider-search>
   </div>
   <div class="providers-tools">
     <div class="providers-index">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(ch =>
@@ -2684,22 +2680,6 @@ async function renderProviders(view) {
       const el = document.getElementById('providers-' + b.dataset.letter);
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
-  });
-  const search = view.querySelector('[data-provider-search]');
-  search.addEventListener('input', () => {
-    const q = search.value.trim().toLowerCase();
-    let any = false;
-    view.querySelectorAll('[data-letter-group]').forEach(group => {
-      let groupAny = false;
-      group.querySelectorAll('[data-name]').forEach(card => {
-        const show = !q || card.dataset.name.includes(q);
-        card.hidden = !show;
-        if (show) groupAny = true;
-      });
-      group.hidden = !groupAny;
-      if (groupAny) any = true;
-    });
-    view.querySelector('[data-provider-empty]').hidden = any;
   });
 }
 async function renderProviderDetail(view, slug) {
