@@ -8,12 +8,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"math/big"
 	"net"
 	"net/http"
 	"net/url"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -887,7 +889,23 @@ func buildProductQuery(r *http.Request) (string, []any) {
 		if len(terms) > maxSearchTerms {
 			terms = terms[:maxSearchTerms]
 		}
-		group := `(p.name LIKE ? ESCAPE '\' OR pr.name LIKE ? ESCAPE '\' OR p.locations LIKE ? ESCAPE '\' OR p.tags LIKE ? ESCAPE '\' OR p.cpu_model LIKE ? ESCAPE '\' OR p.virtualization LIKE ? ESCAPE '\')`
+		// Every in-site word is searchable: product/provider names,
+		// tags, locations, specs, price, line, description, etc.
+		fields := []string{
+			"p.name", "p.slug", "pr.name", "pr.slug", "pr.description", "pr.company",
+			"pr.region", "pr.payment_methods", "pr.refund_policy", "pr.website",
+			"p.locations", "p.tags", "p.cpu_model", "p.virtualization", "p.arch",
+			"p.disk_type", "p.port_speed", "p.promo_code", "p.traffic_direction",
+			"p.currency", "p.stock", "CAST(p.cpu AS TEXT)", "CAST(p.ram_mb AS TEXT)",
+			"CAST(p.storage_gb AS TEXT)", "CAST(p.traffic_gb AS TEXT)",
+			"CAST(p.ipv4 AS TEXT)", "CAST(p.ipv6 AS TEXT)",
+			"CAST(p.price_month AS TEXT)", "CAST(p.price_year AS TEXT)",
+		}
+		parts := make([]string, len(fields))
+		for i, f := range fields {
+			parts[i] = "COALESCE(" + f + ", '') LIKE ? ESCAPE '\\'"
+		}
+		group := "(" + strings.Join(parts, " OR ") + ")"
 		groups := make([]string, len(terms))
 		for i := range groups {
 			groups[i] = group
@@ -895,7 +913,13 @@ func buildProductQuery(r *http.Request) (string, []any) {
 		where = append(where, "("+strings.Join(groups, " OR ")+")")
 		for _, term := range terms {
 			t := likePattern(term)
-			params = append(params, t, t, t, t, t, t)
+			for range fields {
+				params = append(params, t)
+			}
+		}
+		if price, err := strconv.ParseFloat(strings.TrimPrefix(s, "$"), 64); err == nil {
+			where[len(where)-1] = "(" + strings.Join(groups, " OR ") + " OR ABS(COALESCE(p.price_year, -1) - ?) < 0.51 OR ABS(COALESCE(p.price_month, -1) - ?) < 0.51)"
+			params = append(params, price, price)
 		}
 	}
 	if s := truncateRunes(q.Get("locations"), 4096); s != "" {
@@ -999,8 +1023,6 @@ func buildProductQuery(r *http.Request) (string, []any) {
 	if s := get("topic"); s != "" {
 		applyTopicFilter(s, &where, &params)
 	}
-	// Quick filters: quick=in|cn2|9929|cheap (comma list allowed).
-	applyQuickFilters(r, &where, &params)
 	if len(where) == 0 {
 		return "", params
 	}
@@ -1164,73 +1186,162 @@ func handleFilters(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// Search heat: anonymous per-term counter (no user/IP recorded).
+func recordSearchTerm(term string) {
+	term = strings.ToLower(truncateRunes(strings.TrimSpace(term), maxSearchQueryRunes))
+	if term == "" || db == nil {
+		return
+	}
+	db.Exec(`INSERT INTO search_terms(term, hits, updated_at) VALUES(?, 1, datetime('now'))
+		ON CONFLICT(term) DO UPDATE SET hits = hits + 1, updated_at = datetime('now')`, term)
+}
+
+func handleSearchHit(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Term string `json:"term"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&body); err == nil {
+		recordSearchTerm(body.Term)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+type suggestion struct {
+	Type  string `json:"type"`
+	Label string `json:"label"`
+	ID    any    `json:"id"`
+	Heat  int64  `json:"heat"`
+}
+
+// handleSearchSuggest: in-site word association over custom tags,
+// location tags, provider names, product names and other terms
+// (CPU model / virtualization), ranked by recorded search heat.
+// Empty q returns the hottest searched terms.
 func handleSearchSuggest(w http.ResponseWriter, r *http.Request) {
 	q := truncateRunes(strings.TrimSpace(r.URL.Query().Get("q")), maxSearchQueryRunes)
+	heat := map[string]int64{}
+	if rows, err := db.Query(`SELECT term, hits FROM search_terms`); err == nil {
+		for rows.Next() {
+			var term string
+			var hits int64
+			if rows.Scan(&term, &hits) == nil {
+				heat[term] = hits
+			}
+		}
+		rows.Close()
+	}
+	out := []suggestion{}
 	if q == "" {
-		writeJSON(w, http.StatusOK, map[string]any{"suggestions": []any{}})
+		rows, err := db.Query(`SELECT term, hits FROM search_terms ORDER BY hits DESC, updated_at DESC LIMIT 8`)
+		if err == nil {
+			for rows.Next() {
+				var term string
+				var hits int64
+				if rows.Scan(&term, &hits) == nil {
+					out = append(out, suggestion{Type: "hot", Label: term, ID: term, Heat: hits})
+				}
+			}
+			rows.Close()
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"suggestions": out})
 		return
 	}
 	t := likePattern(q)
-	out := []map[string]any{}
-	{
-		rows, err := db.Query(`SELECT p.id, p.name FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE p.name LIKE ? ESCAPE '\' AND COALESCE(pr.enabled, 1) = 1 ORDER BY p.hot_score DESC LIMIT 6`, t)
-		if err == nil {
-			for rows.Next() {
-				var id int64
-				var name string
-				if err := rows.Scan(&id, &name); err == nil {
-					out = append(out, map[string]any{"type": "product", "label": name, "id": id})
-				}
+	seen := map[string]bool{}
+	add := func(typ, label string, id any) {
+		key := typ + "|" + strings.ToLower(label)
+		if label == "" || seen[key] {
+			return
+		}
+		seen[key] = true
+		out = append(out, suggestion{Type: typ, Label: label, ID: id, Heat: heat[strings.ToLower(label)]})
+	}
+	collect := func(typ, query string, args ...any) {
+		rows, err := db.Query(query, args...)
+		if err != nil {
+			return
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id, label string
+			if rows.Scan(&id, &label) == nil {
+				add(typ, label, id)
 			}
-			rows.Close()
 		}
 	}
-	{
-		rows, err := db.Query(`SELECT slug, name FROM providers WHERE name LIKE ? ESCAPE '\' AND COALESCE(enabled, 1) = 1 LIMIT 3`, t)
-		if err == nil {
-			for rows.Next() {
-				var slug, name string
-				if err := rows.Scan(&slug, &name); err == nil {
-					out = append(out, map[string]any{"type": "provider", "label": name, "id": slug})
-				}
+	// Products (id as number for /product/<id>).
+	if rows, err := db.Query(`SELECT p.id, p.name FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE p.name LIKE ? ESCAPE '\' AND COALESCE(pr.enabled, 1) = 1 ORDER BY p.hot_score DESC LIMIT 8`, t); err == nil {
+		for rows.Next() {
+			var id int64
+			var name string
+			if rows.Scan(&id, &name) == nil {
+				add("product", name, id)
 			}
-			rows.Close()
 		}
+		rows.Close()
 	}
-	seenLoc := map[string]bool{}
+	collect("provider", `SELECT slug, name FROM providers WHERE name LIKE ? ESCAPE '\' AND COALESCE(enabled, 1) = 1 LIMIT 5`, t)
 	terms := expandSearchTerms(q)
 	if len(terms) > maxSuggestTerms {
 		terms = terms[:maxSuggestTerms]
 	}
 	for _, term := range terms {
-		if len(out) >= maxSuggestions {
-			break
-		}
-		rows, err := db.Query(`SELECT DISTINCT value AS v FROM products p JOIN providers pr ON pr.id = p.provider_id, json_each(p.locations) WHERE value LIKE ? ESCAPE '\' AND COALESCE(pr.enabled, 1) = 1 LIMIT 3`, likePattern(term))
-		if err != nil {
-			continue
-		}
-		for rows.Next() {
-			var v string
-			if err := rows.Scan(&v); err == nil && !seenLoc[v] {
-				seenLoc[v] = true
-				out = append(out, map[string]any{"type": "location", "label": v, "id": v})
-			}
-		}
-		rows.Close()
+		collect("location", `SELECT DISTINCT value, value FROM products p JOIN providers pr ON pr.id = p.provider_id, json_each(p.locations) WHERE value LIKE ? ESCAPE '\' AND COALESCE(pr.enabled, 1) = 1 LIMIT 5`, likePattern(term))
 	}
-	{
-		rows, err := db.Query(`SELECT DISTINCT value AS v FROM products p JOIN providers pr ON pr.id = p.provider_id, json_each(p.tags) WHERE value LIKE ? ESCAPE '\' AND COALESCE(pr.enabled, 1) = 1 LIMIT 3`, t)
-		if err == nil {
+	collect("tag", `SELECT DISTINCT value, value FROM products p JOIN providers pr ON pr.id = p.provider_id, json_each(p.tags) WHERE value LIKE ? ESCAPE '\' AND COALESCE(pr.enabled, 1) = 1 LIMIT 8`, t)
+	collect("other", `SELECT DISTINCT cpu_model, cpu_model FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE cpu_model LIKE ? ESCAPE '\' AND COALESCE(pr.enabled, 1) = 1 LIMIT 3`, t)
+	collect("other", `SELECT DISTINCT virtualization, virtualization FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE virtualization LIKE ? ESCAPE '\' AND COALESCE(pr.enabled, 1) = 1 LIMIT 3`, t)
+	for _, col := range []string{"arch", "disk_type", "port_speed", "promo_code", "traffic_direction"} {
+		collect("other", `SELECT DISTINCT `+col+`, `+col+` FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE `+col+` LIKE ? ESCAPE '\' AND COALESCE(pr.enabled, 1) = 1 LIMIT 3`, t)
+	}
+	// Spec words: 2 vCPU / 4096MB / 40GB / 1000GB style labels.
+	collect("other", `SELECT DISTINCT CAST(cpu AS TEXT) || ' vCPU', CAST(cpu AS TEXT) || ' vCPU' FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE CAST(cpu AS TEXT) LIKE ? ESCAPE '\' AND COALESCE(pr.enabled, 1) = 1 LIMIT 3`, t)
+	collect("other", `SELECT DISTINCT CAST(ram_mb AS TEXT) || 'MB', CAST(ram_mb AS TEXT) || 'MB' FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE CAST(ram_mb AS TEXT) LIKE ? ESCAPE '\' AND COALESCE(pr.enabled, 1) = 1 LIMIT 3`, t)
+	collect("other", `SELECT DISTINCT CAST(storage_gb AS TEXT) || 'GB', CAST(storage_gb AS TEXT) || 'GB' FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE CAST(storage_gb AS TEXT) LIKE ? ESCAPE '\' AND COALESCE(pr.enabled, 1) = 1 LIMIT 3`, t)
+	// Numeric input matches prices (equal or near, year/month).
+	if price, err := strconv.ParseFloat(strings.TrimPrefix(q, "$"), 64); err == nil {
+		if rows, err := db.Query(`SELECT p.id, p.name, p.price_year, p.price_month FROM products p JOIN providers pr ON pr.id = p.provider_id WHERE COALESCE(pr.enabled, 1) = 1 AND (ABS(COALESCE(p.price_year, -1) - ?) < 0.51 OR ABS(COALESCE(p.price_month, -1) - ?) < 0.51) ORDER BY p.hot_score DESC LIMIT 8`, price, price); err == nil {
 			for rows.Next() {
-				var v string
-				if err := rows.Scan(&v); err == nil {
-					out = append(out, map[string]any{"type": "tag", "label": v, "id": v})
+				var id int64
+				var name string
+				var py, pm sql.NullFloat64
+				if rows.Scan(&id, &name, &py, &pm) == nil {
+					label := ""
+					if py.Valid && math.Abs(py.Float64-price) < 0.51 {
+						label = fmt.Sprintf("$%.2f/年", py.Float64)
+					} else if pm.Valid {
+						label = fmt.Sprintf("$%.2f/月", pm.Float64)
+					}
+					if label != "" {
+						add("price", label+" · "+name, id)
+					}
 				}
 			}
 			rows.Close()
 		}
 	}
+	// Tag library words (custom/location tags not yet on a product).
+	for _, e := range getTagLibrary() {
+		if strings.Contains(strings.ToLower(e.Name), strings.ToLower(q)) {
+			typ := "tag"
+			if e.Type == "location" {
+				typ = "location"
+			}
+			add(typ, e.Name, e.Name)
+		}
+	}
+	ql := strings.ToLower(q)
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Heat != out[j].Heat {
+			return out[i].Heat > out[j].Heat
+		}
+		pi := strings.HasPrefix(strings.ToLower(out[i].Label), ql)
+		pj := strings.HasPrefix(strings.ToLower(out[j].Label), ql)
+		if pi != pj {
+			return pi
+		}
+		return len(out[i].Label) < len(out[j].Label)
+	})
 	if len(out) > maxSuggestions {
 		out = out[:maxSuggestions]
 	}

@@ -1339,48 +1339,57 @@ document.addEventListener('click', (e) => {
 
 // ---------------- search box ----------------
 let suggestTimer = null;
+const SUGGEST_TYPE_LABEL = { hot: '热门', tag: '标签', location: '位置', provider: '商家', product: '产品', other: '其它', price: '价格' };
+function recordSearchHit(term) {
+  if (!term) return;
+  fetch('/api/search/hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ term }) }).catch(() => {});
+}
 function initSearchBox() {
   const input = document.getElementById('searchInput');
   const box = document.getElementById('suggestBox');
   if (!input || input.dataset.bound) return;
   input.dataset.bound = '1';
   input.placeholder = t('searchPh');
-  const showQuickTags = () => {
-    box.innerHTML = `<div class="suggest-quick"><div class="suggest-quick-title">快捷筛选</div><div class="quick-chips">${QUICK_FILTERS.map(([k, label]) => `<a class="quick-chip" href="/products?quick=${k}">${esc(label)}</a>`).join('')}</div></div>`;
+  const renderSuggest = (list, hotTitle) => {
+    if (!list.length) { box.style.display = 'none'; return; }
+    box.innerHTML = (hotTitle ? `<div class="suggest-title">热门搜索</div>` : '') + list.map((s, i) =>
+      `<button type="button" data-type="${esc(s.type)}" data-id="${esc(String(s.id))}" data-label="${esc(s.label)}">
+        ${i < 3 && s.heat > 0 ? `<span class="heat-rank heat-${i + 1}">${i + 1}</span>` : '<span class="heat-rank heat-none"></span>'}
+        <span class="slabel">${esc(s.label)}</span>
+        <span class="stype">${esc(SUGGEST_TYPE_LABEL[s.type] || s.type)}</span>
+        ${s.heat > 0 ? `<span class="sheat">${s.heat}</span>` : ''}
+      </button>`).join('');
     box.style.display = 'block';
-    box.querySelectorAll('.quick-chip').forEach(chip => {
-      chip.onclick = () => { box.style.display = 'none'; };
+    box.querySelectorAll('button').forEach(b => {
+      b.onclick = () => {
+        box.style.display = 'none';
+        recordSearchHit(b.dataset.label);
+        const type = b.dataset.type, id = b.dataset.id;
+        if (type === 'product' || type === 'price') navigate('/product/' + id);
+        else if (type === 'provider') navigate('/provider/' + id);
+        else if (type === 'location') navigate('/products?locations=' + encodeURIComponent(id));
+        else if (type === 'tag') navigate('/products?tags=' + encodeURIComponent(id));
+        else navigate('/products?q=' + encodeURIComponent(b.dataset.label));
+      };
     });
   };
-  input.addEventListener('focus', () => { if (!input.value.trim()) showQuickTags(); });
-  input.addEventListener('click', () => { if (!input.value.trim()) showQuickTags(); });
+  const loadSuggest = async (q) => {
+    try {
+      const d = await api('/api/search/suggest?q=' + encodeURIComponent(q));
+      renderSuggest(d.suggestions || [], !q);
+    } catch { box.style.display = 'none'; }
+  };
+  input.addEventListener('focus', () => { if (!input.value.trim()) loadSuggest(''); });
+  input.addEventListener('click', () => { if (!input.value.trim()) loadSuggest(''); });
   input.addEventListener('input', () => {
     clearTimeout(suggestTimer);
     const q = input.value.trim();
-    if (!q) { showQuickTags(); return; }
-    suggestTimer = setTimeout(async () => {
-      try {
-        const d = await api('/api/search/suggest?q=' + encodeURIComponent(q));
-        if (!d.suggestions.length) { box.style.display = 'none'; return; }
-        box.innerHTML = d.suggestions.map(s =>
-          `<button type="button" data-type="${s.type}" data-id="${esc(String(s.id))}"><span class="stype">${esc(s.type)}</span>${esc(s.label)}</button>`).join('');
-        box.style.display = 'block';
-        box.querySelectorAll('button').forEach(b => {
-          b.onclick = () => {
-            box.style.display = 'none';
-            const type = b.dataset.type, id = b.dataset.id;
-            if (type === 'product') navigate('/product/' + id);
-            else if (type === 'provider') navigate('/provider/' + id);
-            else if (type === 'location') navigate('/products?locations=' + encodeURIComponent(id));
-            else if (type === 'tag') navigate('/products?tags=' + encodeURIComponent(id));
-          };
-        });
-      } catch { box.style.display = 'none'; }
-    }, 200);
+    suggestTimer = setTimeout(() => loadSuggest(q), 200);
   });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       box.style.display = 'none';
+      recordSearchHit(input.value.trim());
       navigate('/products?q=' + encodeURIComponent(input.value.trim()));
     }
     if (e.key === 'Escape') box.style.display = 'none';
@@ -1476,18 +1485,7 @@ function customTagsHtml(p) {
   return `<div class="tags" style="margin-top:4px">${custom.map(tg => `<span class="tag">${esc(trLabel(tg))}</span>`).join('')}</div>`;
 }
 
-// ---------------- quick filters / stock events ----------------
-// /api/products accepts quick=in|cn2|9929|cheap; /api/home may carry
-// events[]. Everything here tolerates missing fields.
-// Custom tags (CN2, 9929, ...) stay off nav/topic pages: only the
-// stock and price quick filters are shown there.
-const QUICK_FILTERS = [
-  ['in', '现货'], ['cheap', '白菜价'],
-];
-function quickChipsHtml(active) {
-  return `<div class="quick-chips" role="group" aria-label="快捷筛选">${QUICK_FILTERS.map(([k, label]) =>
-    `<a class="quick-chip${active === k ? ' active' : ''}" href="/products?quick=${k}">${esc(label)}</a>`).join('')}</div>`;
-}
+// ---------------- stock events ----------------
 // Relative time for events; absolute time stays in the title attr.
 function relTime(v) {
   if (!v) return '';
@@ -2402,7 +2400,7 @@ const DEFAULT_FILTERS = () => ({
   q: '', locations: [], tags: [], minPrice: '', maxPrice: '',
   cpu: '', ram: '', storage: '', traffic: '', ipv4: '', ipv6: false,
   virt: '', cpuModel: '', disk: '', port: '', inStockOnly: false,
-  sort: 'price_asc', page: 1, topic: '', featured: false, quick: '',
+  sort: 'price_asc', page: 1, topic: '', featured: false,
 });
 let currentFilters = DEFAULT_FILTERS();
 
@@ -2428,7 +2426,6 @@ function filtersToQuery(f) {
   if (f.inStockOnly) p.set('inStockOnly', '1');
   if (f.topic) p.set('topic', f.topic);
   if (f.featured) p.set('featured', '1');
-  if (f.quick) p.set('quick', f.quick);
   p.set('sort', f.sort);
   p.set('page', f.page);
   return p;
@@ -2453,7 +2450,6 @@ function filtersFromQuery(query) {
   f.inStockOnly = query.get('inStockOnly') === '1';
   f.topic = query.get('topic') || '';
   f.featured = query.get('featured') === '1';
-  f.quick = ['in', 'cn2', '9929', 'cheap'].includes(query.get('quick')) ? query.get('quick') : '';
   f.sort = query.get('sort') || 'price_asc';
   f.page = Number(query.get('page') || 1);
   return f;
@@ -2497,8 +2493,8 @@ async function renderProducts(view, query) {
       <option value="newest" ${f.sort === 'newest' ? 'selected' : ''}>${esc(t('newest'))}</option>
       <option value="region" ${f.sort === 'region' ? 'selected' : ''}>${esc(t('region'))}</option>
     </select></label>
-    <label class="check-inline"><input type="checkbox" id="quickInStock" ${f.inStockOnly ? 'checked' : ''}> ${esc(t('inStockOnly'))}</label>
     <button class="btn primary" id="toggleFilters" type="button">${esc(t('filters'))}</button>
+    <label class="check-inline"><input type="checkbox" id="titleInStock" ${f.inStockOnly ? 'checked' : ''}> ${esc(t('inStockOnly'))}</label>
     ${viewToggleHtml()}
   </div>${pageDesc ? `<p class="muted">${esc(pageDesc)}</p>` : ''}
   <div class="layout" style="flex-direction:column">
@@ -2570,17 +2566,9 @@ async function renderProducts(view, query) {
   if (inStock) inStock.onchange = () => { f.inStockOnly = inStock.checked; apply(); };
   const ipv6 = document.getElementById('fIpv6');
   if (ipv6) ipv6.onchange = () => { f.ipv6 = ipv6.checked; apply(); };
-  document.getElementById('quickInStock').onchange = (e) => { f.inStockOnly = e.target.checked; apply(); };
+  document.getElementById('titleInStock').onchange = (e) => { f.inStockOnly = e.target.checked; apply(); };
   document.getElementById('toggleFilters').onclick = () => { const p = document.getElementById('filterPanel'); p.hidden = !p.hidden; };
-  document.getElementById('clearFilters').onclick = () => { f.quick = ''; navigate(f.topic ? '/topic/' + encodeURIComponent(f.topic) : '/products'); };
-  view.querySelectorAll('.quick-chip').forEach(chip => {
-    chip.onclick = (e) => {
-      e.preventDefault();
-      const k = new URLSearchParams((chip.getAttribute('href') || '').split('?')[1] || '').get('quick') || '';
-      f.quick = f.quick === k ? '' : k; // click again to clear
-      apply();
-    };
-  });
+  document.getElementById('clearFilters').onclick = () => { navigate(f.topic ? '/topic/' + encodeURIComponent(f.topic) : '/products'); };
   document.getElementById('sortSel').onchange = (e) => { f.sort = e.target.value; apply(); };
   bindViewToggle(view);
   const prev = document.getElementById('prevPage');

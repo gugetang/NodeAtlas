@@ -217,6 +217,11 @@ CREATE INDEX IF NOT EXISTS idx_visits_country ON visits(country);
 
 -- Scrape rule library: one row per parsing strategy (shared when
 -- provider_id is NULL, provider-specific otherwise).
+CREATE TABLE IF NOT EXISTS search_terms (
+  term TEXT PRIMARY KEY,
+  hits INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS scrape_rules (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,

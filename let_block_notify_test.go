@@ -61,15 +61,15 @@ func TestLETNewProviderBlockedNotify(t *testing.T) {
 	if !strings.Contains(sent[0], "LET新商家") {
 		t.Fatalf("first reminder should name LET新商家: %v", sent)
 	}
-	// Successful verdict clears mark + throttle; a later re-block
-	// reminds again immediately, now worded as an existing
-	// merchant (all merchants remind, Lang 2027-01-02).
+	// Successful verdict clears the LET-new mark but NOT the 24h
+	// throttle (Lang 2027-01-02: alternating success/block was
+	// spamming dozens of reminders); re-block within 24h stays quiet.
 	clearProviderBlockMark(providerID)
-	if !maybeNotifyProviderBlocked(p, "https://billing.newhost.example/cart.php?a=add&pid=7", "need_verify", true) {
-		t.Fatal("re-block after successful verdict did not remind")
+	if maybeNotifyProviderBlocked(p, "https://billing.newhost.example/cart.php?a=add&pid=7", "need_verify", true) {
+		t.Fatal("re-block within 24h re-notified after successful verdict")
 	}
-	if len(sent) != 2 || !strings.Contains(sent[1], "LET商家") {
-		t.Fatalf("sent = %v, want second LET商家 reminder", sent)
+	if len(sent) != 1 {
+		t.Fatalf("sent = %v, want still 1", sent)
 	}
 }
 

@@ -250,6 +250,7 @@ func registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/products", method("GET", handleProducts))
 	mux.HandleFunc("/api/filters", method("GET", handleFilters))
 	mux.HandleFunc("/api/search/suggest", method("GET", handleSearchSuggest))
+	mux.HandleFunc("/api/search/hit", method("POST", handleSearchHit))
 	mux.HandleFunc("/api/products/", func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, "/click") && r.Method == http.MethodPost {
 			handleProductClick(w, r)

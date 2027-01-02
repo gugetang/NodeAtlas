@@ -1,6 +1,6 @@
 package main
 
-// Backend upgrade: stock-event timeline, quick filters, provider
+// Backend upgrade: stock-event timeline, provider
 // templates and add-product-from-URL.
 //
 // Everything here is additive: existing tables, subscriptions and the
@@ -15,40 +15,6 @@ import (
 	"strings"
 	"time"
 )
-
-// ---- quick filters ----
-
-// quickValues parses ?quick= (single value or comma-separated list).
-func quickValues(r *http.Request) []string {
-	return splitCSV(strings.ToLower(r.URL.Query().Get("quick")))
-}
-
-func quickHas(r *http.Request, want string) bool {
-	for _, q := range quickValues(r) {
-		if q == want {
-			return true
-		}
-	}
-	return false
-}
-
-// applyQuickFilters adds the quick=in|cn2|9929|cheap conditions to
-// the product query.
-func applyQuickFilters(r *http.Request, where *[]string, params *[]any) {
-	for _, q := range quickValues(r) {
-		switch q {
-		case "in":
-			*where = append(*where, "p.stock = 'in'", "COALESCE(p.delisted, 0) = 0")
-		case "cn2":
-			*where = append(*where, "(UPPER(p.tags) LIKE '%CN2%' OR UPPER(p.name) LIKE '%CN2%')")
-		case "9929":
-			*where = append(*where, "(p.tags LIKE '%9929%' OR p.name LIKE '%9929%')")
-		case "cheap":
-			// 年付 <= 20 或 月付 <= 2 (either billing cycle qualifies).
-			*where = append(*where, "((p.price_year IS NOT NULL AND p.price_year <= 20) OR (p.price_month IS NOT NULL AND p.price_month <= 2))")
-		}
-	}
-}
 
 // ---- stock events ----
 

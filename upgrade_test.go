@@ -159,46 +159,6 @@ func TestStockEventsSchemaIdempotent(t *testing.T) {
 	}
 }
 
-// ---- quick filters ----
-
-func TestQuickFilters(t *testing.T) {
-	openTestDB(t)
-	providerID := upgradeInsertProvider(t, "TestHost", "testhost")
-	upgradeInsertProduct(t, providerID, "CN2 GIA Pro", "in", `["CN2 GIA"]`, 9.0, nil)
-	upgradeInsertProduct(t, providerID, "CN2 Basic", "out", `["CN2"]`, 8.0, nil)
-	upgradeInsertProduct(t, providerID, "9929 Line VPS", "in", `["9929"]`, 8.0, nil)
-	upgradeInsertProduct(t, providerID, "Cheap Yearly", "in", `[]`, 5.0, 18.0)
-	upgradeInsertProduct(t, providerID, "Cheap Monthly", "in", `[]`, 1.5, nil)
-	upgradeInsertProduct(t, providerID, "Pricey Plain", "in", `[]`, 30.0, 300.0)
-
-	names := func(path string) []string {
-		rec := callAdmin(t, handleProducts, http.MethodGet, path, "", "")
-		return upgradeItemNames(t, rec.Body.Bytes())
-	}
-
-	if got := names("/api/products?quick=cn2"); len(got) != 2 {
-		t.Fatalf("quick=cn2 = %v, want 2 CN2 products", got)
-	}
-	if got := names("/api/products?quick=9929"); len(got) != 1 || got[0] != "9929 Line VPS" {
-		t.Fatalf("quick=9929 = %v", got)
-	}
-	// cheap: year<=20 (Cheap Yearly) or month<=2 (Cheap Monthly).
-	if got := names("/api/products?quick=cheap"); len(got) != 2 {
-		t.Fatalf("quick=cheap = %v, want 2", got)
-	}
-	if got := names("/api/products?quick=in"); len(got) != 5 {
-		t.Fatalf("quick=in = %v, want 5 in-stock", got)
-	}
-	if got := names("/api/products?quick=in,cn2"); len(got) != 1 || got[0] != "CN2 GIA Pro" {
-		t.Fatalf("quick=in,cn2 = %v", got)
-	}
-	// No score fields in product JSON anymore.
-	rec := callAdmin(t, handleProducts, http.MethodGet, "/api/products", "", "")
-	if strings.Contains(rec.Body.String(), `"score"`) || strings.Contains(rec.Body.String(), `"score_parts"`) {
-		t.Fatalf("product JSON still carries score: %s", rec.Body.String())
-	}
-}
-
 // ---- pid parsing / product from URL ----
 
 func TestParseProductURL(t *testing.T) {
@@ -346,5 +306,41 @@ func TestFillEventDisplay(t *testing.T) {
 	fillEventDisplay(&ev2, nil)
 	if ev2.Config != "LAX.AN4.EB.WEE" || ev2.Extras != "" || ev2.Title != "" {
 		t.Errorf("restock split: %+v", ev2)
+	}
+}
+
+func TestSearchSuggestHeatAndNoQuick(t *testing.T) {
+	openTestDB(t)
+	providerID := upgradeInsertProvider(t, "HeatHost", "heathost")
+	upgradeInsertProduct(t, providerID, "Heat VPS CN2", "in", `["CN2"]`, 9.0, nil)
+	recordSearchTerm("CN2")
+	recordSearchTerm("cn2")
+	recordSearchTerm("HeatHost")
+	rec := callAdmin(t, handleSearchSuggest, http.MethodGet, "/api/search/suggest?q=cn2", "", "")
+	if !strings.Contains(rec.Body.String(), `"label":"CN2"`) || !strings.Contains(rec.Body.String(), `"heat":2`) {
+		t.Fatalf("suggest heat missing: %s", rec.Body.String())
+	}
+	rec = callAdmin(t, handleSearchSuggest, http.MethodGet, "/api/search/suggest", "", "")
+	if !strings.Contains(rec.Body.String(), `"type":"hot"`) {
+		t.Fatalf("hot terms missing: %s", rec.Body.String())
+	}
+	// quick= no longer filters.
+	rec = callAdmin(t, handleProducts, http.MethodGet, "/api/products?quick=cheap", "", "")
+	if len(upgradeItemNames(t, rec.Body.Bytes())) != 1 {
+		t.Fatalf("quick param should be ignored: %s", rec.Body.String())
+	}
+}
+
+func TestSearchSuggestPrice(t *testing.T) {
+	openTestDB(t)
+	providerID := upgradeInsertProvider(t, "PriceHost", "pricehost")
+	upgradeInsertProduct(t, providerID, "Pricey VPS", "in", `[]`, 4.99, 49.9)
+	rec := callAdmin(t, handleSearchSuggest, http.MethodGet, "/api/search/suggest?q=49.9", "", "")
+	if !strings.Contains(rec.Body.String(), "$49.90/年") {
+		t.Fatalf("price suggest missing: %s", rec.Body.String())
+	}
+	rec = callAdmin(t, handleProducts, http.MethodGet, "/api/products?q=49.9", "", "")
+	if len(upgradeItemNames(t, rec.Body.Bytes())) != 1 {
+		t.Fatalf("price search missing: %s", rec.Body.String())
 	}
 }
