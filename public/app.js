@@ -1582,11 +1582,16 @@ function stockEventsHtml(events, opts = {}) {
   return `<div class="section section-head"><h2>${esc(t('realtimeDeals'))}</h2>${more}</div>
     <div class="panel event-panel event-scroll">${items}</div>`;
 }
+// TG proof code in hint text: green, click to copy.
+function tgHintHtml(key, bot, code) {
+  const parts = t(key).replace('{bot}', bot).split('{code}');
+  return esc(parts[0] || '') + `<button type="button" class="tg-code" data-copy-code="${esc(code)}" title="${esc(t('clickCopy'))}">${esc(code)}</button>` + esc(parts[1] || '');
+}
 // Promo badge click copies only the code itself, with brief feedback.
 document.addEventListener('click', async (ev) => {
-  const btn = ev.target.closest && ev.target.closest('[data-copy-promo]');
+  const btn = ev.target.closest && ev.target.closest('[data-copy-promo],[data-copy-code]');
   if (!btn) return;
-  const code = btn.getAttribute('data-copy-promo') || '';
+  const code = btn.getAttribute('data-copy-promo') || btn.getAttribute('data-copy-code') || '';
   const orig = btn.textContent;
   let ok = false;
   try { await navigator.clipboard.writeText(code); ok = true; } catch (_) {
@@ -2849,7 +2854,7 @@ async function renderGoogleButton(containerId, clientId, onCredential) {
         } catch (e) { alert(e.code || e.message); }
       },
     });
-    window.google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', width: 320 });
+    window.google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', width: Math.min(el.clientWidth || 320, 400) });
   } catch {}
 }
 
@@ -2904,16 +2909,18 @@ async function renderAuthPage(view, mode) {
       <button class="btn primary" type="submit" style="width:100%;margin-top:8px" ${!isLogin && turnstileOff ? 'disabled' : ''}>
         ${esc(isLogin ? t('loginTitle') : t('registerTitle'))}</button>
     </form>
-    ${cfg.googleClientId ? `<div style="margin:16px 0;text-align:center"><div id="googleBtn"></div><p class="muted">${esc(t('googleLogin'))}</p></div>` : ''}
-    ${isLogin && cfg.telegramBotUsername ? `<div style="margin:16px 0;text-align:center"><div id="tgWidget"></div><p class="muted">Telegram 一键登录</p></div>` : ''}
-    ${isLogin && cfg.telegramLoginAvailable ? `<div style="margin:16px 0;text-align:center">
-      <button class="btn" type="button" id="tgLoginBtn">${esc(t('telegramLogin'))}</button>
+    <div class="oauth-stack">
+    ${cfg.googleClientId ? `<div id="googleBtn" class="oauth-btn"></div>` : ''}
+    ${isLogin && cfg.telegramBotUsername ? `<div id="tgWidget" class="oauth-btn oauth-tg"></div>` : ''}
+    ${isLogin && cfg.telegramLoginAvailable ? `<div>
+      <button class="btn oauth-full" type="button" id="tgLoginBtn">${esc(t('telegramLogin'))}</button>
       <div id="tgLoginBox" hidden style="margin-top:12px;text-align:left">
         <p class="bind-hint muted"></p>
         <button class="btn primary" type="button" id="tgLoginConfirm" style="width:100%">${esc(t('tgSentLogin'))}</button>
       </div>
       <div id="tgLoginMsg" style="margin-top:8px"></div>
     </div>` : ''}
+    </div>
     <p style="margin-top:14px">${esc(isLogin ? t('registerFirst') : t('loginFirst'))}
       <a href="/${isLogin ? 'register' : 'login'}">${esc(isLogin ? t('register') : t('login'))}</a></p>
     ${isLogin ? `<p style="margin-top:8px"><a href="#" id="forgotLink">${esc(t('forgotPassword'))}</a></p>` : ''}
@@ -2955,8 +2962,8 @@ async function renderAuthPage(view, mode) {
         const d = await api('/api/auth/telegram/start', { method: 'POST', body: JSON.stringify({}) });
         tgLoginCode = d.login_code;
         box.hidden = false;
-        box.querySelector('.bind-hint').textContent =
-          t('tgLoginHint').replace('{bot}', d.bot_username ? '@' + d.bot_username : 'Bot').replace('{code}', tgLoginCode);
+        box.querySelector('.bind-hint').innerHTML =
+          tgHintHtml('tgLoginHint', d.bot_username ? '@' + d.bot_username : 'Bot', tgLoginCode);
         msg.innerHTML = '';
       } catch (e) {
         msg.innerHTML = `<div class="error">${esc(errorText(e.code || e.message))}</div>`;
@@ -3474,8 +3481,8 @@ async function renderBindings(box) {
         tgCode = d.tg_code;
         const proof = tgRow.querySelector('.tg-proof');
         proof.hidden = false;
-        proof.querySelector('.bind-hint').textContent =
-          t('tgBindHint').replace('{bot}', d.bot_username ? '@' + d.bot_username : 'Bot').replace('{code}', tgCode);
+        proof.querySelector('.bind-hint').innerHTML =
+          tgHintHtml('tgBindHint', d.bot_username ? '@' + d.bot_username : 'Bot', tgCode);
         showMsg(tgRow, '');
       } catch (e) {
         showMsg(tgRow, `<div class="error">${esc(errorText(e.code || e.message))}</div>`);
