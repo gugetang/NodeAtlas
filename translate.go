@@ -37,12 +37,12 @@ func translateOne(text, target string) string {
 	client := &http.Client{Timeout: 8 * time.Second}
 	resp, err := client.Get(u)
 	if err != nil {
-		return ""
+		return translateMyMemory(text, target)
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil || resp.StatusCode != 200 {
-		return ""
+		return translateMyMemory(text, target)
 	}
 	var parsed []any
 	if json.Unmarshal(body, &parsed) != nil || len(parsed) == 0 {
@@ -106,4 +106,38 @@ func backfillLabelTranslations() {
 		texts = append(texts, e.Name)
 	}
 	ensureLabelTranslations(texts)
+}
+
+func translateMyMemory(text, target string) string {
+	src := "en"
+	for _, r := range text {
+		if r >= 0x4e00 && r <= 0x9fff {
+			src = "zh-CN"
+			break
+		}
+	}
+	tl := target
+	if tl == "zh" {
+		tl = "zh-CN"
+	}
+	if src == tl {
+		return text
+	}
+	u := "https://api.mymemory.translated.net/get?q=" + url.QueryEscape(text) +
+		"&langpair=" + url.QueryEscape(src+"|"+tl)
+	client := &http.Client{Timeout: 8 * time.Second}
+	resp, err := client.Get(u)
+	if err != nil {
+		return ""
+	}
+	defer resp.Body.Close()
+	var parsed struct {
+		ResponseData struct {
+			TranslatedText string `json:"translatedText"`
+		} `json:"responseData"`
+	}
+	if json.NewDecoder(resp.Body).Decode(&parsed) != nil {
+		return ""
+	}
+	return strings.TrimSpace(parsed.ResponseData.TranslatedText)
 }
