@@ -8,7 +8,7 @@ const LANGS = [
   { code: 'ru', label: 'Русский' }, { code: 'fa', label: 'فارسی' },
 ];
 const I18N = {
-  zh: { home:'首页', products:'产品', providers:'全部商家', ranking:'排行', admin:'管理', account:'账号', login:'登录', register:'注册', logout:'退出',
+  zh: { home:'首页', products:'产品', providers:'全部商家', ranking:'排行', admin:'管理', adminMenu:'管理设置', account:'账号', login:'登录', register:'注册', logout:'退出',
     inStock:'有货', totalProviders:'商家总数', totalProducts:'产品总数',
     featured:'推荐产品', recent:'最新产品', viewAll:'查看全部', navDeals:'优惠商品', navHot:'热门商品', navPerformance:'性能商品', navDedicated:'独立服务', datacenters:'数据中心', datacenterMap:'数据中心分布', dcHint:'个机房位置 · 点击城市查看套餐', realtimeDeals:'实时优惠', evRestock:'补货', evSoldout:'售罄', evLocation:'机房变动', evQty:'库存变化', evNew:'上新', evUpdate:'动态', justNow:'刚刚', minAgo:'分钟前', hourAgo:'小时前', dayAgo:'天前', clickCopy:'点击复制优惠码', letDeal:'LET优惠', menu:'菜单', searchProviders:'搜索商家…', samePrice:'同价位套餐', sameRegion:'同地区套餐', sameSpec:'同配置套餐', promoCode:'优惠码', copied:'已复制', source:'来源', noEvents:'暂无实时优惠，商家补货、上新或新优惠推送出现后会在这里第一时间显示。', providerIntro:'商家介绍', dcLocations:'机房位置', paymentMethods:'付款方式', contactInfo:'联系方式', refundPolicy:'退款政策', officialTicket:'官网工单', emailLbl:'邮箱', ratingLbl:'评分',
     filters:'筛选', location:'机房位置', price:'价格（月付）', cpu:'CPU', ram:'内存', storage:'硬盘', traffic:'流量', tags:'标签',
@@ -34,7 +34,7 @@ const I18N = {
     ramLbl:'内存', storageLbl:'硬盘', trafficLbl:'流量', unlimited:'不限量', ipv4Lbl:'IPv4', ipv6Lbl:'IPv6', ipLbl:'IP', archLbl:'架构', portLbl:'端口', diskLbl:'硬盘类型',
     virtLbl:'虚拟化', containerTypeLbl:'容器类型', cpuModelLbl:'CPU 型号', cpuLbl:'CPU', priceLbl:'价格', updatedAt:'库存检查时间', buyNow:'立即购买',
     home_desc:'便宜 VPS 优惠与实时库存监控', footer:'数据来自各商家官网与公开列表，价格以商家页面为准。',
-    registerFirst:'还没有账号？', loginFirst:'已有账号？', logoutOk:'已退出', welcome:'你好', myAccount:'我的账号', saveAccount:'保存账号',
+    registerFirst:'还没有账号？', loginFirst:'已有账号？', logoutOk:'已退出', welcome:'你好', myAccount:'账户管理', saveAccount:'保存账号',
     adminProviders:'商家管理', adminProducts:'产品管理', adminSettings:'系统设置', adminScrape:'添加商品', siteStats:'站点统计', userManagement:'用户管理', totalVisits:'总访问量', uniqueVisitors:'独立访客', todayVisits:'今日访问', retentionNote:'访问记录保留 30 天，过期自动清理', byCountry:'按地区', byDay:'按日期', recentVisits:'最近访问', clearStats:'清空统计', clearStatsConfirm:'确定要清空全部访问统计吗？', cleanExpired:'清理过期数据', cleanExpiredConfirm:'确定清理 30 天前的访问记录、过期会话和旧抓取记录吗？', cleaned:'已清理', noVisits:'暂无访问记录', noUsers:'暂无用户', view:'查看', backToList:'返回列表', deleteUser:'删除用户', deleteUserConfirm:'确定删除该用户吗？其订阅也会一并删除。', userDeleted:'用户已删除', noNotifications:'暂无通知', registeredAt:'注册时间', subCount:'订阅数', isAdmin:'管理员', yes:'是', no:'否', channel:'渠道', message:'消息',
     smtpHost:'SMTP 服务器', smtpPort:'端口', smtpSecure:'SSL', smtpUser:'用户名', smtpPass:'密码', smtpFrom:'发件人',
     googleClientId:'Google Client ID', googleClientSecret:'Google Client Secret', turnstileSiteKey:'Turnstile Site Key', turnstileSecretKey:'Turnstile Secret Key',
@@ -54,7 +54,7 @@ const I18N = {
     navBudget:'实惠', navPremium:'高端', navPerformance:'性能', navDedicated:'独服', navUnlock:'解锁', navRoutes:'线路',
     navBudgetDesc:'月付 2 美元以下的高性价比套餐。', navPremiumDesc:'优质线路与高端套餐。', navPerformanceDesc:'强劲 CPU 与高速硬盘的高性能套餐。',
     navDedicatedDesc:'独立服务器（独服）产品。', navUnlockDesc:'支持流媒体解锁的套餐。', navRoutesDesc:'优质线路（CN2、9929、BGP 等）。',
-    budgetPlans:'实惠套餐', premiumPlans:'高端套餐', hotProducts:'热度产品', myAlerts:'我的提醒',
+    budgetPlans:'实惠套餐', premiumPlans:'高端套餐', hotProducts:'热度产品', myAlerts:'消息管理',
     homeEmpty:'暂无可展示的产品。首页分区只展示管理员添加的真实商家产品，默认商家产品可在全部产品和分类里查看。',
     domestic:'境内商家', overseas:'境外商家', regionUnset:'未设置', regionLabel:'归属地', defaultProvider:'默认商家',
     tgContact:'TG 联系方式', contactUs:'联系我们', cooperation:'合作', copyrightNotice:'版权声明',
@@ -66,7 +66,7 @@ const I18N = {
     contactBody:'如果你是商家，想上架产品或纠正信息，欢迎联系站长；普通访客反馈问题也可以通过以下方式联系我们。',
     coopBody:'我们欢迎 VPS 商家合作：产品收录、促销推广、库存监控对接。合作请先联系站长，说明商家名称、官网和合作方式。',
     copyrightBody:'本站收录的商家名称、Logo 与产品信息版权归各商家所有；本站内容仅供选购参考，价格与库存以商家官网为准。发现侵权内容请联系站长处理。' , bindMethods:'绑定登录方式', bindGoogle:'绑定谷歌', bindTelegram:'绑定 TG', bindAction:'绑定', unbind:'解绑', bound:'已绑定', notBound:'未绑定', sendBindCode:'发送验证码', bindCodeSent:'绑定验证码已发送到 {email}，5 分钟内有效', needBindCode:'请先发送并填写邮箱验证码', confirmBind:'确认绑定', confirmUnbind:'确认解绑', bindSuccess:'绑定成功', unbindSuccess:'解绑成功', alreadyBound:'该登录方式已绑定', alreadyBoundOther:'该账号已绑定其他本站账号', notBoundError:'该登录方式尚未绑定', codeLocked:'验证码错误次数过多，请重新发送验证码', tgBindHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“确认绑定”', tgLoginHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“我已发送，登录”', tgNotConfigured:'管理员尚未配置 Telegram Bot，暂时无法绑定 TG', telegramProofNotFound:'未收到您发送给机器人的验证码，请先在 Telegram 里发送再确认', telegramProofInvalid:'Telegram 验证码不正确或已过期', telegramProofExpired:'Telegram 验证码已过期，请重新获取', googleNotBound:'该谷歌账号已解绑，请重新绑定后再登录', telegramNotBound:'该 TG 账号未绑定本站账号，无法登录', bindHistory:'绑定记录', telegramLogin:'使用 Telegram 登录', tgSentLogin:'我已发送，登录', getTgCode:'获取 TG 验证码', loginId:'用户名或邮箱', username:'用户名', usernameReadonly:'用户名不可修改', changeEmail:'修改邮箱', newEmail:'新邮箱', sendCode:'发送验证码', codeTooFrequent:'验证码发送太频繁，请稍后再试', changeCodeSent:'验证码已发送到 {email}，5 分钟内有效', needChangeCode:'请先发送并填写验证码', adminNoCode:'管理员修改无需验证码', usernameTaken:'该用户名已被占用', usernameRequired:'用户名不能为空', invalidUsername:'用户名不能包含空格或 @，长度不超过 64 个字符', emailChanged:'邮箱已修改', success:'成功', forgotPassword:'忘记密码', forgotHint:'输入用户名或邮箱，我们会把验证码发送到注册邮箱', resetCodeSent:'找回验证码已发送到 {email}，5 分钟内有效', resetPassword:'重置密码', passwordReset:'密码已重置，请使用新密码登录', accountNotFound:'账号不存在', backToLogin:'返回登录' },
-  en: { home:'Home', products:'Products', providers:'Providers', ranking:'Ranking', admin:'Admin', account:'Account', login:'Log in', register:'Sign up', logout:'Log out',
+  en: { home:'Home', products:'Products', providers:'Providers', ranking:'Ranking', admin:'Admin', adminMenu:'Admin Settings', account:'Account', login:'Log in', register:'Sign up', logout:'Log out',
     inStock:'Products In Stock', totalProviders:'Total Providers', totalProducts:'Total Products',
     featured:'Featured', recent:'Recent Products', viewAll:'View all', navDeals:'Deals', navHot:'Hot Products', navPerformance:'Performance', navDedicated:'Dedicated', datacenters:'Datacenters', datacenterMap:'Datacenter Map', dcHint:'datacenter locations · click a city to view plans', realtimeDeals:'Live Deals', evRestock:'Restock', evSoldout:'Sold out', evLocation:'Location change', evQty:'Stock change', evNew:'New', evUpdate:'Update', justNow:'just now', minAgo:'m ago', hourAgo:'h ago', dayAgo:'d ago', clickCopy:'Click to copy promo code', letDeal:'LET Deal', menu:'Menu', searchProviders:'Search providers…', samePrice:'Similar Price', sameRegion:'Same Region', sameSpec:'Similar Specs', promoCode:'Promo code', copied:'Copied', source:'Source', noEvents:'No live deals yet. Restocks, new products and new offers will appear here first.', providerIntro:'About', dcLocations:'Datacenter Locations', paymentMethods:'Payment Methods', contactInfo:'Contact', refundPolicy:'Refund Policy', officialTicket:'Support ticket', emailLbl:'Email', ratingLbl:'Rating',
     filters:'Filters', location:'Location', price:'Price (monthly)', cpu:'CPU', ram:'RAM', storage:'Storage', traffic:'Traffic', tags:'Tags',
@@ -1060,8 +1060,9 @@ function renderAuthLinks() {
         <span class="account-name">${esc(state.user.name || state.user.email)}</span><span class="caret">▾</span>
       </button>
       <div class="account-dropdown" id="accountDropdown" role="menu">
-        <a href="/settings" role="menuitem">个人设置</a>
-        ${state.user.is_admin ? `<a href="/admin" role="menuitem">${esc(t('admin'))}</a>` : ''}
+        <a href="/settings" role="menuitem">${esc(t('myAccount'))}</a>
+        <a href="/account?section=subscriptions" role="menuitem">${esc(t('subscriptionManage'))}</a>
+        ${state.user.is_admin ? `<a href="/admin" role="menuitem" style="color:var(--accent)">${esc(t('adminMenu'))}</a>` : ''}
         <div class="menu-sep"></div>
         <button type="button" id="logoutBtn" role="menuitem">${esc(t('logout'))}</button>
       </div>
