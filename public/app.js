@@ -1061,11 +1061,6 @@ function renderAuthLinks() {
       </button>
       <div class="account-dropdown" id="accountDropdown" role="menu">
         <a href="/settings" role="menuitem">个人设置</a>
-        <a href="/account?section=notifications" role="menuitem">${esc(t('myAlerts'))}</a>
-        <a href="/account?section=subscriptions" role="menuitem">${esc(t('subscriptionManage'))}</a>
-        <a href="/account?section=bindings" role="menuitem">${esc(t('bindMethods'))}</a>
-        <a href="/compare" role="menuitem">${esc(t('compare'))}</a>
-        <a href="/account?section=password" role="menuitem">${esc(t('changePassword'))}</a>
         ${state.user.is_admin ? `<a href="/admin" role="menuitem">${esc(t('admin'))}</a>` : ''}
         <div class="menu-sep"></div>
         <button type="button" id="logoutBtn" role="menuitem">${esc(t('logout'))}</button>
