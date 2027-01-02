@@ -20,6 +20,7 @@ package main
 // and blocked again is reminded again without waiting 24h.
 
 import (
+	"log"
 	"fmt"
 	"strings"
 	"time"
@@ -137,6 +138,7 @@ func maybeNotifyProviderBlocked(p *productJSON, buyURL, status string, isLET boo
 	if s := browserSessionForHost(buyURL); s != nil {
 		_, _ = db.Exec(`UPDATE browser_sessions SET last_notified_at = datetime('now') WHERE id = ?`, s.ID)
 	}
+	log.Printf("[block-notify] provider=%s host=%s status=%s", providerName, host, status)
 	letBlockNotifySend("NodeAtlas 商家探针被拦截: "+providerName, text)
 	return true
 }
