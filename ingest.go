@@ -408,6 +408,9 @@ func ingestLETOffer(o *letOffer, rawBody []byte) (map[string]any, error) {
 
 	sourceID := o.SourceID.String()
 	buyURL := cleanHTTPURL(o.BuyURL.String())
+	if isNonOrderURL(buyURL) {
+		buyURL = "" // BGP/LG 类不是购买链接，不作探针目标
+	}
 	sourceURL := cleanHTTPURL(o.SourceURL.String())
 	name := o.ProductName.String()
 	if name == "" {
@@ -675,6 +678,8 @@ func updateLETProduct(tx *sql.Tx, productID int64, o *letOffer, name, buyURL, so
 	}
 	if buyURL != "" {
 		add("buy_url", buyURL)
+	} else if isNonOrderURL(o.BuyURL.String()) {
+		sets = append(sets, "buy_url = NULL") // 推来的是 BGP/LG 链接：清掉存量错误购买链接
 	}
 	if sourceURL != "" {
 		add("source_url", sourceURL)

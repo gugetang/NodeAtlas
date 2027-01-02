@@ -204,6 +204,9 @@ func anyBrowserSessionForHost(rawURL string) *browserSession {
 // probe first hits a Cloudflare challenge on a new domain. A session
 // the admin disabled is respected: no duplicate, no re-enable.
 func ensureBrowserSessionForURL(rawURL string) *browserSession {
+	if isNonOrderURL(rawURL) {
+		return nil // BGP/LG 类域名不建商家会话
+	}
 	if s := anyBrowserSessionForHost(rawURL); s != nil {
 		if !s.Enabled {
 			return nil
@@ -958,7 +961,7 @@ func probeViaBrowserSessionStatus(buyURL string) (string, []string, string) {
 }
 
 func notifyBrowserNeedLogin(s *browserSession) {
-	if db == nil {
+	if db == nil || isNonOrderURL(s.LoginURL) || isNonOrderURL("https://"+s.Host+"/") {
 		return
 	}
 	// Host maps to an enabled merchant: the dedicated

@@ -529,6 +529,9 @@ func openDB(dbPath string) error {
 	if err := dedupeBrowserSessions(); err != nil {
 		return fmt.Errorf("browser sessions: %w", err)
 	}
+	// Clear stored BGP/LG-style buy links + their auto-created
+	// sessions (Cloudnium/bgp.tools): never a probe target.
+	cleanupNonOrderLinks()
 	// LET offer-feed products are probed like monitored plans
 	// (buy link only, strict verdict — see probeLETOfferStock), so
 	// no startup stock correction: a genuinely sold-out LET offer

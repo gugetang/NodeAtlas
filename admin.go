@@ -1972,6 +1972,9 @@ func applyStockProbe(p *productJSON) (int, int) {
 	if isLET && buy == "" {
 		return 0, 0
 	}
+	if isNonOrderURL(buy) {
+		return 0, 0 // BGP/LG 类购买链接不探、不建会话、不提醒
+	}
 	if !probeDue(p.ID) {
 		return 0, 0
 	}
@@ -1987,6 +1990,12 @@ func applyStockProbe(p *productJSON) (int, int) {
 		next, locs = probeStockEx(p.Name, src, buy)
 	}
 	if next == "need_verify" || next == "need_login" {
+		// Blocked merchant must appear in the admin browser-session
+		// list so the verify window is one click away (Lang
+		// 2027-01-02), not only in the reminder message.
+		if buy != "" {
+			ensureBrowserSessionForURL(buy)
+		}
 		// Any merchant intercepted: remind the admin (email+TG,
 		// 24h shared throttle) with merchant context; wording
 		// distinguishes LET新商家 from 已有商家.

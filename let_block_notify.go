@@ -88,6 +88,15 @@ func maybeNotifyProviderBlocked(p *productJSON, buyURL, status string, isLET boo
 	if db == nil || p == nil || (status != "need_verify" && status != "need_login") {
 		return false
 	}
+	if isNonOrderURL(buyURL) {
+		return false // BGP/LG 类不提醒、不建会话
+	}
+	// The blocked merchant belongs in the session list too:
+	// auto-create (first enabled exit, verify URL = blocked buy
+	// link) unless one exists or the admin disabled it.
+	if buyURL != "" {
+		ensureBrowserSessionForURL(buyURL)
+	}
 	var providerName, letNewAt, notifiedAt string
 	err := db.QueryRow(`SELECT name, COALESCE(let_new_at, ''),
 		COALESCE(NULLIF(block_notified_at, ''), let_block_notified_at, '')
@@ -142,6 +151,26 @@ func clearProviderBlockMark(providerID int64) {
 	_, _ = db.Exec(`UPDATE providers SET let_new_at = NULL,
 		let_block_notified_at = NULL, block_notified_at = NULL
 		WHERE id = ?`, providerID)
+	// Shared throttle: clear the session stamp too, or a merchant
+	// verified once and blocked again stays silent for 24h.
+	rows, err := db.Query(`SELECT COALESCE(buy_url, '') FROM products
+		WHERE provider_id = ? AND COALESCE(buy_url, '') != ''`, providerID)
+	if err != nil {
+		return
+	}
+	var buys []string
+	for rows.Next() {
+		var buy string
+		if err := rows.Scan(&buy); err == nil {
+			buys = append(buys, buy)
+		}
+	}
+	rows.Close()
+	for _, buy := range buys {
+		if s := browserSessionForHost(buy); s != nil {
+			_, _ = db.Exec(`UPDATE browser_sessions SET last_notified_at = NULL WHERE id = ?`, s.ID)
+		}
+	}
 }
 
 // providerOwnsHost reports whether host maps to a buy link of an
