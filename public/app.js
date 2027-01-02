@@ -10,9 +10,9 @@ const LANGS = [
 const I18N = {
   zh: { home:'首页', products:'产品', providers:'全部商家', ranking:'排行', admin:'管理', account:'账号', login:'登录', register:'注册', logout:'退出',
     inStock:'有货', totalProviders:'商家总数', totalProducts:'产品总数',
-    featured:'推荐产品', recent:'最新产品', viewAll:'查看全部',
+    featured:'推荐产品', recent:'最新产品', viewAll:'查看全部', navDeals:'优惠商品', navHot:'热门商品', navPerformance:'性能商品', navDedicated:'独立服务', datacenters:'数据中心', datacenterMap:'数据中心分布', dcHint:'个机房位置 · 点击城市查看套餐', realtimeDeals:'实时优惠', evRestock:'补货', evSoldout:'售罄', evLocation:'机房变动', evQty:'库存变化', evNew:'上新', evUpdate:'动态', justNow:'刚刚', minAgo:'分钟前', hourAgo:'小时前', dayAgo:'天前', clickCopy:'点击复制优惠码', letDeal:'LET优惠', menu:'菜单', searchProviders:'搜索商家…', samePrice:'同价位套餐', sameRegion:'同地区套餐', sameSpec:'同配置套餐', promoCode:'优惠码', copied:'已复制', source:'来源', noEvents:'暂无实时优惠，商家补货、上新或新优惠推送出现后会在这里第一时间显示。', providerIntro:'商家介绍', dcLocations:'机房位置', paymentMethods:'付款方式', contactInfo:'联系方式', refundPolicy:'退款政策', officialTicket:'官网工单', emailLbl:'邮箱', ratingLbl:'评分',
     filters:'筛选', location:'机房位置', price:'价格（月付）', cpu:'CPU', ram:'内存', storage:'硬盘', traffic:'流量', tags:'标签',
-    virt:'虚拟化架构', cpuModel:'CPU 型号', disk:'硬盘类型', port:'端口速度', inStockOnly:'仅看有货', clearAll:'清空筛选', results:'个结果',
+    virt:'虚拟化架构', cpuModel:'CPU 型号', disk:'硬盘类型', port:'端口速度', inStockOnly:'只看有货', clearAll:'清空筛选', results:'个结果',
     sortBy:'排序', priceAsc:'价格从低到高', priceDesc:'价格从高到低', hot:'热度', newest:'最新上架', region:'按地区',
     cardView:'卡片', listView:'列表', searchPh:'搜索产品、商家、机房…', noResults:'没有找到符合条件的产品', noResultsHint:'试试换个关键词或清空筛选。',
     buy:'购买', outOfStock:'无货', delisted:'已下架', archiveSnapshot:'归档快照 {d}', buyOutOfStock:'缺货', unknownStock:'库存未知', needLoginStock:'需登录', needVerifyStock:'需验证', subscribe:'订阅', subscribed:'已订阅',
@@ -68,7 +68,7 @@ const I18N = {
     copyrightBody:'本站收录的商家名称、Logo 与产品信息版权归各商家所有；本站内容仅供选购参考，价格与库存以商家官网为准。发现侵权内容请联系站长处理。' , bindMethods:'绑定登录方式', bindGoogle:'绑定谷歌', bindTelegram:'绑定 TG', bindAction:'绑定', unbind:'解绑', bound:'已绑定', notBound:'未绑定', sendBindCode:'发送验证码', bindCodeSent:'绑定验证码已发送到 {email}，5 分钟内有效', needBindCode:'请先发送并填写邮箱验证码', confirmBind:'确认绑定', confirmUnbind:'确认解绑', bindSuccess:'绑定成功', unbindSuccess:'解绑成功', alreadyBound:'该登录方式已绑定', alreadyBoundOther:'该账号已绑定其他本站账号', notBoundError:'该登录方式尚未绑定', codeLocked:'验证码错误次数过多，请重新发送验证码', tgBindHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“确认绑定”', tgLoginHint:'请在 Telegram 中给机器人 {bot} 发送验证码 {code}，然后点“我已发送，登录”', tgNotConfigured:'管理员尚未配置 Telegram Bot，暂时无法绑定 TG', telegramProofNotFound:'未收到您发送给机器人的验证码，请先在 Telegram 里发送再确认', telegramProofInvalid:'Telegram 验证码不正确或已过期', telegramProofExpired:'Telegram 验证码已过期，请重新获取', googleNotBound:'该谷歌账号已解绑，请重新绑定后再登录', telegramNotBound:'该 TG 账号未绑定本站账号，无法登录', bindHistory:'绑定记录', telegramLogin:'使用 Telegram 登录', tgSentLogin:'我已发送，登录', getTgCode:'获取 TG 验证码', loginId:'用户名或邮箱', username:'用户名', usernameReadonly:'用户名不可修改', changeEmail:'修改邮箱', newEmail:'新邮箱', sendCode:'发送验证码', codeTooFrequent:'验证码发送太频繁，请稍后再试', changeCodeSent:'验证码已发送到 {email}，5 分钟内有效', needChangeCode:'请先发送并填写验证码', adminNoCode:'管理员修改无需验证码', usernameTaken:'该用户名已被占用', usernameRequired:'用户名不能为空', invalidUsername:'用户名不能包含空格或 @，长度不超过 64 个字符', emailChanged:'邮箱已修改', success:'成功', forgotPassword:'忘记密码', forgotHint:'输入用户名或邮箱，我们会把验证码发送到注册邮箱', resetCodeSent:'找回验证码已发送到 {email}，5 分钟内有效', resetPassword:'重置密码', passwordReset:'密码已重置，请使用新密码登录', accountNotFound:'账号不存在', backToLogin:'返回登录' },
   en: { home:'Home', products:'Products', providers:'Providers', ranking:'Ranking', admin:'Admin', account:'Account', login:'Log in', register:'Sign up', logout:'Log out',
     inStock:'Products In Stock', totalProviders:'Total Providers', totalProducts:'Total Products',
-    featured:'Featured', recent:'Recent Products', viewAll:'View all',
+    featured:'Featured', recent:'Recent Products', viewAll:'View all', navDeals:'Deals', navHot:'Hot Products', navPerformance:'Performance', navDedicated:'Dedicated', datacenters:'Datacenters', datacenterMap:'Datacenter Map', dcHint:'datacenter locations · click a city to view plans', realtimeDeals:'Live Deals', evRestock:'Restock', evSoldout:'Sold out', evLocation:'Location change', evQty:'Stock change', evNew:'New', evUpdate:'Update', justNow:'just now', minAgo:'m ago', hourAgo:'h ago', dayAgo:'d ago', clickCopy:'Click to copy promo code', letDeal:'LET Deal', menu:'Menu', searchProviders:'Search providers…', samePrice:'Similar Price', sameRegion:'Same Region', sameSpec:'Similar Specs', promoCode:'Promo code', copied:'Copied', source:'Source', noEvents:'No live deals yet. Restocks, new products and new offers will appear here first.', providerIntro:'About', dcLocations:'Datacenter Locations', paymentMethods:'Payment Methods', contactInfo:'Contact', refundPolicy:'Refund Policy', officialTicket:'Support ticket', emailLbl:'Email', ratingLbl:'Rating',
     filters:'Filters', location:'Location', price:'Price (monthly)', cpu:'CPU', ram:'RAM', storage:'Storage', traffic:'Traffic', tags:'Tags',
     virt:'Virtualization', cpuModel:'CPU Model', disk:'Disk Type', port:'Port Speed', inStockOnly:'In-stock only', clearAll:'Clear all', results:'results',
     sortBy:'Sort', priceAsc:'Price: low to high', priceDesc:'Price: high to low', hot:'Popularity', newest:'Newest', region:'By region',
@@ -416,7 +416,9 @@ async function loadNavTags() {
   } catch { state.navTags = []; }
   return state.navTags;
 }
+const NAV_LABEL_KEYS = { '优惠商品':'navDeals', '热门商品':'navHot', '性能商品':'navPerformance', '独立服务':'navDedicated', '数据中心':'datacenters', '实时优惠':'realtimeDeals' };
 function tagLabel(tag) {
+  if (tag.label && NAV_LABEL_KEYS[tag.label]) return t(NAV_LABEL_KEYS[tag.label]);
   if (tag.label) return tag.label;
   if (tag.labelKey) return t(tag.labelKey);
   return tag.id;
@@ -1106,7 +1108,7 @@ async function renderNav() {
   };
   nav.innerHTML = tags.map(tag =>
     `<a href="${tagHref(tag)}" class="${isActive(tag) ? 'active' : ''}">${esc(tagLabel(tag))}</a>`).join('')
-    + `<a href="/datacenters" class="${h === 'datacenters' ? 'active' : ''}">数据中心</a>`;
+    + `<a href="/datacenters" class="${h === 'datacenters' ? 'active' : ''}">${esc(t('datacenters'))}</a>`;
 }
 // Header icon menus (language / theme): an icon button with a dropdown,
 // same click-to-toggle behaviour as the account menu (outside click or
@@ -1490,16 +1492,16 @@ function relTime(v) {
   const d = new Date(iso);
   if (isNaN(d)) return String(v).replace('T', ' ').slice(5, 16);
   const diff = Math.max(0, (Date.now() - d.getTime()) / 1000);
-  if (diff < 60) return '刚刚';
-  if (diff < 3600) return Math.floor(diff / 60) + ' 分钟前';
-  if (diff < 86400) return Math.floor(diff / 3600) + ' 小时前';
-  if (diff < 86400 * 7) return Math.floor(diff / 86400) + ' 天前';
+  if (diff < 60) return t('justNow');
+  if (diff < 3600) return Math.floor(diff / 60) + ' ' + t('minAgo');
+  if (diff < 86400) return Math.floor(diff / 3600) + ' ' + t('hourAgo');
+  if (diff < 86400 * 7) return Math.floor(diff / 86400) + ' ' + t('dayAgo');
   return fmtProjectTime(v).slice(0, 16);
 }
 const EVENT_META = {
-  restock: ['补货', 'ev-restock'], soldout: ['售罄', 'ev-soldout'],
-  location: ['机房变动', 'ev-location'], qty: ['库存变化', 'ev-qty'], new: ['上新', 'ev-new'],
-  let_offer: ['LET优惠', 'ev-let'],
+  restock: ['evRestock', 'ev-restock'], soldout: ['evSoldout', 'ev-soldout'],
+  location: ['evLocation', 'ev-location'], qty: ['evQty', 'ev-qty'], new: ['evNew', 'ev-new'],
+  let_offer: ['letDeal', 'ev-let'],
 };
 function eventChangeText(e) {
   if (e.event_type === 'location' && e.detail) {
@@ -1520,13 +1522,13 @@ function eventChangeText(e) {
 }
 // Filled promo badge: click copies only the code (all surfaces share this).
 function promoBadgeHtml(code) {
-  return `<button type="button" class="promo-badge" data-copy-promo="${esc(code)}" title="点击复制优惠码">优惠码 ${esc(code)}</button>`;
+  return `<button type="button" class="promo-badge" data-copy-promo="${esc(code)}" title="${esc(t('clickCopy'))}">${esc(t('promoCode'))} ${esc(code)}</button>`;
 }
 function stockEventsHtml(events, opts = {}) {
   const limit = opts.limit || 20;
   const list = (Array.isArray(events) ? events : []).slice(0, limit);
   const items = list.length ? `<ol class="event-timeline">${list.map(e => {
-    const [label, cls] = EVENT_META[e.event_type] || [e.event_type || '动态', 'ev-qty'];
+    const [labelKey, cls] = EVENT_META[e.event_type] || ['evUpdate', 'ev-qty']; const label = t(labelKey);
     const config = e.config || e.product_name || '';
     const configHtml = e.product_id
       ? `<a class="event-config" href="/product/${esc(String(e.product_id))}">${esc(config)}</a>`
@@ -1543,9 +1545,9 @@ function stockEventsHtml(events, opts = {}) {
     if (e.title) line2.push(esc(e.title));
     else if (e.event_type !== 'let_offer') { const c = eventChangeText(e); if (c) line2.push(c); }
     if (e.promo_code) line2.push(promoBadgeHtml(e.promo_code));
-    if (e.source) line2.push(`<span class="event-source">来源 ${esc(e.source)}</span>`);
+    if (e.source) line2.push(`<span class="event-source">${esc(t('source'))} ${esc(e.source)}</span>`);
     const buy = e.buy_url && /^https?:\/\//i.test(e.buy_url)
-      ? `<a class="event-buy" href="${esc(e.buy_url)}" target="_blank" rel="noopener">购买 →</a>` : '';
+      ? `<a class="event-buy" href="${esc(e.buy_url)}" target="_blank" rel="noopener">${esc(t('buy'))} →</a>` : '';
     return `<li class="event-item ${cls}">
       <span class="event-dot" aria-hidden="true"></span>
       <span class="event-tag ${cls}">${esc(label)}</span>
@@ -1557,9 +1559,9 @@ function stockEventsHtml(events, opts = {}) {
       <time class="event-time" title="${esc(fmtProjectTime(e.created_at))}">${esc(relTime(e.created_at))}</time>
     </li>`;
   }).join('')}</ol>`
-    : `<div class="notice event-empty">暂无实时优惠，商家补货、上新或新优惠推送出现后会在这里第一时间显示。</div>`;
+    : `<div class="notice event-empty">${esc(t('noEvents'))}</div>`;
   const more = opts.more === false ? '' : `<a href="/events">${esc(t('viewAll'))} →</a>`;
-  return `<div class="section section-head"><h2>实时优惠</h2>${more}</div>
+  return `<div class="section section-head"><h2>${esc(t('realtimeDeals'))}</h2>${more}</div>
     <div class="panel event-panel event-scroll">${items}</div>`;
 }
 // Promo badge click copies only the code itself, with brief feedback.
@@ -1576,7 +1578,7 @@ document.addEventListener('click', async (ev) => {
     try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
     ta.remove();
   }
-  btn.textContent = ok ? '已复制' : code;
+  btn.textContent = ok ? t('copied') : code;
   btn.classList.add('copied');
   setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
 });
@@ -1599,7 +1601,7 @@ function productDetailHtml(p) {
   return `<div class="product-detail">
     <div class="card-row1">
       <span class="provider-tag">${providerLogoHtml(p)}<span class="provider-name">${esc(p.provider_name)}</span></span>
-      <span class="card-row1-right">${p.featured ? `<span class="tag tag-featured">推荐</span>` : ''}${stockBadge(p)}</span>
+      <span class="card-row1-right">${p.featured ? `<span class="tag tag-featured">${esc(t('premium'))}</span>` : ''}${stockBadge(p)}</span>
     </div>
     <h3 class="detail-title">${esc(p.name)}</h3>
     <div class="specs">${specRowsHtml(p, true)}</div>
@@ -1609,7 +1611,7 @@ function productDetailHtml(p) {
     ${row(t('testIp'), esc(p.test_ip || '—'))}
     ${row('浏览统计', String(p.views || 0) + ' 次')}
     ${row(t('updatedAt'), esc(fmtProjectTime(p.updated_at)))}
-    ${row('付款方式', payIconsHtml(p))}
+    ${row(t('paymentMethods'), payIconsHtml(p))}
     <div class="card-footer">
       <div class="price card-price">${priceHtml(p)}</div>
       <div class="card-actions">${buyButtonHtml(p, true)}${subscribeButtonHtml(p, true)}</div>
@@ -1622,7 +1624,7 @@ function cardHtml(p, opts = {}) {
     <div class="card-row1">
       <span class="provider-tag" role="button" tabindex="0" data-provider-tag="${p.provider_id}" title="${esc(p.provider_name)}">${providerLogoHtml(p)}
       <span class="provider-name">${esc(p.provider_name)}</span></span>
-      <span class="card-row1-right">${p.featured ? `<span class="tag tag-featured">推荐</span>` : ''}${stockBadge(p)}</span>
+      <span class="card-row1-right">${p.featured ? `<span class="tag tag-featured">${esc(t('premium'))}</span>` : ''}${stockBadge(p)}</span>
     </div>
     <h3 class="card-name"><a href="/product/${p.id}" title="${esc(p.name)}">${esc(p.name)}</a></h3>
     <div class="specs">${specRowsHtml(p)}</div>
@@ -2147,7 +2149,7 @@ function dcMapHtml(locs) {
     <span>${esc((l.providers || []).join('、'))}</span>
     <span>${l.plans} 个套餐 · ${l.inStock} 个在售</span>
     <a href="/products?locations=${encodeURIComponent(l.city)}">查看套餐 →</a>`;
-  return `<div class="section section-head"><h2>数据中心分布</h2><span class="muted">${pts.length} 个机房位置 · 点击城市查看套餐</span></div>
+  return `<div class="section section-head"><h2>${esc(t('datacenterMap'))}</h2><span class="muted">${pts.length} ${esc(t('dcHint'))}</span></div>
     <div class="panel dc-map-panel">
       <div id="dcRealMap" class="dc-real-map"></div>
       <div class="dc-info" id="dcInfo">${info(pts[0])}</div>
@@ -2492,7 +2494,7 @@ async function renderProducts(view, query) {
       <option value="newest" ${f.sort === 'newest' ? 'selected' : ''}>${esc(t('newest'))}</option>
       <option value="region" ${f.sort === 'region' ? 'selected' : ''}>${esc(t('region'))}</option>
     </select></label>
-    <label class="check-inline"><input type="checkbox" id="quickInStock" ${f.inStockOnly ? 'checked' : ''}> 只看有货</label>
+    <label class="check-inline"><input type="checkbox" id="quickInStock" ${f.inStockOnly ? 'checked' : ''}> ${esc(t('inStockOnly'))}</label>
     <button class="btn primary" id="toggleFilters" type="button">${esc(t('filters'))}</button>
     <input type="search" id="listSearch" class="title-search" placeholder="${esc(t('searchPh'))}" value="${esc(f.q)}">
     ${viewToggleHtml()}
@@ -2599,9 +2601,9 @@ async function renderProductDetail(view, id) {
   ]);
   const relTabs = [
     [t('providerProducts'), others, false],
-    ['同价位套餐', samePrice, true],
-    ['同地区套餐', sameRegion, true],
-    ['同配置套餐', sameSpec, true],
+    [t('samePrice'), samePrice, true],
+    [t('sameRegion'), sameRegion, true],
+    [t('sameSpec'), sameSpec, true],
   ].map(([title, list, compare]) => [title, (list.items || []).filter(o => o.id !== p.id).slice(0, 4), compare]).filter(([, items]) => items.length);
   const cell = (label, value) => `<div class="spec-cell"><div class="muted spec-cell-label">${esc(label)}</div><b>${value}</b></div>`;
   const locChip = (c, i, arr) => `<span class="tag tag-loc">${esc(formatLocGrouped(arr, true)[i])}</span>`;
@@ -2663,7 +2665,7 @@ async function renderProviders(view) {
     </a>`;
   view.innerHTML = `<div class="title-row"><h1>${esc(t('providers'))}</h1>
     <span class="muted title-result"><b>${items.length}</b> ${esc(t('results'))}</span>
-    <input class="providers-search title-search" type="search" placeholder="搜索商家…" data-provider-search>
+    <input class="providers-search title-search" type="search" placeholder="${esc(t('searchProviders'))}" data-provider-search>
   </div>
   <div class="providers-tools">
     <div class="providers-index">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(ch =>
@@ -2713,9 +2715,9 @@ async function renderProviderDetail(view, slug) {
     return `<span>${domain ? `<img src="https://www.google.com/s2/favicons?domain=${domain}&sz=64" alt="" loading="lazy" onerror="this.remove()">` : ''}${esc(m)}</span>`;
   }).join('');
   const contactParts = [];
-  if (pr.website) contactParts.push('官网工单');
+  if (pr.website) contactParts.push(t('officialTicket'));
   if (tgUrl(pr.telegram)) contactParts.push(`Telegram <a href="${esc(tgUrl(pr.telegram))}" target="_blank" rel="noopener">${esc(pr.telegram)}</a>`);
-  if (pr.contact_email) contactParts.push(`邮箱 <a href="mailto:${esc(pr.contact_email)}">${esc(pr.contact_email)}</a>`);
+  if (pr.contact_email) contactParts.push(`${t('emailLbl')} <a href="mailto:${esc(pr.contact_email)}">${esc(pr.contact_email)}</a>`);
   const row = (label, html) => html
     ? `<div class="provider-info-row"><div class="provider-info-label">${label}</div><div>${html}</div></div>` : '';
   view.innerHTML = `<p><a href="/providers">← ${esc(t('providers'))}</a></p>
@@ -2723,15 +2725,15 @@ async function renderProviderDetail(view, slug) {
     <div class="head">
       ${pr.logo_url ? `<img src="${esc(pr.logo_url)}" alt="" onerror="this.outerHTML='<span class=\\'provider-logo-fallback\\' style=\\'width:48px;height:48px;font-size:20px;flex:none\\'>${esc((pr.name || '?')[0])}</span>'">` : `<span class="provider-logo-fallback" style="width:48px;height:48px;font-size:20px;flex:none">${esc((pr.name || '?')[0])}</span>`}
       <div><h1 style="margin:0">${esc(pr.name)}</h1>
-      <div class="muted">${[pr.company, pr.founded ? esc(t('foundedYear')) + ' ' + pr.founded : '', pr.rating ? '评分 ' + pr.rating : ''].filter(Boolean).join(' · ')}</div></div>
+      <div class="muted">${[pr.company, pr.founded ? esc(t('foundedYear')) + ' ' + pr.founded : '', pr.rating ? t('ratingLbl') + ' ' + pr.rating : ''].filter(Boolean).join(' · ')}</div></div>
       ${pr.website ? `<a class="btn" style="margin-inline-start:auto" href="${esc(pr.website)}" target="_blank" rel="noopener">${esc(t('website'))} ↗</a>` : ''}
     </div>
     <div class="provider-info">
-      ${row('商家介绍', pr.description ? esc(pr.description) : '')}
-      ${row('机房位置', locText ? esc(locText) : '')}
-      ${row('付款方式', payHtml ? `<div class="provider-pay">${payHtml}</div>` : '')}
-      ${row('联系方式', contactParts.join(' · '))}
-      ${row('退款政策', pr.refund_policy ? esc(pr.refund_policy) : '')}
+      ${row(t('providerIntro'), pr.description ? esc(pr.description) : '')}
+      ${row(t('dcLocations'), locText ? esc(locText) : '')}
+      ${row(t('paymentMethods'), payHtml ? `<div class="provider-pay">${payHtml}</div>` : '')}
+      ${row(t('contactInfo'), contactParts.join(' · '))}
+      ${row(t('refundPolicy'), pr.refund_policy ? esc(pr.refund_policy) : '')}
     </div>
   </div>
   <div class="section title-row"><h2>${esc(t('providerProducts'))}</h2>

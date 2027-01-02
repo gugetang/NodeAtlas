@@ -1036,3 +1036,5 @@ nav.main:hover a,nav.main:focus-within a{display:block!important}
 .view-toggle-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;flex:none;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);color:var(--accent);cursor:pointer}
 .view-toggle-btn:hover{background:var(--accent-soft)}
 @media(max-width:860px){.title-row{gap:8px}.title-search{flex:1 1 140px;max-width:none;margin-left:0}.title-sort select{max-width:130px}}
+
+html:not([lang='zh']) nav.main::before{content:'Menu ▾'}
