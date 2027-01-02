@@ -357,9 +357,12 @@ const I18N = {
 function resolveLang() {
   const saved = localStorage.getItem('sim_lang') || 'system';
   if (saved !== 'system' && I18N[saved]) return saved;
-  const nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
-  const map = { zh: 'zh', ja: 'ja', ko: 'ko', ru: 'ru', fa: 'fa' };
-  return map[nav] || 'en';
+  const map = { zh: 'zh', ja: 'ja', ko: 'ko', ru: 'ru', fa: 'fa', en: 'en' };
+  for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'])) {
+    const code = map[String(l).slice(0, 2).toLowerCase()];
+    if (code) return code;
+  }
+  return 'en';
 }
 let LANG = resolveLang();
 function t(key) { return (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key; }
