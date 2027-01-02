@@ -1431,6 +1431,12 @@ function buyButtonHtml(p, small) {
   if (p.stock === 'need_login' || p.stock === 'need_verify') return `<button class="${cls}" data-buy="${p.id}">${esc(t('buy'))}</button>`;
   return `<button class="${cls} buy" data-buy="${p.id}">${esc(t('buy'))}</button>`;
 }
+function showToast(msg) {
+  let el = document.getElementById('naToast');
+  if (!el) { el = document.createElement('div'); el.id = 'naToast'; el.className = 'na-toast'; document.body.appendChild(el); }
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
 function bellSvg(active) {
   const fill = 'none';
   return `<svg width="18" height="18" viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`;
@@ -1691,7 +1697,7 @@ function openGuestSubscribe(id, btn) {
       localStorage.setItem('guest_contact', JSON.stringify({ email, telegram }));
       overlay.remove();
       if (btn) setSubBtn(btn, true);
-      alert('订阅成功，补货时通知你');
+      showToast('已订阅补货提醒');
     } catch (err) { alert(err.code || err.message); }
   };
 }
@@ -1714,13 +1720,13 @@ function bindProductButtons(root) {
       try {
         if (b.classList.contains('active')) {
           await api('/api/subscriptions/' + id, { method: 'DELETE' });
-          setSubBtn(b, false);
+          setSubBtn(b, false); showToast('已取消订阅');
         } else {
           await api('/api/subscriptions', { method: 'POST', body: JSON.stringify({ product_id: id }) });
-          setSubBtn(b, true);
+          setSubBtn(b, true); showToast('已订阅补货提醒');
         }
       } catch (err) {
-        if (err.code === 'needs_contact') { alert(t('needsContact')); navigate('/account'); }
+        if (err.code === 'needs_contact') { showToast('请先绑定邮箱或 Telegram'); navigate('/settings'); }
         else alert(err.code || err.message);
       }
     };
