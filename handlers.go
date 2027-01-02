@@ -206,6 +206,7 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		"googleClientId":         nilOrEmpty(envOrSetting("GOOGLE_CLIENT_ID", "google_client_id", "")),
 		"telegramLoginAvailable": tgToken() != "",
 		"telegramBotUsername":    nilOrEmpty(cachedBotUsername()),
+		"telegramBotId":          nilOrEmpty(tgBotID()),
 		"turnstileSiteKey":       nilOrEmpty(envOrSetting("TURNSTILE_SITE_KEY", "turnstile_site_key", "")),
 		"turnstileConfigured":    envOrSetting("TURNSTILE_SECRET_KEY", "turnstile_secret_key", "") != "",
 		"fx":                     fxRates(),

@@ -128,21 +128,38 @@ func authRateAllow(rules ...authRateRule) (rollback func(), ok bool) {
 // message must match the code exactly and be dated after issuance, and
 // consumption is an atomic conditional update.
 
-const tgProofCodeLen = 12
+const tgProofCodeLen = 6
 
 // Unambiguous alphabet (no 0/O, 1/I) so the code can be typed by hand.
 const tgProofCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
+// randomTgProofCode returns a 6-char code mixing letters and digits.
 func randomTgProofCode() (string, error) {
-	var sb strings.Builder
-	for i := 0; i < tgProofCodeLen; i++ {
-		n, err := rand.Int(rand.Reader, big.NewInt(int64(len(tgProofCodeAlphabet))))
-		if err != nil {
-			return "", err
+	for {
+		var sb strings.Builder
+		hasLetter, hasDigit := false, false
+		for i := 0; i < tgProofCodeLen; i++ {
+			n, err := rand.Int(rand.Reader, big.NewInt(int64(len(tgProofCodeAlphabet))))
+			if err != nil {
+				return "", err
+			}
+			c := tgProofCodeAlphabet[n.Int64()]
+			if c >= '0' && c <= '9' { hasDigit = true } else { hasLetter = true }
+			sb.WriteByte(c)
 		}
-		sb.WriteByte(tgProofCodeAlphabet[n.Int64()])
+		if hasLetter && hasDigit {
+			return sb.String(), nil
+		}
 	}
-	return sb.String(), nil
+}
+
+// tgBotID is the numeric bot id (public, used by the Login Widget).
+func tgBotID() string {
+	tok := tgToken()
+	if i := strings.Index(tok, ":"); i > 0 {
+		return tok[:i]
+	}
+	return ""
 }
 
 func secretHash(secret string) string {

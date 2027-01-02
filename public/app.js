@@ -2911,15 +2911,7 @@ async function renderAuthPage(view, mode) {
     </form>
     <div class="oauth-stack">
     ${cfg.googleClientId ? `<div id="googleBtn" class="oauth-btn"></div>` : ''}
-    ${isLogin && cfg.telegramBotUsername ? `<div id="tgWidget" class="oauth-btn oauth-tg"></div>` : ''}
-    ${isLogin && cfg.telegramLoginAvailable ? `<div>
-      <button class="btn oauth-full" type="button" id="tgLoginBtn">${esc(t('telegramLogin'))}</button>
-      <div id="tgLoginBox" hidden style="margin-top:12px;text-align:left">
-        <p class="bind-hint muted"></p>
-        <button class="btn primary" type="button" id="tgLoginConfirm" style="width:100%">${esc(t('tgSentLogin'))}</button>
-      </div>
-      <div id="tgLoginMsg" style="margin-top:8px"></div>
-    </div>` : ''}
+    ${isLogin && cfg.telegramBotId ? `<button class="btn oauth-full" type="button" id="tgLoginBtn">${esc(t('telegramLogin'))}</button><div id="tgLoginMsg" style="margin-top:8px"></div>` : ''}
     </div>
     <p style="margin-top:14px">${esc(isLogin ? t('registerFirst') : t('loginFirst'))}
       <a href="/${isLogin ? 'register' : 'login'}">${esc(isLogin ? t('register') : t('login'))}</a></p>
@@ -2931,55 +2923,33 @@ async function renderAuthPage(view, mode) {
   // follows the email until the user edits it by hand; a hand-edited
   // username is never overwritten by later email changes.
   if (!isLogin) bindRegisterNameAutofill(document.getElementById('authForm'));
-  // Telegram one-click login (official Login Widget).
-  if (isLogin && cfg.telegramBotUsername) {
-    window.onTelegramAuth = async (user) => {
-      try {
-        const d = await api('/api/auth/telegram/widget', { method: 'POST', body: JSON.stringify(user) });
-        setUser(d.user, d.token);
-        navigate('/');
-        route();
-      } catch (e) {
-        document.getElementById('authMsg').innerHTML = `<div class="error">${esc(errorText(e.code || e.message))}</div>`;
-      }
-    };
-    const script = document.createElement('script');
-    script.src = 'https://telegram.org/js/telegram-widget.js?22';
-    script.setAttribute('data-telegram-login', cfg.telegramBotUsername);
-    script.setAttribute('data-size', 'large');
-    script.setAttribute('data-radius', '8');
-    script.setAttribute('data-onauth', 'onTelegramAuth(user)');
-    script.setAttribute('data-request-access', 'write');
-    document.getElementById('tgWidget').appendChild(script);
-  }
-  // Telegram login (Bot proof-code flow, same mechanism as TG binding).
-  if (isLogin && cfg.telegramLoginAvailable) {
-    let tgLoginCode = '';
-    document.getElementById('tgLoginBtn').onclick = async () => {
-      const box = document.getElementById('tgLoginBox');
+  // Telegram one-click login: pull up Telegram authorization
+  // (oauth.telegram.org via the official widget script), no code, no chat.
+  if (isLogin && cfg.telegramBotId) {
+    const tgScript = document.createElement('script');
+    tgScript.src = 'https://telegram.org/js/telegram-widget.js?22';
+    document.head.appendChild(tgScript);
+    document.getElementById('tgLoginBtn').onclick = () => {
       const msg = document.getElementById('tgLoginMsg');
-      try {
-        const d = await api('/api/auth/telegram/start', { method: 'POST', body: JSON.stringify({}) });
-        tgLoginCode = d.login_code;
-        box.hidden = false;
-        box.querySelector('.bind-hint').innerHTML =
-          tgHintHtml('tgLoginHint', d.bot_username ? '@' + d.bot_username : 'Bot', tgLoginCode);
-        msg.innerHTML = '';
-      } catch (e) {
-        msg.innerHTML = `<div class="error">${esc(errorText(e.code || e.message))}</div>`;
-      }
-    };
-    document.getElementById('tgLoginConfirm').onclick = async () => {
-      if (!tgLoginCode) return;
-      const msg = document.getElementById('tgLoginMsg');
-      try {
-        const d = await api('/api/auth/telegram/confirm', { method: 'POST', body: JSON.stringify({ login_code: tgLoginCode }) });
-        setUser(d.user, d.token);
-        navigate('/');
-        route();
-      } catch (e) {
-        msg.innerHTML = `<div class="error">${esc(errorText(e.code || e.message))}</div>`;
-      }
+      const launch = () => {
+        if (!window.Telegram || !Telegram.Login || !Telegram.Login.auth) {
+          msg.innerHTML = `<div class="error">${esc(t('tgNotConfigured'))}</div>`;
+          return;
+        }
+        Telegram.Login.auth({ bot_id: cfg.telegramBotId, request_access: 'write' }, async (user) => {
+          if (!user) return; // user cancelled in Telegram
+          try {
+            const d = await api('/api/auth/telegram/widget', { method: 'POST', body: JSON.stringify(user) });
+            setUser(d.user, d.token);
+            navigate('/');
+            route();
+          } catch (e) {
+            msg.innerHTML = `<div class="error">${esc(errorText(e.code || e.message))}</div>`;
+          }
+        });
+      };
+      if (window.Telegram && Telegram.Login) launch();
+      else { tgScript.onload = launch; setTimeout(launch, 1500); }
     };
   }
   // Step 2: email verification code entry (shared by register + unverified login).
