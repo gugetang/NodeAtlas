@@ -197,6 +197,7 @@ func setTagLibrary(tags []tagEntry) {
 		tags = []tagEntry{}
 	}
 	setSetting(tagLibraryKey, tags)
+	{ var texts []string; for _, e := range tags { texts = append(texts, e.Name) }; queueLabelTranslations(texts) }
 }
 
 func findTagEntry(tags []tagEntry, name string) *tagEntry {

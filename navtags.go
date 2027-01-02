@@ -41,6 +41,8 @@ type navTag struct {
 	Desc     *string   `json:"desc,omitempty"`
 	Match    *navMatch `json:"match,omitempty"`
 	Enabled  *bool     `json:"enabled,omitempty"`
+	LabelI18n map[string]string `json:"labelI18n,omitempty"`
+	TitleI18n map[string]string `json:"titleI18n,omitempty"`
 }
 
 func emptyMatch() *navMatch {
@@ -200,10 +202,10 @@ func getNavTags() []navTag {
 					kept = append(kept, t)
 				}
 			}
-			return kept
+			return withLabelI18n(kept)
 		}
 	}
-	return defaultNavTags()
+	return withLabelI18n(defaultNavTags())
 }
 
 func navTagsCustomized() bool {
@@ -467,4 +469,17 @@ func capStrs(in []string, n int) []string {
 		}
 	}
 	return out
+}
+
+func withLabelI18n(tags []navTag) []navTag {
+	cache := getLabelTranslations()
+	for i := range tags {
+		if tags[i].Label != nil {
+			if tr := cache[*tags[i].Label]; len(tr) > 0 { tags[i].LabelI18n = tr }
+		}
+		if tags[i].Title != nil {
+			if tr := cache[*tags[i].Title]; len(tr) > 0 { tags[i].TitleI18n = tr }
+		}
+	}
+	return tags
 }

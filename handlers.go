@@ -262,7 +262,7 @@ func handleStats(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleNavTags(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"items": getNavTags()})
+	writeJSON(w, http.StatusOK, map[string]any{"items": getNavTags(), "translations": getLabelTranslations()})
 }
 
 func handleFooterContact(w http.ResponseWriter, r *http.Request) {

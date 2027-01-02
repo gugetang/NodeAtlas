@@ -415,14 +415,19 @@ async function loadNavTags() {
   if (state.navTags) return state.navTags;
   try {
     const d = await api('/api/nav-tags');
-    state.navTags = d.items || [];
+    state.navTags = d.items || []; state.labelI18n = d.translations || {};
   } catch { state.navTags = []; }
   return state.navTags;
 }
 const NAV_LABEL_KEYS = { '优惠商品':'navDeals', '热门商品':'navHot', '性能商品':'navPerformance', '独立服务':'navDedicated', '数据中心':'datacenters', '实时优惠':'realtimeDeals' };
+function trLabel(text) {
+  const tr = state.labelI18n && state.labelI18n[text];
+  return (tr && tr[LANG]) || text;
+}
 function tagLabel(tag) {
+  if (tag.labelI18n && tag.labelI18n[LANG]) return tag.labelI18n[LANG];
   if (tag.label && NAV_LABEL_KEYS[tag.label]) return t(NAV_LABEL_KEYS[tag.label]);
-  if (tag.label) return tag.label;
+  if (tag.label) return trLabel(tag.label);
   if (tag.labelKey) return t(tag.labelKey);
   return tag.id;
 }
@@ -1473,7 +1478,7 @@ function customTagsHtml(p) {
   const system = new Set(lib.filter(e => e && e.type === 'nav').map(e => e.name));
   const custom = (p.tags || []).filter(tg => !system.has(tg));
   if (!custom.length) return '';
-  return `<div class="tags" style="margin-top:4px">${custom.map(tg => `<span class="tag">${esc(tg)}</span>`).join('')}</div>`;
+  return `<div class="tags" style="margin-top:4px">${custom.map(tg => `<span class="tag">${esc(trLabel(tg))}</span>`).join('')}</div>`;
 }
 
 // ---------------- quick filters / stock events ----------------

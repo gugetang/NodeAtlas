@@ -175,6 +175,7 @@ func main() {
 	// One-time: append the 5 placeholder nav tags to a stored nav list
 	// that predates them (fresh installs already get them as defaults).
 	ensureDefaultNavTags()
+	go backfillLabelTranslations()
 	// Known providers get their initial scrape config (soutarmc excludes
 	// /vps-hosting/; RackNerd/DMIT get their entry URL recorded).
 	seedScrapeConfigs()

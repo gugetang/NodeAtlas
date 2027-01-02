@@ -705,6 +705,7 @@ func handleAdminNavTagsPut(w http.ResponseWriter, r *http.Request) {
 	old := getNavTags()
 	clean := cleanNavTags(body.Items)
 	setSetting("nav_tags", clean)
+	{ var texts []string; for _, t := range clean { if t.Label != nil { texts = append(texts, *t.Label) }; if t.Title != nil { texts = append(texts, *t.Title) } }; queueLabelTranslations(texts) }
 	// An explicit admin save captures the admin's intent (including any
 	// placeholder they deleted), so later restarts must not re-add them.
 	setSetting("nav_default_tags_seeded", "1")
